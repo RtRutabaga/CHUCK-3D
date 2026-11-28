@@ -84,11 +84,15 @@ public:
     void SetMistBoost(float K);
     /** The Deepwood's gloom (0 to 1): the sun dimmed and cooled, bluer fill, deeper bluer fog, lower exposure. */
     void SetGloom(float G);
+    /** (2026-11-28) The dense woods (0 to 1): the low sun gold, a warm green fill and sky light, green-gold fog and mist. */
+    void SetDense(float K);
     /** Mist veils lying in a district (X, Y, Z local, size), drawn with the slice's own; empty clears them. */
     void SetExtraVeils(const TArray<FVector4>& V);
 private:
     void ApplyFog();
-    float MistK = 0, GloomNow = 0;
+    void ApplyMood();
+    float MistK = 0, GloomNow = 0, DenseNow = 0;
+    UPROPERTY() class UMaterialInstanceDynamic* MistMid = nullptr;
     TArray<FVector4> ExtraVeils; bool bVeilsDirty = false;
     UPROPERTY() class UDirectionalLightComponent* SunLight = nullptr;
     UPROPERTY() class UPostProcessComponent* PostComp = nullptr;

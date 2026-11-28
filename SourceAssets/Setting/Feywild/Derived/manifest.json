@@ -644,6 +644,68 @@
     "FeyFall"
    ],
    "sha256": "913FFBCB7B27474EEEA5D2EA2E19BA6AFE9751B3A37E42D54AFC46AE1A61A35B"
+  },
+  {
+   "file": "SM_FeyOakDense0.fbx",
+   "source": "modelled",
+   "triangles": 112894,
+   "dimensions_cm": [
+    2124.294,
+    1723.85,
+    1417.621
+   ],
+   "slots": [
+    "FeyBarkDense",
+    "FeyLeaf",
+    "FeyPlant",
+    "FeyHangMossGreen"
+   ],
+   "sha256": "3D7324C01F60999DFAC95224C458B3B83F8E5E6AE9F81494A7065A7ED0A9309A"
+  },
+  {
+   "file": "SM_FeyOakDense0Collision.fbx",
+   "source": "modelled",
+   "triangles": 724,
+   "dimensions_cm": [
+    682.57,
+    748.251,
+    831.929
+   ],
+   "slots": [
+    "FeyBark"
+   ],
+   "sha256": "40E4891A173AC81415D8011026E8294EF554E65DD58DC1B78D9137FC4573CA4D"
+  },
+  {
+   "file": "SM_FeyOakDense1.fbx",
+   "source": "modelled",
+   "triangles": 112832,
+   "dimensions_cm": [
+    2229.969,
+    1981.128,
+    1530.73
+   ],
+   "slots": [
+    "FeyBarkDense",
+    "FeyLeaf",
+    "FeyPlant",
+    "FeyHangMossGreen"
+   ],
+   "sha256": "6D7DF4577E7343656DCCA60BF963142BC199ECEAA4A6996B3EA8F6D2EC2BFCB4"
+  },
+  {
+   "file": "SM_FeyOakDense1Collision.fbx",
+   "source": "modelled",
+   "triangles": 724,
+   "dimensions_cm": [
+    653.979,
+    699.023,
+    842.165
+   ],
+   "slots": [
+    "FeyBark"
+   ],
+   "sha256": "F2E0EBB8DE62E5247351E0888F8350D79E8C40CE9E66578B99CCC132E5CC87C5"
   }
  ]
 }

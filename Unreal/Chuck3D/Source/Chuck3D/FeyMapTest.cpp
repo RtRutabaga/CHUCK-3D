@@ -102,6 +102,8 @@ namespace
         // The dense woods in rough form: in at each one's mouth, its middle; the Deepwood's way on to Dense Wood 2.
         {TEXT("DenseWood1In"), DenseWood1, {-74500.f, -16000.f}, {-73000.f, -19500.f}}, {TEXT("DenseWood1Middle"), DenseWood1, {-68500.f, -21000.f}, {-67000.f, -19000.f}},
         {TEXT("DenseWood2In"), DenseWood2, {-86500.f, -24000.f}, {-90000.f, -21000.f}}, {TEXT("DenseWood2Middle"), DenseWood2, {-101500.f, -20000.f}, {-98500.f, -17800.f}},
+        {TEXT("DenseWood1Bend"), DenseWood1, {-73300.f, -19000.f}, {-75000.f, -22500.f}}, {TEXT("DenseWood1Out"), DenseWood1, {-60800.f, -18200.f}, {-59500.f, -21500.f}},
+        {TEXT("DenseWood2Long"), DenseWood2, {-94500.f, -22980.f}, {-99500.f, -22800.f}}, {TEXT("DenseWood2Out"), DenseWood2, {-89800.f, -18300.f}, {-86500.f, -16500.f}},
         {TEXT("DeepwoodWayOn"), Deepwood, {-82000.f, -27000.f + DeepShift}, {-87000.f, -21000.f + DeepShift}},
     };
     void In(FRun& R, int32 D, int32 Ta, int32 Tb) { AddLeg(R, FString::Printf(TEXT("%s_%d_%d"), District(D).Name, Ta, Tb), Walk(D, Ta, Tb)); }

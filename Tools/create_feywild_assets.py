@@ -253,6 +253,12 @@ return normalize(n+dn*lerp(1.1,.25,mk));
 ROOT = BARK.replace('return normalize(n+dn', 'Base*=lerp(.03,1.,VC.g);AO*=lerp(.25,1.,VC.g);Glow*=lerp(.2,.4,VC.g);\nreturn normalize(n+dn')
 
 
+# (2026-11-28) The dense woods' bark: the same, its moss a bright saturated green taking gold on its tops, and no veins of light.
+BARK_DENSE = BARK.replace('float3 moss=lerp(float3(.018,.055,.012),float3(.15,.23,.035),smoothstep(.25,.8,sp));',
+                          'float3 moss=lerp(float3(.025,.075,.012),float3(.16,.3,.04),smoothstep(.25,.8,sp));moss=lerp(moss,moss*float3(1.25,1.15,.6),saturate(n.z));').replace('Glow=F.Fade(', 'Glow=0.*F.Fade(')
+assert BARK_DENSE != BARK and 'Glow=0.*' in BARK_DENSE
+
+
 def bark(m, code=BARK):
     m.set_editor_property('tangent_space_normal', False)
     ln = node(m, unreal.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_INSTANCE)
@@ -611,14 +617,33 @@ MIST = NOISE + r'''
 float r=saturate(1-length(UV-.5)*2.);
 float n=F.B(UV*3.+float2(T*.02,Seed*7.));
 Op=smoothstep(0.,1.,r)*smoothstep(.2,.75,n)*A;
-return float3(.42,.54,.66);
+return float3(.42,.54,.66)*Tint;
 '''
+# (2026-11-28) Tint: a parameter (white, as before) the setting turns pale green-gold in the dense woods.
+
+
+# (2026-11-28) The dense woods' shafts of low sun through the canopy: cheap crossed cards, additive, unlit. UV.x across (soft
+# edges), UV.y down the shaft (fading in under the canopy and out at the ground); vertex A its strength; gone close to the eye.
+SHAFT = NOISE + r'''
+float e=abs(UV.x-.5)*2.;
+float along=smoothstep(0.,.25,UV.y)*smoothstep(1.,.6,UV.y);
+float n=.65+.35*F.N(float2(UV.x*3.+T*.03,UV.y*1.5-T*.05));
+return float3(1.,.78,.42)*(1.-smoothstep(.2,1.,e))*along*n*VA*.22*smoothstep(150.,600.,D);
+'''
+
+
+def shaft(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', True)
+    vc = node(m, unreal.MaterialExpressionVertexColor)
+    out(custom(m, SHAFT, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'VA': (vc, 'A'), 'T': node(m, unreal.MaterialExpressionTime),
+                          'D': node(m, unreal.MaterialExpressionPixelDepth)}), P.MP_EMISSIVE_COLOR)
 
 
 def mist(m):
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', True)
     c = custom(m, MIST, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'T': node(m, unreal.MaterialExpressionTime), 'A': node(m, unreal.MaterialExpressionPerInstanceCustomData, data_index=0),
-                         'Seed': node(m, unreal.MaterialExpressionPerInstanceCustomData, data_index=1)}, extra=[('Op', F1)])
+                         'Seed': node(m, unreal.MaterialExpressionPerInstanceCustomData, data_index=1),
+                         'Tint': node(m, unreal.MaterialExpressionVectorParameter, parameter_name='Tint', default_value=unreal.LinearColor(1, 1, 1, 1))}, extra=[('Op', F1)])
     fade = node(m, unreal.MaterialExpressionDepthFade, fade_distance_default=180.); link(c, fade, 'Opacity', 'Op')
     out(c, P.MP_EMISSIVE_COLOR); out(fade, P.MP_OPACITY)
 
@@ -799,11 +824,13 @@ return lerp(lerp(float3(.13,.17,.09),float3(.33,.38,.24),t),float3(.42,.46,.34),
 """
 
 
-def hang(m, purple=False):
+def hang(m, purple=False, green=False):
     m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('two_sided', True)
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); m.set_editor_property('opacity_mask_clip_value', .4)
     # (2026-11-23, the wonder pass) M_FeyHangMossPurple: the same strands in violet, hung from some oaks outside the Deepwood.
     code = HANG.replace('return lerp(lerp(float3(.13,.17,.09),float3(.33,.38,.24),t),float3(.42,.46,.34),UV.y*.6)', 'Sub=float3(.3,.12,.36);return lerp(lerp(float3(.16,.07,.22),float3(.42,.24,.55),t),float3(.55,.4,.66),UV.y*.6)') if purple else HANG
+    # (2026-11-28) M_FeyHangMossGreen: the dense woods' strands, a fresh bright green.
+    if green: code = HANG.replace('Sub=float3(.22,.28,.12);', 'Sub=float3(.2,.4,.05);').replace('return lerp(lerp(float3(.13,.17,.09),float3(.33,.38,.24),t),float3(.42,.46,.34),UV.y*.6)', 'return lerp(lerp(float3(.08,.15,.04),float3(.22,.32,.1),t),float3(.34,.4,.2),UV.y*.6)')
     c = custom(m, code, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'Rnd': node(m, unreal.MaterialExpressionPerInstanceRandom)}, extra=[('Op', F1), ('Sub', F3)])
     out(c, P.MP_BASE_COLOR); out(c, P.MP_OPACITY_MASK, 'Op'); out(c, P.MP_SUBSURFACE_COLOR, 'Sub'); out(const(m, .9), P.MP_ROUGHNESS); out(const(m, .15), P.MP_SPECULAR)
     out(custom(m, 'float k=sin(T*.7+W.x*.011+W.y*.013)*VC.r*VC.r*6.;return float3(k,k*.7,0);', {'T': node(m, unreal.MaterialExpressionTime), 'W': node(m, unreal.MaterialExpressionWorldPosition), 'VC': node(m, unreal.MaterialExpressionVertexColor)}), P.MP_WORLD_POSITION_OFFSET)
@@ -930,7 +957,7 @@ def hag_surface(m, code, asset):
 
 mats = {}
 for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cloud),
-                 ('M_FeyHedgeLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.78, 1.02, .52), None, .3, 0)), ('M_FeySign', sign), ('M_FeyHangMoss', hang), ('M_FeyHangMossPurple', lambda m: hang(m, True)), ('M_FeyJelly', jelly_mat), ('M_FeyArchStone', archstone), ('M_FeyHagThatch', lambda m: hag_surface(m, HAGTHATCH, 'thatch_roof_angled')), ('M_FeyHagWall', lambda m: hag_surface(m, HAGWALL, 'worn_mossy_plasterwall')), ('M_FeyBlock', block), ('M_FeySky', sky), ('M_FeyGround', ground), ('M_FeyBark', bark), ('M_FeyPlant', plant), ('M_FeyWater', water), ('M_FeyRiver', river), ('M_FeyRoot', lambda m: bark(m, ROOT)), ('M_FeyPlank', plank), ('M_FeyFall', fall), ('M_FeyMote', mote), ('M_FeyMist', mist),
+                 ('M_FeyHedgeLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.78, 1.02, .52), None, .3, 0)), ('M_FeySign', sign), ('M_FeyHangMoss', hang), ('M_FeyHangMossPurple', lambda m: hang(m, True)), ('M_FeyHangMossGreen', lambda m: hang(m, green=True)), ('M_FeyShaft', shaft), ('M_FeyBarkDense', lambda m: bark(m, BARK_DENSE)), ('M_FeyJelly', jelly_mat), ('M_FeyArchStone', archstone), ('M_FeyHagThatch', lambda m: hag_surface(m, HAGTHATCH, 'thatch_roof_angled')), ('M_FeyHagWall', lambda m: hag_surface(m, HAGWALL, 'worn_mossy_plasterwall')), ('M_FeyBlock', block), ('M_FeySky', sky), ('M_FeyGround', ground), ('M_FeyBark', bark), ('M_FeyPlant', plant), ('M_FeyWater', water), ('M_FeyRiver', river), ('M_FeyRoot', lambda m: bark(m, ROOT)), ('M_FeyPlank', plank), ('M_FeyFall', fall), ('M_FeyMote', mote), ('M_FeyMist', mist),
                  ('M_FeyLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.95, 1.02, .5), None, 2.2, 0, light=True)),
                  ('M_FeyGrass', lambda m: foliage(m, textures['grass_medium_02', 'diffuse'], textures['grass_medium_02', 'nor_dx'], textures['grass_medium_02', 'arm'], textures['grass_medium_02', 'alpha'], (.62, .88, .42), None, 1.6, 22., react=(80., 20., 9.))),
                  # (2026-11-24) The Feywild's own fern: Chult's fern_02 as M_ChultFern draws it, its fronds curling away from him (with
@@ -947,12 +974,12 @@ for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cl
 # ---------------------------------------------------------------- the kit
 if MESHES:
     SLOTS = {'FeyBark': 'M_FeyBark', 'FeyLeaf': 'M_FeyLeaf', 'FeyPlant': 'M_FeyPlant', 'FeyFungus': 'M_FeyFungus', 'FeyFungusBig': 'M_FeyFungusBig', 'FeyBlade': 'M_FeyBlade', 'FeyBladeRed': 'M_FeyBladeRed', 'FeyPetal': 'M_FeyPetal', 'FeyPad': 'M_FeyPad', 'FeyFar': 'M_FeyFar', 'grass_medium_02': 'M_FeyGrass', 'celandine_01': 'M_FeyCelandine', 'moss_01': 'M_FeyMoss', 'FeyHangMoss': 'M_FeyHangMoss', 'FeyHedgeLeaf': 'M_FeyHedgeLeaf',
-             'FeyStone': 'M_FeyStone', 'FeyArchStone': 'M_FeyArchStone', 'FeyFall': 'M_FeyFall', 'FeyJelly': 'M_FeyJelly', 'FeyHangMossPurple': 'M_FeyHangMossPurple',
+             'FeyStone': 'M_FeyStone', 'FeyArchStone': 'M_FeyArchStone', 'FeyFall': 'M_FeyFall', 'FeyJelly': 'M_FeyJelly', 'FeyHangMossPurple': 'M_FeyHangMossPurple', 'FeyHangMossGreen': 'M_FeyHangMossGreen', 'FeyBarkDense': 'M_FeyBarkDense',
              'FeyHagThatch': 'M_FeyHagThatch', 'FeyHagWall': 'M_FeyHagWall', 'FeyPlank': 'M_FeyPlank'}   # (2026-11-23, the wonder pass)
     subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     LODS = {'SM_FeyHedgeLeaves': [(1, 1.), (.4, .3), (.12, .1)], 'SM_FeyOakDeep0': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOakDeep1': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOak0': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOak1': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyCapViolet': [(1, 1.), (.3, .12)], 'SM_FeyCapBlue': [(1, 1.), (.3, .1)],
             'SM_FeyCapAmber': [(1, 1.), (.5, .1)], 'SM_FeyFoxglove': [(1, 1.), (.35, .14)], 'SM_FeyBroadLeaf': [(1, 1.), (.4, .14)], 'SM_FeyCrimsonLeaf': [(1, 1.), (.4, .14)], 'SM_FeyLily': [(1, 1.), (.4, .1)], 'SM_FeyLilyPad': [(1, 1.), (.5, .035)], 'SM_FeyFarTree': [(1, 1.), (.45, .03)],
-            'SM_FeyOakWisteria': [(1, 1.), (.4, .5), (.13, .22), (.04, .08)], 'SM_FeyOakPurpleMoss': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyArch0': [(1, 1.), (.35, .25), (.1, .08)], 'SM_FeyHagCottage': [(1, 1.), (.4, .3), (.12, .1)], 'SM_FeyArch1': [(1, 1.), (.35, .25), (.1, .08)],
+            'SM_FeyOakWisteria': [(1, 1.), (.4, .5), (.13, .22), (.04, .08)], 'SM_FeyOakPurpleMoss': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOakDense0': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOakDense1': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyArch0': [(1, 1.), (.35, .25), (.1, .08)], 'SM_FeyHagCottage': [(1, 1.), (.4, .3), (.12, .1)], 'SM_FeyArch1': [(1, 1.), (.35, .25), (.1, .08)],
             'SM_FeyGiantToadstool': [(1, 1.), (.4, .2)], 'SM_FeyGiantBlue': [(1, 1.), (.4, .2)], 'SM_FeyGiantSpire': [(1, 1.), (.4, .2)], 'SM_FeyGiantLily': [(1, 1.), (.4, .15)]}
     derived = SOURCE / 'Derived'
     for rec in json.loads((derived / 'manifest.json').read_text(encoding='utf-8'))['assets']:

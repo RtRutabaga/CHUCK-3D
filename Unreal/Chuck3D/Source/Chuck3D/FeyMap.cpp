@@ -931,16 +931,22 @@ namespace
         {TEXT("/Game/Art/Feywild/SM_FeyOakPurpleMoss.SM_FeyOakPurpleMoss"), 16000, 26000, true, false, false},
         {TEXT("/Game/Art/Feywild/SM_FeyOakPurpleMossCollision.SM_FeyOakPurpleMossCollision"), 0, 0, false, true, true},
         {TEXT("/Game/Art/Feywild/SM_FeyHagCottage.SM_FeyHagCottage"), 30000, 40000, true, false, false},   // (2026-11-23) the hag's cottage
+        // (2026-11-28) The dense woods' oaks (Tools/build_feywild_kit.py oak(dense=True)): mossed to the crown, green moss hanging.
+        {TEXT("/Game/Art/Feywild/SM_FeyOakDense0.SM_FeyOakDense0"), 14000, 22000, true, false, false},
+        {TEXT("/Game/Art/Feywild/SM_FeyOakDense1.SM_FeyOakDense1"), 14000, 22000, true, false, false},
+        {TEXT("/Game/Art/Feywild/SM_FeyOakDense0Collision.SM_FeyOakDense0Collision"), 0, 0, false, true, true},
+        {TEXT("/Game/Art/Feywild/SM_FeyOakDense1Collision.SM_FeyOakDense1Collision"), 0, 0, false, true, true},
     };
     enum EKit { KOak0, KOak1, KCol0, KCol1, KAmber, KBlue, KViolet, KFern0, KBroad = 11, KCrimson, KFox, KCel0, KCel1, KGrass0, KGrass1, KPetals, KRock0, KPad = 25, KLily, KBell,
                 KDeep0, KDeep1, KDCol0, KDCol1, KMoss, KPadBig, KHedge, KSatyr, KSatyrFrown,
-                KGiantBell, KToad, KGiantBlue, KGiantLily, KSpire, KArch0, KArch1, KArchCol0, KArchCol1, KWist, KWistCol, KPurple, KPurpleCol, KHag, KitCount };
+                KGiantBell, KToad, KGiantBlue, KGiantLily, KSpire, KArch0, KArch1, KArchCol0, KArchCol1, KWist, KWistCol, KPurple, KPurpleCol, KHag, KDense0, KDense1, KDnCol0, KDnCol1, KitCount };
     static_assert(UE_ARRAY_COUNT(KitDefs) == KitCount, "a definition for every kit");
     const TCHAR* MatPaths[] = {TEXT("/Game/Art/Feywild/M_FeyGround.M_FeyGround"), TEXT("/Game/Art/Feywild/M_FeyWater.M_FeyWater"), TEXT("/Game/Art/Feywild/M_FeyRiver.M_FeyRiver"),
                                TEXT("/Game/Art/Feywild/M_FeyBlock.M_FeyBlock"), TEXT("/Game/Art/Feywild/M_FeyRoot.M_FeyRoot"), TEXT("/Game/Art/Feywild/M_FeyStone.M_FeyStone"),
                                TEXT("/Game/Art/Feywild/M_FeyHedge.M_FeyHedge"), TEXT("/Game/Art/Feywild/M_FeySign.M_FeySign"),
-                               TEXT("/Game/Art/Feywild/M_FeyPlant.M_FeyPlant"), TEXT("/Game/Art/Feywild/M_FeyPlank.M_FeyPlank"), TEXT("/Game/Art/Feywild/Satyr/M_FeyMarble.M_FeyMarble")};
-    enum EMat { MGround, MWater, MRiver, MBlock, MRoot, MStone, MHedge, MSign, MPlant, MPlank, MMarble, MatCount };
+                               TEXT("/Game/Art/Feywild/M_FeyPlant.M_FeyPlant"), TEXT("/Game/Art/Feywild/M_FeyPlank.M_FeyPlank"), TEXT("/Game/Art/Feywild/Satyr/M_FeyMarble.M_FeyMarble"),
+                               TEXT("/Game/Art/Feywild/M_FeyShaft.M_FeyShaft")};   // (2026-11-28) the dense woods' shafts of sun
+    enum EMat { MGround, MWater, MRiver, MBlock, MRoot, MStone, MHedge, MSign, MPlant, MPlank, MMarble, MShaft, MatCount };
     // Stone's vertex colour: R a seed, B 1 for glowing runes.
     const FColor Runes(80, 0, 255, 255), Plain(140, 0, 0, 255);
     const FColor Stone(198, 192, 178), HedgeGreen(34, 64, 24), Cloud(236, 240, 248), RoofBlue(38, 62, 150), Grey(146, 150, 146);
@@ -1887,6 +1893,7 @@ namespace
             const int32 Kind = R.RandRange(0, 1); const float Yaw = R.FRandRange(0.f, 360.f);
             const FTransform Xf(FRotator(0, Yaw, 0), FVector(X, Y, Land(D, X, Y) - 14.f), FVector(S));
             if (D == Deepwood) { Plan.Inst[Kind ? KDeep1 : KDeep0].Add(Xf); Plan.Inst[Kind ? KDCol1 : KDCol0].Add(Xf); }   // (the Deepwood's own: mossed, rooty, hung with moss)
+            else if (IsDenseWood(D)) { Plan.Inst[Kind ? KDense1 : KDense0].Add(Xf); Plan.Inst[Kind ? KDnCol1 : KDnCol0].Add(Xf); }   // (2026-11-28: the dense woods' own)
             else { Plan.Inst[Kind ? KOak1 : KOak0].Add(Xf); Plan.Inst[Kind ? KCol1 : KCol0].Add(Xf); }
             Oaks.Add(FVector(X, Y, S));
             return true;
@@ -1930,14 +1937,84 @@ namespace
                 Oak(P.X, P.Y, S, 700.f);
             }
         }
-        // (2026-11-28, rough form) The dense woods: the Feywild's ordinary oaks packed trunk to trunk beside their one path.
+        // (2026-11-28, step 2: the look; docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) The dense woods: one path about 4 m wide between
+        // walls of oaks trunk to trunk, ferns and moss, with nothing to explore off it. Invisible walls 2.3 m either side of
+        // its line keep him on it (the trees and undergrowth show the wall); oaks stand 5.8 to 8 m out, close enough that
+        // their crowns close over it; the undergrowth fills from the wall out.
+        if (IsDenseWood(D))
+        {
+            for (const TArray<FVector2D>& L : Data().Lines[D])
+                for (int32 I = 0; I + 1 < L.Num(); ++I)
+                {
+                    const FVector2D Tn = (L[I + 1] - L[I]).GetSafeNormal(), Side(-Tn.Y, Tn.X); const float Len = FVector2D::Distance(L[I], L[I + 1]);
+                    for (float U = 0.f; U < Len; U += 260.f)   // (short pieces, each end clear of every path, so none cuts a bend's corner)
+                        for (const float Sd : {-1.f, 1.f})
+                        {
+                            const FVector2D Q = L[I] + Tn * U + Side * Sd * 255.f, E0 = Q - Tn * 150.f, E1 = Q + Tn * 150.f;
+                            if (PathDist(D, Q.X, Q.Y) < 240.f || PathDist(D, E0.X, E0.Y) < 240.f || PathDist(D, E1.X, E1.Y) < 240.f || DistrictAt(Q.X, Q.Y) != D) continue;
+                            Plan.Walls.Add({FVector(Q.X, Q.Y, Land(D, Q.X, Q.Y) + 280.f), FVector(150.f, 18.f, 380.f), float(FMath::RadiansToDegrees(FMath::Atan2(Tn.Y, Tn.X)))});
+                        }
+                    for (float U = R.FRandRange(0.f, 300.f); U < Len; U += R.FRandRange(420.f, 680.f))
+                        for (const float Sd : {-1.f, 1.f})
+                        {
+                            const float S = R.FRandRange(.8f, 1.15f); const FVector2D Q = L[I] + Tn * U + Side * Sd * R.FRandRange(580.f, 800.f);   // (their roots low by the time they reach the path's edge)
+                            if (PathDist(D, Q.X, Q.Y) < 560.f || MouthNear(D, Q, 1300.f) >= 0 || DistrictAt(Q.X, Q.Y) != D) continue;
+                            if (Oak(Q.X, Q.Y, S, 380.f) && R.FRand() < .4f)   // a few amber caps at its foot (the only glow here)
+                                for (int32 K = R.RandRange(1, 3); K > 0; --K) { const float A = R.FRandRange(0.f, 2 * PI); Put(KAmber, Q.X + FMath::Cos(A) * 190.f * S, Q.Y + FMath::Sin(A) * 190.f * S, R.FRandRange(.18f, .4f), R.FRandRange(0.f, 360.f), 3.f, 6.f); }
+                        }
+                    // The undergrowth from the wall out: ferns, broad leaves, moss, a foxglove now and then.
+                    for (float U = 0.f; U < Len; U += R.FRandRange(45.f, 90.f))
+                    {
+                        const float Sd = R.FRand() < .5f ? -1.f : 1.f; const FVector2D Q = L[I] + Tn * U + Side * Sd * R.FRandRange(225.f, 520.f);
+                        if (PathDist(D, Q.X, Q.Y) < 215.f || DistrictAt(Q.X, Q.Y) != D) continue;
+                        const float Roll = R.FRand();
+                        Put(Roll < .5f ? KFern0 + R.RandRange(0, 3) : Roll < .72f ? KBroad : Roll < .95f ? KMoss : KFox, Q.X, Q.Y, Roll < .5f ? R.FRandRange(1.3f, 2.2f) : R.FRandRange(1.f, 1.8f), R.FRandRange(0.f, 360.f), 2.f, 8.f);
+                    }
+                }
+            // Shafts of the low sun through gaps in the canopy, slanting down from the sun's side to the path (cheap crossed cards).
+            {
+                FMapSurf& Sh = Plan.Surfs.AddDefaulted_GetRef(); Sh.Mat = MShaft; Sh.bSolid = false; Sh.bShadow = false;
+                const FVector ToSun = -FRotator(-10.f, 168.f, 0.f).Vector(); const FVector2D Away = FVector2D(ToSun).GetSafeNormal();
+                for (const TArray<FVector2D>& L : Data().Lines[D])
+                    for (int32 I = 0; I + 1 < L.Num(); ++I)
+                    {
+                        const FVector2D Tn = (L[I + 1] - L[I]).GetSafeNormal(), Side(-Tn.Y, Tn.X); const float Len = FVector2D::Distance(L[I], L[I + 1]);
+                        for (float U = R.FRandRange(300.f, 900.f); U < Len; U += R.FRandRange(900.f, 1700.f))
+                        {
+                            const FVector2D Q = L[I] + Tn * U + Side * R.FRandRange(-160.f, 160.f); const float Hh = R.FRandRange(900.f, 1300.f), W = R.FRandRange(110.f, 260.f);
+                            const FVector Bt(Q.X, Q.Y, Land(D, Q.X, Q.Y) - 20.f), Tp = Bt + FVector(Away * Hh * .75f, Hh), Ax = (Tp - Bt).GetSafeNormal();
+                            const FColor Col(255, 255, 255, uint8(R.FRandRange(.55f, 1.f) * 255.f));
+                            const FVector A1 = FVector::CrossProduct(Ax, FVector::UpVector).GetSafeNormal(), A2 = FVector::CrossProduct(Ax, A1).GetSafeNormal();
+                            for (const FVector& A : {A1, A2})
+                            {
+                                const FVector Nn = FVector::CrossProduct(Ax, A).GetSafeNormal();
+                                const int32 V0 = Sh.Vert(Tp - A * W * .5f, Nn, FVector2D(0, 0), Col), V1 = Sh.Vert(Tp + A * W * .5f, Nn, FVector2D(1, 0), Col);
+                                const int32 V2 = Sh.Vert(Bt + A * W * .5f, Nn, FVector2D(1, 1), Col), V3 = Sh.Vert(Bt - A * W * .5f, Nn, FVector2D(0, 1), Col);
+                                Sh.Quad(V0, V1, V2, V3);
+                            }
+                        }
+                    }
+            }
+            // A little pale green-gold mist low over the path (the setting's veils, tinted in the dense woods).
+            for (const TArray<FVector2D>& L : Data().Lines[D])
+                for (int32 I = 0; I + 1 < L.Num(); ++I)
+                {
+                    const float Len = FVector2D::Distance(L[I], L[I + 1]);
+                    for (float U = 0.f; U < Len; U += R.FRandRange(500.f, 900.f))
+                    {
+                        const FVector2D Q = FMath::Lerp(L[I], L[I + 1], U / Len) + FVector2D(R.FRandRange(-150.f, 150.f), R.FRandRange(-150.f, 150.f));
+                        Plan.Veils.Add(FVector4(Q.X, Q.Y, Land(D, Q.X, Q.Y) + R.FRandRange(40.f, 110.f), R.FRandRange(500.f, 900.f)));
+                    }
+                }
+        }
+        // (2026-11-28) The dense woods: the rest of their ground packed with oaks behind those by the path.
         const float OaksPerHa = IsDenseWood(D) ? 160.f : D == Deepwood ? 75.f : D == Riverbank ? 12.f : D == Highmeadow ? 4.f : D == Maze ? 14.f : D == Orchard ? 4.f : 8.f;
         for (int32 I = 0, N = FMath::RoundToInt(OaksPerHa * Ha * 1.6f); I < N; ++I)
         {
             const float X = R.FRandRange(Ds.X0, Ds.X1), Y = R.FRandRange(Ds.Y0, Ds.Y1);
-            const float S = D == Deepwood ? R.FRandRange(1.05f, 1.6f) : R.FRandRange(1.f, 1.6f);
-            if (!Free(X, Y, D == Deepwood ? 250.f + 950.f * S : 350.f + 420.f * S) || Edge(X, Y) < 1800.f) continue;   // (the Deepwood's roots reach 12 m)   // (its roots and low limbs clear of the path)
-            Oak(X, Y, S, D == Deepwood ? 650.f : IsDenseWood(D) ? 560.f : 1300.f);
+            const float S = D == Deepwood ? R.FRandRange(1.05f, 1.6f) : IsDenseWood(D) ? R.FRandRange(.85f, 1.25f) : R.FRandRange(1.f, 1.6f);
+            if (!Free(X, Y, D == Deepwood ? 250.f + 950.f * S : IsDenseWood(D) ? 560.f : 350.f + 420.f * S) || Edge(X, Y) < (IsDenseWood(D) ? 900.f : 1800.f)) continue;   // (the Deepwood's roots reach 12 m)   // (its roots and low limbs clear of the path)
+            Oak(X, Y, S, D == Deepwood ? 650.f : IsDenseWood(D) ? 470.f : 1300.f);
         }
         switch (D)
         {
@@ -2192,8 +2269,11 @@ namespace
         const float Flowers = D == Riverbank || D == Highmeadow || D == Orchard ? 1500.f : D == Deepwood || IsDenseWood(D) ? 300.f : 800.f;
         Scatter(KCel0, Flowers, 1.6f, 2.8f, 1.f, 4.f, 120.f, Clumps(380, 11 + D));
         Scatter(KCel1, Flowers, 1.6f, 2.8f, 1.f, 4.f, 120.f, Clumps(380, 12 + D));
-        Scatter(KBlue, D == Deepwood ? 1200.f : 600.f, .7f, 2.1f, 1.f, 5.f, 150.f, Rooted);
-        Scatter(KViolet, D == Deepwood ? 700.f : 350.f, .8f, 2.f, 1.f, 5.f, 190.f, Rooted);
+        if (!IsDenseWood(D))   // (2026-11-28: no blue in the dense woods)
+        {
+            Scatter(KBlue, D == Deepwood ? 1200.f : 600.f, .7f, 2.1f, 1.f, 5.f, 150.f, Rooted);
+            Scatter(KViolet, D == Deepwood ? 700.f : 350.f, .8f, 2.f, 1.f, 5.f, 190.f, Rooted);
+        }
         if (D != Deepwood && !IsDenseWood(D)) { Scatter(KGrass0, 7000.f, 2.6f, 4.4f, 1.f, 7.f, 125.f, Walked); Scatter(KGrass1, 4500.f, 2.f, 3.6f, 1.f, 7.f, 150.f, Walked); }
         else Scatter(KGrass1, 1200.f, 2.f, 3.2f, 1.f, 7.f, 150.f, Walked);
         for (int32 I = 0, N = FMath::RoundToInt(30.f * Ha); I < N; ++I)
@@ -3011,10 +3091,14 @@ void AFeyMap::Tick(float Dt)
     float GloomWant = D == Deepwood ? 1.f : 0.f;
     if (Th >= 0) { const FThreshold& W = Ways[Th]; GloomWant = W.B == Deepwood ? Smooth(.1f, .9f, T) : W.A == Deepwood ? Smooth(.9f, .1f, T) : 0.f; }
     Gloom = FMath::FInterpConstantTo(Gloom, GloomWant, Dt, .5f);
+    // (2026-11-28) The dense woods' own light, coming on through their thresholds as the gloom does.
+    float DenseWant = IsDenseWood(D) ? 1.f : 0.f;
+    if (Th >= 0) { const FThreshold& W = Ways[Th]; const bool bB = IsDenseWood(W.B), bA = IsDenseWood(W.A); DenseWant = bA && bB ? 1.f : bB ? Smooth(.1f, .9f, T) : bA ? Smooth(.9f, .1f, T) : 0.f; }
+    Dense = FMath::FInterpConstantTo(Dense, DenseWant, Dt, .5f);
     if (AFeywildSetting* S = AFeywildSetting::Get(GetWorld()))
     {
-        S->SetGloom(Gloom);
-        const int32 Want = IsReady(Deepwood) ? Deepwood : IsReady(Maze) ? Maze : -1;   // (2026-11-23: the maze's low fog too)
+        S->SetGloom(Gloom); S->SetDense(Dense);
+        const int32 Want = IsReady(Deepwood) ? Deepwood : IsReady(Maze) ? Maze : IsDenseWood(D) && IsReady(D) ? D : IsReady(DenseWood1) ? int32(DenseWood1) : IsReady(DenseWood2) ? int32(DenseWood2) : -1;   // (2026-11-23: the maze's low fog too; 2026-11-28, the dense woods' mist)
         if (Want != VeilsOf) { VeilsOf = Want; S->SetExtraVeils(Want >= 0 ? Districts[Want]->Veils : TArray<FVector4>()); }
     }
     // The deep water: in over his depth, he is back on the last ground he stood on, with a splash.

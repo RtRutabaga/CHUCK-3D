@@ -2,6 +2,32 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 28 (second) — Feywild dense woods, step 2 (the look), awaiting the user's approval (Claude)
+
+- **Asked:** step 2 of `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md`, the dense woods' look in stills, then stop for approval.
+- **Source:** `main` at 3dfa5bc9; this commit.
+- **Done:**
+  - `SM_FeyOakDense0/1` (+ collision): `oak(dense=True)` in `Tools/build_feywild_kit.py`, the ordinary oak mossed to its
+    crown, roots 2.4-4.7 m (not 4.3-8.2), green hanging moss. Materials (`create_feywild_assets.py`): `M_FeyBarkDense`
+    (brighter moss, gold on its tops, no veins), `M_FeyHangMossGreen`, `M_FeyShaft` (additive sun shafts), and
+    `M_FeyMist` now has a `Tint` parameter (white by default, so elsewhere unchanged).
+  - `FeyMap.cpp`: in a dense wood the path is about 4.4 m between short invisible walls (each end kept clear of every
+    path, so bends stay open); dense oaks 5.8-8 m out along it (closer put their roots 58 cm high across the path's
+    edge, and the walker stuck at Dense Wood 1's first bend), more oaks behind, ferns, broad leaves, moss and foxgloves
+    from the wall out, small amber caps at some oaks' feet, no blue or violet caps, no grass; crossed-card shafts of sun
+    every 9-17 m; low mist veils along the path.
+  - `FeywildSetting`: `SetDense` blends a mood in as the Deepwood's gloom does (fed by `AFeyMap::Tick` through the
+    thresholds): the sun 1.6x and gold, warm green fill, less and greener sky light, green-gold fog a little thicker,
+    exposure +.25, the mist tinted.
+- **Validation (actual, uncooked editor):** full route walk `Local/dense-route-3.log`: stuck=0 void=0 late=0
+  max_loaded=2, all checkpoints ok, failures=0. Dense Wood 1 18.27 ms, Dense Wood 2 17.50 ms (above the 16.7 ms cap;
+  frame time is step 5). An earlier walk (`dense-route-2.log`) stuck once at that bend before the fix, then was cut short.
+  Stills: `Local/dense-step2-sheet.png` (earlier passes `dense-look-1/2.png`).
+- **Not run:** `=cracks` since the look (thresholds unchanged), `=life`, package. Not promoted; launcher stale.
+- **Known flaws:** the distance fades into a pale haze; the invisible walls are the real boundary (the planting shows
+  it but there are gaps between oaks); the frame time is over the cap; no trials yet.
+- **Next owner:** Next part of the work can be done here (step 3, the trial pieces, once the user approves the look).
+
 ## November 28 — Feywild: the way on through two dense woods, step 1 (layout) (Claude)
 
 - **Asked:** merge `origin/claude/clever-feynman-s6sycn` (the revised plan `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md`,

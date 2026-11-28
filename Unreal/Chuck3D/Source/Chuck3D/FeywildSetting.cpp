@@ -314,7 +314,7 @@ void AFeywildSetting::Build()
 {
     const double Started = FPlatformTime::Seconds();
     if (auto* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyMote.M_FeyMote"))) Lights->SetMaterial(0, M); else ++Missing;
-    if (auto* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyMist.M_FeyMist"))) Mist->SetMaterial(0, M); else ++Missing;
+    if (auto* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyMist.M_FeyMist"))) { MistMid = UMaterialInstanceDynamic::Create(M, this); Mist->SetMaterial(0, MistMid); } else ++Missing;   // (2026-11-28: its Tint follows the dense woods)
     if (auto* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyRipple.M_FeyRipple"))) Rings->SetMaterial(0, M); else ++Missing;
     BuildEnvironment();
     LoadSlice();
@@ -381,11 +381,12 @@ void AFeywildSetting::SetMistBoost(float K)
 void AFeywildSetting::ApplyFog()
 {
     if (!Fog) return;
-    const float G = GloomNow;
-    Fog->SetFogDensity(.018f * (1.f + 5.f * MistK) * (1.f + 4.3f * G));   // (2026-11-21: the Deepwood foggier still; 2026-11-26, the user: eased a little, 5.5 -> 4.3, so its blue lights come through)
-    Fog->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.17f, .3f, .46f), FLinearColor(.045f, .1f, .21f), G));
-    Fog->SetDirectionalInscatteringColor(FMath::Lerp(FLinearColor(.8f, .42f, .17f), FLinearColor(.12f, .11f, .14f), G));
-    Fog->SetVolumetricFogAlbedo(FMath::Lerp(FLinearColor(FColor(225, 235, 255)), FLinearColor(.32f, .52f, 1.f), G).ToFColor(true));   // (2026-11-26: bluer, less white scattered)
+    const float G = GloomNow, Dk = DenseNow;
+    Fog->SetFogDensity(.018f * (1.f + 5.f * MistK) * (1.f + 4.3f * G) * (1.f + .5f * Dk));   // (2026-11-21: the Deepwood foggier still; 2026-11-26, the user: eased a little, 5.5 -> 4.3, so its blue lights come through)
+    // (2026-11-28) The dense woods: green-gold haze, the sun's side gold.
+    Fog->SetFogInscatteringColor(FMath::Lerp(FMath::Lerp(FLinearColor(.17f, .3f, .46f), FLinearColor(.045f, .1f, .21f), G), FLinearColor(.2f, .25f, .15f), Dk));
+    Fog->SetDirectionalInscatteringColor(FMath::Lerp(FMath::Lerp(FLinearColor(.8f, .42f, .17f), FLinearColor(.12f, .11f, .14f), G), FLinearColor(.95f, .62f, .2f), Dk));
+    Fog->SetVolumetricFogAlbedo(FMath::Lerp(FMath::Lerp(FLinearColor(FColor(225, 235, 255)), FLinearColor(.32f, .52f, 1.f), G), FLinearColor(1.f, .97f, .82f), Dk).ToFColor(true));   // (2026-11-26: bluer, less white scattered)
     Fog->SetVolumetricFogExtinctionScale(FMath::Lerp(.45f, 1.65f, G));   // (2026-11-26: 2.1 -> 1.65)
 }
 
@@ -394,17 +395,32 @@ void AFeywildSetting::SetGloom(float G)
 {
     G = FMath::Clamp(G, 0.f, 1.f);
     if (FMath::IsNearlyEqual(G, GloomNow, .002f)) return;
-    GloomNow = G;
+    GloomNow = G; ApplyMood();
+}
+
+// (2026-11-28, docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) The dense woods: mossy green and lit by the low gold sun through the
+// canopy, a warm green fill under it, no overcast and nothing blue.
+void AFeywildSetting::SetDense(float K)
+{
+    K = FMath::Clamp(K, 0.f, 1.f);
+    if (FMath::IsNearlyEqual(K, DenseNow, .002f)) return;
+    DenseNow = K; ApplyMood();
+}
+
+void AFeywildSetting::ApplyMood()
+{
+    const float G = GloomNow, Dk = DenseNow;
+    if (MistMid) MistMid->SetVectorParameterValue(TEXT("Tint"), FMath::Lerp(FLinearColor::White, FLinearColor(1.5f, 1.45f, 1.f), Dk));
     // (2026-11-22, the user: the Deepwood overcast) a deck of cloud over it, so almost no sun, soft even light from the sky
     if (SkyMid) SkyMid->SetScalarParameterValue(TEXT("Overcast"), Smooth(0.f, 1.f, G));
-    if (SunLight) { SunLight->SetIntensity(5.5f * FMath::Lerp(1.f, .05f, G)); SunLight->SetLightColor(FMath::Lerp(FLinearColor(1.f, .66f, .36f), FLinearColor(.55f, .62f, .78f), G)); }
-    if (FillLight) { FillLight->SetIntensity(FillBase * FMath::Lerp(1.f, .8f, G)); FillLight->SetLightColor(FMath::Lerp(FLinearColor(.46f, .64f, 1.f), FLinearColor(.22f, .4f, 1.f), G)); }   // (2026-11-21: the Deepwood's blue fill a little brighter)
-    if (Sky) { Sky->SetIntensity(SkyBase * FMath::Lerp(1.f, .38f, G)); Sky->SetLightColor(FMath::Lerp(FLinearColor::White, FLinearColor(.62f, .76f, 1.f), G)); }   // (2026-11-26, the user: less white light in the Deepwood, .56 -> .38 and tinted blue, so its blue lights read)   // (2026-11-21: a little more light overall in the Deepwood; 2026-11-22, the user: less from the sky, more from its blue lanterns and fungi)
+    if (SunLight) { SunLight->SetIntensity(5.5f * FMath::Lerp(1.f, .05f, G) * FMath::Lerp(1.f, 1.6f, Dk)); SunLight->SetLightColor(FMath::Lerp(FMath::Lerp(FLinearColor(1.f, .66f, .36f), FLinearColor(.55f, .62f, .78f), G), FLinearColor(1.f, .7f, .3f), Dk)); }
+    if (FillLight) { FillLight->SetIntensity(FillBase * FMath::Lerp(1.f, .8f, G) * FMath::Lerp(1.f, 1.15f, Dk)); FillLight->SetLightColor(FMath::Lerp(FMath::Lerp(FLinearColor(.46f, .64f, 1.f), FLinearColor(.22f, .4f, 1.f), G), FLinearColor(.72f, .8f, .55f), Dk)); }   // (2026-11-21: the Deepwood's blue fill a little brighter)
+    if (Sky) { Sky->SetIntensity(SkyBase * FMath::Lerp(1.f, .38f, G) * FMath::Lerp(1.f, .7f, Dk)); Sky->SetLightColor(FMath::Lerp(FMath::Lerp(FLinearColor::White, FLinearColor(.62f, .76f, 1.f), G), FLinearColor(.92f, 1.f, .82f), Dk)); }   // (2026-11-26, the user: less white light in the Deepwood, .56 -> .38 and tinted blue, so its blue lights read)   // (2026-11-21: a little more light overall in the Deepwood; 2026-11-22, the user: less from the sky, more from its blue lanterns and fungi)
     if (PostComp)
     {
-        PostComp->Settings.AutoExposureBias = -.18f * G;   // (2026-11-22: under the overcast, a little less darkened)
-        PostComp->Settings.ColorGainShadows = FMath::Lerp(FVector4(.86f, .98f, 1.2f, 1.f), FVector4(.72f, .9f, 1.3f, 1.f), G);
-        PostComp->Settings.bOverride_ColorSaturation = true; PostComp->Settings.ColorSaturation = FVector4(1, 1, 1, FMath::Lerp(1.16f, .95f, G));
+        PostComp->Settings.AutoExposureBias = -.18f * G + .25f * Dk;   // (2026-11-22: under the overcast, a little less darkened; 2026-11-28: the dense woods a little lifted)
+        PostComp->Settings.ColorGainShadows = FMath::Lerp(FMath::Lerp(FVector4(.86f, .98f, 1.2f, 1.f), FVector4(.72f, .9f, 1.3f, 1.f), G), FVector4(.96f, 1.f, .9f, 1.f), Dk);
+        PostComp->Settings.bOverride_ColorSaturation = true; PostComp->Settings.ColorSaturation = FVector4(1, 1, 1, FMath::Lerp(FMath::Lerp(1.16f, .95f, G), 1.06f, Dk));
     }
     ApplyFog();
 }

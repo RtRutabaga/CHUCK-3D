@@ -231,7 +231,7 @@ private:
     UPROPERTY() UProceduralMeshComponent* StandInStone = nullptr;
     UPROPERTY() class UMaterialInstanceDynamic* FarMid = nullptr;
     int32 Current = -1, MaxLoaded = 0, Late = 0, Missing = 0, Triangles = 0;
-    float WorstReady = 0, Clock = 0, ReportAt = 0, Mist = 0, Gloom = 0;
+    float WorstReady = 0, Clock = 0, ReportAt = 0, Mist = 0, Gloom = 0, Dense = 0;
     FVector LastSafe = FVector::ZeroVector;   // the last ground he stood on outside the deep water (world)
     int32 Drowned = 0;
     int32 VeilsOf = -1;   // (whose mist is up: the Deepwood's or, 2026-11-23, the maze's low fog)
