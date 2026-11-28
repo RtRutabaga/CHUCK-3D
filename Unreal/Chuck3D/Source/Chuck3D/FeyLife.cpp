@@ -620,8 +620,8 @@ void AFeyLife::Build(int32 D)
     {
     BuildCamp();
     if (District == Deepwood) BuildHag();
-    // (2026-11-26) The Deepwood's climbs: the root and thorn crossings guarding its way to Highmeadow (FeyDeepCrossing.h).
-    if (District == Deepwood) if (AFeyDeepCrossings* X = AFeyDeepCrossings::Spawn(GetWorld())) Spawned.Add(X);
+    // (2026-11-28) The dense woods' trials (FeyDeepCrossing.h), with the Deepwood's two climbs moved into them.
+    if (FeyMap::IsDenseWood(District)) if (AFeyDeepCrossings* X = AFeyDeepCrossings::Spawn(GetWorld(), District)) Spawned.Add(X);
     if (District == FeyMap::Crossroads)
     {
         // (2026-11-23) The trio milling by the great tree: on its ring road to the north-west, between the roads to the
@@ -1464,7 +1464,7 @@ float FeyGroundSpeedScale(const FVector& World)
     const FVector L = FeyLocal(World) - FVector(0, 0, Stand);
     for (const TWeakObjectPtr<AFeyLife>& P : GLife) if (P.IsValid() && P->InPollen(L)) return .5f;
     if (InMazeThorns(L)) return .45f;   // (2026-11-23) pushing through thorns
-    if (FeyDeep::InThorns(L)) return .45f;   // (2026-11-26) and the Deepwood crossings'
+    if (FeyDeep::InThorns(L)) return .45f;   // (2026-11-26) and the crossings' (2026-11-28: the dense woods' trials)
     return 1.f;
 }
 
@@ -1494,14 +1494,8 @@ void AFeyLife::SpawnJellies()
         Want.Add(Mouth + In * 2500.f + Side * 500.f);
     }
     Want.Add(FVector2D(FeyMap::District(District).Hub));
-    // The crossings' barriers (FeyDeepCrossing.h), and two beyond each, either side, whichever way he crosses.
+    // (2026-11-28) The crossings moved out to the dense woods: no barriers here now, and none waiting beside them.
     AFeyJelly::Barriers().Reset();
-    for (const FeyDeep::FCrossing& C : FeyDeep::Crossings())
-    {
-        AFeyJelly::FBarrier B; B.Line = C.Line; B.Sides[0] = C.SideIn; B.Sides[1] = C.SideOut; AFeyJelly::Barriers().Add(B);
-    }
-    for (const AFeyJelly::FBarrier& B : AFeyJelly::Barriers())
-        for (const FVector2D& Sd : B.Sides) { Want.Add(Sd + FVector2D(0.f, 350.f)); Want.Add(Sd - FVector2D(0.f, 350.f)); }
     const FDistrict& Ds = FeyMap::District(District);
     int32 Why[5] = {};   // (bounds, mouth, hollow, overhead, room)
     auto Good = [&](const FVector2D& Q) -> bool

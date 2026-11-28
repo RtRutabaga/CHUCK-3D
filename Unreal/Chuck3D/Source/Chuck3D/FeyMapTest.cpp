@@ -33,6 +33,7 @@
 #include "UnrealClient.h"
 #include "Misc/App.h"
 #include "RHI.h"
+#include "EngineUtils.h"
 
 using namespace FeyMap;
 
@@ -44,6 +45,7 @@ namespace
     {
         FTimerHandle Timer;
         TArray<FVector> Points; TArray<int32> PointLeg; TArray<FString> LegNames;
+        int32 CheckSub = 0, TrialLoad = -1;   // (2026-11-28) the dense woods' trial steps: which part, which wood they loaded
         int32 Next = 0, Stuck = 0, Void = 0, Phase = 0, Check = 0, CheckFails = 0;
         double Last = 0, PhaseStart = 0, LastGain = 0, Start = 0;
         float Best = 1e9f, Walked = 0; FVector Prev = FVector::ZeroVector;
@@ -1209,7 +1211,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (Step == 101 && !R->bPlaced) { Map->LoadNow(Deepwood); Chuck->ResetAtLocation(FeyCheckpointWorld(Deepwood)); AFeyJelly::bTestStick = false; R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now; return; }
                 AFeyLife* Dl = LifeOf(Deepwood);
                 const TArray<AFeyJelly*> Js = Dl ? Dl->GetJellies() : TArray<AFeyJelly*>();
-                if (Js.Num() < 4 && Step == 101 && Since < 14.f) return;
+                if (Js.Num() < 3 && Step == 101 && Since < 14.f) return;   // (2026-11-28: three now, at its two ways in and its middle)
                 if (Js.Num() < 2) { Check(false, TEXT("jellies_spawned")); R->CrackStep = 99; return; }
                 auto JL = [&](int32 I) { return FeyLocal(Js[I]->GetActorLocation()); };
                 const FVector C = FeyLocal(Chuck->GetActorLocation());
@@ -1222,7 +1224,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (R->OrchidSub == 0)
                     {
                         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLY_TEST_SPAWN jellies=%d"), Js.Num());
-                        Check(Js.Num() >= 4, TEXT("jellies_spawned"));
+                        Check(Js.Num() >= 3, TEXT("jellies_spawned"));
                         // (one near each way in)
                         for (int32 Th = 0; Th < Thresholds; ++Th)
                         {
@@ -1423,51 +1425,76 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 }
                 return;
             }
-            // ---- (2026-11-26) the Deepwood's climbs (FeyDeepCrossing.h): 109 the thorn crossing swung hoop to hoop, 110 the root
-            // crossing vaulted and leapt, 111 a jellyfish will not go through a crossing and two wait beyond each, 112 the walls
-            // hold from wall to wall (no way round).
-            case 109: case 110: case 111: case 112:
+            // ---- (2026-11-28, docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) the dense woods' trials (FeyDeepCrossing.h), the Deepwood's two
+            // climbs among them: 109 the thorn crossing swung hoop to hoop, 110 the root crossing vaulted and leapt, 111 no mount in
+            // a dense wood and no barriers left in the Deepwood, 112 the path's walls hold beside every piece, 113 the overhead
+            // roots brachiated (both runs), 114 the root wall run along, 115 the facing pair kicked across, 116 the loose roots
+            // vaulted, 117 every bed walked straight through on the ground (he gets through, at a Sanity cost).
+            case 109: case 110: case 111: case 112: case 113: case 114: case 115: case 116: case 117:
             {
+                // Which piece this step (or this part of it) is about, and so which wood must stand.
                 const TArray<FeyDeep::FCrossing>& Xs = FeyDeep::Crossings();
-                if (Xs.Num() < 2 || AFeyDeepCrossings::Built < 2 || !LifeOf(Deepwood))
+                TArray<const FeyDeep::FCrossing*> Beds; for (const FeyDeep::FCrossing& C : Xs) if (C.Bed1 > C.Bed0) Beds.Add(&C);
+                const FeyDeep::FCrossing* Pc = nullptr;
+                switch (Step)
                 {
-                    if (!R->bPlaced) { Map->LoadNow(Deepwood); Chuck->ResetAtLocation(FeyCheckpointWorld(Deepwood)); R->bPlaced = true; R->PkGrip = -9; R->PhaseStart = Now; return; }   // (started here: the Deepwood first)
-                    if (Since < 15.f) return;
-                    Check(false, TEXT("crossings_built")); R->CrackStep = 99; return;
+                case 109: Pc = FeyDeep::FirstOf(FeyDeep::Thorns); break;
+                case 110: Pc = FeyDeep::FirstOf(FeyDeep::Roots); break;
+                case 113: { int32 N = 0; for (const FeyDeep::FCrossing& C : Xs) if (C.Kind == FeyDeep::Overhead && N++ == R->CheckSub) Pc = &C; break; }
+                case 114: Pc = FeyDeep::FirstOf(FeyDeep::RootWall); break;
+                case 115: Pc = FeyDeep::FirstOf(FeyDeep::WallPair); break;
+                case 116: Pc = FeyDeep::FirstOf(FeyDeep::Loose); break;
+                case 117: Pc = Beds.IsValidIndex(R->CheckSub) ? Beds[R->CheckSub] : nullptr; break;
+                default: break;
                 }
-                if (R->PkGrip == -9) { R->PkGrip = -1; R->bPlaced = false; R->PhaseStart = Now; return; }   // (loaded: now the step itself)
-                const FeyDeep::FCrossing& Ro = Xs[0].Kind == FeyDeep::Roots ? Xs[0] : Xs[1];
-                const FeyDeep::FCrossing& Th = Xs[0].Kind == FeyDeep::Thorns ? Xs[0] : Xs[1];
+                const int32 Want = Step == 111 ? (R->CheckSub == 0 ? int32(Deepwood) : R->CheckSub == 1 ? int32(DenseWood1) : int32(DenseWood2)) : Step == 112 ? (R->CheckSub == 0 ? int32(DenseWood1) : int32(DenseWood2)) : Pc ? Pc->D : -1;
+                auto Next = [&](int32 To) { Uncam(); Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); Chuck->SetTestHoldWorld(FVector::ZeroVector); R->bPlaced = false; R->bShort = false; R->CrackStep = To; R->PhaseStart = Now; };
+                auto NextSub = [&]() { ++R->CheckSub; Uncam(); Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); R->bPlaced = false; R->bShort = false; R->PhaseStart = Now; };
+                if (Want < 0) { Check(false, *FString::Printf(TEXT("trial_%d_built"), Step)); R->CheckSub = 0; Next(Step == 117 ? 99 : Step + 1); return; }
+                // The wood loaded, its life and its pieces standing (put him at its checkpoint first).
+                bool bUp = Map->IsReady(Want) && LifeOf(Want) && Map->GetLoadedCount() == 1;
+                if (bUp && IsDenseWood(Want)) { bUp = false; for (TActorIterator<AFeyDeepCrossings> It(Chuck->GetWorld()); It; ++It) bUp |= It->GetDistrict() == Want; }
+                if (!bUp)
+                {
+                    if (R->TrialLoad != Want) { Map->LoadNow(Want); Chuck->ResetAtLocation(FeyCheckpointWorld(Want)); R->TrialLoad = Want; R->bPlaced = false; R->PhaseStart = Now; return; }
+                    if (Since < 20.f) return;
+                    Check(false, *FString::Printf(TEXT("trial_%d_loaded"), Step)); R->CheckSub = 0; R->TrialLoad = -1; Next(Step == 117 ? 99 : Step + 1); return;
+                }
+                R->TrialLoad = Want;
                 const FVector L = FeyLocal(Chuck->GetActorLocation()), Feet = L - FVector(0, 0, Stand);
                 auto G3 = [&](const FVector2D& P) { float Z = 0; GroundAt(P.X, P.Y, Z); return FVector(P.X, P.Y, Z); };
                 switch (Step)
                 {
-                case 109:   // from outside, under the first hoop: up, hoop to hoop toward the mouth, off past the thorns
+                case 109:   // from outside, under the first hoop: up, hoop to hoop, off past the thorns
+                case 113:   // the overhead roots, the same way (Dense Wood 1's three, then Dense Wood 2's six)
                 {
-                    const FeyDeep::FCrossing& C = Th;
-                    const float S = C.S(FVector2D(L)), From = (FeyDeep::Hoops - 1) * .5f * HoopStep;
+                    const FeyDeep::FCrossing& C = *Pc;
+                    const int32 N = Step == 109 ? FeyDeep::Hoops : C.Grips;
+                    const float S = C.S(FVector2D(L)), From = (N - 1) * .5f * HoopStep;
                     if (!R->bPlaced)
                     {
                         if (Chuck->IsJellyHanging() || Since < .5f) return;
                         Put(G3(C.At(From, 0.f)), FVector(-C.Along, 0.f)); R->Hits0 = AFeyDeepCrossings::Pricks; R->Hits1 = Chuck->GetSwingCatches();
                         R->PkGrip = -1; R->PkLastJump = 0.; R->bJumped = false; R->bShort = false; R->bPlaced = true; R->PhaseStart = Now; return;
                     }
-                    const bool bGoing = Since < 14.f && S > -FeyDeep::BedHalf - 120.f;
+                    const bool bGoing = Since < 6.f + 2.f * N && S > C.Bed0 - 120.f;
                     if (bGoing && R->bJumped) Drive(FVector(-C.Along, 0.f));
                     if (!R->bJumped && Since > .8f && Chuck->GetCharacterMovement()->IsMovingOnGround()) { Chuck->JumpPressed(); R->bJumped = true; R->PkLastJump = Now; }
                     else if (Chuck->IsSwinging() && Chuck->GetSwingGrip() != R->PkGrip && Now - R->PkLastJump > .55f) { R->PkGrip = Chuck->GetSwingGrip(); Chuck->JumpPressed(); R->PkLastJump = Now; }
-                    if (Chuck->IsSwinging() && Chuck->GetSwingCatches() - R->Hits1 >= 2 && !R->bShort) { const FVector2D E = C.At(0.f, C.HalfWidth - 30.f) + C.Along * 250.f; Cam(G3(E) + FVector(0, 0, 160.f), L); Shot(TEXT("DeepThornHoops")); R->bShort = true; }
-                    if (R->Frame % 20 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_HOOPS s=%.0f gait=%s catches=%d"), S, Chuck->GetGaitName(), Chuck->GetSwingCatches() - R->Hits1);
-                    if (bGoing || (Since < 16.f && !Chuck->GetCharacterMovement()->IsMovingOnGround())) return;
-                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_HOOPS_END s=%.0f catches=%d pricks=%d"), S, Chuck->GetSwingCatches() - R->Hits1, AFeyDeepCrossings::Pricks - R->Hits0);
-                    Check(Chuck->GetSwingCatches() - R->Hits1 >= FeyDeep::Hoops - 1, TEXT("deep_hoops_move"));
-                    Check(AFeyDeepCrossings::Pricks == R->Hits0, TEXT("deep_hoops_clear_thorns"));
-                    Check(S < -FeyDeep::BedHalf, TEXT("deep_hoops_past_thorns"));
-                    Uncam(); R->bPlaced = false; R->CrackStep = 110; R->PhaseStart = Now; return;
+                    if (Chuck->IsSwinging() && Chuck->GetSwingCatches() - R->Hits1 >= 2 && !R->bShort) { const FVector2D E = C.At(C.Bed0 - 250.f, C.HalfWidth - 50.f); Cam(G3(E) + FVector(0, 0, 150.f), L); Shot(Step == 109 ? TEXT("DenseThornHoops") : R->CheckSub == 0 ? TEXT("DenseRoots3") : TEXT("DenseRoots6")); R->bShort = true; }
+                    if (R->Frame % 20 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_SWING kind=%d s=%.0f gait=%s catches=%d"), C.Kind, S, Chuck->GetGaitName(), Chuck->GetSwingCatches() - R->Hits1);
+                    if (bGoing || (Since < 8.f + 2.f * N && !Chuck->GetCharacterMovement()->IsMovingOnGround())) return;
+                    const TCHAR* Nm = Step == 109 ? TEXT("deep_hoops") : TEXT("dense_overhead");
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_SWING_END kind=%d grips=%d s=%.0f catches=%d pricks=%d"), C.Kind, N, S, Chuck->GetSwingCatches() - R->Hits1, AFeyDeepCrossings::Pricks - R->Hits0);
+                    Check(Chuck->GetSwingCatches() - R->Hits1 >= N - 1, *FString::Printf(TEXT("%s_move"), Nm));
+                    Check(AFeyDeepCrossings::Pricks == R->Hits0, *FString::Printf(TEXT("%s_clear_thorns"), Nm));
+                    Check(S < C.Bed0, *FString::Printf(TEXT("%s_past_thorns"), Nm));
+                    if (Step == 113 && FeyDeep::FirstOf(FeyDeep::Overhead) && R->CheckSub == 0) { int32 Nn = 0; for (const FeyDeep::FCrossing& X : Xs) Nn += X.Kind == FeyDeep::Overhead; if (Nn > 1) { NextSub(); return; } }
+                    R->CheckSub = 0; Next(Step + 1); return;
                 }
                 case 110:   // from outside at a run: vault the root, sprint, leap the thorns, vault the second root
                 {
-                    const FeyDeep::FCrossing& C = Ro;
+                    const FeyDeep::FCrossing& C = *Pc;
                     const float S = C.S(FVector2D(L));
                     if (!R->bPlaced)
                     {
@@ -1479,12 +1506,11 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (bGoing)
                     {
                         Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(FVector(-C.Along, 0.f) + FVector(C.Perp(), 0.f) * FMath::Clamp(-C.X(FVector2D(L)) / 80.f, -.4f, .4f));
-                        // (the jumps where a player would press them: just before each root, and at the thorns' edge at a sprint)
                         if (R->OrchidSub == 0 && S < FeyDeep::VaultAt + 95.f) { Chuck->JumpPressed(); R->OrchidSub = 1; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_VAULT1 s=%.0f gait=%s"), S, Chuck->GetGaitName()); }
                         if (R->OrchidSub == 1 && !R->bJumped && S < FeyDeep::VaultAt - 60.f && Chuck->GetCharacterMovement()->IsMovingOnGround() && FCString::Strcmp(Chuck->GetGaitName(), TEXT("Loop")) == 0) { Chuck->SetStamina(1.f); R->bJumped = Chuck->TrySprint(); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_SPRINT s=%.0f started=%d"), S, R->bJumped ? 1 : 0); }
                         if (R->OrchidSub == 1 && S < FeyDeep::StripHalf + 60.f) { Chuck->JumpPressed(); R->OrchidSub = 2; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_LEAP s=%.0f gait=%s sprint=%d runup=%.0f"), S, Chuck->GetGaitName(), Chuck->IsSprinting() ? 1 : 0, Chuck->GetSprintRunup()); }
                         if (R->OrchidSub == 2 && S < -FeyDeep::VaultAt + 95.f) { Chuck->JumpPressed(); R->OrchidSub = 3; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_VAULT2 s=%.0f gait=%s"), S, Chuck->GetGaitName()); }
-                        if (!R->bShort && Chuck->IsSprintLeaping()) { Cam(G3(C.At(-C.HalfLen + 40.f, -C.HalfWidth + 40.f)) + FVector(0, 0, 120.f), L); Shot(TEXT("DeepRootLeap")); R->bShort = true; }   // (from inside the corridor, ahead of him)
+                        if (!R->bShort && Chuck->IsSprintLeaping()) { Cam(G3(C.At(-C.HalfLen + 40.f, -C.HalfWidth + 40.f)) + FVector(0, 0, 120.f), L); Shot(TEXT("DenseRootLeap")); R->bShort = true; }
                         if (R->Frame % 15 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_ROOTS s=%.0f x=%.0f gait=%s sprint=%d"), S, C.X(FVector2D(L)), Chuck->GetGaitName(), Chuck->IsSprinting() ? 1 : 0);
                         return;
                     }
@@ -1495,83 +1521,118 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     Check(S < -C.HalfLen, TEXT("deep_roots_through"));
                     Check(AFeyDeepCrossings::Pricks == R->Hits0, TEXT("deep_roots_clear_thorns"));
                     Check(Leaps >= 1 && Vaults + Leaps >= 2, TEXT("deep_roots_moves"));
-                    Uncam(); Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); R->bPlaced = false; R->CrackStep = 111; R->PhaseStart = Now; return;
+                    Next(111); return;
                 }
-                case 111:   // two jellyfish either side of each crossing; one held, ridden down the road at the root crossing: it goes back
+                case 111:   // the mounts: none in either dense wood; the Deepwood's jellyfish at its ways in and middle, no barriers
                 {
-                    AFeyLife* Dl = LifeOf(Deepwood);
-                    const TArray<AFeyJelly*> Js = Dl ? Dl->GetJellies() : TArray<AFeyJelly*>();
+                    if (Since < 1.f) return;
+                    AFeyLife* Lf = LifeOf(Want);
+                    if (Want == Deepwood)
+                    {
+                        const TArray<AFeyJelly*> Js = Lf ? Lf->GetJellies() : TArray<AFeyJelly*>();
+                        int32 Out = 0; for (AFeyJelly* J : Js) { const FVector H = FeyLocal(J->GetHome()); Out += DistrictAt(H.X, H.Y) != Deepwood; }
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_MOUNTS district=Deepwood jellies=%d outside=%d barriers=%d"), Js.Num(), Out, AFeyJelly::Barriers().Num());
+                        Check(Js.Num() == 3 && Out == 0, TEXT("deep_jellies_at_homes"));
+                        Check(AFeyJelly::Barriers().Num() == 0, TEXT("deep_no_barriers"));
+                    }
+                    else
+                    {
+                        const int32 Hares = Lf ? Lf->GetHares().Num() : -1, Jellies = Lf ? Lf->GetJellies().Num() : -1;
+                        int32 Strays = 0; for (TActorIterator<AFeyHare> It(Chuck->GetWorld()); It; ++It) { const FVector H = FeyLocal(It->GetActorLocation()); Strays += IsDenseWood(DistrictAt(H.X, H.Y)); }
+                        for (TActorIterator<AFeyJelly> It(Chuck->GetWorld()); It; ++It) { const FVector H = FeyLocal(It->GetActorLocation()); Strays += IsDenseWood(DistrictAt(H.X, H.Y)); }
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_MOUNTS district=%s hares=%d jellies=%d strays=%d"), District(Want).Name, Hares, Jellies, Strays);
+                        Check(Hares == 0 && Jellies == 0 && Strays == 0, TEXT("dense_no_mounts"));
+                    }
+                    if (R->CheckSub < 2) { NextSub(); return; }
+                    R->CheckSub = 0; Next(112); return;
+                }
+                case 112:   // no way round: beside every piece, from the middle of the path out through each side, a body his size stops
+                {
+                    int32 Leaks = 0, Tries = 0;
+                    FCollisionQueryParams Q(SCENE_QUERY_STAT(DenseLeak), false, Chuck);
+                    for (const FeyDeep::FCrossing& C : Xs)
+                    {
+                        if (C.D != Want) continue;
+                        for (float Sv = -C.HalfLen; Sv <= C.HalfLen + 1.f; Sv += 120.f)
+                            for (const float Side : {-1.f, 1.f})
+                            {
+                                const FVector A = G3(C.At(Sv, 0.f)) + FVector(0, 0, 45.f), B = G3(C.At(Sv, Side * 700.f)) + FVector(0, 0, 45.f);
+                                FHitResult H; ++Tries;
+                                if (!Chuck->GetWorld()->SweepSingleByChannel(H, FeyWorld(A), FeyWorld(B), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(28.f, 35.f), Q)) { ++Leaks; if (Leaks < 6) UE_LOG(LogTemp, Warning, TEXT("CHUCK_FEY_TRIAL_LEAK kind=%d s=%.0f side=%.0f"), C.Kind, Sv, Side); }
+                            }
+                    }
+                    if (R->CheckSub == 0 && !R->bShort)   // (and stills of the root crossing and a root wall from the path)
+                        if (const FeyDeep::FCrossing* Ro = FeyDeep::FirstOf(FeyDeep::Roots, Want)) { Cam(G3(Ro->At(Ro->HalfLen + 900.f, 120.f)) + FVector(0, 0, 200.f), G3(Ro->Centre) + FVector(0, 0, 80.f)); if (Since < 1.4f) return; Shot(TEXT("DenseRootCrossing")); R->bShort = true; return; }
+                    if (R->CheckSub == 1 && !R->bShort)
+                        if (const FeyDeep::FCrossing* Th = FeyDeep::FirstOf(FeyDeep::Thorns, Want)) { Cam(G3(Th->At(-Th->HalfLen - 700.f, -100.f)) + FVector(0, 0, 190.f), G3(Th->Centre) + FVector(0, 0, 80.f)); if (Since < 1.4f) return; Shot(TEXT("DenseThornCrossing")); R->bShort = true; return; }
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALLS district=%s tries=%d leaks=%d"), District(Want).Name, Tries, Leaks);
+                    Check(Tries > 40 && Leaks == 0, TEXT("dense_walls_hold"));
+                    if (R->CheckSub == 0) { NextSub(); return; }
+                    R->CheckSub = 0; Next(113); return;
+                }
+                case 114:   // the root wall: run in beside it, jump onto it just before the thorns, run along it, down past them
+                case 115:   // the facing pair: onto the first, kick across to the second, down past the thorns
+                {
+                    const FeyDeep::FCrossing& C = *Pc;
+                    const float S = C.S(FVector2D(L)), X = C.X(FVector2D(L));
+                    const float Lane = Step == 114 ? C.Side * (FeyDeep::WallFace - 38.f) : (FeyDeep::PairFace - 38.f);
                     if (!R->bPlaced)
                     {
                         if (Since < .5f) return;
-                        int32 Missing = 0;
-                        for (const FeyDeep::FCrossing& C : Xs)
-                            for (const FVector2D& Sd : {C.SideIn, C.SideOut})
-                            {
-                                int32 N = 0; for (AFeyJelly* J : Js) N += FVector2D::Distance(FVector2D(FeyLocal(J->GetHome())), Sd) < 1800.f;
-                                UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_JELLIES kind=%d side=%.0f,%.0f near=%d"), C.Kind, Sd.X, Sd.Y, N); Missing += N < 2;
-                            }
-                        Check(Missing == 0, TEXT("deep_jellies_beyond"));
-                        // the jellyfish waiting outside the root crossing
-                        AFeyJelly* J = nullptr; float Best = 1e9f;
-                        for (AFeyJelly* Q : Js) { const float D = static_cast<float>(FVector2D::Distance(FVector2D(FeyLocal(Q->GetHome())), Ro.SideOut)); if (D < Best) { Best = D; J = Q; } }
-                        if (!J) { Check(false, TEXT("deep_jelly_refuses")); R->CrackStep = 112; return; }
-                        const FVector Gp = FeyLocal(J->GetGrip());
-                        Put(FVector(Gp.X + 20.f, Gp.Y, 0.f), FVector(-Ro.Along, 0.f));
-                        R->OrchidSub = 0; R->MinDist = 1e9f; R->Hits0 = AFeyJelly::Refusals; R->bPlaced = true; R->PhaseStart = Now; return;
+                        Put(G3(C.At(C.Bed0 - 320.f, Lane)), FVector(C.Along, 0.f));
+                        R->Hits0 = AFeyDeepCrossings::Pricks; R->Hits1 = Chuck->GetWallSideRuns(); R->Aimed0 = Chuck->GetWallChains(); R->bJumped = false; R->OrchidSub = 0; R->bShort = false; R->bPlaced = true; R->PhaseStart = Now; return;
                     }
-                    if (R->OrchidSub == 0 && Since > .6f)
-                    {
-                        AFeyJelly* Pj = Chuck->GetJellyPrompt();
-                        float Bd = 1e9f; AFeyJelly* Nj = nullptr; for (AFeyJelly* Q : Js) { const float D = static_cast<float>(FVector::Dist2D(Q->GetGrip(), Chuck->GetActorLocation())); if (D < Bd) { Bd = D; Nj = Q; } }
-                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_JELLY_PROMPT prompt=%d nearest=%.0f dz=%.0f state=%s gait=%s"), Pj ? 1 : 0, Bd, Nj ? Nj->GetGrip().Z - (Chuck->GetActorLocation().Z - Stand) : 0.f, Nj ? Nj->GetStateName() : TEXT("-"), Chuck->GetGaitName());
-                        Chuck->Interact(); R->OrchidSub = 1; R->PhaseStart = Now; return;
-                    }
-                    if (R->OrchidSub == 0) return;
-                    AFeyJelly* Held = Chuck->GetJellyMount();
-                    if (R->OrchidSub == 1)
-                    {
-                        if (!Held) { if (Since > 2.f) { Check(false, TEXT("deep_jelly_refuses")); R->bPlaced = false; R->CrackStep = 112; R->PhaseStart = Now; } return; }
-                        if (Since < 1.6f) return;
-                        R->OrchidSub = 2; R->PhaseStart = Now; return;
-                    }
-                    if (!Held) { Check(false, TEXT("deep_jelly_refuses")); R->bPlaced = false; R->CrackStep = 112; R->PhaseStart = Now; return; }
-                    const FVector Jl = FeyLocal(Held->GetActorLocation());
-                    R->MinDist = FMath::Min(R->MinDist, static_cast<float>(FVector2D::Distance(FVector2D(Jl), Ro.Mouth)) - Ro.Radius);   // (its distance outside the wall's line)
-                    if (R->Frame % 10 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_JELLY_TRACK t=%.1f s=%.0f x=%.0f from_arc=%.0f v=%s state=%s barriers=%d"), Since, Ro.S(FVector2D(Jl)), Ro.X(FVector2D(Jl)), FVector2D::Distance(FVector2D(Jl), Ro.Mouth) - Ro.Radius, *Held->GetDriftVelocity().ToCompactString(), Held->GetStateName(), AFeyJelly::Barriers().Num());
-                    if (Since < 7.f) { AFeyJelly::bTestStick = true; AFeyJelly::TestStick = FVector(-Ro.Along, 0.f); Cam(Jl + FVector(Ro.Perp() * 600.f, 0.f) + FVector(Ro.Along * 300.f, 0.f) + FVector(0, 0, 120.f), Jl - FVector(0, 0, 60.f)); if (Since > 5.f && !R->bShort) { Shot(TEXT("DeepJellyBack")); R->bShort = true; } return; }
-                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_JELLY_REFUSE closest_to_line=%.0f refusals=%d hanging=%d"), R->MinDist, AFeyJelly::Refusals - R->Hits0, Chuck->IsJellyHanging() ? 1 : 0);
-                    Check(R->MinDist > 200.f && AFeyJelly::Refusals > R->Hits0, TEXT("deep_jelly_refuses"));   // (never nearer the line than 2 m, never past it)
-                    AFeyJelly::bTestStick = false; AFeyJelly::TestStick = FVector::ZeroVector; Held->Release(false);
-                    Uncam(); R->bPlaced = false; R->bShort = false; R->CrackStep = 112; R->PhaseStart = Now; return;
+                    const bool bGoing = Since < 6.f && S < C.Bed1 + 140.f;
+                    if (bGoing) Drive(FVector(C.Along, 0.f) + FVector(C.Perp(), 0.f) * FMath::Clamp((Lane - X) / 60.f, -.5f, .5f));
+                    if (!R->bJumped && S > C.Bed0 - 50.f) { Chuck->JumpPressed(); R->bJumped = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL_JUMP s=%.0f x=%.0f gait=%s"), S, X, Chuck->GetGaitName()); }
+                    if (Step == 115 && R->OrchidSub == 0 && Chuck->IsWallSideRunning() && S > C.Bed0 + 60.f) { Chuck->JumpPressed(); R->OrchidSub = 1; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_KICK s=%.0f x=%.0f"), S, X); }
+                    if (!R->bShort && Chuck->IsWallSideRunning() && (Step == 114 || R->OrchidSub == 1)) { Cam(G3(C.At(C.Bed1 + 300.f, -Lane * .3f)) + FVector(0, 0, 120.f), L); Shot(Step == 114 ? TEXT("DenseRootWall") : TEXT("DenseWallPair")); R->bShort = true; }
+                    if (R->Frame % 10 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL s=%.0f x=%.0f gait=%s"), S, X, Chuck->GetGaitName());
+                    if (bGoing || (Since < 8.f && !Chuck->GetCharacterMovement()->IsMovingOnGround())) return;
+                    const int32 Runs = Chuck->GetWallSideRuns() - R->Hits1, Chains = Chuck->GetWallChains() - R->Aimed0;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL_END kind=%d s=%.0f runs=%d chains=%d pricks=%d"), C.Kind, S, Runs, Chains, AFeyDeepCrossings::Pricks - R->Hits0);
+                    const TCHAR* Nm = Step == 114 ? TEXT("dense_wall") : TEXT("dense_pair");
+                    Check(Step == 114 ? Runs >= 1 : Chains >= 1, *FString::Printf(TEXT("%s_move"), Nm));
+                    Check(AFeyDeepCrossings::Pricks == R->Hits0, *FString::Printf(TEXT("%s_clear_thorns"), Nm));
+                    Check(S > C.Bed1, *FString::Printf(TEXT("%s_past_thorns"), Nm));
+                    Next(Step + 1); return;
                 }
-                case 112:   // no way round: at every 3 m along each wall (off the corridor) a body his size cannot pass from one side to the other
+                case 116:   // the loose roots: at a run, a jump just before each (his speed vault), on past them
                 {
-                    // (stills of each from the road outside it)
-                    if (Since < 1.4f) { Cam(G3(Ro.At(Ro.HalfLen + 900.f, 250.f)) + FVector(0, 0, 230.f), G3(Ro.Centre) + FVector(0, 0, 90.f)); if (Since > 1.2f && !R->bShort) { Shot(TEXT("DeepRootCrossing")); R->bShort = true; } return; }
-                    if (Since < 2.8f) { Cam(G3(Th.At(Th.HalfLen + 700.f, -200.f)) + FVector(0, 0, 200.f), G3(Th.Centre) + FVector(0, 0, 80.f)); if (Since > 2.6f && R->bShort) { Shot(TEXT("DeepThornCrossing")); R->bShort = false; } return; }
-                    Uncam();
-                    int32 Leaks = 0, Tries = 0;
-                    FCollisionQueryParams Q(SCENE_QUERY_STAT(DeepLeak), false, Chuck);
-                    for (const FeyDeep::FCrossing& C : Xs)
-                        for (int32 I = 2; I + 2 < C.Line.Num(); I += 2)
-                        {
-                            const FVector2D P = C.Line[I];
-                            if (FMath::Abs(C.X(P)) < C.HalfWidth + 150.f && FMath::Abs(C.S(P)) < C.HalfLen + 150.f) continue;
-                            const FeyMap::FDistrict& Ds = FeyMap::District(Deepwood);
-                            if (P.X < Ds.X0 + 80.f || P.Y > Ds.Y1 - 80.f) continue;   // (beyond the bounds already)
-                            const FVector2D Rd = (P - C.Mouth).GetSafeNormal();
-                            const FVector A = G3(P - Rd * 220.f) + FVector(0, 0, 60.f), B = G3(P + Rd * 220.f) + FVector(0, 0, 60.f);
-                            FHitResult H; ++Tries;
-                            if (!Chuck->GetWorld()->SweepSingleByChannel(H, FeyWorld(A), FeyWorld(B), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(30.f, 40.f), Q)) { ++Leaks; if (Leaks < 4) UE_LOG(LogTemp, Warning, TEXT("CHUCK_FEY_DEEP_LEAK kind=%d at=%.0f,%.0f"), C.Kind, P.X, P.Y); }
-                        }
-                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DEEP_WALLS tries=%d leaks=%d pricks=%d"), Tries, Leaks, AFeyDeepCrossings::Pricks);
-                    Check(Tries > 40 && Leaks == 0, TEXT("deep_walls_hold"));
-                    // and stills of each from the road outside
-                    R->bPlaced = false; R->CrackStep = 99; R->PhaseStart = Now; return;
+                    const FeyDeep::FCrossing& C = *Pc;
+                    const float S = C.S(FVector2D(L));
+                    if (!R->bPlaced) { if (Since < .5f) return; Put(G3(C.At(-C.HalfLen - 200.f, 0.f)), FVector(C.Along, 0.f)); R->Hits1 = Chuck->GetVaults(); R->OrchidSub = 0; R->bShort = false; R->bPlaced = true; R->PhaseStart = Now; return; }
+                    const bool bGoing = Since < 7.f && S < C.HalfLen + 100.f;
+                    if (bGoing)
+                    {
+                        Drive(FVector(C.Along, 0.f) + FVector(C.Perp(), 0.f) * FMath::Clamp(-C.X(FVector2D(L)) / 60.f, -.4f, .4f));
+                        if (C.Rolls.IsValidIndex(R->OrchidSub) && S > C.Rolls[R->OrchidSub] - 95.f) { Chuck->JumpPressed(); ++R->OrchidSub; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_LOOSE_JUMP s=%.0f gait=%s"), S, Chuck->GetGaitName()); }
+                        if (!R->bShort && Chuck->GetVaults() > R->Hits1) { Shot(TEXT("DenseLooseVault")); R->bShort = true; }
+                        return;
+                    }
+                    if (Since < 9.f && !Chuck->GetCharacterMovement()->IsMovingOnGround()) return;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_LOOSE_END s=%.0f vaults=%d"), S, Chuck->GetVaults() - R->Hits1);
+                    Check(S > C.HalfLen, TEXT("dense_loose_past"));
+                    Check(Chuck->GetVaults() - R->Hits1 >= 1, TEXT("dense_loose_vault"));
+                    Next(117); return;
                 }
+                case 117:   // each bed in turn, walked straight through on the ground with no moves: through, pricked, never stuck
+                {
+                    const FeyDeep::FCrossing& C = *Pc;
+                    const float S = C.S(FVector2D(L));
+                    const float From = C.Kind == FeyDeep::Roots ? -FeyDeep::VaultAt + 120.f : C.Bed0 - 150.f, To = C.Kind == FeyDeep::Roots ? FeyDeep::VaultAt - 120.f : C.Bed1 + 120.f;
+                    if (!R->bPlaced) { if (Since < .5f) return; Put(G3(C.At(From, 0.f)), FVector(C.Along, 0.f)); R->Hits0 = AFeyDeepCrossings::Pricks; R->MinDist = Chuck->GetSanity(); R->bPlaced = true; R->PhaseStart = Now; return; }
+                    const bool bThrough = S > To;
+                    if (!bThrough && Since < 30.f) { Chuck->SetRunHeld(true); Chuck->SetTestStickWorld(FVector(C.Along, 0.f)); Chuck->AddMovementInput(FVector(C.Along, 0.f), 1.f, true); return; }
+                    const int32 Lost = int32(R->MinDist) - Chuck->GetSanity();
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALKED kind=%d district=%s bed_m=%.1f seconds=%.1f through=%d pricks=%d sanity_lost=%d"), C.Kind, District(C.D).Name, (C.Bed1 - C.Bed0) / 100.f, Since, bThrough ? 1 : 0, AFeyDeepCrossings::Pricks - R->Hits0, Lost);
+                    Check(bThrough, TEXT("dense_thorns_walk_through"));
+                    Check(AFeyDeepCrossings::Pricks > R->Hits0 && Chuck->GetSanity() > 0, TEXT("dense_thorns_cost"));
+                    if (Beds.IsValidIndex(R->CheckSub + 1)) { NextSub(); return; }
+                    R->CheckSub = 0; Next(99); return;
                 }
-                return;
+                default: Next(Step + 1); return;
+                }
             }
             default:
                 if (Since < 1.f) return;

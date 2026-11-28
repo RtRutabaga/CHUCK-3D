@@ -1,7 +1,8 @@
 # The Feywild: the way on, through two dense woods and the Deepwood (plan)
 
 **Status: first version approved by the user 2026-11-27; revised by the user 2026-11-28 to add two dense woods, and the
-revision approved the same day with the answers below. Building: step 1 (layout) in progress.** Part of [FEYWILD.md](FEYWILD.md); written separately so as not
+revision approved the same day with the answers below. Steps 1 (layout) and 2 (look, approved 2026-11-28) built; step 3
+(trial pieces) built.** Part of [FEYWILD.md](FEYWILD.md); written separately so as not
 to collide with work on that file. It moves the Deepwood's climbs ([FEYWILD-DEEPWOOD-CROSSINGS.md](FEYWILD-DEEPWOOD-CROSSINGS.md))
 into the new dense woods.
 
@@ -292,6 +293,23 @@ wood.
 - Thresholds 0 to 4 and 9 are unchanged. 5 is the Crossroads to Dense Wood 1 (at the old second Deepwood road's mouth),
   6 Dense Wood 1 to the Deepwood (into the Deepwood's old first road, past the hag's cottage), 7 the Deepwood to Dense
   Wood 2 (the old way to Highmeadow's mouth and road), 8 Dense Wood 2 to Highmeadow (the old Deepwood road's mouth there).
+
+## Built trials (step 3, 2026-11-28)
+
+`FeyDeepCrossing.h/.cpp` (the Deepwood's climbs, moved and generalised). Each piece is set across the path at the first
+straight stretch after the last, with 4 m clear of bends either side; places are kept after them for the mites and
+flytraps (`FeyDeep::Slots`).
+
+- Dense Wood 1: loose roots, three overhead roots over thorns, the root crossing, (a mites stretch and a flytrap), a root
+  wall over a 2 m bed.
+- Dense Wood 2: the thorn crossing, six overhead roots over thorns, the facing pair of root walls over a 4.6 m bed,
+  (three flytraps), loose roots (mites), then the last run: loose roots, a root wall, three overhead roots.
+- Measured in tests, so set from them: a side run carries him about 2.6 m (root-wall bed 2 m); his kick across lands
+  short of 1.8 m on flat ground (the pair's faces 1.3 m apart); the overhead beds end short of the first and last roots.
+- **No player stuck:** in the dense woods only, thorns never take his last Sanity point, so every bed walked straight
+  through costs 2 to 4 points and always lets him out (with 5 points, an 8 m bed at thorn speed killed him every time).
+- The Deepwood: its arcs are gone; its jellyfish meet no barriers, and only the three at its two ways in and its middle
+  remain.
 
 ## Previously open for the user (now answered above)
 

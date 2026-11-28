@@ -2,6 +2,38 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 28 (third) — Feywild dense woods, step 3 (the trial pieces) (Claude)
+
+- **Asked:** the user approved the look; build on in the plan's order (step 3: the trial pieces, with the Deepwood's two
+  crossings moved into the dense woods).
+- **Source:** `main` at 02642f53; this commit.
+- **Done** (details in `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md`, "Built trials"):
+  - `FeyDeepCrossing.h/.cpp` generalised: `FeyDeep::Crossings()` lays the pieces along each dense wood's path from
+    `FeyMap::Walk` (first straight stretch after the last, 4 m clear of bends); kinds Roots, Thorns, Overhead, RootWall,
+    WallPair, Loose; `FeyDeep::Slots()` keeps places for the mites and flytraps. One `AFeyDeepCrossings` per loaded
+    dense wood (spawned by `AFeyLife`); swing grips added once per world per wood.
+  - Dense Wood 1: loose roots, 3 overhead roots, the root crossing, a root wall. Dense Wood 2: the thorn crossing, 6
+    overhead roots, the facing pair, loose roots, and a last run (loose roots, root wall, 3 overhead roots).
+  - Dense-wood thorns never take his last Sanity point (MaxSanity is 5; an 8 m bed killed him every time walked).
+  - The Deepwood: no arcs, no jellyfish barriers, three jellyfish (its two ways in and its middle).
+  - Life steps 109-112 moved and 113-117 added (see the plan's checks); `jellies_spawned` expects 3; the route walker's
+    hop only toward a point on the piece's own line.
+- **Validation (actual, uncooked editor):**
+  - Trial steps (`CHUCK_FEY_LIFE_FROM=109`, `Local/trials-life-2.log`): failures=0. Thorn crossing 5 catches, root
+    crossing 1 vault + 2 leaps, overhead 3/3 and 6/6 catches, root wall 1 side run, pair 1 chain, loose 2 vaults, all
+    without a prick; every bed walked through (2-4 Sanity); no mounts in the dense woods; path walls 0 leaks.
+  - Full `=life` (`Local/trials-life-full-1.log`): failures=2, `jellies_spawned` (expected 4, fixed to 3) and
+    `hare_stays_when_run_at` (he never moved toward the hare). Rerun from 82 (`Local/trials-life-82.log`): failures=0
+    (hare closest 65 cm).
+  - Route walk (`Local/trials-route-2.log`): stuck=0 void=0 late=0 max_loaded=2, checkpoints ok. The run before
+    (`trials-route-1.log`) stuck once when the walker's hop fired across a bend; fixed.
+  - Stills: `Local/dense-step3-sheet.png`.
+  - Not run: package verification; `=cracks` since step 1 (thresholds unchanged).
+- **Known flaws:** the overhead roots are procedural arcs from beyond the path's walls, not an oak mesh variant; the
+  root walls are smooth stacked strands; the thorn crossing's cheeks are root banks now (its dark hedge cores read as
+  black blocks in this light); flytraps, creatures and rewards are steps 4-5. Not promoted; launcher stale.
+- **Next owner:** Next part of the work can be done here (step 4, the flytraps).
+
 ## November 28 (second) — Feywild dense woods, step 2 (the look), awaiting the user's approval (Claude)
 
 - **Asked:** step 2 of `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md`, the dense woods' look in stills, then stop for approval.
