@@ -111,15 +111,15 @@ namespace
                 FFeyFlower F; F.Pos = FVector(Fp.X, Fp.Y, LandZ(LilyMere, Fp.X, Fp.Y)); F.Yaw = 300.f; F.Pads = 0; P.Flowers.Add(F); P.Clear.Add(FVector(Fp.X, Fp.Y, 180.f));
                 for (const FVector2D& C : {FVector2D(-20.f, 10.f), FVector2D(15.f, 18.f), FVector2D(5.f, -22.f)}) P.Cigs.Add(FVector(Ip.X + C.X, Ip.Y + C.Y, 24.f));
             }
-            {   // (part two) The Deepwood: mites by two of its paths; Redcap Hollow's camp.
+            {   // (part two) The Deepwood: mites by two of its paths; Redcap Hollow's camp. (2026-11-28: moved south with it, DeepShift.)
                 FPlace& P = Out[Deepwood];
-                for (const FVector& M : {FVector(-67100.f, -24300.f, 0.f), FVector(-66800.f, -24600.f, 90.f), FVector(-67400.f, -24650.f, 200.f),
-                                         FVector(-82600.f, -27400.f, 30.f), FVector(-82300.f, -27800.f, 250.f), FVector(-82900.f, -27900.f, 120.f),
+                for (const FVector& M : {FVector(-67100.f, -24300.f + DeepShift, 0.f), FVector(-66800.f, -24600.f + DeepShift, 90.f), FVector(-67400.f, -24650.f + DeepShift, 200.f),
+                                         FVector(-82600.f, -27400.f + DeepShift, 30.f), FVector(-82300.f, -27800.f + DeepShift, 250.f), FVector(-82900.f, -27900.f + DeepShift, 120.f),
                                          // (2026-11-24) two more nests, deeper in
-                                         FVector(-77000.f, -35800.f, 40.f), FVector(-77350.f, -35500.f, 170.f), FVector(-76700.f, -35450.f, 280.f),
-                                         FVector(-87600.f, -24800.f, 300.f), FVector(-87250.f, -25150.f, 60.f), FVector(-87900.f, -25200.f, 150.f)}) P.Mites.Add(M);
+                                         FVector(-77000.f, -35800.f + DeepShift, 40.f), FVector(-77350.f, -35500.f + DeepShift, 170.f), FVector(-76700.f, -35450.f + DeepShift, 280.f),
+                                         FVector(-87600.f, -24800.f + DeepShift, 300.f), FVector(-87250.f, -25150.f + DeepShift, 60.f), FVector(-87900.f, -25200.f + DeepShift, 150.f)}) P.Mites.Add(M);
                 // (2026-11-24) Two pairs of redcaps out in the wood, each near its own ground.
-                for (const FVector& Rr : {FVector(-71500.f, -34000.f, 30.f), FVector(-71250.f, -33750.f, 210.f), FVector(-85500.f, -25800.f, 120.f), FVector(-85800.f, -26050.f, 300.f)}) P.Roamers.Add(Rr);
+                for (const FVector& Rr : {FVector(-71500.f, -34000.f + DeepShift, 30.f), FVector(-71250.f, -33750.f + DeepShift, 210.f), FVector(-85500.f, -25800.f + DeepShift, 120.f), FVector(-85800.f, -26050.f + DeepShift, 300.f)}) P.Roamers.Add(Rr);
                 const TArray<FVector2D>& Sp = SpurOf(Deepwood); P.Camp = Sp.Last(); P.CampOut = (Sp[Sp.Num() - 2] - P.Camp).GetSafeNormal();
                 const FVector2D Dp = P.CampOut, Pp = Perp(Dp);
                 for (int32 K = -1; K <= 1; ++K) { const FVector2D R = P.Camp - Dp * 240.f + Pp * (K * 215.f); P.Redcaps.Add(FVector(R.X, R.Y, FMath::RadiansToDegrees(FMath::Atan2(P.Camp.Y - R.Y, P.Camp.X - R.X)))); }
@@ -687,7 +687,7 @@ void AFeyLife::SpawnHares()
         TArray<int32> From;
         switch (District)
         {
-        case Highmeadow: From = {FeyMap::Crossroads, FeyMap::Deepwood}; break;
+        case Highmeadow: From = {FeyMap::DenseWood2}; break;   // (2026-11-28: its one way in now)
         case FeyMap::Crossroads: From = {Orchard}; break;
         case Orchard: From = {FeyMap::Riverbank}; break;
         case LilyMere: From = {FeyMap::Crossroads}; break;

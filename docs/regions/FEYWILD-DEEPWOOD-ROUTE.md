@@ -1,7 +1,7 @@
 # The Feywild: the way on, through two dense woods and the Deepwood (plan)
 
-**Status: first version approved by the user 2026-11-27; revised by the user 2026-11-28 to add two dense woods. The
-revision awaits the user's approval. Nothing is built.** Part of [FEYWILD.md](FEYWILD.md); written separately so as not
+**Status: first version approved by the user 2026-11-27; revised by the user 2026-11-28 to add two dense woods, and the
+revision approved the same day with the answers below. Building: step 1 (layout) in progress.** Part of [FEYWILD.md](FEYWILD.md); written separately so as not
 to collide with work on that file. It moves the Deepwood's climbs ([FEYWILD-DEEPWOOD-CROSSINGS.md](FEYWILD-DEEPWOOD-CROSSINGS.md))
 into the new dense woods.
 
@@ -274,7 +274,26 @@ wood.
 - **No loop through the Deepwood.** Going back to the Crossroads from the Deepwood means Dense Wood 1 again.
 - **The Lily Mere can still be missed.**
 
-## Open for the user
+## Answered by the user (2026-11-28)
+
+1. **The flytrap's catch:** 2 Sanity points, and it spits him back the way he came.
+2. **The Crossroads' roads into the Deepwood:** both removed, replaced by one road to Dense Wood 1.
+3. **The dense woods' music:** `Feywild_main` with its alternate. The user then supplied `Feywild_densewood.wav` for the
+   dense woods: they play it and `Feywild_main` in turn, as the main areas alternate `Feywild_main` and `Feywild_alt`.
+4. **A moth touch while swinging:** a Sanity point, and he holds on.
+5. **Names:** Dense Wood 1 and Dense Wood 2 (checkpoints "Feywild Dense Wood 1" and "Feywild Dense Wood 2", and each one's
+   "Middle").
+
+## Built layout (step 1, 2026-11-28)
+
+- The Deepwood moved 140 m south as one block (`FeyMap::DeepShift`, Y -59000 to -29000), not the proposed 250 m: that
+  is what leaves the dense woods (100 m deep) a 40 m threshold gap on either side, as every other threshold has.
+- Dense Wood 1: X -77000 to -57000, Y -25000 to -15000. Dense Wood 2: X -104000 to -84000, the same Y. 70 m apart.
+- Thresholds 0 to 4 and 9 are unchanged. 5 is the Crossroads to Dense Wood 1 (at the old second Deepwood road's mouth),
+  6 Dense Wood 1 to the Deepwood (into the Deepwood's old first road, past the hag's cottage), 7 the Deepwood to Dense
+  Wood 2 (the old way to Highmeadow's mouth and road), 8 Dense Wood 2 to Highmeadow (the old Deepwood road's mouth there).
+
+## Previously open for the user (now answered above)
 
 1. **The flytrap's catch.** Recommendation: 2 Sanity points and spat back the way he came. The alternative is a death
    back to the last checkpoint.

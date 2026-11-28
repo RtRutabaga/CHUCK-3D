@@ -82,7 +82,8 @@ namespace
     // (2026-11-19, its save point), the river cutscene itself, and the look slice's own start.
     // (2026-11-19, stage 3: in a ninth column, with a checkpoint for each district of the rough map, FeyMap.h)
     const FChultPoint FeyPoints[]={{TEXT("FeyArrival"),TEXT("Feywild Riverbank")},{TEXT("FeyOrchard"),TEXT("Feywild Orchard")},{TEXT("FeyCrossroads"),TEXT("Feywild Crossroads")},
-        {TEXT("FeyMere"),TEXT("Feywild Lily Mere")},{TEXT("FeyDeepwood"),TEXT("Feywild Deepwood")},{TEXT("FeyHighmeadow"),TEXT("Feywild Highmeadow")},{TEXT("FeyMaze"),TEXT("Feywild Maze")},
+        {TEXT("FeyMere"),TEXT("Feywild Lily Mere")},{TEXT("FeyDenseWood1"),TEXT("Feywild Dense Wood 1")},{TEXT("FeyDeepwood"),TEXT("Feywild Deepwood")},   // (2026-11-28: the dense woods, in the way's order)
+        {TEXT("FeyDenseWood2"),TEXT("Feywild Dense Wood 2")},{TEXT("FeyHighmeadow"),TEXT("Feywild Highmeadow")},{TEXT("FeyMaze"),TEXT("Feywild Maze")},
         {TEXT("FeyRiver"),TEXT("Feywild River (dev)")},{TEXT("FeyLook"),TEXT("Feywild Look (dev)")}};
     // (2026-11-21) The spots within the districts, in a tenth column (FeyMap::Spot from Districts on).
     constexpr int32 FeyExtraFirst=FeyMap::Districts;

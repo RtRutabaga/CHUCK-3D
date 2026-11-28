@@ -38,7 +38,7 @@ namespace
     // ------------------------------------------------------------------ where they are (local Fey frame)
     // Fairy rings, out of the way of every road: by the riverbank's southern edge, in the orchard's far corner, deep in the
     // Deepwood's south-east, and on a knoll above the Lily Mere's eastern pools.
-    const FVector2D RingSpots[] = {{-11600.f, 4400.f}, {-31200.f, -10200.f}, {-65800.f, -41200.f}, {-57200.f, 38600.f}};
+    const FVector2D RingSpots[] = {{-11600.f, 4400.f}, {-31200.f, -10200.f}, {-65800.f, -41200.f + FeyMap::DeepShift}, {-57200.f, 38600.f}};
     const int32 RingDistrict[] = {Riverbank, Orchard, Deepwood, LilyMere};
     constexpr float RingR = 165.f;
     // The wisps' way: from the Moonmoth Fen's end, round its pools, to a hidden pool's western shore.

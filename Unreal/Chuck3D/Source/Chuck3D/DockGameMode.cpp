@@ -200,11 +200,18 @@ void ADockGameMode::StartPlay()
     // (2026-11-20, the user: "have main sound track areas alternate between the Main track and the Feywild_ track") Each
     // plays through, then crossfades into the other; where each has got to is followed from its playback percent.
     auto* FeyAltComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_FeywildAlt.SW_FeywildAlt"));
+    // (2026-11-28, docs/regions/FEYWILD-DEEPWOOD-ROUTE.md; the user: Feywild_main with its alternate, and the user's
+    // Feywild_densewood for the dense woods) The dense woods' two take turns the same way: the dense wood's own first, then
+    // Feywild_main (its own copy, so each place keeps its own position in it).
+    auto* FeyDenseComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_FeywildDense.SW_FeywildDense"));
+    auto* FeyDenseMainComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_FeywildMain.SW_FeywildMain"));
     struct FFeyMain { float Percent[2]={0,0}; int32 Active=0; double SwitchedAt=-100; };
-    auto FeyMainState=MakeShared<FFeyMain>();
+    auto FeyMainState=MakeShared<FFeyMain>(), FeyDenseState=MakeShared<FFeyMain>();
     for(int32 I=0;I<2;++I) if(UAudioComponent* Track=I?FeyAltComponent:FeyComponent)
         Track->OnAudioPlaybackPercentNative.AddWeakLambda(this,[FeyMainState,I](const UAudioComponent*,const USoundWave*,const float Percent){FeyMainState->Percent[I]=Percent;});
-    MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent};
+    for(int32 I=0;I<2;++I) if(UAudioComponent* Track=I?FeyDenseMainComponent:FeyDenseComponent)
+        Track->OnAudioPlaybackPercentNative.AddWeakLambda(this,[FeyDenseState,I](const UAudioComponent*,const USoundWave*,const float Percent){FeyDenseState->Percent[I]=Percent;});
+    MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent};
     if(MusicComponent)
     {
         // Smoke runs start just before the end to exercise looping without a long wait.
@@ -226,7 +233,7 @@ void ADockGameMode::StartPlay()
     struct FMusicRegion { bool Underground=false; int32 Mode=0; double TempleLeft=-1e9; bool OnDeck=false, DeckPending=false; double PendingSince=0, StormStart=0; };
     auto Region=MakeShared<FMusicRegion>();
     FTimerHandle RegionTimer;
-    World->GetTimerManager().SetTimer(RegionTimer,[World,Region,Docks=TWeakObjectPtr<UAudioComponent>(MusicComponent),Sewer=TWeakObjectPtr<UAudioComponent>(SewerScoreComponent),Night=TWeakObjectPtr<UAudioComponent>(NightComponent),Chult=TWeakObjectPtr<UAudioComponent>(ChultComponent),Bridge=TWeakObjectPtr<UAudioComponent>(BridgeComponent),Temple=TWeakObjectPtr<UAudioComponent>(TempleComponent),Interior=TWeakObjectPtr<UAudioComponent>(InteriorComponent),Run=TWeakObjectPtr<UAudioComponent>(RunComponent),Boss=TWeakObjectPtr<UAudioComponent>(BossComponent),Ship=TWeakObjectPtr<UAudioComponent>(ShipComponent),Concertina=TWeakObjectPtr<UAudioComponent>(ConcertinaComponent),StormMusic=TWeakObjectPtr<UAudioComponent>(StormComponent),IntenseMusic=TWeakObjectPtr<UAudioComponent>(IntenseComponent),Phleg=TWeakObjectPtr<UAudioComponent>(PhlegComponent),Phleg2=TWeakObjectPtr<UAudioComponent>(Phleg2Component),Phleg3=TWeakObjectPtr<UAudioComponent>(Phleg3Component),FeyMusic=TWeakObjectPtr<UAudioComponent>(FeyComponent),FeyDark=TWeakObjectPtr<UAudioComponent>(FeyDarkComponent),FeyOpen=TWeakObjectPtr<UAudioComponent>(FeyOpenComponent),FeyMaze=TWeakObjectPtr<UAudioComponent>(FeyMazeComponent),FeyAlt=TWeakObjectPtr<UAudioComponent>(FeyAltComponent),FeyMainState,PhlegScore,Phleg2Score,Phleg3Score,IntenseScore,ConcertinaScore,SewerScore,NightScore,ChultScore,BridgeScore,TempleScore,InteriorScore,RunScore,BossScore,ShipScore,TestMusic,Self=TWeakObjectPtr<ADockGameMode>(this)](){
+    World->GetTimerManager().SetTimer(RegionTimer,[World,Region,Docks=TWeakObjectPtr<UAudioComponent>(MusicComponent),Sewer=TWeakObjectPtr<UAudioComponent>(SewerScoreComponent),Night=TWeakObjectPtr<UAudioComponent>(NightComponent),Chult=TWeakObjectPtr<UAudioComponent>(ChultComponent),Bridge=TWeakObjectPtr<UAudioComponent>(BridgeComponent),Temple=TWeakObjectPtr<UAudioComponent>(TempleComponent),Interior=TWeakObjectPtr<UAudioComponent>(InteriorComponent),Run=TWeakObjectPtr<UAudioComponent>(RunComponent),Boss=TWeakObjectPtr<UAudioComponent>(BossComponent),Ship=TWeakObjectPtr<UAudioComponent>(ShipComponent),Concertina=TWeakObjectPtr<UAudioComponent>(ConcertinaComponent),StormMusic=TWeakObjectPtr<UAudioComponent>(StormComponent),IntenseMusic=TWeakObjectPtr<UAudioComponent>(IntenseComponent),Phleg=TWeakObjectPtr<UAudioComponent>(PhlegComponent),Phleg2=TWeakObjectPtr<UAudioComponent>(Phleg2Component),Phleg3=TWeakObjectPtr<UAudioComponent>(Phleg3Component),FeyMusic=TWeakObjectPtr<UAudioComponent>(FeyComponent),FeyDark=TWeakObjectPtr<UAudioComponent>(FeyDarkComponent),FeyOpen=TWeakObjectPtr<UAudioComponent>(FeyOpenComponent),FeyMaze=TWeakObjectPtr<UAudioComponent>(FeyMazeComponent),FeyAlt=TWeakObjectPtr<UAudioComponent>(FeyAltComponent),FeyDense=TWeakObjectPtr<UAudioComponent>(FeyDenseComponent),FeyDenseMain=TWeakObjectPtr<UAudioComponent>(FeyDenseMainComponent),FeyMainState,FeyDenseState,PhlegScore,Phleg2Score,Phleg3Score,IntenseScore,ConcertinaScore,SewerScore,NightScore,ChultScore,BridgeScore,TempleScore,InteriorScore,RunScore,BossScore,ShipScore,TestMusic,Self=TWeakObjectPtr<ADockGameMode>(this)](){
         auto* PC=World->GetFirstPlayerController();APawn* Pawn=PC?PC->GetPawn():nullptr;
         const auto* Chuck=Cast<AChuckCharacter>(Pawn);
         if(Chuck && (Chuck->IsInFallCutscene() || Chuck->HasDemoEnded())) return;   // the fall's own score has taken over
@@ -236,7 +243,7 @@ void ADockGameMode::StartPlay()
         // tracks, crossfading slowly, each keeping its place while another plays. In a threshold whatever plays goes on.
         if(Chuck && InFeywild(Chuck->GetActorLocation()))
         {
-            const bool bFey=Region->Mode>=50 && Region->Mode<=53;
+            const bool bFey=Region->Mode>=50 && Region->Mode<=54;
             int32 Zone=FeyMusicZone(Chuck->GetActorLocation());
             if(Zone<0) { if(bFey) return; Zone=0; }
             // The main areas' two tracks take turns: near the end of the one playing, the other comes in from its start.
@@ -249,12 +256,22 @@ void ADockGameMode::StartPlay()
                 FeyMainState->Active=Next; FeyMainState->SwitchedAt=FPlatformTime::Seconds();
                 UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_FEY_MAIN track=%s"),Next?TEXT("alt"):TEXT("main"));
             }
+            const TWeakObjectPtr<UAudioComponent> DenseTracks[]={FeyDense,FeyDenseMain};
+            if(Region->Mode==54 && DenseTracks[1-FeyDenseState->Active].IsValid() && FeyDenseState->Percent[FeyDenseState->Active]>.985f && FPlatformTime::Seconds()-FeyDenseState->SwitchedAt>20.)
+            {
+                const int32 Next=1-FeyDenseState->Active;
+                if(DenseTracks[FeyDenseState->Active].IsValid()) DenseTracks[FeyDenseState->Active]->FadeOut(4.f,0.f);
+                FeyDenseState->Percent[Next]=0.f; DenseTracks[Next]->FadeIn(4.f,.5f,0.f);
+                FeyDenseState->Active=Next; FeyDenseState->SwitchedAt=FPlatformTime::Seconds();
+                UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_FEY_DENSE track=%s"),Next?TEXT("main"):TEXT("dense"));
+            }
             if(Region->Mode==50+Zone) return;
             if(!bFey)
                 for(const TWeakObjectPtr<UAudioComponent>& Track : {Docks,Sewer,Night,Chult,Bridge,Temple,Interior,Run,Boss,Ship,Concertina,StormMusic,IntenseMusic,Phleg,Phleg2,Phleg3})
                     if(Track.IsValid() && Track->IsPlaying()) Track->FadeOut(1.5f,0.f);
-            const TWeakObjectPtr<UAudioComponent> FeyTracks[]={MainTracks[FeyMainState->Active].IsValid()?MainTracks[FeyMainState->Active]:FeyMusic,FeyDark,FeyOpen,FeyMaze};
-            for(int32 I=0;I<4;++I)
+            const TWeakObjectPtr<UAudioComponent> FeyTracks[]={MainTracks[FeyMainState->Active].IsValid()?MainTracks[FeyMainState->Active]:FeyMusic,FeyDark,FeyOpen,FeyMaze,
+                DenseTracks[FeyDenseState->Active].IsValid()?DenseTracks[FeyDenseState->Active]:FeyDense};
+            for(int32 I=0;I<5;++I)
             {
                 const TWeakObjectPtr<UAudioComponent>& Track=FeyTracks[I];
                 if(!Track.IsValid()) continue;
@@ -3218,7 +3235,7 @@ void ADockGameMode::Tick(float DeltaSeconds)
                 Dwarf ? Dwarf->GetMaxJawOpen() : 0.f,Dwarf ? Dwarf->GetJawOpen() : 0.f,Dwarf ? Dwarf->GetBlinks() : 0,Dwarf && Dwarf->Lines.Num() ? *Dwarf->Lines[0] : TEXT(""));
             // The score sinks under them while they speak.
             UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_DUCK_MEASURE speaking=%d duck=%.2f tracks=%d"),Dwarf && Dwarf->IsSpeaking() ? 1 : 0,MusicDuck,MusicTracks.Num());
-            Check(Dwarf && Dwarf->IsSpeaking() && MusicDuck<.4f && MusicTracks.Num()==21 && MusicTracks[0].IsValid(),   // docks, sewer, night, Chult, Chult bridge, Chult temple, temple interior, temple run, sanctum, ship, ship concertina, ship storm, ship storm intense, Phlegethos, Phlegethos 2, the fortress encounter, the Feywild's main, dark, open, maze and its second main (2026-11-20)
+            Check(Dwarf && Dwarf->IsSpeaking() && MusicDuck<.4f && MusicTracks.Num()==23 && MusicTracks[0].IsValid(),   // docks, sewer, night, Chult, Chult bridge, Chult temple, temple interior, temple run, sanctum, ship, ship concertina, ship storm, ship storm intense, Phlegethos, Phlegethos 2, the fortress encounter, the Feywild's main, dark, open, maze and its second main (2026-11-20), the dense woods' own and its copy of the main (2026-11-28)
                 TEXT("the music ducks under NPC speech"));
             Check(Dwarf && Dwarf->GetVoiceSoundCount()==1 && Dwarf->GetFaceBoneCount()==5 && Dwarf->IsSpeaking() && Dwarf->GetMaxJawOpen()>4.f && Dwarf->GetBlinks()>=1
                 && Dwarf->Lines.Num()==1 && Dwarf->Lines[0].StartsWith(TEXT("Ach, away")),

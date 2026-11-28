@@ -2,6 +2,54 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 28 — Feywild: the way on through two dense woods, step 1 (layout) (Claude)
+
+- **Asked:** merge `origin/claude/clever-feynman-s6sycn` (the revised plan `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md`,
+  approved with the user's five answers) and build it in order, stopping after step 1 (layout) and step 2 (look). The
+  user also supplied `Feywild_densewood.wav` for the dense woods.
+- **Source:** `main` at e609d62e, the plan branch fast-forwarded in (803215c3); this commit.
+- **Done (step 1 only):**
+  - The Deepwood moved 140 m south as one block (`FeyMap::DeepShift`): its rectangle, roads, Redcap Hollow, the hag's
+    cottage, its giant caps, mites and roaming redcaps, its fairy ring, and the test shots. Its land reads its noise at
+    its old place, so it kept its shape. 140 m (not the plan's "about 250") is what gives 40 m thresholds both sides.
+  - Two new districts appended to `EDistrict`: `DenseWood1` (X -77000..-57000) and `DenseWood2` (X -104000..-84000),
+    both Y -25000..-15000. Rough form: one winding path each (two roads meeting at the middle, no ring), ordinary oaks
+    at 160 a hectare, moss, ferns, little grass.
+  - Thresholds: 0-4 and 9 unchanged; 5 Crossroads to Dense Wood 1, 6 Dense Wood 1 to Deepwood, 7 Deepwood to Dense Wood 2
+    (the old way to Highmeadow's mouth), 8 Dense Wood 2 to Highmeadow (the old Deepwood road there). The Crossroads'
+    road to Highmeadow and one of its two Deepwood roads are gone with their arches and rim notches; the land, rim and
+    planting close over them (computed from the mouths, so nothing is left).
+  - Checkpoints: `FeyMap::Checkpoint`'s entry table is now `{0, 0, 1, 3, 6, 8, 9, 5, 7}`. Highmeadow's is on its road
+    in from Dense Wood 2. New "Feywild Dense Wood 1/2" (at each start) and "... Middle" spots; a death in a dense wood
+    returns him to the last of them he reached. Dev menu: the two checkpoints in the ninth column, the middles in the tenth.
+  - Signposts: the Crossroads' post points on to Dense Wood 1; the Deepwood's to Redcap Hollow and to the way on, with no
+    odd arrow at its mouth; Highmeadow's post moved to its new road.
+  - Hares: Highmeadow's entrance herd comes from Dense Wood 2; `hare_near_entrance`, `hare_refuses` (87), and the
+    jellyfish steps 105/106 now use the new mouths.
+  - The Deepwood crossings still stand at the way on (now to Dense Wood 2) until step 3 moves them.
+  - Music: zone 4 for the dense woods, `SW_FeywildDense` (the user's track, 187 s, `Tools/import_fey_dense_music.py`;
+    also in `create_feywild_assets.py`) and a copy of `SW_FeywildMain` in turn. The smoke's track count is now 23.
+- **Changed:** `FeyMap.h/.cpp`, `FeyMapTest.cpp`, `FeyLife.cpp`, `FeyDelights.cpp`, `FeyDeepCrossing.cpp`,
+  `DockGameMode.cpp`, `DockMenu.cpp`; `Tools/create_feywild_assets.py`, new `Tools/import_fey_dense_music.py`;
+  `SourceAssets/Audio/Feywild_densewood.wav` (LFS) and `Content/Art/Audio/SW_FeywildDense.uasset`; the plan doc.
+- **Contract:** no rig, slot, clip or socket change. `FeyMap::Districts` is 9; spot indices from `Districts` on moved by 2
+  (saves and the menu use point names).
+- **Validation (actual, uncooked editor `-game`):**
+  - Route walk (`-ChuckFeyMapTest`, `Local/dense-route-1.log`): 36 legs, 6604 m, stuck=0 void=0 late=0 max_loaded=2,
+    missing=0; all 24 checkpoints and spots ok=1, failures=0. Dense Wood 1 16.69 ms, Dense Wood 2 16.78 ms (60 fps cap).
+    Worst threshold frame 770 ms, one uncooked spike as in earlier editor runs (563, 678 ms).
+  - `=cracks` (`Local/dense-cracks-1.log`): thresholds 5-8 have 0 leaks in all three states. Leaks remain on 2 (15),
+    3 (6) and 9 (797, the maze stair), 1404 in all. The launcher package from before this change gives the same
+    thresholds 1488 (`Local/base-cracks-launcher.log`), so they predate this work; not fixed.
+  - Stills (`=stills`, `Local/dense-step1-sheet.png`): the filled roads, the dense woods' starts and middles, the
+    Deepwood's way on.
+  - Not run: `=life`, package verification, hand play. No package built; not promoted.
+- **Known flaws:** the dense woods are rough (wide path, open, no trials, Deepwood blue caps and lighting not yet
+  theirs); the Deepwood's planting differs in detail (the scatter noise is read at the new place); the dense woods'
+  look is step 2.
+- **Launcher:** stale (still FeywildSporesTrio; this layout is not in it).
+- **Next owner:** Next part of the work can be done here (step 2, the dense woods' look, after the user reviews step 1).
+
 ## November 27 (second) — Feywild: spores, white marble, trio, beast, cigarettes (Claude)
 
 - **Asked:**

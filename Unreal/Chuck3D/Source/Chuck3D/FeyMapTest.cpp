@@ -72,12 +72,12 @@ namespace
     const FShot Shots[] = {
         {TEXT("CanyonOrchardEnd"), Orchard, {-30200.f, 900.f}, {-28000.f, 0.f}},           // the first threshold's end, from the orchard
         {TEXT("CanyonInside"), Riverbank, {-23300.f, 100.f}, {-25500.f, 0.f}},            // looking into it from the riverbank
-        {TEXT("RootTunnelMouth"), Crossroads, {-62000.f, -8600.f}, {-62500.f, -11000.f}}, // a root tunnel's mouth in its bank
+        {TEXT("RootTunnelMouth"), Crossroads, {-74000.f, -8600.f}, {-74500.f, -11000.f}}, // a root tunnel's mouth in its bank (2026-11-28: the one to Dense Wood 1)
         {TEXT("CrossroadsArch"), Crossroads, {-62200.f, -3400.f}, {-67750.f, 0.f}},
         {TEXT("Pads"), LilyMere, {-73480.f, 16300.f}, {-72600.f, 19500.f}},
         {TEXT("PadsAcross"), LilyMere, {-72300.f, 19600.f}, {-73500.f, 15500.f}},
-        {TEXT("DeepwoodPath"), Deepwood, {-68500.f, -25000.f}, {-75000.f, -30000.f}},
-        {TEXT("DeepwoodHollow"), Deepwood, {-80300.f, -37300.f}, {-82000.f, -40000.f}},
+        {TEXT("DeepwoodPath"), Deepwood, {-68500.f, -25000.f + DeepShift}, {-75000.f, -30000.f + DeepShift}},   // (2026-11-28: moved south with it)
+        {TEXT("DeepwoodHollow"), Deepwood, {-80300.f, -37300.f + DeepShift}, {-82000.f, -40000.f + DeepShift}},
         {TEXT("Overlook"), Highmeadow, {-111650.f, 12600.f}, {-134000.f, 5000.f}},
         {TEXT("MazeGate"), Maze, {-119700.f, 4300.f}, {-134000.f, 5000.f}},
         {TEXT("MazeCorridor"), Maze, {-134000.f + 11700.f, 5000.f + 2100.f}, {-134000.f, 5000.f}},
@@ -94,7 +94,15 @@ namespace
         // (2026-11-21, stage 5) The first flower and its vines, a pollen bed, the orchids over the road, the moths.
         {TEXT("LifeFlower"), Riverbank, {-13650.f, -2350.f}, {-14300.f, -3300.f}}, {TEXT("LifePollen"), Orchard, {-30600.f, 400.f}, {-33500.f, 1300.f}},
         {TEXT("LifeOrchids"), Orchard, {-48700.f, -4300.f}, {-48259.f, -5603.f}}, {TEXT("LifeMoths"), LilyMere, {-67300.f, 30200.f}, {-66779.f, 31555.f}},
-        {TEXT("TunnelMouthB"), Crossroads, {-2e5f, -2.f}, {5.f, 0.f}}, {TEXT("TunnelMouthA"), Deepwood, {-2e5f, -2.f}, {5.f, 1.f}},
+        {TEXT("TunnelMouthB"), Crossroads, {-2e5f, -2.f}, {5.f, 0.f}}, {TEXT("TunnelMouthA"), Deepwood, {-2e5f, -2.f}, {6.f, 1.f}},
+        // (2026-11-28, docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) The removed roads' places, from the Crossroads' ring and its
+        // great tree, and from Highmeadow: nothing should show a road was there.
+        {TEXT("FilledWest"), Crossroads, {-70800.f, 300.f}, {-79000.f, 2000.f}}, {TEXT("FilledSouth"), Crossroads, {-66400.f, -2800.f}, {-62500.f, -11000.f}},
+        {TEXT("FilledWestFromTree"), Crossroads, {-69800.f, 900.f}, {-79000.f, 2000.f}}, {TEXT("FilledHighmeadow"), Highmeadow, {-89000.f, 3500.f}, {-83000.f, 2000.f}},
+        // The dense woods in rough form: in at each one's mouth, its middle; the Deepwood's way on to Dense Wood 2.
+        {TEXT("DenseWood1In"), DenseWood1, {-74500.f, -16000.f}, {-73000.f, -19500.f}}, {TEXT("DenseWood1Middle"), DenseWood1, {-68500.f, -21000.f}, {-67000.f, -19000.f}},
+        {TEXT("DenseWood2In"), DenseWood2, {-86500.f, -24000.f}, {-90000.f, -21000.f}}, {TEXT("DenseWood2Middle"), DenseWood2, {-101500.f, -20000.f}, {-98500.f, -17800.f}},
+        {TEXT("DeepwoodWayOn"), Deepwood, {-82000.f, -27000.f + DeepShift}, {-87000.f, -21000.f + DeepShift}},
     };
     void In(FRun& R, int32 D, int32 Ta, int32 Tb) { AddLeg(R, FString::Printf(TEXT("%s_%d_%d"), District(D).Name, Ta, Tb), Walk(D, Ta, Tb)); }
 }
@@ -122,10 +130,14 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     {
         Way(*R, 1, true); In(*R, Crossroads, 1, 2); Way(*R, 2, false); In(*R, Orchard, 2, 1); Way(*R, 1, true);
         In(*R, Crossroads, 1, 3); Way(*R, 3, true); In(*R, LilyMere, 3, 4); Way(*R, 4, false);
-        In(*R, Crossroads, 4, 5); Way(*R, 5, true); In(*R, Deepwood, 5, -2); In(*R, Deepwood, -2, 6); Way(*R, 6, false);
-        In(*R, Crossroads, 6, 8); Way(*R, 8, true); In(*R, Highmeadow, 8, 7); Way(*R, 7, false);
-        In(*R, Deepwood, 7, -1); In(*R, Deepwood, -1, 7); Way(*R, 7, true);
-        In(*R, Highmeadow, 7, -2); In(*R, Highmeadow, -2, 9); Way(*R, 9, true); In(*R, Maze, 9, -1);
+        // (2026-11-28, docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) The one way on: the Crossroads, Dense Wood 1, the Deepwood,
+        // Dense Wood 2, Highmeadow, the maze; each dense wood walked back to its start and on again, so each threshold is
+        // crossed both ways.
+        In(*R, Crossroads, 4, 5); Way(*R, 5, true); In(*R, DenseWood1, 5, 6); Way(*R, 6, true);
+        In(*R, Deepwood, 6, -2); In(*R, Deepwood, -2, 6); Way(*R, 6, false); In(*R, DenseWood1, 6, -1); In(*R, DenseWood1, -1, 6); Way(*R, 6, true);
+        In(*R, Deepwood, 6, -1); In(*R, Deepwood, -1, 7); Way(*R, 7, true); In(*R, DenseWood2, 7, 8); Way(*R, 8, true);
+        In(*R, Highmeadow, 8, -1); In(*R, Highmeadow, -1, 8); Way(*R, 8, false); Way(*R, 8, true);
+        In(*R, Highmeadow, 8, -2); In(*R, Highmeadow, -2, 9); Way(*R, 9, true); In(*R, Maze, 9, -1);
     }
     float Length = 0; for (int32 I = 1; I < R->Points.Num(); ++I) Length += FVector::Dist2D(R->Points[I], R->Points[I - 1]);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAP_ROUTE points=%d legs=%d length_m=%.0f short=%d"), R->Points.Num(), R->LegNames.Num(), Length / 100.f, R->bShort);
@@ -929,7 +941,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (!R->bPlaced)
                 {
                     // The fern nearest the crows' first perch, of the Feywild's own (M_FeyFern), on the Deepwood's ground.
-                    const FVector Near = DelightsOf(Deepwood)->GetCrows().Num() ? DelightsOf(Deepwood)->GetCrows()[0].Perch : FVector(-70000.f, -33000.f, 0.f);
+                    const FVector Near = DelightsOf(Deepwood)->GetCrows().Num() ? DelightsOf(Deepwood)->GetCrows()[0].Perch : FVector(-70000.f, -33000.f + DeepShift, 0.f);
                     float Best = 1e18f; R->PadAt = FVector::ZeroVector;
                     for (TObjectIterator<UHierarchicalInstancedStaticMeshComponent> It; It; ++It)
                     {
@@ -998,11 +1010,11 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (R->OrchidSub == 0)
                     {
                         Check(Hares.Num() >= 4, TEXT("hares_spawned"));
-                        // (2026-11-26) a herd just inside each way in from the Crossroads and the Deepwood
+                        // (2026-11-26) a herd just inside each way in (2026-11-28: its one way in, from Dense Wood 2)
                         for (int32 Th = 0; Th < Thresholds; ++Th)
                         {
                             const FThreshold& Wy = Threshold(Th);
-                            if (Wy.B != Highmeadow || (Wy.A != FeyMap::Crossroads && Wy.A != FeyMap::Deepwood)) continue;
+                            if (Wy.B != Highmeadow || Wy.A != FeyMap::DenseWood2) continue;
                             float Near = 1e9f; for (int32 I = 0; I < Hares.Num(); ++I) Near = FMath::Min(Near, static_cast<float>(FVector2D::Distance(FVector2D(FeyLocal(Hares[I]->GetHome())), Wy.PB)));
                             UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HARE_TEST_ENTRANCE from=%s nearest=%.0f hares=%d"), FeyMap::District(Wy.A).Name, Near, Hares.Num());
                             Check(Near < 4500.f, TEXT("hare_near_entrance"));
@@ -1095,11 +1107,11 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     Check(R->SpeedInN > 5 && In < Out * .7f, TEXT("hare_pollen"));
                     Chuck->SetTestStickWorld(FVector::ZeroVector); R->bPlaced = false; R->CrackStep = 87; R->PhaseStart = Now; return;
                 }
-                case 87:   // toward the mouth of the threshold from the Crossroads: it will not go
+                case 87:   // toward the mouth of the threshold from Dense Wood 2 (2026-11-28; was the Crossroads'): it will not go
                 {
                     AFeyHare* H = Chuck->GetRideMount(); if (!H) { Check(false, TEXT("hare_refuses")); R->CrackStep = 89; return; }
-                    FVector2D Mouth = FVector2D::ZeroVector; for (int32 Th = 0; Th < Thresholds; ++Th) if (Threshold(Th).A == FeyMap::Crossroads && Threshold(Th).B == Highmeadow) Mouth = Threshold(Th).PB;
-                    const FVector Start = FVector(Mouth + FVector2D(-1500.f, 300.f), 0.f);
+                    FVector2D Mouth = FVector2D::ZeroVector, InTo(-1.f, 0.f); for (int32 Th = 0; Th < Thresholds; ++Th) if (Threshold(Th).A == FeyMap::DenseWood2 && Threshold(Th).B == Highmeadow) { Mouth = Threshold(Th).PB; InTo = (Threshold(Th).PB - Threshold(Th).PA).GetSafeNormal(); }
+                    const FVector Start = FVector(Mouth + InTo * 1500.f + FVector2D(-InTo.Y, InTo.X) * 300.f, 0.f);
                     if (!R->bPlaced) { if (Since < .6f) { Chuck->SetTestStickWorld(FVector::ZeroVector); return; } float Z = 0; GroundAt(Start.X, Start.Y, Z); H->SetActorLocationAndRotation(FeyWorld(FVector(Start.X, Start.Y, Z + AFeyHare::HalfHeight + 4.f)), (FVector(Mouth, 0.f) - Start).Rotation(), false, nullptr, ETeleportType::TeleportPhysics); R->Hits0 = AFeyHare::Refusals; R->Hits1 = AFeyHare::Throws; R->MinDist = 1e9f; R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now; return; }
                     const FVector L = FeyLocal(H->GetActorLocation());
                     R->MinDist = FMath::Min(R->MinDist, FVector2D::Distance(FVector2D(L), Mouth));
@@ -1319,10 +1331,10 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     Check(R->SpeedIn > 100.f, TEXT("jelly_round_trunk"));
                     AFeyJelly::TestStick = FVector::ZeroVector; Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 105; R->PhaseStart = Now; return;
                 }
-                case 105:   // at a way out (toward the Crossroads): it drifts back, he stays on
+                case 105:   // at a way out (toward Dense Wood 1; 2026-11-28, was the Crossroads): it drifts back, he stays on
                 {
                     if (!Held) { Check(false, TEXT("jelly_refuses")); R->CrackStep = 107; return; }
-                    FVector2D Mouth = FVector2D::ZeroVector; for (int32 Th = 0; Th < Thresholds; ++Th) if (Threshold(Th).A == FeyMap::Crossroads && Threshold(Th).B == Deepwood) Mouth = Threshold(Th).PB;
+                    FVector2D Mouth = FVector2D::ZeroVector; for (int32 Th = 0; Th < Thresholds; ++Th) if (Threshold(Th).A == FeyMap::DenseWood1 && Threshold(Th).B == Deepwood) Mouth = Threshold(Th).PB;
                     if (!R->bPlaced)
                     {
                         AFeyJelly::TestStick = FVector::ZeroVector;
@@ -1341,7 +1353,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 }
                 case 106:   // put on the way out itself: it shakes him off; no Sanity lost; he lands on his feet
                 {
-                    int32 Way = -1; for (int32 Th = 0; Th < Thresholds; ++Th) if (Threshold(Th).A == FeyMap::Crossroads && Threshold(Th).B == Deepwood) Way = Th;
+                    int32 Way = -1; for (int32 Th = 0; Th < Thresholds; ++Th) if (Threshold(Th).A == FeyMap::DenseWood1 && Threshold(Th).B == Deepwood) Way = Th;
                     if (!R->bPlaced)
                     {
                         if (!Held || Way < 0) { Check(false, TEXT("jelly_shakes_leaving")); R->CrackStep = 107; return; }

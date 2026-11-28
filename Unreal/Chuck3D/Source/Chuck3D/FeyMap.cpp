@@ -104,9 +104,14 @@ namespace
         {TEXT("Orchard"), TEXT("FeyOrchard"), TEXT("Feywild Orchard"), -52500, -28000, -12500, 12500, 0, {-40000, 0}, 1500},
         {TEXT("Crossroads"), TEXT("FeyCrossroads"), TEXT("Feywild Crossroads"), -79000, -56500, -11000, 11000, 0, {-67750, 0}, 3100},
         {TEXT("LilyMere"), TEXT("FeyMere"), TEXT("Feywild Lily Mere"), -80500, -54000, 15000, 41500, 2, {-67000, 28000}, 1700},
-        {TEXT("Deepwood"), TEXT("FeyDeepwood"), TEXT("Feywild Deepwood"), -90000, -60000, -45000, -15000, 1, {-75000, -30000}, 1800},
+        {TEXT("Deepwood"), TEXT("FeyDeepwood"), TEXT("Feywild Deepwood"), -90000, -60000, -45000 + DeepShift, -15000 + DeepShift, 1, {-75000, -30000 + DeepShift}, 1800},
         {TEXT("Highmeadow"), TEXT("FeyHighmeadow"), TEXT("Feywild Highmeadow"), -113000, -83000, -10000, 20000, 2, {-101000, 3000}, 1600},
         {TEXT("Maze"), TEXT("FeyMaze"), TEXT("Feywild Maze"), -149000, -119000, -10000, 20000, 3, {-134000, 5000}, 0},
+        // (2026-11-28, docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) The dense woods, in the band freed by moving the Deepwood south:
+        // Dense Wood 1 under the Crossroads, Dense Wood 2 under Highmeadow, 70 m apart. Each 200 by 100 m, one winding path
+        // through it (no ring: its two roads meet at its middle).
+        {TEXT("DenseWood1"), TEXT("FeyDenseWood1"), TEXT("Feywild Dense Wood 1"), -77000, -57000, -25000, -15000, 4, {-67000, -19000}, 0},
+        {TEXT("DenseWood2"), TEXT("FeyDenseWood2"), TEXT("Feywild Dense Wood 2"), -104000, -84000, -25000, -15000, 4, {-98500, -17800}, 0},
     };
     const FThreshold Ways[Thresholds] = {
         {Riverbank, Orchard, {-24000, 0}, {-28000, 0}, 0, 0, 900, RockCut},
@@ -114,10 +119,12 @@ namespace
         {Orchard, Crossroads, {-52500, 6000}, {-56500, 6000}, 0, 0, -900, RootTunnel},
         {Crossroads, LilyMere, {-61500, 11000}, {-61500, 15000}, 0, 0, 900, RockCut},
         {Crossroads, LilyMere, {-73500, 11000}, {-73500, 15000}, 0, 0, -900, RockCut},
-        {Crossroads, Deepwood, {-62500, -11000}, {-62500, -15000}, 0, 0, 900, RootTunnel},
-        {Crossroads, Deepwood, {-74500, -11000}, {-74500, -15000}, 0, 0, -900, RootTunnel},
-        {Deepwood, Highmeadow, {-86500, -15000}, {-86500, -10000}, 0, 0, 1000, RootTunnel},
-        {Crossroads, Highmeadow, {-79000, 2000}, {-83000, 2000}, 0, 0, 900, RockCut},
+        // (2026-11-28) The way on is one road: the Crossroads' two roads into the Deepwood and its road to Highmeadow are gone,
+        // and the Deepwood's way to Highmeadow now leads into Dense Wood 2 at the same mouth.
+        {Crossroads, DenseWood1, {-74500, -11000}, {-74500, -15000}, 0, 0, -900, RootTunnel},
+        {DenseWood1, Deepwood, {-62500, -25000}, {-62500, -15000 + DeepShift}, 0, 0, 900, RootTunnel},
+        {Deepwood, DenseWood2, {-86500, -15000 + DeepShift}, {-86500, -25000}, 0, 0, 900, RootTunnel},
+        {DenseWood2, Highmeadow, {-86500, -15000}, {-86500, -10000}, 0, 0, 1000, RootTunnel},
         {Highmeadow, Maze, {-113000, 5000}, {-119000, 5000}, 2000, 0, 1100, StoneStair},   // (in line with the maze's gate)
     };
     // From a district's mouth on a threshold in to its ring (bends only).
@@ -126,21 +133,26 @@ namespace
         {Riverbank, 0, 4, {{-20000, 1000}, {-15000, -1500}, {-9000, 1800}, {-7000, -229}}},
         {Orchard, 0, 1, {{-33000, 1500}}}, {Orchard, 1, 1, {{-46000, -4000}}}, {Orchard, 2, 1, {{-46500, 5000}}},
         {Crossroads, 1, 1, {{-60000, -3500}}}, {Crossroads, 2, 1, {{-60000, 3500}}}, {Crossroads, 3, 1, {{-63000, 6500}}}, {Crossroads, 4, 1, {{-72000, 6500}}},
-        {Crossroads, 5, 1, {{-63500, -6500}}}, {Crossroads, 6, 1, {{-72500, -6500}}}, {Crossroads, 8, 1, {{-74000, 1500}}},
+        {Crossroads, 5, 1, {{-72500, -6500}}},
         {LilyMere, 3, 1, {{-62500, 21000}}}, {LilyMere, 4, 1, {{-72000, 21000}}},
-        {Deepwood, 5, 2, {{-64000, -22000}, {-70000, -26000}}}, {Deepwood, 6, 1, {{-74000, -22000}}}, {Deepwood, 7, 2, {{-87000, -21000}, {-82000, -27000}}},
-        {Highmeadow, 8, 2, {{-89000, 3500}, {-95000, 2500}}}, {Highmeadow, 7, 3, {{-89500, -3000}, {-93500, 1500}, {-95000, 2500}}}, {Highmeadow, 9, 1, {{-107000, 5000}}},
+        {Deepwood, 6, 2, {{-64000, -22000 + DeepShift}, {-70000, -26000 + DeepShift}}}, {Deepwood, 7, 2, {{-87000, -21000 + DeepShift}, {-82000, -27000 + DeepShift}}},
+        {Highmeadow, 8, 3, {{-89500, -3000}, {-93500, 1500}, {-95000, 2500}}}, {Highmeadow, 9, 1, {{-107000, 5000}}},
+        // The dense woods' winding paths, each from a mouth to the wood's middle (2026-11-28, rough form).
+        {DenseWood1, 5, 4, {{-73000, -19500}, {-75000, -22500}, {-71000, -22800}, {-68500, -21000}}},
+        {DenseWood1, 6, 4, {{-59500, -21500}, {-61000, -17500}, {-64500, -17000}, {-66000, -17800}}},
+        {DenseWood2, 7, 4, {{-90000, -21000}, {-94000, -23000}, {-99500, -22800}, {-101500, -20000}}},
+        {DenseWood2, 8, 4, {{-89500, -18500}, {-93000, -17000}, {-95500, -19500}, {-97000, -18900}}},
         {Maze, 9, 0, {}},
     };
     // From a district's ring out to a landmark.
     struct FSpur { int32 D, N; FVector2D P[3]; };
     const FSpur Spurs[] = {
-        {Deepwood, 2, {{-80000, -37000}, {-82000, -40000}}},     // Redcap Hollow
+        {Deepwood, 2, {{-80000, -37000 + DeepShift}, {-82000, -40000 + DeepShift}}},     // Redcap Hollow
         {Highmeadow, 2, {{-106000, 9000}, {-111900, 12500}}},    // the Maze Overlook
         {LilyMere, 1, {{-66500, 35000}}},                         // the fen
     };
     const FVector Pools[] = {{-67000, 28000, 1050}, {-59500, 32500, 2300}, {-75500, 35500, 2700}, {-66000, 39300, 1500}, {-57500, 21500, 1500}, {-77000, 23000, 1400}};
-    const FVector2D Overlook(-111900, 12500), Redcap(-82000, -40000), Wisteria(-110300, 14800);
+    const FVector2D Overlook(-111900, 12500), Redcap(-82000, -40000 + DeepShift), Wisteria(-110300, 14800);
     float RapidX(float Y) { return -95000.f + 600.f * FMath::Sin(Y / 3000.f); }
     float RapidWL(float Y) { return 20.f + 90.f * (Y + 10000.f) / 30000.f + 220.f * Smooth(13800.f, 14200.f, Y); }
 
@@ -224,7 +236,7 @@ namespace
     {
         static const FVector Spot = []()
         {
-            const FVector2D Want(-66500.f, -21000.f); float Best = 1e18f; FVector2D At = Want, Tn(1, 0);
+            const FVector2D Want(-66500.f, -21000.f + DeepShift); float Best = 1e18f; FVector2D At = Want, Tn(1, 0);
             for (const TArray<FVector2D>& L : Data().Lines[Deepwood])
                 for (int32 I = 0; I + 1 < L.Num(); ++I)
                 {
@@ -239,12 +251,14 @@ namespace
         return Spot;
     }
     // The Deepwood's own lie of the land before the cottage's ground is levelled (Land's terms for it).
-    float DeepRaw(float X, float Y) { const int32 D = Deepwood; return 40.f * Noise(X, Y, 2600, D) + 18.f * Noise(X, Y, 700, D + 7) + 6.f * Noise(X, Y, 160, D + 13) + 80.f * Noise(X, Y, 1100, 50) + 40.f * Noise(X, Y, 330, 51); }
+    // (2026-11-28) Its noise read at its old place, so the land kept its shape when it moved south.
+    float DeepRaw(float X, float Y) { const int32 D = Deepwood; Y -= DeepShift; return 40.f * Noise(X, Y, 2600, D) + 18.f * Noise(X, Y, 700, D + 7) + 6.f * Noise(X, Y, 160, D + 13) + 80.f * Noise(X, Y, 1100, 50) + 40.f * Noise(X, Y, 330, 51); }
     // A district's land: its own character, its paths pressed in, flattened to each threshold's mouth, a wooded rim.
     float Land(int32 D, float X, float Y, float* OutPath = nullptr, float* OutWet = nullptr)
     {
         const FDistrict& Ds = Table[D];
-        float H = 40.f * Noise(X, Y, 2600, D) + 18.f * Noise(X, Y, 700, D + 7) + 6.f * Noise(X, Y, 160, D + 13), Wet = 0;
+        const float Yn = D == Deepwood ? Y - DeepShift : Y;   // (2026-11-28: the Deepwood's land as it was before it moved south)
+        float H = 40.f * Noise(X, Yn, 2600, D) + 18.f * Noise(X, Yn, 700, D + 7) + 6.f * Noise(X, Yn, 160, D + 13), Wet = 0;
         const float Hd = FVector2D(X - Ds.Hub.X, Y - Ds.Hub.Y).Size();
         switch (D)
         {
@@ -261,7 +275,7 @@ namespace
         }
         case Deepwood:
         {
-            H += 80.f * Noise(X, Y, 1100, 50) + 40.f * Noise(X, Y, 330, 51);
+            H += 80.f * Noise(X, Yn, 1100, 50) + 40.f * Noise(X, Yn, 330, 51);
             const FVector& Hs = HagSpot(); const float Dh = FVector2D::Distance(FVector2D(X, Y), FVector2D(Hs));   // (2026-11-23: the cottage's ground levelled)
             if (Dh < 1300.f) H = FMath::Lerp(H, DeepRaw(Hs.X, Hs.Y), Smooth(1300.f, 800.f, Dh));
             break;
@@ -276,6 +290,7 @@ namespace
             break;
         }
         case Maze: H = 4.f * Noise(X, Y, 900, 70); break;
+        case DenseWood1: case DenseWood2: H = .6f * H + 45.f * Noise(X, Y, 1300, D + 30) + 25.f * Noise(X, Y, 420, D + 31); break;   // (2026-11-28, rough form)
         default: break;
         }
         const float Pd = PathDist(D, X, Y);
@@ -294,7 +309,7 @@ namespace
         if (D == Riverbank) E = FMath::Min(X - Ds.X0, FMath::Min(Y - Ds.Y0, Ds.Y1 - Y));
         float Open = 0;
         if (D == Highmeadow) Open = Smooth(6000.f, 7500.f, Y) * Smooth(18500.f, 17000.f, Y) * Smooth(Ds.X0 + 3500.f, Ds.X0 + 2000.f, X);
-        H += (1250.f + 250.f * Noise(X, Y, 1300, D + 80)) * Smooth(1900.f, 0.f, E) * (1.f - Notch) * (1.f - Open);
+        H += (1250.f + 250.f * Noise(X, Yn, 1300, D + 80)) * Smooth(1900.f, 0.f, E) * (1.f - Notch) * (1.f - Open);
         if (D == Highmeadow) H += Open * (260.f * Smooth(1000.f, 300.f, FVector2D::Distance(FVector2D(X, Y), Overlook)) - 2700.f * Smooth(Ds.X0 + 1000.f, Ds.X0 + 250.f, X));   // (a knoll at the brink, then the drop)   // (2026-11-20: the overlook's edge falls away, so the maze shows below)
         if (D == Riverbank) H = FMath::Lerp(H, Fey::Ground(X, Y), Smooth(-7500.f, -4300.f, X));   // (into the look slice's own land)
         if (D == LilyMere) { const float K = MoatK(X, Y); H = FMath::Lerp(H, -170.f, K); Wet = FMath::Max(Wet, K); }   // (the deep water, through the rim to the edge)
@@ -815,13 +830,13 @@ namespace
             // The Lily Mere: the fen, then the pads.
             Post(LilyMere, 3, 1, {Dt.SpurOf[LilyMere].Last(), Ring(LilyMere, 4)});
             Post(LilyMere, 4, Dt.RoadOf[LilyMere][4].Num() - 2, {MoatC});
-            // Back at the Crossroads: into the Deepwood.
+            // Back at the Crossroads: on to the dense wood (2026-11-28: its one way on).
             Post(Crossroads, 4, 1, {Ring(Crossroads, 5)});
-            // The Deepwood: to Redcap Hollow, and from it the hidden way.
-            Post(Deepwood, 5, 1, {Dt.SpurOf[Deepwood].Last()});
-            Post(Deepwood, 7, Dt.RoadOf[Deepwood][7].Num() - 2, {Mouth(Deepwood, 7)}, {FVector2D(200.f, 35.f)});
+            // The Deepwood: to Redcap Hollow, and on to Dense Wood 2 (2026-11-28: as plainly as Redcap Hollow, no odd arrow).
+            Post(Deepwood, 6, 1, {Dt.SpurOf[Deepwood].Last(), Ring(Deepwood, 7)});
+            Post(Deepwood, 7, Dt.RoadOf[Deepwood][7].Num() - 2, {Mouth(Deepwood, 7)});
             // Highmeadow: the ford, the overlook, and now the arrows start to lie (one points at the sky).
-            Post(Highmeadow, 7, 1, {FVector2D(-95000.f, 2500.f), Overlook}, {FVector2D(40.f, 70.f)});
+            Post(Highmeadow, 8, 1, {FVector2D(-95000.f, 2500.f), Overlook}, {FVector2D(40.f, 70.f)});
             { FSignPost P{Highmeadow, Overlook + FVector2D(250.f, -350.f), {}};
               P.Arrows = {FVector2D(YawTo(P.At, Mouth(Highmeadow, 9)), 0.f), FVector2D(185.f, 62.f), FVector2D(10.f, -55.f), FVector2D(95.f, 0.f), FVector2D(275.f, 18.f)}; Out.Add(P); }
             // The maze's gate: arrows every way, up and down among them; at the heart one points straight up.
@@ -1083,8 +1098,12 @@ FVector FeyMap::Checkpoint(int32 D)
 {
     if (D == Riverbank) return Fey::ShoreSpot();
     if (D == Maze) { const FVector2D P = MazeAt(MazeRmax + 650.f, .26f); return FVector(P.X, P.Y, Land(D, P.X, P.Y)); }
-    const int32 Entry[] = {0, 0, 1, 3, 5, 8, 9};
+    // (2026-11-28) The way each district is entered on the way through: the Deepwood from Dense Wood 1, Highmeadow (on its road
+    // in from Dense Wood 2, as the user's plan moves it), the dense woods from the Crossroads and the Deepwood.
+    const int32 Entry[Districts] = {0, 0, 1, 3, 6, 8, 9, 5, 7};
     const TArray<FVector2D>& Road = Data().RoadOf[D][Entry[D]];
+    if (IsDenseWood(D))   // at its start, 5 m on from the straight in through its mouth
+    { const FVector2D P = Road[1] + (Road[2] - Road[1]).GetSafeNormal() * 500.f; return FVector(P.X, P.Y, Land(D, P.X, P.Y)); }
     const FVector2D P = Road.Last() + (Road[Road.Num() - 2] - Road.Last()).GetSafeNormal() * 250.f;
     return FVector(P.X, P.Y, Land(D, P.X, P.Y));
 }
@@ -1093,6 +1112,7 @@ float FeyMap::CheckpointYaw(int32 D)
 {
     if (D == Riverbank) return Fey::ShoreYaw();
     if (D == Maze) return 180.f;
+    if (IsDenseWood(D)) { const TArray<FVector2D>& Road = Data().RoadOf[D][D == DenseWood1 ? 5 : 7]; const FVector2D Tn = Road[2] - Road[1]; return FMath::RadiansToDegrees(FMath::Atan2(Tn.Y, Tn.X)); }   // (along the path)
     const FVector C = Checkpoint(D);
     return FMath::RadiansToDegrees(FMath::Atan2(Table[D].Hub.Y - C.Y, Table[D].Hub.X - C.X));
 }
@@ -1112,7 +1132,9 @@ TArray<FVector> FeyMap::Walk(int32 D, int32 Ta, int32 Tb)
         if (T >= 0) return S.RoadOf[D][T];
         if (T == -2) { TArray<FVector2D> L = S.SpurOf[D]; Algo::Reverse(L); return L; }
         if (D == Maze) { TArray<FVector2D> L = MazeData().Route; Algo::Reverse(L); return L; }
-        const FVector C = Checkpoint(D); TArray<FVector2D> L; L.Add(FVector2D(C)); L.Add(RingPoint(D, FVector2D(C))); return L;
+        const FVector C = Checkpoint(D);
+        if (IsDenseWood(D))   // (2026-11-28) its checkpoint is on its path in, past the bend after its mouth: on along that path
+        { TArray<FVector2D> L = S.RoadOf[D][D == DenseWood1 ? 5 : 7]; L.RemoveAt(0, 2); L.Insert(FVector2D(C), 0); return L; } TArray<FVector2D> L; L.Add(FVector2D(C)); L.Add(RingPoint(D, FVector2D(C))); return L;
     };
     TArray<FVector2D> A = End(Ta), B = End(Tb), P = A;
     if (Ds.HubR > 0)
@@ -1152,9 +1174,12 @@ namespace
         {Maze, TEXT("FeyMazeMiddle"), TEXT("Feywild Maze Middle")},                // halfway along the way through
         {Maze, TEXT("FeyMazeHeart"), TEXT("Feywild Maze Heart")},                  // the Cloud Staircase's foot
         {Maze, TEXT("FeyCloudLanding"), TEXT("Feywild Cloud Landing")},            // (2026-11-22) the stair's landing, 19 m up
+        {DenseWood1, TEXT("FeyDenseWood1Middle"), TEXT("Feywild Dense Wood 1 Middle")},   // (2026-11-28) each dense wood's middle
+        {DenseWood2, TEXT("FeyDenseWood2Middle"), TEXT("Feywild Dense Wood 2 Middle")},
     };
     constexpr int32 SpotTotal = Districts + UE_ARRAY_COUNT(ExtraSpots);
     bool Reached[SpotTotal] = {};
+    int32 ReachedAt[SpotTotal] = {}, ReachCount = 0;   // (2026-11-28) the order they were reached in: a dense wood returns him to its last
     float MazeHeartA() { const FVector2D P = MazeData().Route.Last() - Table[Maze].Hub; return FMath::Atan2(P.Y, P.X); }
     // A place (2D) and the place it faces, for each extra spot.
     void SpotPlace(int32 E, FVector2D& At, FVector2D& Look)
@@ -1180,10 +1205,15 @@ namespace
         }
         case 4: { const TArray<FVector2D>& R = S.SpurOf[Deepwood]; At = Redcap + (R[R.Num() - 2] - Redcap).GetSafeNormal() * 800.f; Look = Redcap; break; }
         case 5: { const TArray<FVector2D>& R = S.RoadOf[Deepwood][7]; At = R[2]; Look = R[0]; break; }
-        case 6: { const TArray<FVector2D>& R = S.RoadOf[Highmeadow][8]; At = FMath::Lerp(R[2], R[3], .6f); Look = R[3]; break; }
+        case 6: { const TArray<FVector2D>& R = S.RoadOf[Highmeadow][8]; At = R[3]; Look = R[4]; break; }   // (2026-11-28: on the road in from Dense Wood 2, short of the rapids)
         case 7: { const TArray<FVector2D>& R = S.SpurOf[Highmeadow]; At = FMath::Lerp(R[R.Num() - 2], R.Last(), .82f); Look = Table[Maze].Hub; break; }
         case 8: { const TArray<FVector2D>& R = MazeData().Route; const int32 M = R.Num() / 2; At = R[M]; Look = R[M + 1]; break; }
         case 9: { const float A = MazeHeartA(); At = MazeAt(520.f, A); Look = MazeAt(1100.f, FMath::DegreesToRadians(200.f)); break; }
+        case 11: case 12:   // (2026-11-28) a dense wood's middle, facing on toward its way out
+        {
+            const int32 D = E == 11 ? DenseWood1 : DenseWood2; const TArray<FVector2D>& Out = S.RoadOf[D][E == 11 ? 6 : 8];
+            At = Table[D].Hub; Look = Out[Out.Num() - 2]; break;
+        }
         default: { const FStairStep& L = Stair()[StairLanding]; At = MazeAt(L.R, L.A); Look = MazeAt(L.R + 900.f, L.A + .2f); break; }
         }
     }
@@ -1223,9 +1253,9 @@ FVector FeyHagPoint(const FVector& Own)
 FVector FeySpotWorld(int32 I) { return I < Districts ? FeyCheckpointWorld(I) : FeyWorld(SpotAt(I) + FVector(0, 0, Stand + 2.f)); }
 void FeyReachSpots(const FVector& World)
 {
-    for (int32 I = 0; I < SpotTotal; ++I) if (!Reached[I] && FVector::Dist2D(World, FeySpotWorld(I)) < 400.f) { Reached[I] = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_SPOT_REACHED point=%s"), Spot(I).Point); }
+    for (int32 I = 0; I < SpotTotal; ++I) if (!Reached[I] && FVector::Dist2D(World, FeySpotWorld(I)) < 400.f) { Reached[I] = true; ReachedAt[I] = ++ReachCount; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_SPOT_REACHED point=%s"), Spot(I).Point); }
 }
-void FeyForgetSpots() { for (bool& R : Reached) R = false; }
+void FeyForgetSpots() { for (bool& R : Reached) R = false; for (int32& A : ReachedAt) A = 0; }
 
 bool FeyMap::IsPad(float X, float Y) { for (const FVector& P : MoatPads()) if (FVector2D::DistSquared(FVector2D(X, Y), FVector2D(P)) < FMath::Square(P.Z)) return true; return false; }
 bool FeyMap::InDeepWater(float X, float Y) { return MoatK(X, Y) > .5f; }
@@ -1298,7 +1328,7 @@ float FeyMap::MazeWay() { return MazeRouteLength(); }
 bool InFeyMap(const FVector& World)
 {
     const FVector L = FeyLocal(World);
-    return L.X > -152000.f && L.X < -4000.f && L.Y > -48000.f && L.Y < 44000.f && L.Z > -2000.f && L.Z < 12000.f;
+    return L.X > -152000.f && L.X < -4000.f && L.Y > -48000.f + DeepShift && L.Y < 44000.f && L.Z > -2000.f && L.Z < 12000.f;
 }
 
 FVector FeyCheckpointWorld(int32 D) { return D == Riverbank ? FeywildArrival() : FeyWorld(Checkpoint(D) + FVector(0, 0, Stand + 2.f)); }
@@ -1309,7 +1339,13 @@ FVector FeyRespawn(const FVector& World)
     int32 D = DistrictAt(L.X, L.Y);
     if (D < 0) { float T; const int32 Th = ThresholdAt(L, T); if (Th >= 0) D = T < .5f ? Ways[Th].A : Ways[Th].B; }
     if (D < 0) D = Riverbank;
-    // (2026-11-21) The nearest of the district's checkpoint and the spots in it he has reached.
+    // (2026-11-21) The nearest of the district's checkpoint and the spots in it he has reached. (2026-11-28) In a dense wood,
+    // whose path winds back on itself, the last of them he reached.
+    if (IsDenseWood(D))
+    {
+        int32 Last = D; for (int32 I = Districts; I < SpotTotal; ++I) if (Reached[I] && ExtraSpots[I - Districts].D == D && ReachedAt[I] > ReachedAt[Last]) Last = I;
+        return FeySpotWorld(Last);
+    }
     int32 Best = D; float BestD = FVector::Dist2D(World, FeyCheckpointWorld(D));
     for (int32 I = Districts; I < SpotTotal; ++I)
         if (Reached[I] && ExtraSpots[I - Districts].D == D) { const float Dd = FVector::Dist2D(World, FeySpotWorld(I)); if (Dd < BestD) { BestD = Dd; Best = I; } }
@@ -1368,7 +1404,7 @@ namespace
                         const float X = FMath::Lerp(X0, X1, float(A) / Cells), Y = FMath::Lerp(Y0, Y1, float(B) / Cells), E = 40.f;
                         float Pk, Wet; const float H = Land(D, X, Y, &Pk, &Wet);
                         const FVector Nn = FVector(Land(D, X - E, Y) - Land(D, X + E, Y), Land(D, X, Y - E) - Land(D, X, Y + E), 2 * E).GetSafeNormal();
-                        const float Moss = FMath::Clamp(.75f - Pk * 1.3f + .5f * Noise(X, Y, 500, 21) + (D == Deepwood ? .25f : 0.f), 0.f, 1.f) * FMath::Lerp(.35f, 1.f, Nn.Z * Nn.Z);
+                        const float Moss = FMath::Clamp(.75f - Pk * 1.3f + .5f * Noise(X, Y, 500, 21) + (D == Deepwood ? .25f : IsDenseWood(D) ? .45f : 0.f), 0.f, 1.f) * FMath::Lerp(.35f, 1.f, Nn.Z * Nn.Z);
                         L.Vert(FVector(X, Y, H), Nn, FVector2D(X, Y) / 300.f, FLinearColor(Pk * Smooth(.55f, .85f, Nn.Z), Moss, FMath::Max(Wet, Pk * .4f) * Smooth(.55f, .85f, Nn.Z), Gloom).ToFColor(false));   // (2026-11-23: no wet sheen or path on steep faces)
                     }
                 for (int32 A = 0; A < Cells; ++A) for (int32 B = 0; B < Cells; ++B) { const int32 Q = A * (Cells + 1) + B, R = Q + Cells + 1; L.Quad(Q, Q + 1, R + 1, R); }
@@ -1894,13 +1930,14 @@ namespace
                 Oak(P.X, P.Y, S, 700.f);
             }
         }
-        const float OaksPerHa = D == Deepwood ? 75.f : D == Riverbank ? 12.f : D == Highmeadow ? 4.f : D == Maze ? 14.f : D == Orchard ? 4.f : 8.f;
+        // (2026-11-28, rough form) The dense woods: the Feywild's ordinary oaks packed trunk to trunk beside their one path.
+        const float OaksPerHa = IsDenseWood(D) ? 160.f : D == Deepwood ? 75.f : D == Riverbank ? 12.f : D == Highmeadow ? 4.f : D == Maze ? 14.f : D == Orchard ? 4.f : 8.f;
         for (int32 I = 0, N = FMath::RoundToInt(OaksPerHa * Ha * 1.6f); I < N; ++I)
         {
             const float X = R.FRandRange(Ds.X0, Ds.X1), Y = R.FRandRange(Ds.Y0, Ds.Y1);
             const float S = D == Deepwood ? R.FRandRange(1.05f, 1.6f) : R.FRandRange(1.f, 1.6f);
             if (!Free(X, Y, D == Deepwood ? 250.f + 950.f * S : 350.f + 420.f * S) || Edge(X, Y) < 1800.f) continue;   // (the Deepwood's roots reach 12 m)   // (its roots and low limbs clear of the path)
-            Oak(X, Y, S, D == Deepwood ? 650.f : 1300.f);
+            Oak(X, Y, S, D == Deepwood ? 650.f : IsDenseWood(D) ? 560.f : 1300.f);
         }
         switch (D)
         {
@@ -2114,7 +2151,7 @@ namespace
             }
             case Deepwood:
             {
-                for (const FVector2D At : {FVector2D(-69500, -24000), FVector2D(-79500, -33500), FVector2D(-84500, -24500)})
+                for (const FVector2D At : {FVector2D(-69500, -24000 + DeepShift), FVector2D(-79500, -33500 + DeepShift), FVector2D(-84500, -24500 + DeepShift)})
                     if (Seek(At, 3200.f, 450.f, 2600.f, 500.f, P)) { Raise(KGiantBlue, -1, P, Rw.FRandRange(.9f, 1.15f), Rw.FRandRange(0.f, 360.f), 6.f); Stem(P, 26.f, 420.f); }
                 if (Seek(Redcap + FVector2D(0, 2600), 1800.f, 400.f, 3000.f, 300.f, P)) { Raise(KToad, -1, P, .85f, Rw.FRandRange(0.f, 360.f), 6.f); Stem(P, 30.f, 260.f); }
                 break;
@@ -2147,16 +2184,17 @@ namespace
             UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_BUILT at=%.0f,%.0f,%.0f yaw=%.0f"), Hs.X, Hs.Y, Z, Yaw);
         }
         if (D == Deepwood) { Scatter(KMoss, 1600.f, .8f, 1.8f, 2.f, 6.f, 160.f, Clumps(400, 5)); Scatter(KBlue, 900.f, .6f, 1.6f, 1.f, 5.f, 140.f, Clumps(300, 6)); }
-        for (int32 I = 0; I < 4; ++I) Scatter(KFern0 + I, D == Deepwood ? 1100.f : 360.f, 1.f, 1.9f, 2.f, 8.f, 170.f, Clumps(620, I + 3 + D));
-        Scatter(KBroad, D == Deepwood ? 420.f : 260.f, .8f, 1.7f, 2.f, 6.f, 180.f, Clumps(720, 8 + D));
+        if (IsDenseWood(D)) Scatter(KMoss, 2200.f, .8f, 1.8f, 2.f, 6.f, 160.f, Always);   // (2026-11-28, rough form: moss everywhere)
+        for (int32 I = 0; I < 4; ++I) Scatter(KFern0 + I, D == Deepwood || IsDenseWood(D) ? 1100.f : 360.f, 1.f, 1.9f, 2.f, 8.f, 170.f, Clumps(620, I + 3 + D));
+        Scatter(KBroad, D == Deepwood || IsDenseWood(D) ? 420.f : 260.f, .8f, 1.7f, 2.f, 6.f, 180.f, Clumps(720, 8 + D));
         Scatter(KCrimson, 200.f, .8f, 1.6f, 2.f, 6.f, 180.f, Clumps(560, 9 + D));
         if (D != Orchard) Scatter(KFox, 200.f, .9f, 1.5f, 2.f, 4.f, 210.f, Clumps(460, 10 + D));
-        const float Flowers = D == Riverbank || D == Highmeadow || D == Orchard ? 1500.f : D == Deepwood ? 300.f : 800.f;
+        const float Flowers = D == Riverbank || D == Highmeadow || D == Orchard ? 1500.f : D == Deepwood || IsDenseWood(D) ? 300.f : 800.f;
         Scatter(KCel0, Flowers, 1.6f, 2.8f, 1.f, 4.f, 120.f, Clumps(380, 11 + D));
         Scatter(KCel1, Flowers, 1.6f, 2.8f, 1.f, 4.f, 120.f, Clumps(380, 12 + D));
         Scatter(KBlue, D == Deepwood ? 1200.f : 600.f, .7f, 2.1f, 1.f, 5.f, 150.f, Rooted);
         Scatter(KViolet, D == Deepwood ? 700.f : 350.f, .8f, 2.f, 1.f, 5.f, 190.f, Rooted);
-        if (D != Deepwood) { Scatter(KGrass0, 7000.f, 2.6f, 4.4f, 1.f, 7.f, 125.f, Walked); Scatter(KGrass1, 4500.f, 2.f, 3.6f, 1.f, 7.f, 150.f, Walked); }
+        if (D != Deepwood && !IsDenseWood(D)) { Scatter(KGrass0, 7000.f, 2.6f, 4.4f, 1.f, 7.f, 125.f, Walked); Scatter(KGrass1, 4500.f, 2.f, 3.6f, 1.f, 7.f, 150.f, Walked); }
         else Scatter(KGrass1, 1200.f, 2.f, 3.2f, 1.f, 7.f, 150.f, Walked);
         for (int32 I = 0, N = FMath::RoundToInt(30.f * Ha); I < N; ++I)
         {
@@ -2532,7 +2570,7 @@ void AFeyMap::BuildDistance()
         const FVector ToSun = -FRotator(-10.f, 168.f, 0.f).Vector();
         FarMid->SetVectorParameterValue(TEXT("SunDir"), FLinearColor(ToSun.X, ToSun.Y, ToSun.Z, 0)); FarMid->SetScalarParameterValue(TEXT("OriginX"), FeywildOrigin().X);
     }
-    constexpr float BX0 = -149000, BX1 = -4200, BY0 = -45000, BY1 = 41500;
+    constexpr float BX0 = -149000, BX1 = -4200, BY0 = -45000 + DeepShift, BY1 = 41500;   // (2026-11-28: the Deepwood moved south)
     auto InRect = [](float X, float Y, float Inset) { for (const FDistrict& Ds : Table) if (X > Ds.X0 + Inset && X < Ds.X1 - Inset && Y > Ds.Y0 + Inset && Y < Ds.Y1 - Inset) return true; return false; };
     auto Height = [&](float X, float Y)
     {

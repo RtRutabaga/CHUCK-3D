@@ -32,7 +32,7 @@ const TArray<FeyDeep::FCrossing>& FeyDeep::Crossings()
     {
         TArray<FCrossing> Out;
         int32 Way = -1;
-        for (int32 Th = 0; Th < FeyMap::Thresholds; ++Th) if (FeyMap::Threshold(Th).A == FeyMap::Deepwood && FeyMap::Threshold(Th).B == FeyMap::Highmeadow) Way = Th;
+        for (int32 Th = 0; Th < FeyMap::Thresholds; ++Th) if (FeyMap::Threshold(Th).A == FeyMap::Deepwood && FeyMap::Threshold(Th).B == FeyMap::DenseWood2) Way = Th;   // (2026-11-28: its way on, to Dense Wood 2, at the old mouth)
         if (Way < 0) return Out;
         const FVector2D Mouth = FeyMap::Threshold(Way).PA;
         const TArray<FVector2D>& Road = FeyMap::RoadOf(FeyMap::Deepwood, Way);

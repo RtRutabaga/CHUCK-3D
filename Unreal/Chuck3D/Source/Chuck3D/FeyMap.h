@@ -19,13 +19,19 @@ struct FMapSurf;
 // district behind is dropped once the one ahead is ready. At most one district is loaded, two while crossing.
 namespace FeyMap
 {
-    enum EDistrict : int32 { Riverbank, Orchard, Crossroads, LilyMere, Deepwood, Highmeadow, Maze, Districts };
+    // (2026-11-28, docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) The two dense woods appended after the maze, so the others keep their
+    // numbers: the one way on is the Crossroads, Dense Wood 1, the Deepwood, Dense Wood 2, Highmeadow, the maze.
+    enum EDistrict : int32 { Riverbank, Orchard, Crossroads, LilyMere, Deepwood, Highmeadow, Maze, DenseWood1, DenseWood2, Districts };
+    /** (2026-11-28) How far the Deepwood was moved (local Y, cm) to make room for the dense woods: everything in it placed by
+     *  number is written as its old place plus this, so it moved as one block. */
+    constexpr float DeepShift = -14000.f;
+    inline bool IsDenseWood(int32 D) { return D == DenseWood1 || D == DenseWood2; }
     enum EStyle : int32 { RockCut, RootTunnel, StoneStair };
     struct FDistrict
     {
         const TCHAR* Name; const TCHAR* Point; const TCHAR* Label;
         float X0, X1, Y0, Y1;
-        int32 Music;                // 0 main, 1 dark, 2 open, 3 maze
+        int32 Music;                // 0 main, 1 dark, 2 open, 3 maze, 4 the dense woods (2026-11-28)
         FVector2D Hub; float HubR;  // the paths meet on a ring round the hub
     };
     struct FThreshold { int32 A, B; FVector2D PA, PB; float ZA, ZB, Swing; int32 Style; };
@@ -143,7 +149,7 @@ bool InFeyMap(const FVector& World);
 FVector FeyRespawn(const FVector& World);
 FVector FeyCheckpointWorld(int32 District);
 bool IsFeyCheckpoint(const FVector& World, float& OutYaw);
-/** The music zone at a place: 0 main, 1 dark, 2 open, 3 maze; -1 in a threshold (whatever plays goes on). */
+/** The music zone at a place: 0 main, 1 dark, 2 open, 3 maze, 4 dense wood; -1 in a threshold (whatever plays goes on). */
 int32 FeyMusicZone(const FVector& World);
 
 /** -ChuckChultTest -ChuckFeyMapTest[=short] (FeyMapTest.cpp). */

@@ -87,7 +87,8 @@ if not ONLY:
 
 # The district tracks (stage 3, 2026-11-19): the user's dark, open and maze tracks, looping.
 if not ONLY or os.environ.get('CHUCK_FEY_MUSIC') == '1':
-    for src, dst in (('Feywild_alt.wav', 'SW_FeywildAlt'), ('Feywild_dark.wav', 'SW_FeywildDark'), ('Feywild_open.wav', 'SW_FeywildOpen'), ('Feywild_maze.wav', 'SW_FeywildMaze')):
+    for src, dst in (('Feywild_alt.wav', 'SW_FeywildAlt'), ('Feywild_dark.wav', 'SW_FeywildDark'), ('Feywild_open.wav', 'SW_FeywildOpen'), ('Feywild_maze.wav', 'SW_FeywildMaze'),
+                     ('Feywild_densewood.wav', 'SW_FeywildDense')):   # (2026-11-28, the user's dense-wood track)
         task = unreal.AssetImportTask(); task.filename = str(ROOT / 'SourceAssets/Audio' / src); task.destination_path = '/Game/Art/Audio'
         task.destination_name = dst; task.automated = True; task.replace_existing = True; task.save = True
         TOOLS.import_asset_tasks([task]); wave = unreal.load_asset('/Game/Art/Audio/' + dst)
