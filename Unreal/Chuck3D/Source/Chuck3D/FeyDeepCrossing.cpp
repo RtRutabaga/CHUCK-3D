@@ -44,7 +44,7 @@ const TArray<FeyDeep::FCrossing>& FeyDeep::Crossings()
                                {-1, 1, 1, SlotSide, false}, {Loose, 1, 0, 0, false}, {RootWall, -1, 0, 0, false}, {-1, -1, 1, SlotSide, false},
                                {Thorns, 1, 0, 0, false}, {-1, 1, 3, SlotMites, false}, {Overhead, 1, 6, 0, false}, {-1, 1, 2, SlotOrchids, false}, {Roots, 1, 0, 0, false}};
         const FWant Plan2[] = {{Thorns, 1, 0, 0, false}, {Overhead, 1, 7, 0, false}, {WallPair, 1, 0, 0, false}, {-1, 1, 3, SlotHang, true},
-                               {Loose, 1, 0, 0, false}, {-1, 1, 2, SlotSide, true}, {RootWall, -1, 0, 0, false}, {Overhead, 1, 5, 0, false},
+                               {Loose, 1, 0, 0, false}, {-1, 1, 1, SlotMound, false}, {-1, 1, 2, SlotSide, true}, {RootWall, -1, 0, 0, false}, {Overhead, 1, 5, 0, false},
                                {-1, 1, 2, SlotOrchids, false}, {Roots, 1, 0, 0, false}, {-1, 1, 3, SlotMites, false}, {WallPair, 1, 0, 0, false},
                                {-1, -1, 1, SlotSide, false}, {Overhead, 1, 6, 0, false}, {-1, 1, 1, SlotHang, false}, {Loose, 1, 0, 0, false},
                                {RootWall, 1, 0, 0, false}, {-1, 1, 2, SlotOrchids, false}, {Overhead, 1, 4, 0, false}, {-1, 1, 2, SlotSide, true}};
@@ -67,7 +67,7 @@ const TArray<FeyDeep::FCrossing>& FeyDeep::Crossings()
                 FCrossing C; C.Kind = W.Kind; C.D = D; C.Side = W.Side; C.HalfWidth = CorridorHalf;
                 switch (W.Kind)
                 {
-                case -1: C.HalfLen = W.Slot == SlotHang && W.Size > 1 ? (W.Size - 1) * 275.f + 250.f : W.Slot == SlotSide && W.Size > 1 ? (W.Size - 1) * 240.f + 250.f : 300.f; break;
+                case -1: C.HalfLen = W.Slot == SlotMound ? 750.f : W.Slot == SlotHang && W.Size > 1 ? (W.Size - 1) * 275.f + 250.f : W.Slot == SlotSide && W.Size > 1 ? (W.Size - 1) * 240.f + 250.f : 300.f; break;
                 case Roots: C.HalfLen = 560.f; C.HalfWidth = 170.f; C.Bed0 = -StripHalf; C.Bed1 = StripHalf; break;
                 case Thorns: C.HalfLen = 380.f; C.HalfWidth = 170.f; C.Bed0 = -BedHalf; C.Bed1 = BedHalf; break;
                 case Overhead: { C.Grips = W.Size; const float H = (W.Size - 1) * .5f * RowGap; C.Bed0 = -H + 30.f; C.Bed1 = H - 30.f; C.HalfLen = H + 260.f; break; }   // (the bed starts inside the first rib, so it is caught from dry ground)

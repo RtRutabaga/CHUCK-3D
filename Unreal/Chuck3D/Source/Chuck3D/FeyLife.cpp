@@ -11,6 +11,7 @@
 #include "Engine/OverlapResult.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "FeyMap.h"
+#include "FeyMound.h"
 #include "FeyMesh.h"
 #include "FeywildSetting.h"
 #include "ChuckCharacter.h"
@@ -679,6 +680,11 @@ void AFeyLife::Build(int32 D)
     {
         // (2026-11-29, the user) and the ones that strike sideways out of the undergrowth; each where, and on whatever beat, its
         // place says (FeyDeep::Crossings).
+        // (2026-11-29, the user; docs/regions/FEYWILD-SHAMBLING-MOUND.md) The shambling mound, lying in the undergrowth at the
+        // side of its stretch, facing the path.
+        for (const FeyDeep::FSlot& Sl : FeyDeep::Slots())
+            if (Sl.D == District && Sl.Kind == FeyDeep::SlotMound)
+                if (AFeyMound* M = AFeyMound::Spawn(GetWorld(), District, Sl.Centre + FVector2D(-Sl.Along.Y, Sl.Along.X) * (Sl.Side * 420.f), FVector2D(Sl.Along.Y, -Sl.Along.X) * Sl.Side)) Spawned.Add(M);
         for (const FeyDeep::FSlot& Sl : FeyDeep::Slots())
             if (Sl.D == District && (Sl.Kind == FeyDeep::SlotHang || Sl.Kind == FeyDeep::SlotSide))
                 if (AFeyFlytrap* T = AFeyFlytrap::Spawn(GetWorld(), District, Sl.Centre, Sl.Along, Sl.bBeat, Sl.Offset, Sl.Kind == FeyDeep::SlotSide ? Sl.Side : 0.f)) Spawned.Add(T);

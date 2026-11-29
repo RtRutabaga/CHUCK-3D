@@ -57,7 +57,7 @@ namespace FeyDeep
     /** (2026-11-28) Places along the paths for the creatures: 0 a stretch for thorn mites, 1 a flytrap hanging over the path,
      *  (2026-11-29) 2 a flytrap striking sideways out of the undergrowth (from Side), 3 a pair of spitting orchids. Beat: it
      *  strikes on its own beat (Offset s into it) rather than when he comes near. */
-    enum ESlot { SlotMites = 0, SlotHang = 1, SlotSide = 2, SlotOrchids = 3 };
+    enum ESlot { SlotMites = 0, SlotHang = 1, SlotSide = 2, SlotOrchids = 3, SlotMound = 4 };   // (4: the shambling mound's stretch, 2026-11-29)
     struct FSlot { int32 D = -1, Kind = 0; FVector2D Centre = FVector2D::ZeroVector, Along = FVector2D(1, 0); float Side = 1.f, Offset = 0.f; bool bBeat = false; };
     const TArray<FSlot>& Slots();
     /** The first piece of a kind in a district (or any district with -1), or nullptr. */

@@ -1,0 +1,45 @@
+{
+ "sources": "Synthesised (Tools/build_fey_mound_sfx.py); no recordings.",
+ "sounds": {
+  "SFX_FeyMoundRise": {
+   "seconds": 1.6,
+   "loop": false,
+   "sha256": "249a055a2fb7cbf2c75830e49918d39164e8e22331aa3ee437e4fea6dc6e8251"
+  },
+  "SFX_FeyMoundStep_00": {
+   "seconds": 0.45,
+   "loop": false,
+   "sha256": "b16b9bd37d17a87b0edbc45ada5632f11b1d0c854635b30553a63bf784fa106a"
+  },
+  "SFX_FeyMoundStep_01": {
+   "seconds": 0.45,
+   "loop": false,
+   "sha256": "af80f1802c0758a8a0a3e0f430d89c97ca562ce164ab2fbac42711ab2f4d5841"
+  },
+  "SFX_FeyMoundStep_02": {
+   "seconds": 0.45,
+   "loop": false,
+   "sha256": "3ac61bc2294dc4740f49fd46c650dd6e8c468b5efffa02a48fd0a3aacd1fed81"
+  },
+  "SFX_FeyMoundLash": {
+   "seconds": 0.6,
+   "loop": false,
+   "sha256": "a5df7dcdf53f2a053f0e35b164daaafe0e72b709f989b1391ce2322665bbc077"
+  },
+  "SFX_FeyMoundEngulf": {
+   "seconds": 1.8,
+   "loop": false,
+   "sha256": "8a3743b5c5fa8b5de5b330007c82b319910071feb5207d0a4dadf9f879239078"
+  },
+  "SFX_FeyMoundSpit": {
+   "seconds": 0.8,
+   "loop": false,
+   "sha256": "8162749e80f9381d5ce8789d7e632c2fdedc7f5f75843bd11d3cf4633faffa94"
+  },
+  "SFX_FeyMoundBreath": {
+   "seconds": 1.4,
+   "loop": false,
+   "sha256": "f18f0dda2aac9eb67691780174af37a8ad4473882ea36679793d7dca594b3c1c"
+  }
+ }
+}

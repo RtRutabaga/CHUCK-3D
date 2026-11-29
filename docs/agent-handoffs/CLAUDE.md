@@ -2,6 +2,42 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 29 (second) — Feywild: the Shambling Mound in Dense Wood 2 (Claude)
+
+- **Asked:** "create a Shambling Mound enemy and add it to a suitable place in dense wood (either dense wood map, you
+  pick), look up the creature in dnd to guide design", with a reference figure. Design: `docs/regions/FEYWILD-SHAMBLING-MOUND.md`.
+- **Source:** `main` at 2cf15af8; this commit (the promoted build was compiled from this tree; its receipt names 2cf15af).
+- **Done:**
+  - `FeyMound.h/.cpp` (new): procedural heap about 2.6 m tall (M_FeyPlant/M_FeyRoot): wandering vine strands over a dark
+    core, leaves, hanging moss, woody roots over the shoulders and back, a woody back spur; a low head sunk in the
+    shoulders with a heavy root brow, a toothed maw, red white-spotted toadstools; stumpy root feet; hooked root-claw
+    hands on twisted vine arms rebuilt each frame. States: Lying, Rise, Chase, Tell, Lash, Drag, Engulf, Spit, Recover,
+    Return, Settle. It wakes within 5 m, shambles at 1.4 m/s, lashes a tendril low within 3.2 m (0.5 s tell), drags him
+    in by the leg, engulfs him (hidden, 2 Sanity, never his last), spits him back the way he came (tumble, CrashLand),
+    and gives up at 14 m, walking home to lie down. Calm for the route walker. No killing it, no voice.
+  - `FeyDeepCrossing`: a mound place (`SlotMound`, 15 m) in Dense Wood 2's plan after the second loose roots; `FeyLife`
+    lays it 4.2 m off the path facing it.
+  - Sounds synthesised (`Tools/build_fey_mound_sfx.py`, Blender 4.5.14 numpy; manifest `fey-mound-sfx-manifest.json`,
+    imported by `import_fey_sfx.py`): rise, 3 steps, lash, engulf, spit, breath.
+  - Life steps 125 (caught, engulfed, spat), 126 (roll under the lash), 127 (outrun: it gives up and goes back).
+- **Validation (actual):**
+  - Uncooked life from 109 (`Local/mound-life-8.log`): failures=0. Mound steps alone (`Local/mound-life-7.log`): caught
+    with 2 Sanity lost and a CrashLand; rolled past (1 lash, no hit); outrun (gave up at 14 m, lay down again).
+  - `=cracks` (`Local/mound-cracks-1.log`): leaks=0.
+  - Route walk: first run (`Local/mound-route-1.log`) stuck once and drowned once at the Lily Mere (far from the change);
+    rerun (`Local/mound-route-2.log`) failures=0 stuck=0 late=0, drowned=1 (counted, not a failure) at the same spot.
+    Dense Wood 1 19.28 ms, Dense Wood 2 17.84 ms (unchanged), Chult 21.91 ms.
+  - The music audit measured silence for every track in both route runs (all loudness 0.000), so it proves nothing this
+    time; the earlier run measured real loudness. Most likely no audio output in the editor on that session; not chased.
+  - Package (`Local/mound-package-1.log`, `Local/verify-package-20261129-032637.log`): 50 steps, 182 passes, 0 failed,
+    VERIFIED_ALL. Promoted as `FeywildShamblingMound` (previous kept, `FeywildDenseWoods` pruned).
+  - Stills: `Life_MoundTell/Engulf/Lash` under `Saved/Screenshots/WindowsEditor/FeyMap`.
+- **Known flaws:** it reads as a tangled vine heap; the arms do not read clearly as arms against the body; the tendril's
+  crackle is sound only (no visible spark); the lash still is partly hidden by an oak root. The Lily Mere drowning
+  is unexplained. Not played by hand.
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude for creature follow-ups (mound arms,
+  a visible crackle).
+
 ## November 29 — Feywild dense woods, second round (the user's list after playing) (Claude)
 
 - **Asked:** fix the see-through holes; slightly less haze in the dense woods; the Deepwood track stuck on through Dense
