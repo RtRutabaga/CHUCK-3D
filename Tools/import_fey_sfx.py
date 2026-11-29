@@ -20,6 +20,8 @@ SOUNDS.update(json.loads((ROOT / 'SourceAssets/Audio/SFX/fey-delights-sfx-manife
 SOUNDS.update(json.loads((ROOT / 'SourceAssets/Audio/SFX/fey-hare-sfx-manifest.json').read_text())['sounds'])
 # (2026-11-26) and the Deepwood jellyfish's (Tools/build_fey_jelly_sfx.py)
 SOUNDS.update(json.loads((ROOT / 'SourceAssets/Audio/SFX/fey-jelly-sfx-manifest.json').read_text())['sounds'])
+# (2026-11-28) and the dense woods' flytraps' (Tools/build_fey_flytrap_sfx.py)
+SOUNDS.update(json.loads((ROOT / 'SourceAssets/Audio/SFX/fey-flytrap-sfx-manifest.json').read_text())['sounds'])
 ONLY = [n for n in os.environ.get('CHUCK_FEY_SFX_ONLY', '').split(',') if n]   # (a comma list: import only these, so the rest do not churn)
 for name, info in sorted(SOUNDS.items()):
     if ONLY and name not in ONLY: continue

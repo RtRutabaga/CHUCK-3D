@@ -36,10 +36,10 @@ const TArray<FeyDeep::FCrossing>& FeyDeep::Crossings()
     static const TArray<FCrossing> All = []()
     {
         TArray<FCrossing> Out;
-        struct FWant { int32 Kind; float Side; int32 Grips; float GapAfter; int32 Slots[2]; };   // (Slots: what the gap after it keeps, -1 none)
-        const FWant Plan1[] = {{Loose, 1, 0, 2200, {-1, -1}}, {Overhead, 1, 3, 2400, {-1, -1}}, {Roots, 1, 0, 5600, {0, 1}}, {RootWall, 1, 0, 0, {-1, -1}}};
-        const FWant Plan2[] = {{Thorns, 1, 0, 2400, {-1, -1}}, {Overhead, 1, 6, 2400, {-1, -1}}, {WallPair, 1, 0, 6800, {1, 1}}, {Loose, 1, 0, 3200, {0, -1}},
-                               {Loose, 1, 0, 300, {-1, -1}}, {RootWall, -1, 0, 300, {-1, -1}}, {Overhead, 1, 3, 0, {-1, -1}}};
+        struct FWant { int32 Kind; float Side; int32 Grips; float GapAfter; int32 Slots[3]; };   // (Slots: what the gap after it keeps, -1 none; three flytraps stand in a row)
+        const FWant Plan1[] = {{Loose, 1, 0, 2200, {-1, -1, -1}}, {Overhead, 1, 3, 2400, {-1, -1, -1}}, {Roots, 1, 0, 5600, {0, 1, -1}}, {RootWall, 1, 0, 0, {-1, -1, -1}}};
+        const FWant Plan2[] = {{Thorns, 1, 0, 2400, {-1, -1, -1}}, {Overhead, 1, 6, 2400, {-1, -1, -1}}, {WallPair, 1, 0, 3400, {1, 1, 1}}, {Loose, 1, 0, 3200, {0, -1, -1}},
+                               {Loose, 1, 0, 300, {-1, -1, -1}}, {RootWall, -1, 0, 300, {-1, -1, -1}}, {Overhead, 1, 3, 0, {-1, -1, -1}}};
         for (const int32 D : {int32(FeyMap::DenseWood1), int32(FeyMap::DenseWood2)})
         {
             int32 Tin = -1, Tout = -1;
@@ -72,9 +72,10 @@ const TArray<FeyDeep::FCrossing>& FeyDeep::Crossings()
                     C.SideIn = C.At(-C.HalfLen - 1000.f, 0.f); C.SideOut = C.At(C.HalfLen + 1000.f, 0.f);
                     Cursor = C0 + C.HalfLen + W.GapAfter; bPlaced = true;
                     // The gap after it keeps a place or two for what comes later (the mites' stretch, the flytraps).
-                    for (int32 K = 0; K < 2; ++K) if (W.Slots[K] >= 0 && W.GapAfter > 0.f)
+                    const bool bRow = W.Slots[0] == 1 && W.Slots[1] == 1 && W.Slots[2] == 1;
+                    for (int32 K = 0; K < 3; ++K) if (W.Slots[K] >= 0 && W.GapAfter > 0.f)
                     {
-                        const float Ds = C0 + C.HalfLen + W.GapAfter * (K + 1) / 3.f; int32 J = 0; while (J + 2 < At.Num() && At[J + 1] < Ds) ++J;
+                        const float Ds = C0 + C.HalfLen + (bRow ? W.GapAfter * .5f + (K - 1) * 550.f : W.GapAfter * (K + 1) / 3.f); int32 J = 0; while (J + 2 < At.Num() && At[J + 1] < Ds) ++J;
                         FSlot Sl; Sl.D = D; Sl.Kind = W.Slots[K]; Sl.Along = (Route[J + 1] - Route[J]).GetSafeNormal(); Sl.Centre = Route[J] + Sl.Along * (Ds - At[J]); GSlots.Add(Sl);
                     }
                 }

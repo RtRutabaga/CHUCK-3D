@@ -2,6 +2,31 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 28 (fourth) — Feywild dense woods, step 4 (the giant flytraps) (Claude)
+
+- **Asked:** step 4 of `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md` (user's answer: a catch costs 2 Sanity, spits him back).
+- **Source:** `main` at 8c036390; this commit.
+- **Done:**
+  - `FeyFlytrap.h/.cpp` (new): procedural flytrap hung from a great mossed bough over the path (M_FeyPlant jaws, green
+    outside, red within, 15 long teeth a jaw, trigger hairs; a stalk stretched as the head drops; M_FeyRoot bough). Idle
+    bob at 4.3 m, jaws half open; the tell (gape, 0.6 s, creak); drop (0.22 s) and shut (0.12 s, snap); a catch if he is
+    in the jaws and not rolling: held by the leg (`BeginLegHeld`/`SetLegHold`), lifted to 3 m, 1.2 s, spat back the way he
+    came (`ThrowFromLegHold`: tumble, CrashLand), 2 Sanity but never his last; rises back over 1.5 s.
+  - Dense Wood 1: one, striking when he comes within 3 m. Dense Wood 2: three in a row 5.5 m apart, on a 3.9 s beat
+    offset 1.3 s each. Calm while the route walker passes.
+  - Sounds synthesised (`Tools/build_fey_flytrap_sfx.py`, manifest `fey-flytrap-sfx-manifest.json`, imported by
+    `import_fey_sfx.py`): creak x2, snap x2, hold, spit.
+  - Life steps 118 (caught), 119 (rolled past as it drops), 120 (the row strikes on its beats).
+- **Validation (actual, uncooked editor, `CHUCK_FEY_LIFE_FROM=118`, `Local/trap-life-2.log`):** caught: catches=1,
+  sanity_lost=2, spat, crash=1, landed 4.8 m back; rolled past: rolled at 1 m out, no catch, on 4.5 m beyond; row:
+  6 strikes in 7.8 s, no catches. The run's only failure was `creature_ground` (no samples when starting at 118; it
+  passes in a full run). Steps 109-117 passed before this (`trap-life-1.log` failed only the old roll test, since changed).
+  Stills: `Local/dense-step4-sheet.png`.
+- **Known flaws:** the jaws are faceted (18 x 9 grid); a roll is slower than a run (101 cm in 0.8 s), so a roll only
+  saves him by being mid-roll as it shuts; running from 3 m out reaches the spot just after it shuts, so waiting is the
+  easiest way; not played by hand.
+- **Next owner:** Next part of the work can be done here (step 5: creatures, rewards, frame time; then the package).
+
 ## November 28 (third) — Feywild dense woods, step 3 (the trial pieces) (Claude)
 
 - **Asked:** the user approved the look; build on in the plan's order (step 3: the trial pieces, with the Deepwood's two

@@ -1,0 +1,35 @@
+{
+ "sources": "Synthesised (Tools/build_fey_flytrap_sfx.py); no recordings.",
+ "sounds": {
+  "SFX_FeyTrapCreak_00": {
+   "seconds": 0.75,
+   "loop": false,
+   "sha256": "2a8851ecbc9a2275b16c09ba7365cd5d464b571d98ef689500dfae3fe078732e"
+  },
+  "SFX_FeyTrapCreak_01": {
+   "seconds": 0.85,
+   "loop": false,
+   "sha256": "1511844c3790121ab073fbaad413121739373b0ea8df761740c0d53aaddb95c3"
+  },
+  "SFX_FeyTrapSnap_00": {
+   "seconds": 0.55,
+   "loop": false,
+   "sha256": "cf5d6775f811a3b95c70078bdb30719e22ba546205900ddfcad3dce374559ea1"
+  },
+  "SFX_FeyTrapSnap_01": {
+   "seconds": 0.55,
+   "loop": false,
+   "sha256": "60ded39469d654ea4fe480cfe75764254a3630fafb98d32a80c82499ae07adf7"
+  },
+  "SFX_FeyTrapHold": {
+   "seconds": 1.2,
+   "loop": false,
+   "sha256": "ee9aef3735650478b0007b7d8a4b566d75905650773dabf01633a0772e024321"
+  },
+  "SFX_FeyTrapSpit": {
+   "seconds": 0.7,
+   "loop": false,
+   "sha256": "42b2c52a80bec108db283ad66c425ce9a9033839ea0f2bd510b8e3607c61e92a"
+  }
+ }
+}

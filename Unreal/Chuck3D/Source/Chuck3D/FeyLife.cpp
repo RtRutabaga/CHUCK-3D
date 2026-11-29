@@ -5,6 +5,7 @@
 #include "FeyHare.h"
 #include "FeyJelly.h"
 #include "FeyDeepCrossing.h"
+#include "FeyFlytrap.h"
 #include "FeySpores.h"
 #include "GrassTuft.h"
 #include "Engine/OverlapResult.h"
@@ -622,6 +623,15 @@ void AFeyLife::Build(int32 D)
     if (District == Deepwood) BuildHag();
     // (2026-11-28) The dense woods' trials (FeyDeepCrossing.h), with the Deepwood's two climbs moved into them.
     if (FeyMap::IsDenseWood(District)) if (AFeyDeepCrossings* X = AFeyDeepCrossings::Spawn(GetWorld(), District)) Spawned.Add(X);
+    // (2026-11-28, step 4) The giant flytraps (FeyFlytrap.h) at the places kept for them: Dense Wood 1's alone, striking when
+    // he comes near; Dense Wood 2's three in a row on offset beats.
+    if (FeyMap::IsDenseWood(District))
+    {
+        int32 N = 0;
+        for (const FeyDeep::FSlot& Sl : FeyDeep::Slots())
+            if (Sl.D == District && Sl.Kind == 1)
+                if (AFeyFlytrap* T = AFeyFlytrap::Spawn(GetWorld(), District, Sl.Centre, Sl.Along, District == FeyMap::DenseWood2, N++ * AFeyFlytrap::Period / 3.f)) Spawned.Add(T);
+    }
     if (District == FeyMap::Crossroads)
     {
         // (2026-11-23) The trio milling by the great tree: on its ring road to the north-west, between the roads to the
