@@ -24,6 +24,12 @@ moss over a darker core, leaves stuck all over it; long arms of twisted vine end
 sunk into its shoulders under a woody brow, a wide maw of jagged yellow-green teeth, a cluster of red white-spotted
 toadstools on top; a crooked woody spur rising from its back; stumpy feet of root and moss.
 
+The user sent a second figure on 2026-11-29 (third round) and asked for the mound to look more like it. Rebuilt to
+match: thick looping mossy vines over a dark core, broad leaves, ferns, shelf fungi, many dripping moss strips; a
+broad mossy skull with a huge open maw (gum lips, ten curved upper and nine lower fangs, longer canines), yellow eyes
+under heavy root brows, vines running over the crown and under the jaw; one great red amanita with two medium and three
+small toadstools (stem rings, cream gills, white spots); mossy root arms ending in long root-claw hands.
+
 It stays within the brief's rules: Chuck cannot fight it or kill it, and it says nothing.
 
 - **Lying in wait.** Beside the path in Dense Wood 2 (the harder wood) it lies slumped as a heap of moss and vine with

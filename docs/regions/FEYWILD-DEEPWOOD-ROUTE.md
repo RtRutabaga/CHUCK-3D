@@ -163,6 +163,10 @@ gold rather than blue):
 **Rewards.** A few cigarettes on the path, and some on the harder line through a piece (on a root crown above a thorn
 bed, for example). There are no side areas.
 
+2026-11-29 (the user's request): in the dense woods the rewards are cigarette tufts instead of loose cigarettes, a
+two-cigarette tuft beside the path before every other piece and a one-cigarette tuft just past each overhead run's
+far end. Aiming orchids and their lights are dimmer everywhere.
+
 **No player may be stuck.** Every piece over thorns can also be walked through on the ground, at a Sanity cost. The
 stumble back must never push him out for good; if it does, it is shortened in the dense woods only. A flytrap's spit
 never sends him back past the last checkpoint.

@@ -54,7 +54,7 @@ namespace
     // ------------------------------------------------------------------ what stands where (local Fey frame)
     struct FPlace
     {
-        TArray<FFeyFlower> Flowers; TArray<FFeyVines> Vines; TArray<FVector> Rocks; TArray<FVector> Cigs;   // rocks (X, Y, scale)
+        TArray<FFeyFlower> Flowers; TArray<FFeyVines> Vines; TArray<FVector> Rocks; TArray<FVector> Cigs, Tufts;   // rocks (X, Y, scale); tufts (X, Y, cigarettes)
         TArray<FFeyPollen> Pollen; TArray<FFeyOrchid> Orchids; TArray<FFeyMoth> Moths; TArray<FVector> Clear;
         // (part two, 2026-11-22) mites (X, Y, yaw); the camp (X, Y; 0 none), its way out toward the ring, its redcaps (X, Y, yaw),
         // the hollow behind it (X, Y, radius); the beast's round, the hollow logs (X, Y, yaw) and their refuges; pads a flower
@@ -244,14 +244,16 @@ namespace
                     const FVector2D Pp = C.Perp();
                     if (K++ % 2 == 0)
                     {
-                        const FVector2D Q = C.At(-C.HalfLen - 380.f, (K % 4 < 2 ? 70.f : -70.f));
-                        for (const FVector2D& O : {FVector2D(-12.f, 0.f), FVector2D(10.f, 9.f)}) P.Cigs.Add(FVector(Q.X + O.X, Q.Y + O.Y, Ground(Q)));
+                        // (2026-11-29, the user: cigarette tufts here, not loose cigarettes) a tuft at the path's edge, two in it
+                        const FVector2D Q = C.At(-C.HalfLen - 380.f, (K % 4 < 2 ? 150.f : -150.f));
+                        P.Tufts.Add(FVector(Q.X, Q.Y, 2.f));
                     }
                     if (C.Kind == FeyDeep::Overhead && C.RowS.Num())
                     {
                         const float Sg = C.RowS[C.RowS.Num() / 2];   // (on the middle rib's crest)
-                        const FVector2D Q = C.At(Sg, 0.f);
-                        P.Cigs.Add(FVector(Q.X, Q.Y, Ground(Q) + FeyMap::GripUp + 14.f));
+                        // (2026-11-29) its reward a tuft just past the far end, where he drops from the last rib
+                        const FVector2D Q = C.At(C.HalfLen + 260.f, (K % 2 ? 150.f : -150.f));
+                        P.Tufts.Add(FVector(Q.X, Q.Y, 1.f));
                         if (C.Grips >= 6)   // a moth weaving across the long fields, at his height as he swings
                         {
                             FFeyMoth M; const FVector2D Mq = C.At(Sg + FeyDeep::RowGap * .5f, 0.f);   // (between two ribs: he meets it hanging there)
@@ -368,12 +370,12 @@ namespace
     void OrchidBulb(FMapSurf& S)
     {
         const FVector2D Prof[] = {{0.f, 11.f}, {6.f, 9.f}, {9.f, 4.f}, {9.5f, -2.f}, {7.f, -8.f}, {3.f, -12.f}, {0.f, -13.f}};
-        S.Lathe(FVector::ZeroVector, Prof, 14, Col(.78f, .26f, .58f, .05f));
+        S.Lathe(FVector::ZeroVector, Prof, 14, Col(.78f, .26f, .58f, .03f));   // (2026-11-29, the user: the glow dimmer, here and everywhere)
         for (int32 I = 0; I < 5; ++I)   // the lips round its mouth
         {
             const float A = 2 * PI * I / 5; const FVector Rd(0.f, FMath::Cos(A), FMath::Sin(A));
             const FVector Pts[] = {FVector(0, 0, 10.f) + Rd * 3.f, FVector(3.f, 0, 13.f) + Rd * 6.f, FVector(5.f, 0, 15.f) + Rd * 10.f};
-            S.Pipe(Pts, 2.2f, .8f, 6, 3, Col(.95f, .85f, .35f, .2f), I * 2.f);
+            S.Pipe(Pts, 2.2f, .8f, 6, 3, Col(.95f, .85f, .35f, .1f), I * 2.f);   // (2026-11-29: .2 -> .1, a quarter of the light)
         }
     }
     void OrchidBody(FMapSurf& Leaves, FMapSurf& Stem, const FVector& Dir)
@@ -576,6 +578,9 @@ void AFeyLife::Build(int32 D)
             if (!T) return false;
             T->Cigarettes = 1; Spawned.Add(T); ++Made; return true;
         };
+        for (const FVector& Tq : P.Tufts)   // (2026-11-29) the dense woods' rewards
+            if (AGrassTuft* T = AGrassTuft::PlantAt(GetWorld(), FeyWorld(FVector(Tq.X, Tq.Y, LandZ(D, Tq.X, Tq.Y))), Rg.RandRange(0, 2), Rg.FRandRange(0.f, 360.f), Rg.FRandRange(1.f, 1.2f)))
+            { T->Cigarettes = int32(Tq.Z); Spawned.Add(T); ++DenseTufts; }
         if (D == Maze)
         {
             const TArray<FVector2D>& Ends = MazeDeadEnds();
@@ -1037,7 +1042,7 @@ void AFeyLife::Tick(float DeltaSeconds)
         OrchidBulbs[I]->SetRelativeRotation(FRotationMatrix::MakeFromZX(O.Look + FVector(0, 0, .25f), FVector::UpVector).Rotator());
         const float T = O.Beat < 0.f ? 1.f : O.Beat, Wind = O.Beat < 0.f ? 0.f : Smooth(OrchidBeat - OrchidWind, OrchidBeat, T), After = O.Beat < 0.f ? 0.f : Smooth(.25f, 0.f, T);
         OrchidBulbs[I]->SetRelativeScale3D(FVector(1.f + .35f * Wind - .15f * After));
-        OrchidLights[I]->SetIntensity(70.f * Wind + 25.f * After + (O.Beat >= 0.f ? 8.f : 0.f));
+        OrchidLights[I]->SetIntensity(28.f * Wind + 10.f * After + (O.Beat >= 0.f ? 3.f : 0.f));   // (2026-11-29, the user: dimmer; was 70/25/8)
     }
     if (SeedMesh)
     {
@@ -1359,6 +1364,7 @@ void AFeyLife::BuildPadRise()
 
 // ------------------------------------------------------------------ stage 6 (2026-11-22): the Great Hedge Maze
 int32 AFeyLife::CigGrass = 0;
+int32 AFeyLife::DenseTufts = 0;
 int32 AFeyLife::BeeKnocks = 0, AFeyLife::StatueTurns = 0, AFeyLife::Reveals = 0, AFeyLife::ThornPricks = 0;
 float AFeyLife::RevealAfter = 240.f, AFeyLife::RevealEvery = 150.f;
 

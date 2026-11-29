@@ -167,6 +167,7 @@ private:
     void SpawnJellies();
 public:
     static int32 CigGrass;   // (2026-11-26) cigarette-grass tufts planted
+    static int32 DenseTufts;   // (2026-11-29) the dense woods' reward tufts planted
 private:
     UPROPERTY() UPointLightComponent* FireLight = nullptr;
     UPROPERTY() UPointLightComponent* HagLight = nullptr;

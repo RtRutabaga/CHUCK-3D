@@ -117,6 +117,8 @@ const TCHAR* AFeyMound::GetStateName() const
     }
 }
 
+// (2026-11-29) Built once at spawn; optimised, this grown function crashed the compiler (C1001) in the packaged build.
+UE_DISABLE_OPTIMIZATION
 void AFeyMound::Build()
 {
     UMaterialInterface* Plant = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyPlant.M_FeyPlant"));
@@ -135,34 +137,84 @@ void AFeyMound::Build()
     auto Scene = [&](const TCHAR* Name, USceneComponent* Parent) { auto* C = NewObject<USceneComponent>(this, Name); C->SetupAttachment(Parent); C->RegisterComponent(); return C; };
     FRandomStream R(int32(Home.X * 3.f + Home.Y));
     Torso = Scene(TEXT("Torso"), GetRootComponent());
-    // ---- the body (about its core's centre): a dark lumpy core, ropy strands of vine down over it, roots draped across its
-    // front and shoulders, leaves stuck all over, moss hanging from its lower edge, a crooked spur of wood on its back.
+    // ---- the body (about its core's centre) (2026-11-29, the user's picture): a dark core seen only between thick mossy
+    // vines that wrap it in loops and coils, some standing off it, tendrils curling out from its sides, broad leaves and
+    // ferns tucked in, brackets of shelf fungus up one flank, a long fringe of moss dripping off everything, a crooked spur.
     {
-        FMapSurf P, W; const FVector Rr(70.f, 100.f, 86.f);   // (broad and hunched, wider than tall)
-        Blob(P, FVector::ZeroVector, Rr, 3.1f, [](const FVector& U) { return U.Z > .3f ? Moss : Core; }, 16, 24, .16f);
+        FMapSurf P, W; const FVector Rr(74.f, 104.f, 84.f);   // (broad and hunched, wider than tall)
+        Blob(P, FVector::ZeroVector, Rr, 3.1f, [](const FVector&) { return Core; }, 16, 24, .18f);
         auto Surf = [&](float Lat, float Lon, float Out) { const FVector U(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat)); return U * (Rr + FVector(Out)); };
-        for (int32 K = 0; K < 64; ++K)   // strands down over it, some from the crown, some shorter clumps, wandering
+        auto MossWood = [](float M) { return FLinearColor(M, 1.f, 0.f, 1.f).ToFColor(false); };
+        for (int32 K = 0; K < 26; ++K)   // thick vines winding round it, each standing off it in a loop somewhere along its length
         {
-            const float Lon = 2 * PI * K / 64 + R.FRandRange(-.1f, .1f), Drift = R.FRandRange(-1.1f, 1.1f), La0 = R.FRandRange(.5f, 1.3f), La1 = K % 3 == 2 ? R.FRandRange(-.4f, .2f) : R.FRandRange(-1.1f, -.7f); TArray<FVector> Pts;
-            for (int32 I = 0; I <= 7; ++I) { const float T = I / 7.f; Pts.Add(Surf(FMath::Lerp(La0, La1, T), Lon + Drift * T + .22f * FMath::Sin(T * 5.f + K), 3.f + 7.f * FMath::Abs(FMath::Sin(T * 3.f + K)))); }
-            const float Rad = R.FRandRange(3.5f, 9.f); const float Pick = R.FRand();
-            P.Pipe(Pts, Rad, Rad * .8f, 6, 2, Pick < .4f ? Strand0 : Pick < .8f ? Strand1 : Olive, R.FRand() * 9.f);
+            const float Lo0 = R.FRandRange(0.f, 2 * PI), Turn = R.FRandRange(.8f, 2.2f) * (K % 2 ? 1.f : -1.f), La0 = R.FRandRange(.6f, 1.25f), La1 = R.FRandRange(-.75f, -.2f);
+            const float LoopAt = R.FRandRange(.25f, .75f), Lift = K % 3 == 0 ? R.FRandRange(18.f, 34.f) : R.FRandRange(2.f, 8.f); TArray<FVector> Pts;
+            for (int32 I = 0; I <= 10; ++I)
+            {
+                const float T = I / 10.f, Loop = FMath::Exp(-FMath::Square((T - LoopAt) / .12f));
+                Pts.Add(Surf(FMath::Lerp(La0, La1, T) + .12f * FMath::Sin(T * 7.f + K), Lo0 + Turn * T, 6.f + Lift * Loop + 3.f * FMath::Sin(T * 9.f + K)));
+            }
+            W.Pipe(Pts, R.FRandRange(8.f, 13.f), R.FRandRange(4.f, 7.f), 9, 3, MossWood(R.FRandRange(.5f, .95f)), R.FRand() * 9.f);
         }
-        for (int32 K = 0; K < 7; ++K)   // woody roots draped over the shoulders, sides and back (not across the face)
+        for (int32 K = 0; K < 22; ++K)   // thinner green strands between them
         {
-            const float Lon0 = (K % 2 ? 1.f : -1.f) * R.FRandRange(1.f, 2.9f), Lon1 = Lon0 + R.FRandRange(-.6f, .6f); TArray<FVector> Pts;
-            for (int32 I = 0; I <= 6; ++I) { const float T = I / 6.f; Pts.Add(Surf(FMath::Lerp(1.f, -.6f, T), FMath::Lerp(Lon0, Lon1, T), 9.f + 4.f * FMath::Sin(T * 4.f))); }
-            W.Pipe(Pts, R.FRandRange(7.f, 10.f), 3.f, 8, 2, Wood, R.FRand() * 9.f);
+            const float Lon = R.FRandRange(0.f, 2 * PI), Drift = R.FRandRange(-1.4f, 1.4f), La0 = R.FRandRange(.3f, 1.2f), La1 = R.FRandRange(-.9f, -.3f); TArray<FVector> Pts;
+            for (int32 I = 0; I <= 7; ++I) { const float T = I / 7.f; Pts.Add(Surf(FMath::Lerp(La0, La1, T), Lon + Drift * T + .25f * FMath::Sin(T * 6.f + K), 4.f + 5.f * FMath::Abs(FMath::Sin(T * 3.f + K)))); }
+            const float Rad = R.FRandRange(3.f, 5.5f), Pick = R.FRand();
+            P.Pipe(Pts, Rad, Rad * .7f, 6, 2, Pick < .4f ? Strand0 : Pick < .8f ? Strand1 : Olive, R.FRand() * 9.f);
         }
-        for (int32 K = 0; K < 110; ++K)   // leaves
+        for (int32 K = 0; K < 10; ++K)   // tendrils curling out from its sides and back, ending in a coil
+        {
+            const float Lon = (K % 2 ? 1.f : -1.f) * R.FRandRange(.9f, 2.9f), Lat = R.FRandRange(-.3f, .7f);
+            const FVector B = Surf(Lat, Lon, 4.f), Ou = B.GetSafeNormal2D(), Upv = FVector::UpVector; const float L = R.FRandRange(45.f, 80.f), Cr = R.FRandRange(7.f, 12.f);
+            const FVector C0 = B + Ou * (L - Cr) + Upv * (L * .35f * FMath::Sin(PI * .8f) - 10.f);
+            TArray<FVector> Pts;
+            for (int32 I = 0; I <= 9; ++I)
+            {
+                const float T = I / 9.f;
+                if (T < .55f) { const float U = T / .55f; Pts.Add(B + Ou * (L * U) + Upv * (L * .35f * FMath::Sin(PI * U * .8f) - 10.f * U)); }
+                else { const float Cu = (T - .55f) / .45f, A = Cu * 1.7f * PI, Rc = Cr * (1.f - .45f * Cu); Pts.Add(C0 + Ou * (Rc * FMath::Cos(A)) + Upv * (Rc * FMath::Sin(A))); }
+            }
+            W.Pipe(Pts, R.FRandRange(4.5f, 6.5f), 1.2f, 7, 3, MossWood(R.FRandRange(.6f, .9f)), K * 1.9f);
+        }
+        for (int32 K = 0; K < 30; ++K)   // broad leaves tucked in, more low down
+        {
+            const float Lat = R.FRandRange(-.8f, .7f), Lon = R.FRandRange(0.f, 2 * PI); const FVector B = Surf(Lat, Lon, 8.f), Nrm = B.GetSafeNormal();
+            Leaf(P, B, (Nrm * .8f + FVector(0, 0, R.FRandRange(-.5f, .3f)) + R.VRand() * .3f).GetSafeNormal(), Nrm, R.FRandRange(26.f, 44.f), R.FRandRange(10.f, 16.f), R.FRand() < .5f ? LeafC : LeafD);
+        }
+        for (int32 K = 0; K < 50; ++K)   // and small ones
         {
             const float Lat = R.FRandRange(-.9f, 1.2f), Lon = R.FRandRange(0.f, 2 * PI); const FVector B = Surf(Lat, Lon, 9.f), Nrm = B.GetSafeNormal();
-            Leaf(P, B, (Nrm * .5f + FVector(0, 0, -.6f) + R.VRand() * .4f).GetSafeNormal(), Nrm, R.FRandRange(12.f, 22.f), R.FRandRange(4.f, 7.f), R.FRand() < .5f ? LeafC : LeafD);
+            Leaf(P, B, (Nrm * .5f + FVector(0, 0, -.6f) + R.VRand() * .4f).GetSafeNormal(), Nrm, R.FRandRange(12.f, 20.f), R.FRandRange(4.f, 7.f), R.FRand() < .5f ? LeafC : LeafD);
         }
-        for (int32 K = 0; K < 46; ++K)   // moss hanging from its lower edge
+        for (int32 K = 0; K < 8; ++K)   // ferns about its foot: a curved rib with leaflets either side
         {
-            const float Lon = R.FRandRange(0.f, 2 * PI); const FVector B = Surf(-.35f, Lon, 6.f);
-            Leaf(P, B, FVector(0, 0, -1), B.GetSafeNormal(), R.FRandRange(20.f, 45.f), R.FRandRange(2.5f, 4.5f), K % 3 ? Moss : Olive);
+            const float Lon = R.FRandRange(-1.3f, 1.3f) + (K % 3 == 2 ? PI : 0.f); const FVector B = Surf(-.55f, Lon, 4.f), Ou = B.GetSafeNormal2D();
+            const float L = R.FRandRange(45.f, 70.f); TArray<FVector> Rib;
+            for (int32 I = 0; I <= 6; ++I) { const float T = I / 6.f; Rib.Add(B + Ou * (L * T) + FVector(0, 0, L * .3f * FMath::Sin(PI * T * .7f) - L * .25f * T * T)); }
+            P.Pipe(Rib, 1.4f, .5f, 4, 2, LeafD, K * 2.f);
+            for (int32 I = 1; I < 6; ++I)
+                for (const float Sd : {-1.f, 1.f})
+                {
+                    const FVector Tg = (Rib[I + 1] - Rib[I - 1]).GetSafeNormal(), Sv = FVector::CrossProduct(FVector::UpVector, Tg).GetSafeNormal() * Sd;
+                    Leaf(P, Rib[I], (Sv * .8f + Tg * .5f + FVector(0, 0, -.2f)).GetSafeNormal(), FVector::UpVector, (1.f - I / 7.f) * 16.f, 3.f, LeafC);
+                }
+        }
+        for (int32 K = 0; K < 4; ++K)   // shelf fungus, in clusters up its flank and round the back: brown tops, cream rims
+        {
+            const float Lon = K < 3 ? R.FRandRange(1.f, 2.2f) : -2.6f, Lat = R.FRandRange(-.3f, .45f);
+            for (int32 J = 0; J < 3; ++J)
+            {
+                const float Rs = R.FRandRange(9.f, 15.f) * (1.f - .2f * J); const FVector C = Surf(Lat - .17f * J, Lon + R.FRandRange(-.12f, .12f), -Rs * .25f);
+                const FVector2D Top[] = {{.5f, 3.f}, {Rs * .6f, 2.6f}, {Rs * .92f, 1.f}, {Rs, 0.f}}; P.Lathe(C, Top, 14, Lc(.3f, .17f, .07f));
+                const FVector2D Rim[] = {{Rs * 1.02f, .3f}, {Rs * 1.03f, -.6f}, {Rs * .7f, -1.4f}, {.5f, -1.6f}}; P.Lathe(C, Rim, 14, Lc(.62f, .5f, .32f));
+            }
+        }
+        for (int32 K = 0; K < 150; ++K)   // moss dripping off it, long and stringy
+        {
+            const float Lat = R.FRandRange(-.5f, .95f), Lon = R.FRandRange(0.f, 2 * PI); const FVector B = Surf(Lat, Lon, 10.f);
+            const float Pk = R.FRand();
+            Leaf(P, B, (FVector(0, 0, -1) + B.GetSafeNormal2D() * .15f).GetSafeNormal(), B.GetSafeNormal(), R.FRandRange(14.f, 50.f) * (Lat < 0.f ? 1.3f : 1.f), R.FRandRange(1.4f, 3.2f), Pk < .45f ? Moss : Pk < .8f ? Olive : Lc(.3f, .42f, .08f));
         }
         {   // the spur
             const FVector Sp[] = {FVector(-45.f, 22.f, 62.f), FVector(-62.f, 30.f, 110.f), FVector(-70.f, 26.f, 160.f), FVector(-58.f, 14.f, 196.f), FVector(-36.f, 8.f, 210.f)};
@@ -170,49 +222,84 @@ void AFeyMound::Build()
         }
         Make(TEXT("BodyPlant"), Torso, P, PlantM); Make(TEXT("BodyWood"), Torso, W, Root);
     }
-    // ---- the head, sunk in the shoulders: a lumpy dome wrapped in strands, a woody brow, the maw and its jagged teeth,
-    // toadstools on top.
-    Head = Scene(TEXT("Head"), Torso); Head->SetRelativeLocation(FVector(56.f, 0.f, 56.f));   // (low and forward, sunk between the shoulders)
+    // ---- the head, thrust forward from the shoulders: a lumpy skull wrapped in mossy vines, a maw split wide with long
+    // curved fangs above and below round a dark red throat and tongue, yellow eyes under heavy root brows, and on top one
+    // great red white-spotted toadstool with two smaller beside it.
+    Head = Scene(TEXT("Head"), Torso); Head->SetRelativeLocation(FVector(68.f, 0.f, 52.f));
     {
-        FMapSurf P, W; const FVector Hr(40.f, 48.f, 34.f);
-        Blob(P, FVector::ZeroVector, Hr, 7.7f, [](const FVector& U) { return U.Z > 0.f ? Moss : Strand0; }, 12, 18, .14f);
-        for (int32 K = 0; K < 16; ++K)
-        {
-            const float Lon = PI * (K / 15.f - .5f) * 1.6f; TArray<FVector> Pts;
-            for (int32 I = 0; I <= 5; ++I) { const float T = I / 5.f, La = FMath::Lerp(-.1f, 1.4f, T); Pts.Add(FVector(FMath::Cos(La) * FMath::Cos(Lon), FMath::Cos(La) * FMath::Sin(Lon), FMath::Sin(La)) * (Hr + FVector(3.f))); }
-            P.Pipe(Pts, 4.f, 3.f, 6, 2, K % 2 ? Strand1 : Olive, K * 1.3f);
-        }
-        // the maw: a dark hollow, gums, and jagged teeth above and below, a little ragged
-        const FVector Mc(32.f, 0.f, -12.f);
-        Blob(P, Mc, FVector(10.f, 27.f, 12.f), 2.2f, [](const FVector&) { return Maw; }, 8, 14, .05f);
+        FMapSurf P, W; const FVector Hc(-6.f, 0.f, 12.f), Hr(50.f, 56.f, 34.f);
+        auto MossWood = [](float M) { return FLinearColor(M, 1.f, 0.f, 1.f).ToFColor(false); };
+        Blob(P, Hc, Hr, 7.7f, [](const FVector& U) { return U.Z > .2f ? Strand1 : Strand0; }, 12, 18, .14f);
+        Blob(P, FVector(10.f, 0.f, -44.f), FVector(46.f, 52.f, 14.f), 5.3f, [](const FVector&) { return Strand0; }, 10, 16, .12f);   // the lower jaw
+        // the maw: the throat, a tongue, gums round it
+        Blob(P, FVector(28.f, 0.f, -22.f), FVector(26.f, 44.f, 20.f), 2.2f, [](const FVector&) { return Maw; }, 10, 16, .05f);
+        Blob(P, FVector(34.f, 0.f, -34.f), FVector(22.f, 17.f, 6.f), 1.4f, [](const FVector&) { return Gum; }, 6, 10, .1f);
+        auto Arc = [](float A, float Z, float Fw) { return FVector(38.f + Fw * FMath::Cos(A), 46.f * FMath::Sin(A), Z + 3.f * FMath::Cos(A)); };
         for (const float Sz : {1.f, -1.f})
         {
-            TArray<FVector> Lip; for (int32 I = 0; I <= 8; ++I) { const float A = PI * (I / 8.f - .5f) * .95f; Lip.Add(Mc + FVector(8.f + 4.f * FMath::Cos(A), 28.f * FMath::Sin(A), Sz * (11.f * FMath::Cos(A) * .9f + 2.f))); }
-            P.Pipe(Lip, 4.f, 4.f, 6, 2, Gum, Sz > 0.f ? 1.f : 2.f);
-            for (int32 I = 0; I < 9; ++I)
+            const float Z = Sz > 0.f ? -6.f : -38.f, Fw = Sz > 0.f ? 16.f : 13.f;
+            TArray<FVector> Lip; for (int32 I = 0; I <= 10; ++I) Lip.Add(Arc(PI * (I / 10.f - .5f) * .98f, Z, Fw));
+            P.Pipe(Lip, 4.5f, 4.5f, 6, 2, Gum, Sz > 0.f ? 1.f : 2.f);
+            const int32 N = Sz > 0.f ? 10 : 9;
+            for (int32 I = 0; I < N; ++I)   // fangs, curved, ragged, the long ones toward the corners
             {
-                const float A = PI * ((I + .5f) / 9.f - .5f) * .9f; const FVector B = Mc + FVector(11.f + 3.f * FMath::Cos(A), 26.f * FMath::Sin(A), Sz * (10.f * FMath::Cos(A) * .9f + 1.f));
-                Spike(P, B, (FVector(.35f, R.FRandRange(-.2f, .2f), -Sz)).GetSafeNormal(), R.FRandRange(7.f, 13.f) * (I == 4 ? .8f : 1.f), 2.4f, Tooth);
+                const float U = (I + .5f + R.FRandRange(-.25f, .25f)) / N, A = PI * (U - .5f) * .92f, Ca = FMath::Abs(FMath::Abs(U - .5f) - .3f) < .06f ? 1.35f : 1.f;
+                const FVector B = Arc(A, Z - Sz * 2.f, Fw - 2.f), Fwd = FVector(FMath::Cos(A), FMath::Sin(A) * .4f, 0.f);
+                const float L = (Sz > 0.f ? R.FRandRange(9.f, 26.f) : R.FRandRange(7.f, 20.f)) * Ca;
+                const FVector Dn = (FVector(0.f, R.FRandRange(-.25f, .25f), -Sz)).GetSafeNormal();
+                const FVector F[] = {B, B + Dn * (L * .45f) + Fwd * (L * .12f), B + Dn * (L * .85f) + Fwd * (L * .05f), B + Dn * L - Fwd * (L * .14f)};
+                P.Pipe(F, R.FRandRange(2.6f, 3.6f) * (Ca > 1.f ? 1.25f : 1.f), .3f, 6, 2, Tooth, I * 1.7f);
             }
         }
-        for (int32 K = 0; K < 2; ++K)   // the brow: a heavy ledge of root over the maw, its ends tucked into the head
+        for (const float Sd : {1.f, -1.f})   // the eyes, deep under the brows
         {
-            const float Off = K * 7.f; const FVector Br[] = {FVector(16.f, -44.f, 4.f + Off), FVector(36.f, -24.f, 13.f + Off), FVector(42.f, 0.f, 15.f + Off), FVector(36.f, 24.f, 13.f + Off), FVector(16.f, 44.f, 4.f + Off)};
-            W.Pipe(Br, 8.f - 2.f * K, 4.f, 8, 2, Wood, K * 2.f);
+            const FVector E(38.f, Sd * 33.f, 13.f);
+            Blob(P, E - FVector(3.f, 0, 0), FVector(8.f, 9.f, 8.f), Sd + 3.f, [](const FVector&) { return Maw; }, 6, 10, 0.f);
+            Blob(P, E, FVector(5.f, 6.f, 5.f), Sd + 5.f, [](const FVector&) { return FLinearColor(.62f, .64f, .1f, .22f).ToFColor(false); }, 6, 10, 0.f);
+            Blob(P, E + FVector(4.8f, 0, 0), FVector(1.2f, 1.6f, 3.6f), Sd + 7.f, [](const FVector&) { return Lc(.01f, .01f, .005f); }, 4, 8, 0.f);
+            const FVector Br[] = {FVector(26.f, Sd * 52.f, 12.f), FVector(38.f, Sd * 42.f, 22.f), FVector(46.f, Sd * 26.f, 21.f), FVector(48.f, Sd * 10.f, 12.f), FVector(44.f, Sd * 2.f, 5.f)};
+            W.Pipe(Br, 8.f, 4.f, 8, 2, MossWood(.55f), Sd > 0.f ? 1.f : 4.f);
+            const FVector Lo[] = {FVector(32.f, Sd * 46.f, 4.f), FVector(42.f, Sd * 34.f, 4.f), FVector(46.f, Sd * 22.f, 7.f)};
+            W.Pipe(Lo, 4.f, 2.5f, 7, 2, MossWood(.7f), Sd + 2.f);
         }
-        for (int32 K = 0; K < 8; ++K)   // toadstools: red, white-spotted caps on pale stems
+        for (int32 K = 0; K < 15; ++K)   // vines wound round the skull at odd slants, crossing each other (not combed back like stripes)
         {
-            const float A = R.FRandRange(0.f, 2 * PI), Rr2 = R.FRandRange(0.f, 26.f), S = R.FRandRange(.6f, 1.2f);
-            const FVector B(Rr2 * FMath::Cos(A) - 6.f, Rr2 * FMath::Sin(A), 26.f + 6.f * (1.f - Rr2 / 26.f));
-            const FVector2D St[] = {{.5f, 14.f * S}, {2.8f * S, 13.f * S}, {3.4f * S, 4.f * S}, {4.2f * S, 0.f}, {.5f, -1.f}};
-            P.Lathe(B, St, 8, Stem);
-            const FVector Cp = B + FVector(0, 0, 13.f * S);
-            const FVector2D Cap[] = {{.5f, 7.f * S}, {5.f * S, 6.2f * S}, {8.f * S, 3.8f * S}, {9.f * S, 1.f * S}, {7.5f * S, -.5f * S}, {.5f, -.2f * S}};
-            P.Lathe(Cp, Cap, 12, CapRed);
-            for (int32 Sp = 0; Sp < 5; ++Sp)
+            const float Sg = K % 2 ? 1.f : -1.f, Lo0 = Sg * (K < 6 ? R.FRandRange(.15f, .7f) : R.FRandRange(.85f, 2.f)), Lo1 = Lo0 + Sg * R.FRandRange(1.4f, 2.8f);   // (the first six from over the brows, over the crown)
+            const float La0 = K < 6 ? R.FRandRange(.45f, .7f) : R.FRandRange(.3f, .75f), La1 = R.FRandRange(.05f, .6f), Hump = K < 6 ? R.FRandRange(.6f, 1.f) : K % 3 == 0 ? R.FRandRange(.5f, .9f) : R.FRandRange(0.f, .3f); TArray<FVector> Pts;
+            for (int32 I = 0; I <= 8; ++I)
             {
-                const float Sa = R.FRandRange(0.f, 2 * PI), Sr = R.FRandRange(2.f, 6.5f) * S; const float Hz = FMath::Lerp(6.6f, 2.2f, Sr / (8.f * S)) * S;
-                Blob(P, Cp + FVector(Sr * FMath::Cos(Sa), Sr * FMath::Sin(Sa), Hz + .5f), FVector(1.1f * S, 1.1f * S, .5f), Sp, [](const FVector&) { return CapWhite; }, 3, 6, 0.f);
+                const float T = I / 8.f, La = FMath::Min(1.45f, FMath::Lerp(La0, La1, T) + Hump * FMath::Sin(PI * T)), Lo = FMath::Lerp(Lo0, Lo1, T);
+                Pts.Add(Hc + FVector(FMath::Cos(La) * FMath::Cos(Lo), FMath::Cos(La) * FMath::Sin(Lo), FMath::Sin(La)) * (Hr + FVector(3.f + 4.f * FMath::Abs(FMath::Sin(T * 4.f + K)))));
+            }
+            W.Pipe(Pts, R.FRandRange(4.5f, 8.f), R.FRandRange(2.5f, 4.f), 7, 3, MossWood(R.FRandRange(.55f, .9f)), K * 1.3f);
+        }
+        for (int32 K = 0; K < 6; ++K)   // and under the jaw
+        {
+            const float Y = (K - 2.5f) * 16.f; const FVector Pts[] = {FVector(-24.f, Y * .8f, -40.f), FVector(10.f, Y, -58.f), FVector(40.f, Y * 1.05f, -50.f), FVector(52.f, Y * 1.05f, -40.f)};
+            W.Pipe(Pts, 5.5f, 3.5f, 7, 2, MossWood(R.FRandRange(.6f, .9f)), K * 2.1f);
+        }
+        for (int32 K = 0; K < 40; ++K)   // moss dripping from the jaw and brows
+        {
+            const float A = R.FRandRange(-1.6f, 1.6f); const FVector B = K < 24 ? FVector(10.f + 30.f * FMath::Cos(A), 50.f * FMath::Sin(A), -52.f) : Hc + FVector(FMath::Cos(A) * 40.f - 10.f, FMath::Sin(A) * 56.f, 8.f);
+            Leaf(P, B, FVector(0, 0, -1), FVector(FMath::Cos(A), FMath::Sin(A), 0.f), R.FRandRange(10.f, 30.f), R.FRandRange(1.4f, 2.6f), K % 3 ? Moss : Olive);
+        }
+        // the toadstools: one great one, two smaller, three small; red caps on cream gills and pale stems, white spots
+        struct FCapAt { FVector B; float S; float Stem; };
+        const FCapAt Caps[] = {{FVector(-14.f, -4.f, 38.f), 3.4f, 40.f}, {FVector(-4.f, 32.f, 32.f), 1.9f, 26.f}, {FVector(-2.f, -36.f, 30.f), 1.7f, 24.f},
+                               {FVector(10.f, 18.f, 38.f), .7f, 10.f}, {FVector(-30.f, 20.f, 38.f), .8f, 12.f}, {FVector(-26.f, -26.f, 36.f), .6f, 9.f}};
+        for (const FCapAt& Cp0 : Caps)
+        {
+            const float S = Cp0.S, Rc = 9.5f * S, Sr = FMath::Max(1.8f, 1.9f * S);
+            const FVector2D St[] = {{.5f, Cp0.Stem}, {Sr * .9f, Cp0.Stem}, {Sr, Cp0.Stem * .5f}, {Sr * 1.25f, 2.f}, {Sr * 1.4f, 0.f}, {.5f, -1.f}};
+            P.Lathe(Cp0.B, St, 10, Stem);
+            if (S > 1.f) { const FVector2D Ring[] = {{Sr * 1.05f, Cp0.Stem * .72f}, {Sr * 1.9f, Cp0.Stem * .62f}, {Sr * 1.05f, Cp0.Stem * .64f}}; P.Lathe(Cp0.B, Ring, 10, CapWhite); }
+            const FVector C = Cp0.B + FVector(0, 0, Cp0.Stem);
+            const FVector2D Cap[] = {{.5f, Rc * .55f}, {Rc * .45f, Rc * .5f}, {Rc * .8f, Rc * .32f}, {Rc, Rc * .06f}, {Rc * .97f, -Rc * .03f}}; P.Lathe(C, Cap, 18, CapRed);
+            const FVector2D Gill[] = {{Rc * .96f, -Rc * .03f}, {Rc * .6f, -Rc * .09f}, {Sr * 1.1f, -Rc * .13f}}; P.Lathe(C, Gill, 18, Lc(.7f, .62f, .46f));
+            for (int32 Sp = 0; Sp < 4 + int32(S * 5.f); ++Sp)
+            {
+                const float Sa = R.FRandRange(0.f, 2 * PI), Rf = R.FRandRange(.05f, .85f), Sr2 = Rf * Rc; const float Hz = FMath::Lerp(.55f, .2f, Rf) * Rc;
+                Blob(P, C + FVector(Sr2 * FMath::Cos(Sa), Sr2 * FMath::Sin(Sa), Hz + .4f), FVector(1.2f * S, 1.2f * S, .55f * FMath::Max(1.f, S * .6f)), float(Sp), [](const FVector&) { return CapWhite; }, 3, 6, 0.f);
             }
         }
         Make(TEXT("HeadPlant"), Head, P, PlantM); Make(TEXT("HeadWood"), Head, W, Root);
@@ -249,9 +336,9 @@ void AFeyMound::Build()
         const float Ys[] = {-12.f, 0.f, 12.f, -18.f * Sd, 18.f * Sd};
         for (int32 K = 0; K < 5; ++K)
         {
-            const float Y = Ys[K], L = K < 3 ? R.FRandRange(80.f, 100.f) : R.FRandRange(40.f, 55.f);
+            const float Y = Ys[K], L = K < 3 ? R.FRandRange(90.f, 115.f) : R.FRandRange(45.f, 62.f);
             const FVector C[] = {FVector(6.f, Y, 0.f), FVector(L * .35f, Y * 1.6f, 6.f), FVector(L * .7f, Y * 2.f, -6.f), FVector(L * .92f, Y * 2.1f, -L * .3f), FVector(L * .85f, Y * 2.f, -L * .55f)};
-            W.Pipe(C, K < 3 ? 7.5f : 5.f, .8f, 7, 3, Wood, K * 2.3f);
+            W.Pipe(C, K < 3 ? 9.f : 6.f, .8f, 8, 3, FLinearColor(K % 2 ? .35f : .55f, 1.f, 0.f, 1.f).ToFColor(false), K * 2.3f);
         }
         Make(H ? TEXT("HandRPlant") : TEXT("HandLPlant"), Hc, P, PlantM); Make(H ? TEXT("HandRWood") : TEXT("HandLWood"), Hc, W, Root);
     }
@@ -267,10 +354,10 @@ void AFeyMound::Build()
                     Tri.Append({A0, A1 + ArmSides, A1, A0, A0 + ArmSides, A1 + ArmSides});
                 }
         AV.SetNumZeroed(2 * ArmStrands * Per); AN.SetNumZeroed(AV.Num()); AUV.SetNumZeroed(AV.Num()); AC.SetNumZeroed(AV.Num()); AT.SetNum(AV.Num());
-        for (int32 S = 0; S < 2 * ArmStrands; ++S) for (int32 K = 0; K < Per; ++K) { AC[S * Per + K] = (S % 3 == 0) ? Strand0 : (S % 3 == 1) ? Strand1 : Olive; AUV[S * Per + K] = FVector2D(float(K / ArmSides) / ArmRings * 4.f, float(K % ArmSides) / ArmSides); }
+        for (int32 S = 0; S < 2 * ArmStrands; ++S) for (int32 K = 0; K < Per; ++K) { AC[S * Per + K] = FLinearColor(S % 3 == 0 ? .55f : S % 3 == 1 ? .8f : .95f, 1.f, 0.f, 1.f).ToFColor(false);   /* (2026-11-29: mossy vine on M_FeyRoot, like the picture) */ AUV[S * Per + K] = FVector2D(float(K / ArmSides) / ArmRings * 4.f, float(K % ArmSides) / ArmSides); }
         Pose(0.f); ShapeArms();
         Arms->CreateMeshSection(0, AV, Tri, AN, AUV, AC, AT, false);
-        if (PlantM) Arms->SetMaterial(0, PlantM);
+        if (Root) Arms->SetMaterial(0, Root);
         Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision); Arms->SetCastShadow(true); Arms->RegisterComponent();
     }
     // ---- its bulk blocks him, low while it lies
@@ -287,6 +374,8 @@ void AFeyMound::Build()
     RiseSound = Load(TEXT("SFX_FeyMoundRise")); LashSound = Load(TEXT("SFX_FeyMoundLash")); EngulfSound = Load(TEXT("SFX_FeyMoundEngulf")); SpitSound = Load(TEXT("SFX_FeyMoundSpit")); BreathSound = Load(TEXT("SFX_FeyMoundBreath"));
     Pose(0.f);
 }
+
+UE_ENABLE_OPTIMIZATION
 
 FVector AFeyMound::ShoulderAt(float Side) const
 {
@@ -342,7 +431,7 @@ void AFeyMound::ShapeArms()
             const FVector Bn = FVector::CrossProduct(Tg, Nrm); const float T = float(I) / (ArmRings - 1);
             for (int32 St = 0; St < ArmStrands; ++St)
             {
-                const float Tw = 2 * PI * St / ArmStrands + T * 6.5f + Arm, Off = FMath::Lerp(15.f, 8.f, T), Rr = FMath::Lerp(13.f, 7.f, T) * (1.f + .15f * FMath::Sin(T * 17.f + St));
+                const float Tw = 2 * PI * St / ArmStrands + T * 6.5f + Arm, Off = FMath::Lerp(17.f, 9.f, T), Rr = FMath::Lerp(15.f, 8.f, T) * (1.f + .15f * FMath::Sin(T * 17.f + St));
                 const FVector C = Pts[I] + (Nrm * FMath::Cos(Tw) + Bn * FMath::Sin(Tw)) * Off;
                 const int32 Base = (Arm * ArmStrands + St) * ArmRings * ArmSides + I * ArmSides;
                 for (int32 J = 0; J < ArmSides; ++J)

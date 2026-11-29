@@ -2,6 +2,49 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 29 (third) — Feywild: dense-wood popping, cigarette tufts, dimmer orchids, the mound's new look (Claude)
+
+- **Asked:** "many of the logs and branches in dense wood disappear and reappear now, fix this. Instead of loose
+  densewood cigarettes have cigarette tufts here. Reduce the brightness of the needle spitter plant glow (here and
+  everywhere). Make the shambling mound look more like this" (with a second reference figure).
+- **Source:** `main` at 182f383e; this commit. The promoted build was compiled from this tree (its receipt names 182f383).
+- **Done:**
+  - Popping: I could not reproduce it. A new dev pan test (`CHUCK_FEY_PAN=1` with `=stills`, 40 turning shots per
+    dense-wood spot, contact sheets `Local/pan-In.png`, `Local/pan-Middle.png`) showed no pops, and full-detail stills
+    showed no change at the still spots. My best guess is the dense oaks' LODs (their boughs and roots are the "logs and
+    branches"). `create_feywild_assets.py` now gives SM_FeyOakDense0/1 gentler LODs that switch much farther away
+    (`[(1,1.),(.6,.2),(.25,.08),(.08,.03)]`); both meshes were reimported. **Unconfirmed fix.**
+  - Tufts: `FeyLife` plants `AGrassTuft` cigarette tufts in both dense woods: a two-cigarette tuft beside the path
+    before every other piece, and a one-cigarette tuft just past each overhead run's far end. There are no loose
+    cigarettes there now. Step 121 checks for at least four tufts and no loose cigarettes.
+  - Orchids (the needle spitters), everywhere: the bulb's glow alpha went from .05 to .03 and the lips' from .2 to .1;
+    the light went from 70/25/8 to 28/10/3.
+  - Mound (`FeyMound.cpp`), rebuilt after the figure:
+    - Body: a dark core under thick looping mossy vines, broad and small leaves, ferns, shelf fungi and dripping moss.
+    - Head: a broad mossy skull with a huge maw (gum lips, curved fangs, longer canines), yellow eyes under root brows,
+      vines over the crown and under the jaw.
+    - Toadstools: one great red amanita plus two medium and three small ones.
+    - Arms: mossy root arms with long root claws.
+    - `Build()` is compiled without optimisation, because MSVC hit an internal compiler error (C1001) on it in the
+      Shipping package build.
+- **Validation (actual):**
+  - Uncooked life runs: from 121 (`Local/lod-life-1.log`), 11 tufts in Dense Wood 1, 13 in Dense Wood 2, 0 cigarettes,
+    and the mound steps (caught, rolled past, outrun) pass. From 109 (`Local/lod-life-2.log`), failures=0. From 125
+    (`Local/lod-life-3.log`), only creature_ground ok=0, because no roaming-creature district is loaded when the run
+    starts there; this is not a real failure.
+  - Package (`Local/moundlook-package-2.log`, `Local/verify-package-20261129-124900.log`): 50 steps, 182 passes,
+    0 failed, VERIFIED_ALL. Promoted as `FeywildMoundLook` (previous kept, `FeywildDenseWoods2` pruned).
+  - Not measured: dense-wood frame times with the farther LOD switch (no route walk this round; before it was 19.28 ms
+    in Dense Wood 1 and 17.84 ms in Dense Wood 2).
+  - Stills: `Life_Mound*` under `Saved/Screenshots/WindowsEditor/FeyMap`, with the previous look in `Local/lod-before/`.
+- **Known flaws:**
+  - The popping cause is unconfirmed; the user should say where it still happens.
+  - The mound's forehead is plain and the toadstool stems are faceted.
+  - The arms still do not read clearly as arms, and the crackle is still sound only.
+  - Not played by hand.
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude if the dense-wood popping persists
+  (needs the user's spot) or for further mound look work.
+
 ## November 29 (second) — Feywild: the Shambling Mound in Dense Wood 2 (Claude)
 
 - **Asked:** "create a Shambling Mound enemy and add it to a suitable place in dense wood (either dense wood map, you

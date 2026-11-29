@@ -977,9 +977,11 @@ if MESHES:
              'FeyStone': 'M_FeyStone', 'FeyArchStone': 'M_FeyArchStone', 'FeyFall': 'M_FeyFall', 'FeyJelly': 'M_FeyJelly', 'FeyHangMossPurple': 'M_FeyHangMossPurple', 'FeyHangMossGreen': 'M_FeyHangMossGreen', 'FeyBarkDense': 'M_FeyBarkDense',
              'FeyHagThatch': 'M_FeyHagThatch', 'FeyHagWall': 'M_FeyHagWall', 'FeyPlank': 'M_FeyPlank'}   # (2026-11-23, the wonder pass)
     subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    # (2026-11-29, the user: logs and branches in the dense woods vanishing and coming back as he walks) The dense oaks' first
+    # reduction began about 30 m off and stripped their thin branches and roots; now it begins about 75 m off and keeps more.
     LODS = {'SM_FeyHedgeLeaves': [(1, 1.), (.4, .3), (.12, .1)], 'SM_FeyOakDeep0': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOakDeep1': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOak0': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOak1': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyCapViolet': [(1, 1.), (.3, .12)], 'SM_FeyCapBlue': [(1, 1.), (.3, .1)],
             'SM_FeyCapAmber': [(1, 1.), (.5, .1)], 'SM_FeyFoxglove': [(1, 1.), (.35, .14)], 'SM_FeyBroadLeaf': [(1, 1.), (.4, .14)], 'SM_FeyCrimsonLeaf': [(1, 1.), (.4, .14)], 'SM_FeyLily': [(1, 1.), (.4, .1)], 'SM_FeyLilyPad': [(1, 1.), (.5, .035)], 'SM_FeyFarTree': [(1, 1.), (.45, .03)],
-            'SM_FeyOakWisteria': [(1, 1.), (.4, .5), (.13, .22), (.04, .08)], 'SM_FeyOakPurpleMoss': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOakDense0': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOakDense1': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyArch0': [(1, 1.), (.35, .25), (.1, .08)], 'SM_FeyHagCottage': [(1, 1.), (.4, .3), (.12, .1)], 'SM_FeyArch1': [(1, 1.), (.35, .25), (.1, .08)],
+            'SM_FeyOakWisteria': [(1, 1.), (.4, .5), (.13, .22), (.04, .08)], 'SM_FeyOakPurpleMoss': [(1, 1.), (.45, .5), (.16, .22), (.05, .08)], 'SM_FeyOakDense0': [(1, 1.), (.6, .2), (.25, .08), (.08, .03)], 'SM_FeyOakDense1': [(1, 1.), (.6, .2), (.25, .08), (.08, .03)], 'SM_FeyArch0': [(1, 1.), (.35, .25), (.1, .08)], 'SM_FeyHagCottage': [(1, 1.), (.4, .3), (.12, .1)], 'SM_FeyArch1': [(1, 1.), (.35, .25), (.1, .08)],
             'SM_FeyGiantToadstool': [(1, 1.), (.4, .2)], 'SM_FeyGiantBlue': [(1, 1.), (.4, .2)], 'SM_FeyGiantSpire': [(1, 1.), (.4, .2)], 'SM_FeyGiantLily': [(1, 1.), (.4, .15)]}
     derived = SOURCE / 'Derived'
     for rec in json.loads((derived / 'manifest.json').read_text(encoding='utf-8'))['assets']:

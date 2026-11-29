@@ -15,6 +15,7 @@
 #include "DockGameMode.h"
 #include "Components/BoxComponent.h"
 #include "CigarettePickup.h"
+#include "GrassTuft.h"
 #include "FeySpores.h"
 #include "ChultFoliageFade.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -1788,10 +1789,12 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     {
                         if (Since < 1.f) return;
                         int32 Cigs = 0; for (TActorIterator<ACigarettePickup> It(Chuck->GetWorld()); It; ++It) { const FVector Q = FeyLocal(It->GetActorLocation()); Cigs += DistrictAt(Q.X, Q.Y) == Want; }
+                        // (2026-11-29, the user) its rewards are cigarette tufts, no loose cigarettes
+                        int32 Tufts = 0; for (TActorIterator<AGrassTuft> It(Chuck->GetWorld()); It; ++It) { const FVector Q = FeyLocal(It->GetActorLocation()); Tufts += DistrictAt(Q.X, Q.Y) == Want && It->Cigarettes > 0; }
                         const int32 Mites = Lf ? Lf->GetMites().Num() : 0, Moths = Lf ? Lf->GetMoths().Num() : 0;
                         const int32 Orchids = Lf ? Lf->GetOrchids().Num() : 0;
-                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DENSE_LIFE district=%s mites=%d moths=%d cigarettes=%d orchids=%d"), District(Want).Name, Mites, Moths, Cigs, Orchids);
-                        Check(Mites >= 3 && Moths >= 1 && Cigs >= 4, TEXT("dense_creatures_rewards"));
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DENSE_LIFE district=%s mites=%d moths=%d cigarettes=%d tufts=%d orchids=%d"), District(Want).Name, Mites, Moths, Cigs, Tufts, Orchids);
+                        Check(Mites >= 3 && Moths >= 1 && Tufts >= 4 && Cigs == 0, TEXT("dense_creatures_rewards"));
                         Check(Orchids >= 2, TEXT("dense_orchids"));
                         if (R->CheckSub == 1 || Mites == 0) { if (R->CheckSub == 0) { NextSub(); return; } R->CheckSub = 0; Next(122); return; }
                         const FVector Mt = FeyLocal(Lf->GetMites()[0]->GetActorLocation());
@@ -2041,6 +2044,16 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     R->bPlaced = true; R->PhaseStart = FPlatformTime::Seconds(); return;
                 }
                 if (Since < 3.5f) return;
+                // (2026-11-29, a developer's tool for the dense woods' popping, not used by Verify-Package) CHUCK_FEY_PAN=1: at each
+                // dense-wood still he turns 3 degrees at a time and a frame is taken at each, to see what vanishes between frames.
+                if (IsDenseWood(Sh.D) && !FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_FEY_PAN")).IsEmpty() && R->CrackShots < 40)
+                {
+                    if (R->CrackShots > 0 && Since < 3.5f + .25f * R->CrackShots) return;
+                    FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("FeyMap/Pan_%s_%02d.png"), Sh.Name, R->CrackShots), false, false);
+                    Chuck->SetActorRotation(Chuck->GetActorRotation() + FRotator(0, 3.f, 0)); Chuck->Recenter();
+                    ++R->CrackShots; return;
+                }
+                R->CrackShots = 0;
                 R->bPlaced = false;
                 FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("FeyMap/Art_%s.png"), Sh.Name), false, false);
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAP_SHOT name=%s"), Sh.Name);
