@@ -2,6 +2,48 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 29 — Feywild dense woods, second round (the user's list after playing) (Claude)
+
+- **Asked:** fix the see-through holes; slightly less haze in the dense woods; the Deepwood track stuck on through Dense
+  Wood 2; remove the dense woods' invisible walls; overhead roots as a real root field with grips reachable from several
+  angles; denser parkour with less uneventful walking; spruce up the flytraps and add sideways ones striking from the side
+  with natural (not coiled) bends, never into the ground; the needle-spitting orchids in the dense woods; the hag
+  cottage chimney's invisible sections.
+- **Source:** `main` at 659206b5; this commit (the promoted build was compiled from this tree; its receipt names 659206b
+  because the work was uncommitted while it cooked).
+- **Done:**
+  - `FeyMap.cpp`: dense path walls removed; thinner mist veils; the seam probe no longer counts sides/escapes at the stone
+    stair or escapes ending in another threshold's canyon; threshold 2's tube plateau raised 2 m (the holes).
+  - `FeywildSetting.cpp`: dense fog factor (1+.5) -> (1+.2), mist tint lowered.
+  - Music: `DockGameMode` measures each Fey track's audible loudness (envelope); a menu start fades out and forces the
+    zone to restart (`bMusicFaded`), which fixed silence when the menu put him in the zone last playing. The route walk
+    now audits the loudest track per district (`CHUCK_FEY_MUSIC_AUDIT`).
+  - `FeyDeepCrossing.cpp/.h`: overhead pieces are now root fields: leaning ribs 1.1 m apart plus two corner-to-corner
+    runners, crests with legs into the ground, branch roots, moss, beards, rootlets; grips every 85 cm. The wood plans
+    cycle pieces and creature places 4.5-7 m apart (Dense Wood 1: 10 pieces, 7 places; Dense Wood 2: 12 and 8).
+  - `FeyFlytrap.cpp/.h` rewritten: a vine tube rebuilt each frame with leaves, mottling and a travelling bend; veined jaws
+    with curved teeth. New sideways kind: rears out of the undergrowth to 1.9 m and strikes down and across like a snake;
+    a ground pass lifts the head so jaws and teeth stay above the ground, vine points clamped above it.
+  - `FeyLife.cpp`: orchid pairs in both woods; flytraps (hanging and sideways) from the plan's places; moths over the
+    fields; a dense-wood moth never takes the last point.
+  - `ChuckCharacter.cpp`: a swing leap known to fall short is swept and ends on ground (he fell through under low grips).
+  - `build_feywild_kit.py`: chimney courses overlap over a mortar core; `SM_FeyHagCottage` rebuilt and reimported.
+  - Tests: 112 `dense_no_hidden_walls`; 113 every field from end, side and corner; 117 per kind per wood; 120 side beats;
+    121 orchids; 123/124 sideways catch and roll past; stills HagChimneyNear/Far.
+- **Validation (actual):**
+  - Uncooked life from 109 (`Local/dense2-life-4.log`) and traps (`Local/dense2-traps-1.log`): all pass except
+    `creature_ground` (no samples when starting mid-run, known). All 7 fields pass in all three modes.
+  - `=cracks` (`Local/dense2-cracks-3.log`): leaks=0 (was 818).
+  - Route walk (`Local/dense2-route-1.log`): failures/stuck/late 0, max_loaded 2, music audit wrong_districts=0; Dense Wood
+    1 19.25 ms, Dense Wood 2 17.82 ms, Chult 25.19 ms.
+  - Package (`Local/dense2-package-1.log`, `Local/verify-package-20261129-000112.log`): 50 steps, 182 passes, 0 failed,
+    0 retried, VERIFIED_ALL. Promoted as `FeywildDenseWoods2` (launcher check passed; previous kept, `FeywildSporesTrio`
+    pruned; candidate moved by promote).
+  - Stills checked: root field, sideways strike clear of the ground, solid chimney.
+- **Known flaws:** the stuck Deepwood track was not reproduced (audit clean); the menu-start silence was the only music bug
+  found. Dense woods above 16.7 ms uncooked. Not played by hand.
+- **Next owner:** Next part of the work can be done here (the Shambling Mound in Dense Wood 2, already designed).
+
 ## November 28 (fifth) — Feywild dense woods, step 5 (creatures, rewards, frame time) and the package (Claude)
 
 - **Asked:** step 5 of `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md` (user's answer: a moth touch while swinging costs a

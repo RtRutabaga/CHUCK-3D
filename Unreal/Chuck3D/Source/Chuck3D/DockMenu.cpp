@@ -133,7 +133,7 @@ bool ADockGameMode::StartFromMenu(const FString& Point)
     FVector ShipAt;float ShipYaw=0;
     if(C && (Point==TEXT("FeyLook") || FeyMap::SpotOf(Point)>=0))
     {
-        FadeOutMusic(.1f);
+        FadeOutMusic(.1f); bMusicFaded=true;   // (2026-11-29: and the district's track comes in again)
         AFeywildSetting::Enter(GetWorld());
         // (stage 3) Only that district stands, built at once under the menu's cut.
         const bool bLook=Point==TEXT("FeyLook");const int32 Sp=bLook?0:FeyMap::SpotOf(Point);const int32 D=FeyMap::Spot(Sp).D;

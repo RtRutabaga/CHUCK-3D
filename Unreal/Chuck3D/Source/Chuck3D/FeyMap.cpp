@@ -1022,7 +1022,7 @@ namespace
                 const int32 Ix = I * (F.Ny + 1) + J; int32 Which; const bool bIn = InRect(X, Y, Which);
                 // The way's own walls, then the ridge they are cut through.
                 const float Inner = M > 0.f ? M * (bTube ? TubeRise(T) : WayRise(T)) : 0.f;
-                const float Plateau = (bTube ? 780.f + 140.f * Noise(X, Y, 1400, Th + 40) : 1320.f + 240.f * Noise(X, Y, 1600, Th + 40)) + 60.f * Noise(X, Y, 330, Th + 41);
+                const float Plateau = (bTube ? 780.f + 140.f * Noise(X, Y, 1400, Th + 40) + (Th == 2 ? 200.f : 0.f) : 1320.f + 240.f * Noise(X, Y, 1600, Th + 40)) + 60.f * Noise(X, Y, 330, Th + 41);   // (2026-11-29: the Orchard's root tunnel 2 m higher: from by the Lily Mere's way the eye went over its bank, =cracks)
                 const float Ridge = Plateau * Smooth(bTube ? Half + 300.f : Half + 500.f, bTube ? Half + 650.f : Half + 950.f, D) * Smooth(RidgeReach, RidgeReach - 700.f, D) * (bIn ? OuterMask(Which, X, Y) : 1.f) * (RidgeOn() && Ways[Th].Style != StoneStair ? 1.f : 0.f);   // (no ridge on the stair down the brink: it would wall off the overlook's view)
                 const float Up = FMath::Max(Inner, Ridge);
                 F.IsFloor[Ix] = D <= Half + 20.f;
@@ -1939,7 +1939,7 @@ namespace
         }
         // (2026-11-28, step 2: the look; docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) The dense woods: one path about 4 m wide between
         // walls of oaks trunk to trunk, ferns and moss, with nothing to explore off it. Invisible walls 2.3 m either side of
-        // its line keep him on it (the trees and undergrowth show the wall); oaks stand 5.8 to 8 m out, close enough that
+        // its line kept him on it until 2026-11-29 (removed: the user); oaks stand 5.8 to 8 m out, close enough that
         // their crowns close over it; the undergrowth fills from the wall out.
         if (IsDenseWood(D))
         {
@@ -1947,13 +1947,8 @@ namespace
                 for (int32 I = 0; I + 1 < L.Num(); ++I)
                 {
                     const FVector2D Tn = (L[I + 1] - L[I]).GetSafeNormal(), Side(-Tn.Y, Tn.X); const float Len = FVector2D::Distance(L[I], L[I + 1]);
-                    for (float U = 0.f; U < Len; U += 260.f)   // (short pieces, each end clear of every path, so none cuts a bend's corner)
-                        for (const float Sd : {-1.f, 1.f})
-                        {
-                            const FVector2D Q = L[I] + Tn * U + Side * Sd * 255.f, E0 = Q - Tn * 150.f, E1 = Q + Tn * 150.f;
-                            if (PathDist(D, Q.X, Q.Y) < 240.f || PathDist(D, E0.X, E0.Y) < 240.f || PathDist(D, E1.X, E1.Y) < 240.f || DistrictAt(Q.X, Q.Y) != D) continue;
-                            Plan.Walls.Add({FVector(Q.X, Q.Y, Land(D, Q.X, Q.Y) + 280.f), FVector(150.f, 18.f, 380.f), float(FMath::RadiansToDegrees(FMath::Atan2(Tn.Y, Tn.X)))});
-                        }
+                    // (2026-11-29, the user: no invisible wall around the dense woods) The path's walls are gone; the oaks and the
+                    // undergrowth only show the way, and he may go in among them.
                     for (float U = R.FRandRange(0.f, 300.f); U < Len; U += R.FRandRange(420.f, 680.f))
                         for (const float Sd : {-1.f, 1.f})
                         {
@@ -2000,10 +1995,10 @@ namespace
                 for (int32 I = 0; I + 1 < L.Num(); ++I)
                 {
                     const float Len = FVector2D::Distance(L[I], L[I + 1]);
-                    for (float U = 0.f; U < Len; U += R.FRandRange(500.f, 900.f))
+                    for (float U = 0.f; U < Len; U += R.FRandRange(700.f, 1200.f))   // (2026-11-29: a little thinner, the user)
                     {
                         const FVector2D Q = FMath::Lerp(L[I], L[I + 1], U / Len) + FVector2D(R.FRandRange(-150.f, 150.f), R.FRandRange(-150.f, 150.f));
-                        Plan.Veils.Add(FVector4(Q.X, Q.Y, Land(D, Q.X, Q.Y) + R.FRandRange(40.f, 110.f), R.FRandRange(500.f, 900.f)));
+                        Plan.Veils.Add(FVector4(Q.X, Q.Y, Land(D, Q.X, Q.Y) + R.FRandRange(40.f, 100.f), R.FRandRange(450.f, 800.f)));
                     }
                 }
         }
@@ -3010,7 +3005,9 @@ int32 FeyMap::SeeThrough(UWorld* World, const AActor* Ignore, int32 Th, float T0
                         }
                         // (2026-11-21, the user's stills: a slit in a wall with the meadow beyond.) From within the way, a low
                         // sight-line may reach a district only through the way's own mouth.
-                        if (T > .03f && T < .97f && HitAt > 0.f)
+                        // (2026-11-29) Not on the stair down the overlook's brink: it is left open on purpose (no ridge, so the
+                        // overlook keeps its view of the maze), and what it looks across to is that view.
+                        if (T > .03f && T < .97f && HitAt > 0.f && Ways[Th].Style != StoneStair)
                         {
                             const FThreshold& Wy = Ways[Th];
                             for (float S = 60.f; S < FMath::Min(HitAt, 6000.f); S += 30.f)
@@ -3025,10 +3022,17 @@ int32 FeyMap::SeeThrough(UWorld* World, const AActor* Ignore, int32 Th, float T0
                         // (2026-11-21, the user again: views out of the canyons.) A low ray that strikes nothing and ends
                         // outside every district, in the gaps between them where only the painted distance lies (it has no
                         // collision), is a view out past the rock: also a leak.
-                        if (HitAt >= 6000.f && Pitch <= 6.f)
+                        // (2026-11-29) Not a ray that ends in another way's own canyon (from beside one mouth the eye runs into
+                        // the next way's, between its walls: thresholds 2 and 3 see into each other's), nor from the open stair.
+                        if (HitAt >= 6000.f && Pitch <= 6.f && Ways[Th].Style != StoneStair)
                         {
-                            const FVector E = O + Dv * 6000.f;
-                            if (DistrictAt(E.X, E.Y) < 0) { ++Leaks; ++Escapes; if (Out.Num() < 4000) Out.Add({O, Dv, -1.f}); }
+                            const FVector E = O + Dv * 6000.f; float Te;
+                            const int32 Into = ThresholdAt(E, Te);
+                            // (and only if, followed on to 120 m, it still meets nothing: just past 60 m beside a mouth it reaches
+                            // the ridge's rock)
+                            FHitResult Far; FCollisionQueryParams Qf = Q;
+                            const bool bMeets = World->LineTraceSingleByChannel(Far, FeyWorld(E), FeyWorld(O + Dv * 12000.f), ECC_Visibility, Qf);
+                            if (DistrictAt(E.X, E.Y) < 0 && (Into < 0 || Into == Th) && !bMeets) { ++Leaks; ++Escapes; if (Out.Num() < 4000) Out.Add({O, Dv, -1.f}); }
                         }
                     }
             }

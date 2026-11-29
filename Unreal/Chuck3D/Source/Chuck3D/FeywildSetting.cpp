@@ -382,7 +382,7 @@ void AFeywildSetting::ApplyFog()
 {
     if (!Fog) return;
     const float G = GloomNow, Dk = DenseNow;
-    Fog->SetFogDensity(.018f * (1.f + 5.f * MistK) * (1.f + 4.3f * G) * (1.f + .5f * Dk));   // (2026-11-21: the Deepwood foggier still; 2026-11-26, the user: eased a little, 5.5 -> 4.3, so its blue lights come through)
+    Fog->SetFogDensity(.018f * (1.f + 5.f * MistK) * (1.f + 4.3f * G) * (1.f + .2f * Dk));   // (2026-11-29, the user: the dense woods' haze down a little, x1.5 -> x1.2) (2026-11-21: the Deepwood foggier still; 2026-11-26, the user: eased a little, 5.5 -> 4.3, so its blue lights come through)
     // (2026-11-28) The dense woods: green-gold haze, the sun's side gold.
     Fog->SetFogInscatteringColor(FMath::Lerp(FMath::Lerp(FLinearColor(.17f, .3f, .46f), FLinearColor(.045f, .1f, .21f), G), FLinearColor(.2f, .25f, .15f), Dk));
     Fog->SetDirectionalInscatteringColor(FMath::Lerp(FMath::Lerp(FLinearColor(.8f, .42f, .17f), FLinearColor(.12f, .11f, .14f), G), FLinearColor(.95f, .62f, .2f), Dk));
@@ -410,7 +410,7 @@ void AFeywildSetting::SetDense(float K)
 void AFeywildSetting::ApplyMood()
 {
     const float G = GloomNow, Dk = DenseNow;
-    if (MistMid) MistMid->SetVectorParameterValue(TEXT("Tint"), FMath::Lerp(FLinearColor::White, FLinearColor(1.5f, 1.45f, 1.f), Dk));
+    if (MistMid) MistMid->SetVectorParameterValue(TEXT("Tint"), FMath::Lerp(FLinearColor::White, FLinearColor(1.25f, 1.22f, .9f), Dk));
     // (2026-11-22, the user: the Deepwood overcast) a deck of cloud over it, so almost no sun, soft even light from the sky
     if (SkyMid) SkyMid->SetScalarParameterValue(TEXT("Overcast"), Smooth(0.f, 1.f, G));
     if (SunLight) { SunLight->SetIntensity(5.5f * FMath::Lerp(1.f, .05f, G) * FMath::Lerp(1.f, 1.6f, Dk)); SunLight->SetLightColor(FMath::Lerp(FMath::Lerp(FLinearColor(1.f, .66f, .36f), FLinearColor(.55f, .62f, .78f), G), FLinearColor(1.f, .7f, .3f), Dk)); }

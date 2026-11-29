@@ -3094,11 +3094,15 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
         const float Swing = FMath::Lerp(Carry, SwingCatchDeg, FMath::SmoothStep(.35f, 1.f, U));
         SetActorRotation(FRotator(0, SwingYawFrom + FMath::FindDeltaAngleDegrees(SwingYawFrom, SwingLeapYaw) * FMath::SmoothStep(0.f, .6f, U), 0));
         const float Body = SwingRestTilt() + Swing;
-        SetActorLocation(SwingLeapAt(T), false, nullptr, ETeleportType::TeleportPhysics);
+        // (2026-11-29) A leap already known to fall short is flown with a sweep: under low grips (the Feywild's roots, a metre
+        // up) its arc dips into the ground, and teleported it went through the floor. Meeting the ground, it ends there.
+        FHitResult LeapHit;
+        SetActorLocation(SwingLeapAt(T), bSwingLeapShort, bSwingLeapShort ? &LeapHit : nullptr, ETeleportType::TeleportPhysics);
+        const bool bLeapGrounded = bSwingLeapShort && LeapHit.bBlockingHit && LeapHit.ImpactNormal.Z > .5f;
         Movement->Velocity = FVector::ZeroVector;
         BodyPitch = Body; BodyPitchAxis = FVector::CrossProduct(GetActorForwardVector().GetSafeNormal2D(), FVector::UpVector).GetSafeNormal(); bBodyPitchLive = true;
         BaseTime = U * Length;
-        if (U >= 1.f && bSwingLeapShort)
+        if ((U >= 1.f || bLeapGrounded) && bSwingLeapShort)
         {
             // Short of it: his paws close on nothing and he drops, still carrying on.
             bSwingLeapShort = false; SwingTarget = -1; bBodyPitchLive = false;

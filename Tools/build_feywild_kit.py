@@ -1021,16 +1021,22 @@ def hag_cottage(k):
         y = Y0 + 20 + (Y1 - Y0 - 40) * i / 11; zr = roof_z(0, y) + 6
         for sgn in (-1, 1): beam(k, Vector((-30, y - sgn * 14, zr + 2)), Vector((30, y + sgn * 14, zr + 2)), 2.2, 2.2, PK, (.2, 0, 0, 0), seed=i, up=Vector((0, 0, 1)))
     # The chimney: a leaning stack of stones on the +Y gable, a cap stone; the smoke is the game's.
-    c0 = HAG_CHIMNEY; courses = 17
+    # (2026-11-28, the user: invisible sections in the chimney) The courses overlap now (36.7 cm apart, 39-42 cm tall; the
+    # last was lifted 40 cm clear of the rest, an open band near the top) over a mortar core, the top where it was.
+    c0 = HAG_CHIMNEY; courses = 17; rise = (16 * 34 + 40) / 16.
+    core = []
     for i in range(courses):
-        t = i / (courses - 1); w = lerp(78, 56, t); d = lerp(66, 50, t); z = 14 + i * 34 + (40 if i == courses - 1 else 0)
-        c = c0 + Vector((0, 0, z)) + Vector((6 * t * t, 10 * t * t, 0))
+        t = i / (courses - 1); w = lerp(78, 56, t); d = lerp(66, 50, t); z = 14 + i * rise
+        c = c0 + Vector((0, 0, z)) + Vector((6 * t * t, 10 * t * t, 0)); core.append((c, w, d))
         n = 2 if w > 64 else 2
         for j in range(n):
             ox = (j - (n - 1) / 2) * w / n + rng.uniform(-3, 3)
             stone_block(k, M(c + Vector((0, ox * .0, 0)) + Vector((0, 0, 0)) + Vector((rng.uniform(-2, 2), 0, 0)) + Vector((0, (j - .5) * d / 2 if i % 2 else 0, 0)), Vector((1, 0, rng.uniform(-.03, .03))), Vector((rng.uniform(-.04, .04), rng.uniform(-.04, .04), 1))),
-                        (w / (1 if i % 2 == 0 else 1) + rng.uniform(-4, 4), d / (1 if i % 2 == 0 else 2) + rng.uniform(-3, 3), rng.uniform(28, 34)), rng.random(), ST, (rng.random(), 0, 0, 0))
+                        (w / (1 if i % 2 == 0 else 1) + rng.uniform(-4, 4), d / (1 if i % 2 == 0 else 2) + rng.uniform(4, 8) * (i % 2), rng.uniform(39, 42)), rng.random(), ST, (rng.random(), 0, 0, 0))
             if i % 2 == 0: break
+    for i in range(courses - 1):   # the core: a dark mortar box a little inside each course, so no gap shows through
+        (ca, wa, da), (cb, wb, db) = core[i], core[i + 1]
+        stone_block(k, M((ca + cb) / 2, Vector((1, 0, 0)), (cb - ca).normalized()), (min(wa, wb) - 10, min(da, db) - 10, (cb - ca).length + 12), .5, ST, (.15, 0, 0, 0))
     top_c = c0 + Vector((6, 10, 14 + (courses - 1) * 34 + 40 + 24))
     stone_block(k, M(top_c, Vector((1, 0, 0))), (88, 76, 12), .3, ST, (.4, 0, 0, 0))
     # A stag's skull over the door, antlers spread.

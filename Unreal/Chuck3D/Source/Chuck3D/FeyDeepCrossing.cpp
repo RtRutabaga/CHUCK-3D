@@ -30,16 +30,24 @@ int32 AFeyDeepCrossings::Built = 0;
 
 const TArray<FeyDeep::FCrossing>& FeyDeep::Crossings()
 {
-    // Each dense wood's path from its way in to its way out (FeyMap::Walk); each piece set at the first straight stretch, from
-    // where the last one ended plus a gap, long enough for it with 4 m clear at either end (bends and the wood's middle stay
-    // free). Dense Wood 1 teaches the pieces one at a time; Dense Wood 2 combines them (the plan's table).
+    // Each dense wood's path from its way in to its way out (FeyMap::Walk). (2026-11-29, the user: denser, less walking) The
+    // pieces and the creatures' places follow one another the whole way along it, 4.5-7 m apart, each on a straight stretch
+    // with 1.5 m clear of a bend, none within 7 m of the wood's two checkpoints; the list goes round again until the path
+    // runs out. Dense Wood 1 brings in each piece and creature; Dense Wood 2 runs them closer and on their beats.
     static const TArray<FCrossing> All = []()
     {
         TArray<FCrossing> Out;
-        struct FWant { int32 Kind; float Side; int32 Grips; float GapAfter; int32 Slots[3]; };   // (Slots: what the gap after it keeps, -1 none; three flytraps stand in a row)
-        const FWant Plan1[] = {{Loose, 1, 0, 2200, {-1, -1, -1}}, {Overhead, 1, 3, 2400, {-1, -1, -1}}, {Roots, 1, 0, 5600, {0, 1, -1}}, {RootWall, 1, 0, 0, {-1, -1, -1}}};
-        const FWant Plan2[] = {{Thorns, 1, 0, 2400, {-1, -1, -1}}, {Overhead, 1, 6, 2400, {-1, -1, -1}}, {WallPair, 1, 0, 3400, {1, 1, 1}}, {Loose, 1, 0, 3200, {0, -1, -1}},
-                               {Loose, 1, 0, 300, {-1, -1, -1}}, {RootWall, -1, 0, 300, {-1, -1, -1}}, {Overhead, 1, 3, 0, {-1, -1, -1}}};
+        // (Kind: a piece, or -1 a creatures' place of Slot kind; Size: an overhead field's ribs, or a slot's count)
+        struct FWant { int32 Kind; float Side; int32 Size; int32 Slot; bool bBeat; };
+        const FWant Plan1[] = {{Loose, 1, 0, 0, false}, {Overhead, 1, 4, 0, false}, {-1, 1, 3, SlotMites, false}, {Roots, 1, 0, 0, false},
+                               {-1, 1, 1, SlotHang, false}, {RootWall, 1, 0, 0, false}, {-1, 1, 2, SlotOrchids, false}, {Overhead, 1, 5, 0, false},
+                               {-1, 1, 1, SlotSide, false}, {Loose, 1, 0, 0, false}, {RootWall, -1, 0, 0, false}, {-1, -1, 1, SlotSide, false},
+                               {Thorns, 1, 0, 0, false}, {-1, 1, 3, SlotMites, false}, {Overhead, 1, 6, 0, false}, {-1, 1, 2, SlotOrchids, false}, {Roots, 1, 0, 0, false}};
+        const FWant Plan2[] = {{Thorns, 1, 0, 0, false}, {Overhead, 1, 7, 0, false}, {WallPair, 1, 0, 0, false}, {-1, 1, 3, SlotHang, true},
+                               {Loose, 1, 0, 0, false}, {-1, 1, 2, SlotSide, true}, {RootWall, -1, 0, 0, false}, {Overhead, 1, 5, 0, false},
+                               {-1, 1, 2, SlotOrchids, false}, {Roots, 1, 0, 0, false}, {-1, 1, 3, SlotMites, false}, {WallPair, 1, 0, 0, false},
+                               {-1, -1, 1, SlotSide, false}, {Overhead, 1, 6, 0, false}, {-1, 1, 1, SlotHang, false}, {Loose, 1, 0, 0, false},
+                               {RootWall, 1, 0, 0, false}, {-1, 1, 2, SlotOrchids, false}, {Overhead, 1, 4, 0, false}, {-1, 1, 2, SlotSide, true}};
         for (const int32 D : {int32(FeyMap::DenseWood1), int32(FeyMap::DenseWood2)})
         {
             int32 Tin = -1, Tout = -1;
@@ -48,42 +56,100 @@ const TArray<FeyDeep::FCrossing>& FeyDeep::Crossings()
             TArray<FVector2D> Route; for (const FVector& P : FeyMap::Walk(D, Tin, Tout)) if (!Route.Num() || FVector2D::Distance(Route.Last(), FVector2D(P)) > 10.f) Route.Add(FVector2D(P));
             TArray<float> At; At.Add(0.f); for (int32 I = 1; I < Route.Num(); ++I) At.Add(At.Last() + static_cast<float>(FVector2D::Distance(Route[I - 1], Route[I])));
             const float Total = At.Last();
-            float Cursor = 2600.f;   // (past the way in and the wood's checkpoint)
+            const FVector2D Keep[] = {FVector2D(FeyMap::Checkpoint(D)), FeyMap::District(D).Hub};
+            FRandomStream Rs(D * 977 + 29);
+            float Cursor = 1500.f;   // (past the way in)
             const TArrayView<const FWant> Plan = D == FeyMap::DenseWood1 ? TArrayView<const FWant>(Plan1) : TArrayView<const FWant>(Plan2);
-            for (const FWant& W : Plan)
+            int32 Placed = 0, Pieces = 0, Places = 0;
+            for (int32 Wi = 0; Wi < 200 && Cursor < Total - 1500.f; ++Wi)
             {
-                FCrossing C; C.Kind = W.Kind; C.D = D; C.Side = W.Side; C.Grips = W.Grips; C.HalfWidth = CorridorHalf;
+                const FWant& W = Plan[Wi % Plan.Num()];
+                FCrossing C; C.Kind = W.Kind; C.D = D; C.Side = W.Side; C.HalfWidth = CorridorHalf;
                 switch (W.Kind)
                 {
+                case -1: C.HalfLen = W.Slot == SlotHang && W.Size > 1 ? (W.Size - 1) * 275.f + 250.f : W.Slot == SlotSide && W.Size > 1 ? (W.Size - 1) * 240.f + 250.f : 300.f; break;
                 case Roots: C.HalfLen = 560.f; C.HalfWidth = 170.f; C.Bed0 = -StripHalf; C.Bed1 = StripHalf; break;
                 case Thorns: C.HalfLen = 380.f; C.HalfWidth = 170.f; C.Bed0 = -BedHalf; C.Bed1 = BedHalf; break;
-                case Overhead: { const float H = (W.Grips - 1) * .5f * FeyMap::HoopStep - 30.f; C.Bed0 = -H; C.Bed1 = H; C.HalfLen = H + 250.f; break; }   // (the bed ends short of the first and last roots, as the ivy hoops')
+                case Overhead: { C.Grips = W.Size; const float H = (W.Size - 1) * .5f * RowGap; C.Bed0 = -H + 30.f; C.Bed1 = H - 30.f; C.HalfLen = H + 260.f; break; }   // (the bed starts inside the first rib, so it is caught from dry ground)
                 case RootWall: C.HalfLen = 420.f; C.Bed0 = -100.f; C.Bed1 = 100.f; break;   // (a side run carries him about 2.6 m)
                 case WallPair: C.HalfLen = 480.f; C.Bed0 = -230.f; C.Bed1 = 230.f; break;
                 default: C.HalfLen = 320.f; C.Rolls = {-170.f, 170.f}; break;
                 }
-                constexpr float Clear = 400.f;
+                constexpr float Clear = 150.f;
                 bool bPlaced = false;
                 for (int32 I = 0; I + 1 < Route.Num() && !bPlaced; ++I)
                 {
-                    const float C0 = FMath::Max(Cursor, At[I] + C.HalfLen + Clear), C1 = At[I + 1] - C.HalfLen - Clear;
-                    if (C0 > C1 || C0 + C.HalfLen > Total - 2600.f) continue;
+                    float C0 = FMath::Max(Cursor + C.HalfLen, At[I] + C.HalfLen + Clear); const float C1 = At[I + 1] - C.HalfLen - Clear;
+                    // (not over either checkpoint: slide on past it)
+                    for (int32 Guard = 0; Guard < 40 && C0 <= C1; ++Guard)
+                    {
+                        const FVector2D Al = (Route[I + 1] - Route[I]).GetSafeNormal(), Ce = Route[I] + Al * (C0 - At[I]);
+                        bool bNear = false; for (const FVector2D& K : Keep) bNear |= FVector2D::Distance(K, Ce) < C.HalfLen + 700.f;
+                        if (!bNear) break;
+                        C0 += 200.f;
+                    }
+                    if (C0 > C1 || C0 + C.HalfLen > Total - 1500.f) continue;
                     C.Along = (Route[I + 1] - Route[I]).GetSafeNormal(); C.Centre = Route[I] + C.Along * (C0 - At[I]);
                     C.SideIn = C.At(-C.HalfLen - 1000.f, 0.f); C.SideOut = C.At(C.HalfLen + 1000.f, 0.f);
-                    Cursor = C0 + C.HalfLen + W.GapAfter; bPlaced = true;
-                    // The gap after it keeps a place or two for what comes later (the mites' stretch, the flytraps).
-                    const bool bRow = W.Slots[0] == 1 && W.Slots[1] == 1 && W.Slots[2] == 1;
-                    for (int32 K = 0; K < 3; ++K) if (W.Slots[K] >= 0 && W.GapAfter > 0.f)
+                    Cursor = C0 + C.HalfLen + Rs.FRandRange(450.f, 700.f); bPlaced = true;
+                }
+                if (!bPlaced) { UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_END district=%s kind=%d cursor=%.0f total=%.0f"), FeyMap::District(D).Name, W.Kind, Cursor, Total); break; }
+                ++Placed;
+                if (W.Kind < 0)   // a creatures' place: one, or a row of them along the path
+                {
+                    for (int32 K = 0; K < W.Size; ++K)
                     {
-                        const float Ds = C0 + C.HalfLen + (bRow ? W.GapAfter * .5f + (K - 1) * 550.f : W.GapAfter * (K + 1) / 3.f); int32 J = 0; while (J + 2 < At.Num() && At[J + 1] < Ds) ++J;
-                        FSlot Sl; Sl.D = D; Sl.Kind = W.Slots[K]; Sl.Along = (Route[J + 1] - Route[J]).GetSafeNormal(); Sl.Centre = Route[J] + Sl.Along * (Ds - At[J]); GSlots.Add(Sl);
+                        FSlot Sl; Sl.D = D; Sl.Kind = W.Slot; Sl.Along = C.Along; Sl.bBeat = W.bBeat;
+                        const float Step = W.Slot == SlotHang ? 550.f : W.Slot == SlotSide ? 480.f : 0.f;
+                        Sl.Centre = W.Slot == SlotMites || W.Slot == SlotOrchids ? C.Centre : C.At((K - (W.Size - 1) * .5f) * Step, 0.f);
+                        Sl.Side = W.Slot == SlotSide ? (K % 2 ? -W.Side : W.Side) : W.Side;
+                        Sl.Offset = W.bBeat ? K * (W.Slot == SlotHang ? 1.3f : 1.95f) : 0.f;   // (AFeyFlytrap::Period 3.9 s: a row in turn)
+                        GSlots.Add(Sl);
+                        if (W.Slot == SlotMites || W.Slot == SlotOrchids) break;   // (FeyLife spreads these round the one place)
+                    }
+                    ++Places;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_PLACE district=%s slot=%d count=%d beat=%d at=%.0f,%.0f"), FeyMap::District(D).Name, W.Slot, W.Size, W.bBeat ? 1 : 0, C.Centre.X, C.Centre.Y);
+                    continue;
+                }
+                if (C.Kind == Overhead)
+                {
+                    // The field: ribs across the path RowGap apart (the first and last square to it, those between leaning up to
+                    // 22 degrees either way), two runners slanting the field's length corner to corner, every crest at GripUp.
+                    const int32 N = C.Grips;
+                    for (int32 K = 0; K < N; ++K)
+                    {
+                        const float Sk = (K - (N - 1) * .5f) * RowGap + (K == 0 || K == N - 1 ? 0.f : Rs.FRandRange(-12.f, 12.f)); C.RowS.Add(Sk);
+                        // (2026-11-29: leaning ribs left gaps of 3 m between their ends at the path's edges; now no more than 5 degrees,
+                        // the look of roots crossing at odd angles coming from the runners and the ribs' own wandering)
+                        const float Lean = K == 0 || K == N - 1 ? 0.f : FMath::DegreesToRadians(Rs.FRandRange(2.f, 5.f) * (K % 2 ? 1.f : -1.f));
+                        FCrossing::FRootLine Rl; Rl.C = C.At(Sk, 0.f); Rl.Dir = (C.Perp() * FMath::Cos(Lean) + C.Along * FMath::Sin(Lean)).GetSafeNormal();
+                        Rl.Hs = (CorridorHalf + 20.f) / FMath::Cos(Lean); Rl.Rg = Rs.FRandRange(150.f, 210.f); Rl.bRib = true; C.RootLines.Add(Rl);   // (its ends overhang dry ground either side: taken from the side)
+                    }
+                    for (const float Sg : {-1.f, 1.f})
+                    {
+                        const FVector2D A = C.At(C.RowS[0] + 40.f, Sg * (CorridorHalf - 25.f)), B = C.At(C.RowS.Last() - 40.f, -Sg * (CorridorHalf - 25.f));
+                        FCrossing::FRootLine Rl; Rl.C = (A + B) * .5f; Rl.Dir = (B - A).GetSafeNormal(); Rl.Hs = static_cast<float>(FVector2D::Distance(A, B)) * .5f; Rl.Rg = 190.f; Rl.bRib = false;
+                        if (N >= 4) C.RootLines.Add(Rl);
+                    }
+                    // Grips along every crest, GripGap apart, its swing line square to the root; where two meet, one grip.
+                    for (const FCrossing::FRootLine& Rl : C.RootLines)
+                    {
+                        const int32 Ng = FMath::Max(2, FMath::RoundToInt(2.f * Rl.Hs / GripGap) + 1);
+                        for (int32 G = 0; G < Ng; ++G)
+                        {
+                            const FVector2D Q = Rl.C + Rl.Dir * FMath::Lerp(-Rl.Hs, Rl.Hs, float(G) / (Ng - 1));
+                            bool bNear = false; for (const FVector& P : C.GripPts) bNear |= FVector2D::Distance(FVector2D(P), Q) < 55.f;
+                            if (bNear) continue;
+                            FVector2D Sw(-Rl.Dir.Y, Rl.Dir.X); if (FVector2D::DotProduct(Sw, C.Along) < 0.f) Sw = -Sw;
+                            C.GripPts.Add(FVector(Q.X, Q.Y, Ground(Q) + FeyMap::GripUp)); C.GripAlong.Add(Sw);
+                        }
                     }
                 }
-                if (!bPlaced) { UE_LOG(LogTemp, Warning, TEXT("CHUCK_FEY_TRIAL_UNPLACED district=%s kind=%d cursor=%.0f total=%.0f"), FeyMap::District(D).Name, W.Kind, Cursor, Total); continue; }
-                UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL district=%s kind=%d at=%.0f,%.0f along=%.2f,%.2f half=%.0f"), FeyMap::District(D).Name, C.Kind, C.Centre.X, C.Centre.Y, C.Along.X, C.Along.Y, C.HalfLen);
+                ++Pieces;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL district=%s kind=%d at=%.0f,%.0f along=%.2f,%.2f half=%.0f grips=%d"), FeyMap::District(D).Name, C.Kind, C.Centre.X, C.Centre.Y, C.Along.X, C.Along.Y, C.HalfLen, C.GripPts.Num());
                 Out.Add(C);
             }
-            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIALS district=%s path_m=%.0f used_to_m=%.0f"), FeyMap::District(D).Name, Total / 100.f, Cursor / 100.f);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIALS district=%s path_m=%.0f used_to_m=%.0f pieces=%d places=%d"), FeyMap::District(D).Name, Total / 100.f, Cursor / 100.f, Pieces, Places);
         }
         return Out;
     }();
@@ -329,26 +395,62 @@ void AFeyDeepCrossings::Build()
         }
         else if (C.Kind == FeyDeep::Overhead)
         {
-            // Roots arching over the path from the oaks either side, out of the ground beyond its walls, their crowns at the
-            // maze's hoops' height (grips HoopStep apart), mossed; a few thinner ones between them.
+            // (2026-11-29) The field of great roots: each rises out of the ground beyond the path, thick and flared, splits a
+            // smaller root or two off into the ground, runs level along its crest at GripUp (gnarled, a little winding, mossed on
+            // top, thin rootlets and moss hanging from it) and goes down into the ground on the far side. Grips every GripGap
+            // along every crest (FeyDeep::Crossings).
             Bed(C, C.Bed0, C.Bed1);
-            for (int32 K = 0; K < C.Grips; ++K)
+            for (const FeyDeep::FCrossing::FRootLine& Rl : C.RootLines)
             {
-                const float S = (K - (C.Grips - 1) * .5f) * FeyMap::HoopStep, Lean = Rp.FRandRange(-25.f, 25.f); TArray<FVector> Pts;
-                constexpr float Reach = 340.f;
-                for (int32 J = 0; J <= 12; ++J)
+                const FVector2D Sd(-Rl.Dir.Y, Rl.Dir.X); const float Ph = Rp.FRandRange(0.f, 6.f), Reach = Rl.Hs + Rl.Rg;
+                const float Rc = Rl.bRib ? Rp.FRandRange(10.f, 12.f) : Rp.FRandRange(9.f, 10.5f), Rb = Rc * Rp.FRandRange(2.f, 2.4f);
+                auto Wander = [&](float U) { const float Out = FMath::Clamp((FMath::Abs(U) - Rl.Hs) / Rl.Rg, 0.f, 1.f); return (Rl.bRib ? 9.f : 4.f) * FMath::Sin(U / 130.f + Ph) + (3.f + 14.f * Out) * FMath::Sin(U / 70.f + Ph * 1.7f) + 5.f * Out * FMath::Sin(U / 37.f + Ph * 2.f); };
+                auto Height = [&](float U)
                 {
-                    const float U = J / 12.f * 2.f - 1.f;
-                    Pts.Add(G3(C.At(S + Lean * U * U * (K % 2 ? 1.f : -1.f), U * Reach), -14.f + (FeyMap::GripUp + 14.f) * FMath::Pow(FMath::Max(0.f, 1.f - U * U), .6f)));
+                    const float Au = FMath::Abs(U);
+                    if (Au <= Rl.Hs) return FeyMap::GripUp + 2.5f * FMath::Sin(U / 60.f + Ph);   // (level enough that every grip on it holds)
+                    const float T = FMath::Clamp((Au - Rl.Hs) / Rl.Rg, 0.f, 1.f);
+                    return FeyMap::GripUp * FMath::Pow(FMath::Cos(T * PI * .5f), 1.25f) - 28.f * T * T;
+                };
+                auto Pt = [&](float U) { const FVector2D Q = Rl.C + Rl.Dir * U + Sd * Wander(U); return G3(Q, Height(U)); };
+                // the crest, and the two ends down into the ground (thickening as they go)
+                TArray<FVector> Crest; for (float U = -Rl.Hs - 30.f; U <= Rl.Hs + 30.5f; U += 30.f) Crest.Add(Pt(U));
+                Roots.Pipe(Crest, Rc, Rc * Rp.FRandRange(.9f, 1.05f), 10, 2, MossWood, Rp.FRand() * 9.f);
+                for (const float E : {-1.f, 1.f})
+                {
+                    TArray<FVector> Leg; for (float U = Rl.Hs - 30.f; U <= Reach + 30.5f; U += 26.f) Leg.Add(Pt(E * U));
+                    Roots.Pipe(Leg, Rc * 1.02f, Rb, 11, 2, MossWood, Rp.FRand() * 9.f);
+                    // one or two smaller roots splitting off it low down, out and into the ground
+                    for (int32 B = Rp.RandRange(1, 2); B > 0; --B)
+                    {
+                        const float Ub = E * (Rl.Hs + Rl.Rg * Rp.FRandRange(.45f, .7f)); const FVector P0 = Pt(Ub);
+                        const float Ang = Rp.FRandRange(25.f, 55.f) * (B % 2 ? 1.f : -1.f);
+                        const FVector2D Dd = FVector2D(FVector(Rl.Dir * E, 0.f).RotateAngleAxis(Ang, FVector::UpVector));
+                        const FVector2D Q1 = FVector2D(P0) + Dd * Rp.FRandRange(60.f, 90.f), Q2 = FVector2D(P0) + Dd * Rp.FRandRange(120.f, 170.f);
+                        const FVector Br[] = {P0, G3(Q1, (P0.Z - Ground(FVector2D(P0))) * .45f), G3(Q2, -18.f)};
+                        Roots.Pipe(Br, Rc * .75f, Rc * .45f, 8, 3, MossWood, Rp.FRand() * 9.f);
+                    }
                 }
-                Roots.Pipe(Pts, 15.f, 8.f, 9, 2, MossWood, Rp.FRand() * 9.f);
-                AddGrip(G3(C.At(S, 0.f), FeyMap::GripUp), Along3);
-                if (K + 1 < C.Grips)   // (a thin root between, too high to matter)
+                // moss along the crest's top and hanging from it; thin rootlets hanging down
+                for (float U = -Rl.Hs; U <= Rl.Hs; U += Rp.FRandRange(14.f, 26.f))
                 {
-                    TArray<FVector> Th; for (int32 J = 0; J <= 8; ++J) { const float U = J / 8.f * 2.f - 1.f; Th.Add(G3(C.At(S + FeyMap::HoopStep * .5f + 15.f * U, U * Reach * .9f), 80.f + 150.f * FMath::Sqrt(FMath::Max(0.f, 1.f - U * U)))); }
-                    Roots.Pipe(Th, 5.f, 3.f, 6, 2, MossWood, Rp.FRand() * 9.f);
+                    const FVector Top = Pt(U) + FVector(0, 0, Rc * .8f);
+                    for (int32 M = 0; M < 2; ++M)
+                        LeafCard(Ivy, Top + FVector(Sd * Rp.FRandRange(-5.f, 5.f), 0.f), (FVector(Rp.FRandRange(-1.f, 1.f), Rp.FRandRange(-1.f, 1.f), Rp.FRandRange(.2f, .9f))).GetSafeNormal(), FVector::UpVector, Rp.FRandRange(6.f, 10.f), Rp.FRandRange(3.f, 5.f), Rp.FRand() < .5f ? IvyDark : IvyCol);
+                    if (Rp.FRand() < .3f)   // a beard of moss
+                    {
+                        const FVector Hang = Pt(U) + FVector(Sd * Rc * (Rp.FRand() < .5f ? -.6f : .6f), -Rc * .4f);
+                        LeafCard(Ivy, Hang, FVector(0, 0, -1), FVector(Rl.Dir, 0.f), Rp.FRandRange(14.f, 30.f), Rp.FRandRange(2.5f, 4.f), IvyDark);
+                    }
+                    if (Rp.FRand() < .22f)   // a rootlet
+                    {
+                        const FVector R0 = Pt(U) - FVector(0, 0, Rc * .7f); const float Ln = Rp.FRandRange(16.f, 42.f);
+                        const FVector Rt[] = {R0, R0 + FVector(Sd * Rp.FRandRange(-6.f, 6.f), -Ln * .5f), R0 + FVector(Rl.Dir * Rp.FRandRange(-8.f, 8.f) + Sd * Rp.FRandRange(-8.f, 8.f), -Ln)};
+                        Lath.Pipe(Rt, 1.4f, .45f, 4, 2, MossWood, Rp.FRand() * 9.f);
+                    }
                 }
             }
+            for (int32 G = 0; G < C.GripPts.Num(); ++G) AddGrip(C.GripPts[G], FVector(C.GripAlong[G], 0.f));
         }
         else if (C.Kind == FeyDeep::RootWall)
         {

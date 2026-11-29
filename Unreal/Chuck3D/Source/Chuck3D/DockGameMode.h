@@ -42,6 +42,11 @@ public:
      *  early, its end brought to the sweep's. */
     static void SeekEncounterMusic(const UWorld* World, float LoopPos, float Dip);
     double MusicHoldUntil = -1;
+    bool bMusicFaded = false;   // (2026-11-29) set by FadeOutMusic: the region music starts over wherever he is
+    /** (2026-11-28) Each Feywild track's loudness as heard (its envelope): main, dark, open, maze, alt, dense, the dense woods' main. For the route walk's music audit. */
+    static float FeyLoud[7];
+    static double FeyLoudAt[7];   // (when each last reported; a track that has stopped reports nothing)
+    static float FeyLoudNow(int32 I) { return FPlatformTime::Seconds() - FeyLoudAt[I] < .5 ? FeyLoud[I] : 0.f; }
 private:
     bool bSmokeTest = false;
     // -ChuckNPCCapture: portraits of each NPC (front, three-quarter, back,

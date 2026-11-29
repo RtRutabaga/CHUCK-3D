@@ -12,13 +12,16 @@ struct FMapSurf;
 // the climbs moved out into the dense woods with the new pieces, each set across the one path at a straight stretch:
 //  - Roots: the root crossing (a waist-high root to vault at a run, a strip of thorns for the sprint leap, a second root);
 //  - Thorns: the thorn crossing (a bed of thorns under five ivy hoops to swing across);
-//  - Overhead: roots arching over the path from the oaks either side, their crowns swing grips (the maze's hoops' height
-//    and spacing), over a bed of thorns;
+//  - Overhead: (2026-11-29, the user: a real root look, many grips, come at from any angle) a field of great roots over a
+//    bed of thorns: ribs crossing the path at varied angles and runners slanting along it, each rising out of the ground
+//    either side to a long crest at the maze's hoops' height; grips every 85 cm along every crest, so the net can be taken
+//    from either end, a corner or the side, and swung through any way;
 //  - RootWall: a great root lying along one side of the path, its face flat for the side wall run, over a bed of thorns;
 //  - WallPair: two such roots facing each other over a longer bed, kicked across (the chained wall run);
 //  - Loose: low roots across the path, for the speed vault in stride or a jump.
 // Thorns prick and slow him on the ground as the maze's do, but never take his last Sanity point; above them nothing
-// happens. Every bed can still be walked through on the ground at a Sanity cost. The path's own invisible walls (FeyMap.cpp) keep him from going round.
+// happens. Every bed can still be walked through on the ground at a Sanity cost. (2026-11-29, the user) No invisible walls:
+// the path is shown by the woods only, and he may go round a piece through the trees.
 // The class keeps its old name (AFeyDeepCrossings); one stands for each dense wood while it is loaded.
 namespace FeyDeep
 {
@@ -35,6 +38,13 @@ namespace FeyDeep
         float Side = 1.f;                           // a root wall's side (+1 to the left of Along)
         int32 Grips = 0;                            // overhead roots
         TArray<float> Rolls;                        // loose roots' places along it
+        // (2026-11-29) An overhead field's roots (each: its crest's middle, its way, the crest's half length, how far beyond it
+        // it reaches the ground, 1 a rib across the path / 0 a runner along it) and its grips (local, with each one's swing line).
+        struct FRootLine { FVector2D C = FVector2D::ZeroVector, Dir = FVector2D(1, 0); float Hs = 0.f, Rg = 0.f; bool bRib = true; };
+        TArray<FRootLine> RootLines;
+        TArray<FVector> GripPts;
+        TArray<FVector2D> GripAlong;
+        TArray<float> RowS;                         // its ribs' places along the path, first to last
         TArray<FVector2D> Line;                     // (the old arcs: empty now, so the jellyfish meet no barriers)
         FVector2D SideIn = FVector2D::ZeroVector, SideOut = FVector2D::ZeroVector;   // 10 m before and after it on the path
         FVector2D Perp() const { return FVector2D(-Along.Y, Along.X); }
@@ -44,13 +54,17 @@ namespace FeyDeep
     };
     /** Every piece, in both dense woods, in order along each wood's path. */
     const TArray<FCrossing>& Crossings();
-    /** (2026-11-28) Places kept free along the paths for what comes next: 0 a stretch for thorn mites, 1 a flytrap (step 4). */
-    struct FSlot { int32 D = -1, Kind = 0; FVector2D Centre = FVector2D::ZeroVector, Along = FVector2D(1, 0); };
+    /** (2026-11-28) Places along the paths for the creatures: 0 a stretch for thorn mites, 1 a flytrap hanging over the path,
+     *  (2026-11-29) 2 a flytrap striking sideways out of the undergrowth (from Side), 3 a pair of spitting orchids. Beat: it
+     *  strikes on its own beat (Offset s into it) rather than when he comes near. */
+    enum ESlot { SlotMites = 0, SlotHang = 1, SlotSide = 2, SlotOrchids = 3 };
+    struct FSlot { int32 D = -1, Kind = 0; FVector2D Centre = FVector2D::ZeroVector, Along = FVector2D(1, 0); float Side = 1.f, Offset = 0.f; bool bBeat = false; };
     const TArray<FSlot>& Slots();
     /** The first piece of a kind in a district (or any district with -1), or nullptr. */
     const FCrossing* FirstOf(int32 Kind, int32 D = -1);
-    constexpr float VaultAt = 420.f, VaultR = 23.f, StripHalf = 80.f, BedHalf = 240.f, WallTall = 430.f, WallHalf = 60.f;
-    constexpr float CorridorHalf = 230.f;          // the dense woods' path between its walls (their faces at 237)
+    constexpr float VaultAt = 420.f, VaultR = 23.f, StripHalf = 80.f, BedHalf = 240.f, WallTall = 290.f,   /* (2026-11-29: no higher than the roots it stands in, 4.3 m before) */ WallHalf = 60.f;
+    constexpr float CorridorHalf = 230.f;          // the dense woods' path's half width (its beds span it)
+    constexpr float GripGap = 85.f, RowGap = 110.f;   /* (every neighbour within an easy swing, 1.65 m) */ // (an overhead field: grips along a crest, ribs along the path)
     constexpr float WallFace = 120.f, PairFace = 65.f, LooseR = 20.f;   // (the pair 1.3 m apart: his kick across lands short of 1.8 m on flat ground)
     constexpr int32 Hoops = 5;
     /** Among thorns, on the ground (local feet). */

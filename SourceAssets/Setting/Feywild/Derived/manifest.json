@@ -579,25 +579,6 @@
    "sha256": "11A18D8675BF8D0985DDF9A94C830B07F4C79DF52B3A79B75E0C9184429202F4"
   },
   {
-   "file": "SM_FeyHagCottage.fbx",
-   "source": "modelled",
-   "triangles": 131643,
-   "dimensions_cm": [
-    852.109,
-    948.344,
-    638.623
-   ],
-   "slots": [
-    "FeyHagThatch",
-    "FeyHagWall",
-    "FeyPlank",
-    "FeyArchStone",
-    "FeyPlant",
-    "FeyBlade"
-   ],
-   "sha256": "C2A983E6CA1AA26A4A480914B6C7253262696C63FFEF253B99FD806B27DCE665"
-  },
-  {
    "file": "SM_FeyIsland0.fbx",
    "source": "modelled",
    "triangles": 3408,
@@ -706,6 +687,25 @@
     "FeyBark"
    ],
    "sha256": "F2E0EBB8DE62E5247351E0888F8350D79E8C40CE9E66578B99CCC132E5CC87C5"
+  },
+  {
+   "file": "SM_FeyHagCottage.fbx",
+   "source": "modelled",
+   "triangles": 154875,
+   "dimensions_cm": [
+    852.109,
+    948.344,
+    638.623
+   ],
+   "slots": [
+    "FeyHagThatch",
+    "FeyHagWall",
+    "FeyPlank",
+    "FeyArchStone",
+    "FeyPlant",
+    "FeyBlade"
+   ],
+   "sha256": "4D22CF78438AD7FCC4F8B27FC7D1725630300B3A9EB37380F71DC511941B4E53"
   }
  ]
 }

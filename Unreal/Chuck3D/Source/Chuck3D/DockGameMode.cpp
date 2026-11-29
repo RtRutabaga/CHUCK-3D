@@ -211,6 +211,10 @@ void ADockGameMode::StartPlay()
         Track->OnAudioPlaybackPercentNative.AddWeakLambda(this,[FeyMainState,I](const UAudioComponent*,const USoundWave*,const float Percent){FeyMainState->Percent[I]=Percent;});
     for(int32 I=0;I<2;++I) if(UAudioComponent* Track=I?FeyDenseMainComponent:FeyDenseComponent)
         Track->OnAudioPlaybackPercentNative.AddWeakLambda(this,[FeyDenseState,I](const UAudioComponent*,const USoundWave*,const float Percent){FeyDenseState->Percent[I]=Percent;});
+    // (2026-11-28) How loud each Feywild track is as heard, for the route walk's music audit (the user heard the Deepwood's
+    // track go on through Dense Wood 2).
+    {UAudioComponent* Loud[]={FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent};
+    for(int32 I=0;I<7;++I) if(Loud[I]) Loud[I]->OnAudioSingleEnvelopeValueNative.AddWeakLambda(this,[I](const UAudioComponent*,const USoundWave*,const float V){ADockGameMode::FeyLoud[I]=V;ADockGameMode::FeyLoudAt[I]=FPlatformTime::Seconds();});}
     MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent};
     if(MusicComponent)
     {
@@ -238,6 +242,9 @@ void ADockGameMode::StartPlay()
         const auto* Chuck=Cast<AChuckCharacter>(Pawn);
         if(Chuck && (Chuck->IsInFallCutscene() || Chuck->HasDemoEnded())) return;   // the fall's own score has taken over
         // Held silent (the Fireball, 2026-10-26): when it lifts, whatever plays where he is comes back in.
+        // (2026-11-29) After every track was faded (a menu start, a cutscene), whatever plays where he is comes in again, even
+        // in the zone it was last in (it went silent when the menu started him in the same Feywild district).
+        if(Self.IsValid() && Self->bMusicFaded){Self->bMusicFaded=false;Region->Mode=-1;}
         if(Self.IsValid() && World->GetTimeSeconds()<Self->MusicHoldUntil){Region->Mode=-1;return;}
         // In the Feywild: its main track (50); since stage 3 (2026-11-19) by district, the dark (51), open (52) and maze (53)
         // tracks, crossfading slowly, each keeping its place while another plays. In a threshold whatever plays goes on.
@@ -1504,6 +1511,9 @@ void ADockGameMode::ProbeLockedPaws(AChuckCharacter* Chuck,float DeltaSeconds)
     }
     LocoEvaluations=Pose.Evaluations;
 }
+
+float ADockGameMode::FeyLoud[7]={0,0,0,0,0,0,0};
+double ADockGameMode::FeyLoudAt[7]={0,0,0,0,0,0,0};
 
 void ADockGameMode::FadeOutMusic(float Seconds)
 {
