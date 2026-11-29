@@ -2,6 +2,38 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 28 (fifth) — Feywild dense woods, step 5 (creatures, rewards, frame time) and the package (Claude)
+
+- **Asked:** step 5 of `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md` (user's answer: a moth touch while swinging costs a
+  Sanity point and he holds on), then the plan's checks, package verification and promotion.
+- **Source:** `main` at 3faeedfe; step 5 in 3d57f56d (the promoted build's commit); this commit is docs only.
+- **Done:**
+  - `FeyLife.cpp/.h`: in each dense wood, 3 thorn mites at each slot kept for them, a lantern moth weaving across the
+    6-grip overhead run at swing height and one before each run of loose roots, cigarettes before every other piece and
+    one on each overhead run's middle crown. A moth touch while he swings: -1 Sanity, no stumble, he keeps hold
+    (`MothSwingTouches`); on the ground, or at his last point, the usual bite.
+  - Life steps 121 (census and a mite bite in Dense Wood 1) and 122 (moth while swinging) in `FeyMapTest.cpp`.
+- **Validation (actual):**
+  - Uncooked editor, `CHUCK_FEY_LIFE_FROM=109` (`Local/step5-life-1.log`): steps 109-122 failures=0; census
+    mites/moths/cigarettes met; moth swing: 1 touch, 1 Sanity lost, still swinging.
+  - Route walk (`Local/final-route.log`): stuck=0 void=0 late=0 max_loaded=2 failures=0; frame time Dense Wood 1
+    19.08 ms, Dense Wood 2 18.35 ms, Chult 23.81 ms the same run (slower_than_chult=0); worst_ready 5.14 s, unexplained,
+    no threshold late.
+  - `=cracks` (`Local/final-cracks.log`): thresholds 5-8 0 leaks; 2 (15), 3 (6) and 9 (797) leak as before (the launcher
+    baseline, `Local/base-cracks-launcher.log`, gives 1488).
+  - Package: the first run (`Local/dense-package-1.log`) failed wind, hero, phleg, bridge and smoke while the PC slept
+    (1-8 fps; hero and phleg crashed on a NaN pose at that frame rate). Those five rerun with `-Only`
+    (`Local/dense-verify-only-1.log`): all pass. Full rerun on the same candidate
+    (`Local/verify-package-20261128-194954.log`): 50 steps, 182 passes, 0 failed, 0 retried, `CHUCK_PACKAGE_VERIFIED_ALL`.
+  - Promoted as `FeywildDenseWoods` (receipt 3d57f56d, launcher check passed; previous kept as
+    `Windows-Previous-20261128-FeywildDenseWoods`, `FeywildDeepClimb` pruned). Candidate folder gone (moved by promote).
+- **Known flaws:** the dense woods run above the 16.7 ms cap uncooked (cooked not measured separately); overhead roots
+  are procedural arcs; flytrap jaws faceted; a pale haze in the distance; the invisible walls are the real boundary;
+  the NaN pose crash at very low frame rate (heroes, Phlegethos) is pre-existing in kind and not fixed; cracks at
+  thresholds 2, 3, 9 remain. Not played by hand.
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude for any traversal/creature follow-up
+  (cracks at thresholds 2, 3, 9 could go to Codex as setting work).
+
 ## November 28 (fourth) — Feywild dense woods, step 4 (the giant flytraps) (Claude)
 
 - **Asked:** step 4 of `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md` (user's answer: a catch costs 2 Sanity, spits him back).

@@ -2,7 +2,7 @@
 
 **Status: first version approved by the user 2026-11-27; revised by the user 2026-11-28 to add two dense woods, and the
 revision approved the same day with the answers below. Steps 1 (layout) and 2 (look, approved 2026-11-28) built; steps 3 to 5
-(trials, flytraps, creatures and rewards) built; package verification next.** Part of [FEYWILD.md](FEYWILD.md); written separately so as not
+(trials, flytraps, creatures and rewards) built; package verified (50 steps, 182 passes) and promoted 2026-11-28.** Part of [FEYWILD.md](FEYWILD.md); written separately so as not
 to collide with work on that file. It moves the Deepwood's climbs ([FEYWILD-DEEPWOOD-CROSSINGS.md](FEYWILD-DEEPWOOD-CROSSINGS.md))
 into the new dense woods.
 
