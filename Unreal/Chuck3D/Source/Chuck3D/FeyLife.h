@@ -63,6 +63,7 @@ public:
     static int32 GroundSamples;
     static int32 GroundBad;
     static int32 FlowerToggles;
+    static int32 MothSwingTouches;   // (2026-11-28) touches while he swung: a point, and he held on
     static int32 OrchidShots;
     static int32 OrchidHits;
     static int32 OrchidAimed;

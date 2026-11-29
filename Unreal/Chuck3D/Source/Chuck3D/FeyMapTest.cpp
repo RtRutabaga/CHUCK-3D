@@ -11,6 +11,7 @@
 #include "FeyJelly.h"
 #include "FeyDeepCrossing.h"
 #include "FeyFlytrap.h"
+#include "CigarettePickup.h"
 #include "FeySpores.h"
 #include "ChultFoliageFade.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -1431,7 +1432,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             // a dense wood and no barriers left in the Deepwood, 112 the path's walls hold beside every piece, 113 the overhead
             // roots brachiated (both runs), 114 the root wall run along, 115 the facing pair kicked across, 116 the loose roots
             // vaulted, 117 every bed walked straight through on the ground (he gets through, at a Sanity cost).
-            case 109: case 110: case 111: case 112: case 113: case 114: case 115: case 116: case 117: case 118: case 119: case 120:
+            case 109: case 110: case 111: case 112: case 113: case 114: case 115: case 116: case 117: case 118: case 119: case 120: case 121: case 122:
             {
                 // Which piece this step (or this part of it) is about, and so which wood must stand.
                 const TArray<FeyDeep::FCrossing>& Xs = FeyDeep::Crossings();
@@ -1448,10 +1449,10 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 case 117: Pc = Beds.IsValidIndex(R->CheckSub) ? Beds[R->CheckSub] : nullptr; break;
                 default: break;
                 }
-                const int32 Want = Step == 118 || Step == 119 ? int32(DenseWood1) : Step == 120 ? int32(DenseWood2) : Step == 111 ? (R->CheckSub == 0 ? int32(Deepwood) : R->CheckSub == 1 ? int32(DenseWood1) : int32(DenseWood2)) : Step == 112 ? (R->CheckSub == 0 ? int32(DenseWood1) : int32(DenseWood2)) : Pc ? Pc->D : -1;
+                const int32 Want = Step == 118 || Step == 119 ? int32(DenseWood1) : Step == 120 || Step == 122 ? int32(DenseWood2) : Step == 121 ? (R->CheckSub == 0 ? int32(DenseWood1) : int32(DenseWood2)) : Step == 111 ? (R->CheckSub == 0 ? int32(Deepwood) : R->CheckSub == 1 ? int32(DenseWood1) : int32(DenseWood2)) : Step == 112 ? (R->CheckSub == 0 ? int32(DenseWood1) : int32(DenseWood2)) : Pc ? Pc->D : -1;
                 auto Next = [&](int32 To) { Uncam(); Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); Chuck->SetTestHoldWorld(FVector::ZeroVector); R->bPlaced = false; R->bShort = false; R->CrackStep = To; R->PhaseStart = Now; };
                 auto NextSub = [&]() { ++R->CheckSub; Uncam(); Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); R->bPlaced = false; R->bShort = false; R->PhaseStart = Now; };
-                if (Want < 0) { Check(false, *FString::Printf(TEXT("trial_%d_built"), Step)); R->CheckSub = 0; Next(Step == 120 ? 99 : Step + 1); return; }
+                if (Want < 0) { Check(false, *FString::Printf(TEXT("trial_%d_built"), Step)); R->CheckSub = 0; Next(Step == 122 ? 99 : Step + 1); return; }
                 // The wood loaded, its life and its pieces standing (put him at its checkpoint first).
                 bool bUp = Map->IsReady(Want) && LifeOf(Want) && Map->GetLoadedCount() == 1;
                 if (bUp && IsDenseWood(Want)) { bUp = false; for (TActorIterator<AFeyDeepCrossings> It(Chuck->GetWorld()); It; ++It) bUp |= It->GetDistrict() == Want; }
@@ -1459,7 +1460,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {
                     if (R->TrialLoad != Want) { Map->LoadNow(Want); Chuck->ResetAtLocation(FeyCheckpointWorld(Want)); R->TrialLoad = Want; R->bPlaced = false; R->PhaseStart = Now; return; }
                     if (Since < 20.f) return;
-                    Check(false, *FString::Printf(TEXT("trial_%d_loaded"), Step)); R->CheckSub = 0; R->TrialLoad = -1; Next(Step == 120 ? 99 : Step + 1); return;
+                    Check(false, *FString::Printf(TEXT("trial_%d_loaded"), Step)); R->CheckSub = 0; R->TrialLoad = -1; Next(Step == 122 ? 99 : Step + 1); return;
                 }
                 R->TrialLoad = Want;
                 const FVector L = FeyLocal(Chuck->GetActorLocation()), Feet = L - FVector(0, 0, Stand);
@@ -1697,7 +1698,55 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (Since < 2.f * AFeyFlytrap::Period) return;
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_FLYTRAP_TEST_ROW traps=%d strikes=%d catches=%d"), Ts.Num(), AFeyFlytrap::Strikes - R->Hits0, AFeyFlytrap::Catches - R->Hits1);
                     Check(AFeyFlytrap::Strikes - R->Hits0 >= 5 && AFeyFlytrap::Catches == R->Hits1, TEXT("flytraps_row_beats"));
-                    Next(99); return;
+                    Next(121); return;
+                }
+                case 121:   // (step 5) each dense wood's creatures and rewards are there; a mite at its nest comes at him and bites
+                {
+                    AFeyLife* Lf = LifeOf(Want);
+                    if (!R->bPlaced)
+                    {
+                        if (Since < 1.f) return;
+                        int32 Cigs = 0; for (TActorIterator<ACigarettePickup> It(Chuck->GetWorld()); It; ++It) { const FVector Q = FeyLocal(It->GetActorLocation()); Cigs += DistrictAt(Q.X, Q.Y) == Want; }
+                        const int32 Mites = Lf ? Lf->GetMites().Num() : 0, Moths = Lf ? Lf->GetMoths().Num() : 0;
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DENSE_LIFE district=%s mites=%d moths=%d cigarettes=%d"), District(Want).Name, Mites, Moths, Cigs);
+                        Check(Mites >= 3 && Moths >= 1 && Cigs >= 4, TEXT("dense_creatures_rewards"));
+                        if (R->CheckSub == 1 || Mites == 0) { if (R->CheckSub == 0) { NextSub(); return; } R->CheckSub = 0; Next(122); return; }
+                        const FVector Mt = FeyLocal(Lf->GetMites()[0]->GetActorLocation());
+                        const FVector2D Into = (FVector2D(Mt) - FVector2D(Mt + FVector(120.f, 0, 0))).GetSafeNormal();
+                        Put(G3(FVector2D(Mt) + FVector2D(120.f, 0.f)), FVector(Into, 0.f)); R->Hits0 = AFeyMite::Bites; R->MinDist = Chuck->GetSanity(); R->bPlaced = true; R->PhaseStart = Now; return;
+                    }
+                    if (Since < 10.f && AFeyMite::Bites == R->Hits0) return;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DENSE_MITES bites=%d sanity_lost=%d"), AFeyMite::Bites - R->Hits0, int32(R->MinDist) - Chuck->GetSanity());
+                    Check(AFeyMite::Bites > R->Hits0, TEXT("dense_mites_bite"));
+                    NextSub(); return;
+                }
+                case 122:   // hanging from the long run's root under its moth: it touches him, a Sanity point, and he holds on
+                {
+                    AFeyLife* Lf = LifeOf(Want);
+                    const FeyDeep::FCrossing* C = nullptr; for (const FeyDeep::FCrossing& X : Xs) if (X.D == Want && X.Kind == FeyDeep::Overhead && X.Grips >= 6) C = &X;
+                    int32 Mi = -1; if (Lf) for (int32 I = 0; I < Lf->GetMoths().Num(); ++I) if (C && FVector2D::Distance(FVector2D(Lf->GetMoths()[I].Home), C->Centre) < 600.f) Mi = I;
+                    if (!C || Mi < 0) { Check(false, TEXT("dense_moth_over_roots")); Next(99); return; }
+                    const FVector Home = Lf->GetMoths()[Mi].Home;
+                    if (!R->bPlaced)
+                    {
+                        if (Since < 1.f) return;
+                        // under the grip nearest the moth, a hop up to it
+                        float Bs = 1e9f, Best = 0.f;
+                        for (int32 K = 0; K < C->Grips; ++K) { const float Sg = (K - (C->Grips - 1) * .5f) * HoopStep, D = FMath::Abs(Sg - C->S(FVector2D(Home))); if (D < Bs) { Bs = D; Best = Sg; } }
+                        Put(G3(C->At(Best, 0.f)), FVector(C->Along, 0.f)); R->Hits0 = AFeyLife::MothSwingTouches; R->Hits1 = AFeyLife::MothTouches; R->OrchidSub = 0; R->bJumped = false; R->bShort = false; R->bPlaced = true; R->PhaseStart = Now; return;
+                    }
+                    if (!R->bJumped && Since > .6f) { Chuck->JumpPressed(); R->bJumped = true; }
+                    if (R->OrchidSub == 0 && Chuck->IsSwinging()) { R->OrchidSub = 1; R->MinDist = Chuck->GetSanity(); }
+                    if (R->OrchidSub == 1 && AFeyLife::MothSwingTouches > R->Hits0) { R->OrchidSub = 2; R->PkT0 = Now; Cam(G3(C->At(C->Bed1 + 250.f, 140.f)) + FVector(0, 0, 120.f), L); Shot(TEXT("DenseMothSwing")); }
+                    if (R->OrchidSub == 2 && Now - R->PkT0 > .6f)
+                    {
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DENSE_MOTH_SWING touches=%d sanity_lost=%d swinging=%d"), AFeyLife::MothSwingTouches - R->Hits0, int32(R->MinDist) - Chuck->GetSanity(), Chuck->IsSwinging() ? 1 : 0);
+                        Check(int32(R->MinDist) - Chuck->GetSanity() == 1 && Chuck->IsSwinging(), TEXT("dense_moth_swing_holds"));
+                        Next(99); return;
+                    }
+                    if (Since < 14.f) return;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DENSE_MOTH_SWING touches=0 swinging=%d gait=%s"), Chuck->IsSwinging() ? 1 : 0, Chuck->GetGaitName());
+                    Check(false, TEXT("dense_moth_swing_holds")); Next(99); return;
                 }
                 default: Next(Step + 1); return;
                 }

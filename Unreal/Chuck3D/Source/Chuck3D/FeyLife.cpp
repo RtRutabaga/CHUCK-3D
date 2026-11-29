@@ -215,6 +215,48 @@ namespace
                     M.Rate = 1.45f + .2f * K; M.Phase = 1.7f * K; P.Moths.Add(M);
                 }
             }
+            // (2026-11-28, step 5; docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) The dense woods: thorn mites in nests at the wider
+            // stretches kept for them (FeyDeep::Slots), lantern moths weaving across the path and across the long run of
+            // overhead roots, cigarettes on the path before every other piece and one on each run of overhead roots, on the
+            // middle root's crown (the harder line: taken swinging past).
+            for (const int32 D : {int32(DenseWood1), int32(DenseWood2)})
+            {
+                FPlace& P = Out[D]; int32 K = 0;
+                auto Ground = [&](const FVector2D& Q) { return LandZ(D, Q.X, Q.Y); };
+                for (const FeyDeep::FSlot& Sl : FeyDeep::Slots())
+                    if (Sl.D == D && Sl.Kind == 0)
+                        for (int32 J = 0; J < 3; ++J)
+                        {
+                            const FVector2D Q = Sl.Centre + Sl.Along * ((J - 1) * 160.f) + Perp(Sl.Along) * (J % 2 ? 150.f : -150.f);
+                            P.Mites.Add(FVector(Q.X, Q.Y, J * 120.f));
+                        }
+                for (const FeyDeep::FCrossing& C : FeyDeep::Crossings())
+                {
+                    if (C.D != D) continue;
+                    const FVector2D Pp = C.Perp();
+                    if (K++ % 2 == 0)
+                    {
+                        const FVector2D Q = C.At(-C.HalfLen - 380.f, (K % 4 < 2 ? 70.f : -70.f));
+                        for (const FVector2D& O : {FVector2D(-12.f, 0.f), FVector2D(10.f, 9.f)}) P.Cigs.Add(FVector(Q.X + O.X, Q.Y + O.Y, Ground(Q)));
+                    }
+                    if (C.Kind == FeyDeep::Overhead)
+                    {
+                        const float Sg = C.Grips % 2 ? 0.f : FeyMap::HoopStep * .5f;   // (on a root's crown, the middle one)
+                        const FVector2D Q = C.At(Sg, 0.f);
+                        P.Cigs.Add(FVector(Q.X, Q.Y, Ground(Q) + FeyMap::GripUp + 14.f));
+                        if (C.Grips >= 6)   // a moth weaving across the long run, at his height as he swings
+                        {
+                            FFeyMoth M; const FVector2D Mq = C.At(FeyMap::HoopStep * 1.5f, 0.f);   // (under a root's crown: he meets it hanging there)
+                            M.Home = FVector(Mq.X, Mq.Y, Ground(Mq) + FeyMap::GripUp - 40.f); M.Axis = FVector(Pp.X, Pp.Y, 0.f); M.Range = 190.f; M.Bob = 14.f; M.Rate = 1.3f; M.Phase = .7f; P.Moths.Add(M);
+                        }
+                    }
+                    if (C.Kind == FeyDeep::Loose)   // and one across the path before the loose roots
+                    {
+                        FFeyMoth M; const FVector2D Mq = C.At(-C.HalfLen - 700.f, 0.f);
+                        M.Home = FVector(Mq.X, Mq.Y, Ground(Mq) + 72.f); M.Axis = FVector(Pp.X, Pp.Y, 0.f); M.Range = 200.f; M.Bob = 24.f; M.Rate = 1.5f; M.Phase = 1.9f * K; P.Moths.Add(M);
+                    }
+                }
+            }
             return Out;
         }();
         return S[FMath::Clamp(D, 0, Districts - 1)];
@@ -425,6 +467,7 @@ bool AFeyLife::bCalm = false;
 int32 AFeyLife::GroundSamples = 0;
 int32 AFeyLife::GroundBad = 0;
 int32 AFeyLife::FlowerToggles = 0, AFeyLife::OrchidShots = 0, AFeyLife::OrchidHits = 0, AFeyLife::MothTouches = 0, AFeyLife::OrchidAimed = 0;
+int32 AFeyLife::MothSwingTouches = 0;
 bool AFeyLife::bOrchidSure = false;
 const TArray<TWeakObjectPtr<AFeyLife>>& AFeyLife::All() { return GLife; }
 const TArray<FVector>& FeyLifeClearings()
@@ -1015,7 +1058,10 @@ void AFeyLife::Tick(float DeltaSeconds)
         if (!bCalm && M.TouchWait <= 0.f && FVector::Dist(P, Near) < MothRadius + 16.f && !Chuck->IsAstral())
         {
             M.TouchWait = 1.2f;
-            if (Chuck->TakeBite(FeyWorld(P), 1, true, false)) { ++MothTouches; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOTH_TOUCH sanity=%d"), Chuck->GetSanity()); }
+            // (2026-11-28, the user: a touch while swinging costs a Sanity point and he holds on) No stumble on a swing; a
+            // bite as ever on the ground, or when it is his last point.
+            if (Chuck->IsSwinging() && Chuck->GetSanity() > 1) { Chuck->SetSanity(Chuck->GetSanity() - 1); ++MothTouches; ++MothSwingTouches; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOTH_TOUCH sanity=%d swinging=1"), Chuck->GetSanity()); }
+            else if (Chuck->TakeBite(FeyWorld(P), 1, true, false)) { ++MothTouches; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOTH_TOUCH sanity=%d"), Chuck->GetSanity()); }
         }
     }
 }
