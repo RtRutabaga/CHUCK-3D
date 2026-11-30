@@ -22,7 +22,9 @@ $wanted = [ordered]@{
     '2093' = 'delirious-laughter-3'; '2096' = 'delirious-laughter-6'
     '1000' = 'bumblebee-1'; '1001' = 'bumblebee-2'   # (stage 6: the bees on the maze's hedge tops)
     '1376' = 'bunny-hutch'   # (2026-11-25: rabbits stamping their feet, for the great hare's warning thump and its bound)
+    '2764' = 'crow-1'; '2765' = 'crow-2'; '2766' = 'crow-3'; '2767' = 'crow-4'; '0754' = 'crows'   # (2026-11-29: real caws for the Deepwood crows)
 }
+$dated = @{ '2764' = '2026-11-29'; '2765' = '2026-11-29'; '2766' = '2026-11-29'; '2767' = '2026-11-29'; '0754' = '2026-11-29' }
 $records = @()
 foreach ($id in $wanted.Keys) {
     $file = "bsb_$id.mp3"; $target = Join-Path $folder $file
@@ -30,7 +32,7 @@ foreach ($id in $wanted.Keys) {
     if (!(Test-Path -LiteralPath $target)) { Invoke-WebRequest -Headers $headers -Uri $url -OutFile $target }
     $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLower()
     $records += [pscustomobject][ordered]@{ file = "BigSoundBank/$file"; title = $wanted[$id]; author = 'Joseph Sardin (BigSoundBank)'; license = 'CC0 1.0';
-        page = "https://bigsoundbank.com/$($wanted[$id])-s$id.html"; url = $url; bytes = (Get-Item -LiteralPath $target).Length; sha256 = $hash; downloaded = '2026-11-22 (Claude, at the user''s request)' }
+        page = "https://bigsoundbank.com/$($wanted[$id])-s$id.html"; url = $url; bytes = (Get-Item -LiteralPath $target).Length; sha256 = $hash; downloaded = "$(if ($dated[$id]) { $dated[$id] } else { '2026-11-22' }) (Claude, at the user's request)" }
     Write-Output "CHUCK_FEY_SOUND_SOURCE $file bytes=$((Get-Item -LiteralPath $target).Length)"
 }
 [IO.File]::WriteAllText($manifestPath, ($records | ConvertTo-Json -Depth 4) + "`n")

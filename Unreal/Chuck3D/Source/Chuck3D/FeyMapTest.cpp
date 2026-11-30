@@ -12,6 +12,7 @@
 #include "FeyDeepCrossing.h"
 #include "FeyFlytrap.h"
 #include "FeyMound.h"
+#include "FeyChwinga.h"
 #include "DockGameMode.h"
 #include "Components/BoxComponent.h"
 #include "CigarettePickup.h"
@@ -30,6 +31,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "HAL/PlatformMemory.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/CommandLine.h"
@@ -45,6 +49,7 @@ using namespace FeyMap;
 
 namespace
 {
+    TWeakObjectPtr<ASkeletalMeshActor> ScaleGuard;   // (2026-11-29: the chwingas' human scale stand-in, FeyMapTestChwinga.inl)
     constexpr float Stand = 34.65f;
     struct FStat { double Ms = 0, Gpu = 0, Worst = 0; int32 Frames = 0; float MemMb = 0; };
     struct FRun
@@ -1452,7 +1457,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             // a dense wood and no barriers left in the Deepwood, 112 the path's walls hold beside every piece, 113 the overhead
             // roots brachiated (both runs), 114 the root wall run along, 115 the facing pair kicked across, 116 the loose roots
             // vaulted, 117 every bed walked straight through on the ground (he gets through, at a Sanity cost).
-            case 109: case 110: case 111: case 112: case 113: case 114: case 115: case 116: case 117: case 118: case 119: case 120: case 121: case 122: case 123: case 124: case 125: case 126: case 127:
+            case 109: case 110: case 111: case 112: case 113: case 114: case 115: case 116: case 117: case 118: case 119: case 120: case 121: case 122: case 123: case 124: case 125: case 126: case 127: case 128: case 129: case 130:
             {
                 // Which piece this step (or this part of it) is about, and so which wood must stand.
                 const TArray<FeyDeep::FCrossing>& Xs = FeyDeep::Crossings();
@@ -1471,10 +1476,10 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 case 117: Pc = Beds.IsValidIndex(R->CheckSub) ? Beds[R->CheckSub] : nullptr; break;
                 default: break;
                 }
-                const int32 Want = Step == 118 || Step == 119 || Step == 123 || Step == 124 ? int32(DenseWood1) : Step == 120 || Step == 122 || Step >= 125 ? int32(DenseWood2) : Step == 121 ? (R->CheckSub == 0 ? int32(DenseWood1) : int32(DenseWood2)) : Step == 111 ? (R->CheckSub == 0 ? int32(Deepwood) : R->CheckSub == 1 ? int32(DenseWood1) : int32(DenseWood2)) : Step == 112 ? (R->CheckSub == 0 ? int32(DenseWood1) : int32(DenseWood2)) : Pc ? Pc->D : -1;
+                const int32 Want = Step >= 128 ? (Step == 128 && R->CheckSub == 1 ? int32(DenseWood2) : int32(DenseWood1)) : Step == 118 || Step == 119 || Step == 123 || Step == 124 ? int32(DenseWood1) : Step == 120 || Step == 122 || Step >= 125 ? int32(DenseWood2) : Step == 121 ? (R->CheckSub == 0 ? int32(DenseWood1) : int32(DenseWood2)) : Step == 111 ? (R->CheckSub == 0 ? int32(Deepwood) : R->CheckSub == 1 ? int32(DenseWood1) : int32(DenseWood2)) : Step == 112 ? (R->CheckSub == 0 ? int32(DenseWood1) : int32(DenseWood2)) : Pc ? Pc->D : -1;
                 auto Next = [&](int32 To) { Uncam(); Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); Chuck->SetTestHoldWorld(FVector::ZeroVector); R->bPlaced = false; R->bShort = false; R->CrackStep = To; R->PhaseStart = Now; };
                 auto NextSub = [&]() { ++R->CheckSub; Uncam(); Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); R->bPlaced = false; R->bShort = false; R->PhaseStart = Now; };
-                if (Want < 0) { Check(false, *FString::Printf(TEXT("trial_%d_built"), Step)); R->CheckSub = 0; Next(Step == 127 ? 99 : Step + 1); return; }
+                if (Want < 0) { Check(false, *FString::Printf(TEXT("trial_%d_built"), Step)); R->CheckSub = 0; Next(Step == 130 ? 99 : Step + 1); return; }
                 // The wood loaded, its life and its pieces standing (put him at its checkpoint first).
                 bool bUp = Map->IsReady(Want) && LifeOf(Want) && Map->GetLoadedCount() == 1;
                 if (bUp && IsDenseWood(Want)) { bUp = false; for (TActorIterator<AFeyDeepCrossings> It(Chuck->GetWorld()); It; ++It) bUp |= It->GetDistrict() == Want; }
@@ -1482,7 +1487,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {
                     if (R->TrialLoad != Want) { Map->LoadNow(Want); Chuck->ResetAtLocation(FeyCheckpointWorld(Want)); R->TrialLoad = Want; R->bPlaced = false; R->PhaseStart = Now; return; }
                     if (Since < 20.f) return;
-                    Check(false, *FString::Printf(TEXT("trial_%d_loaded"), Step)); R->CheckSub = 0; R->TrialLoad = -1; Next(Step == 127 ? 99 : Step + 1); return;
+                    Check(false, *FString::Printf(TEXT("trial_%d_loaded"), Step)); R->CheckSub = 0; R->TrialLoad = -1; Next(Step == 130 ? 99 : Step + 1); return;
                 }
                 R->TrialLoad = Want;
                 const FVector L = FeyLocal(Chuck->GetActorLocation()), Feet = L - FVector(0, 0, Stand);
@@ -1876,7 +1881,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 case 127:   // running away: it gives up and goes back to its place
                 {
                     AFeyMound* M = nullptr; for (const TWeakObjectPtr<AFeyMound>& P : AFeyMound::All()) if (P.IsValid() && !M) M = P.Get();
-                    if (!M) { if (Since < 6.f) return; Check(false, TEXT("mound_built")); Next(Step == 127 ? 99 : Step + 1); return; }
+                    if (!M) { if (Since < 6.f) return; Check(false, TEXT("mound_built")); Next(Step == 130 ? 99 : Step + 1); return; }
                     const FVector Mp = M->GetLocal(); const FVector2D ToPath = (FVector2D(M->GetHome()) - FVector2D(Mp)).IsNearlyZero() ? FVector2D(FRotator(0.f, M->GetActorRotation().Yaw, 0.f).Vector()) : FVector2D(FRotator(0.f, M->GetActorRotation().Yaw, 0.f).Vector());
                     if (!R->bPlaced)
                     {
@@ -1898,7 +1903,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         else
                         {   // (beyond its lash, inside its waking distance)
                             // (from it lying at its place again: on the path in front of it, then away along the path)
-                            if (M->GetState() != AFeyMound::EState::Lying) { if (Since > 40.f) { Check(false, TEXT("mound_comes")); Next(99); } return; }
+                            if (M->GetState() != AFeyMound::EState::Lying) { if (Since > 40.f) { Check(false, TEXT("mound_comes")); Next(128); } return; }
                             const FVector2D F = M->GetHomeFace(), Along(-F.Y, F.X);
                             AFeyMound::bTestHold = false; Put(G3(FVector2D(M->GetHome()) + F * 440.f), FVector(Along, 0.f));
                         }
@@ -1935,7 +1940,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (R->OrchidSub == 0)
                     {
                         if (M->GetState() == AFeyMound::EState::Rise || M->GetState() == AFeyMound::EState::Chase) { R->OrchidSub = 1; R->PkT0 = Now; }
-                        if (Since > 14.f) { Check(false, TEXT("mound_comes")); Next(99); return; }
+                        if (Since > 14.f) { Check(false, TEXT("mound_comes")); Next(128); return; }
                         return;
                     }
                     const FVector2D Away(-M->GetHomeFace().Y, M->GetHomeFace().X);   // (along the path)
@@ -1945,8 +1950,10 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOUND_TEST_OUTRUN gave_up=%d engulfs=%d dist=%.0f state=%s"), AFeyMound::GaveUp - int32(R->PkAim.Y), AFeyMound::Engulfs - R->Hits0, FVector::Dist2D(L, M->GetLocal()), M->GetStateName());
                     Check(AFeyMound::GaveUp > int32(R->PkAim.Y) && AFeyMound::Engulfs == R->Hits0, TEXT("mound_outrun_gives_up"));
                     Check(M->GetState() == AFeyMound::EState::Settle || M->GetState() == AFeyMound::EState::Lying || FVector::Dist2D(M->GetLocal(), M->GetHome()) < 200.f, TEXT("mound_goes_back"));
-                    Next(99); return;
+                    Next(128); return;
                 }
+#include "FeyMapTestChwinga.inl"
+
                 default: Next(Step + 1); return;
                 }
             }

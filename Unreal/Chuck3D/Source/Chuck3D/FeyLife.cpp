@@ -12,6 +12,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "FeyMap.h"
 #include "FeyMound.h"
+#include "FeyChwinga.h"
 #include "FeyMesh.h"
 #include "FeywildSetting.h"
 #include "ChuckCharacter.h"
@@ -220,6 +221,9 @@ namespace
             // stretches kept for them (FeyDeep::Slots), lantern moths weaving across the path and across the long run of
             // overhead roots, cigarettes on the path before every other piece and one on each run of overhead roots, on the
             // middle root's crown (the harder line: taken swinging past).
+            {   // (2026-11-29, docs/regions/FEYWILD-CHWINGAS.md) Dense Wood 1's glade kept open: no oak trunks within 15 m of its middle
+                const FGlade& Gl = Glade(); Out[DenseWood1].Clear.Add(FVector(Gl.C.X, Gl.C.Y, Gl.R + 500.f));
+            }
             for (const int32 D : {int32(DenseWood1), int32(DenseWood2)})
             {
                 FPlace& P = Out[D]; int32 K = 0;
@@ -679,6 +683,8 @@ void AFeyLife::Build(int32 D)
     if (District == Deepwood) BuildHag();
     // (2026-11-28) The dense woods' trials (FeyDeepCrossing.h), with the Deepwood's two climbs moved into them.
     if (FeyMap::IsDenseWood(District)) if (AFeyDeepCrossings* X = AFeyDeepCrossings::Spawn(GetWorld(), District)) Spawned.Add(X);
+    // (2026-11-29, the user; docs/regions/FEYWILD-CHWINGAS.md) The chwingas along each dense wood's path, and Dense Wood 1's glade.
+    if (FeyMap::IsDenseWood(District)) if (AFeyChwingas* C = AFeyChwingas::Spawn(GetWorld(), District)) Spawned.Add(C);
     // (2026-11-28, step 4) The giant flytraps (FeyFlytrap.h) at the places kept for them: Dense Wood 1's alone, striking when
     // he comes near; Dense Wood 2's three in a row on offset beats.
     if (FeyMap::IsDenseWood(District))

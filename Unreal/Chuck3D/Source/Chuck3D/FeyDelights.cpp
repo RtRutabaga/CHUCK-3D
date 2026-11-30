@@ -30,8 +30,8 @@ namespace
     FColor Col(float R, float G, float B, float A = 0.f) { return FLinearColor(R, G, B, A).ToFColor(false); }
     enum EMat { MPlant, MSign, MRainbow, MKoi, MatCount };
     const TCHAR* MatPaths[] = {TEXT("/Game/Art/Feywild/M_FeyPlant.M_FeyPlant"), TEXT("/Game/Art/Feywild/M_FeySign.M_FeySign"), TEXT("/Game/Art/Feywild/M_FeyRainbow.M_FeyRainbow"), TEXT("/Game/Art/Feywild/M_FeyKoi.M_FeyKoi")};
-    enum ESfx { SBell, SCaw0, SCaw1, SFlap, SSplash, SPuff, SfxCount };
-    const TCHAR* SfxPaths[] = {TEXT("SFX_FeyFairyBell_00"), TEXT("SFX_FeyCrowCaw_00"), TEXT("SFX_FeyCrowCaw_01"), TEXT("SFX_FallFlap_00"), TEXT("SFX_StreamSplash_00"), TEXT("SFX_FeySporePuff_00")};
+    enum ESfx { SBell, SCaw0, SCaw1, SCaw2, SCaw3, SCaw4, SCaw5, SFlap, SSplash, SPuff, SfxCount };
+    const TCHAR* SfxPaths[] = {TEXT("SFX_FeyFairyBell_00"), TEXT("SFX_FeyCrowCall_00"), TEXT("SFX_FeyCrowCall_01"), TEXT("SFX_FeyCrowCall_02"), TEXT("SFX_FeyCrowCall_03"), TEXT("SFX_FeyCrowCall_04"), TEXT("SFX_FeyCrowCall_05"), TEXT("SFX_FallFlap_00"), TEXT("SFX_StreamSplash_00"), TEXT("SFX_FeySporePuff_00")};
     // The sun (FeywildSetting.cpp's SunRot): the way its light travels, so also where a rainbow's centre lies from the eye.
     const FVector AntiSun = FRotator(-10.f, 168.f, 0.f).Vector();
 
@@ -728,13 +728,13 @@ void AFeyDelights::TickCrows(float Dt, const FVector& C, AChuckCharacter* Chuck)
                 if (Best >= 0)
                 {
                     const FVector Old = K.Perch; K.Away = Old; K.Perch = Spare[Best]; Spare[Best] = Old; K.Fly = 0.f; ++CrowFlights;
-                    Play(FMath::RandBool() ? SCaw0 : SCaw1, K.At + FVector(0, 0, 20.f), .8f, FMath::FRandRange(.93f, 1.07f)); Play(SFlap, K.At, .45f, 1.25f);
+                    Play(SCaw0 + FMath::RandHelper(6), K.At + FVector(0, 0, 20.f), .8f, FMath::FRandRange(.93f, 1.07f)); Play(SFlap, K.At, .45f, 1.25f);
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_CROW_FLIGHT crow=%d startled=%d"), I, bStartle);
                 }
             }
             CrowBody[I]->SetRelativeLocationAndRotation(K.At + FVector(0, 0, 12.f), FRotator(12.f, K.Look, 0));
             CrowWingR[I]->SetRelativeRotation(FRotator(0, 78.f, 6.f)); CrowWingL[I]->SetRelativeRotation(FRotator(0, -78.f, -6.f));   // (folded back along the body)
-            if (FMath::FRand() < Dt / 25.f && D < 2600.f) Play(FMath::RandBool() ? SCaw0 : SCaw1, K.At + FVector(0, 0, 20.f), .5f, FMath::FRandRange(.9f, 1.1f));
+            if (FMath::FRand() < Dt / 25.f && D < 2600.f) Play(SCaw0 + FMath::RandHelper(6), K.At + FVector(0, 0, 20.f), .5f, FMath::FRandRange(.9f, 1.1f));
         }
         else
         {

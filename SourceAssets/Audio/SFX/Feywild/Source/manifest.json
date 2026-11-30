@@ -328,5 +328,60 @@
     "bytes": 2693028,
     "sha256": "89e05b90401ba603af3c45a321571854f9a6e7c1e25e9a302eb35aebbbf55acd",
     "downloaded": "2026-11-22 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_2764.mp3",
+    "title": "crow-1",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/crow-1-s2764.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/2764.mp3",
+    "bytes": 9440,
+    "sha256": "bbb7ed145118664fc14f8d34baf94ab2a9d998ef89d5b65651d07f4736b90f21",
+    "downloaded": "2026-11-29 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_2765.mp3",
+    "title": "crow-2",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/crow-2-s2765.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/2765.mp3",
+    "bytes": 10016,
+    "sha256": "70078c115070e2888def14a043b482427f5684065ba7185cd6451b5dc7591067",
+    "downloaded": "2026-11-29 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_2766.mp3",
+    "title": "crow-3",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/crow-3-s2766.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/2766.mp3",
+    "bytes": 12896,
+    "sha256": "a481ae36addc902da2d3de68f66c33239993ca5c95883f3fe8232e88d7082982",
+    "downloaded": "2026-11-29 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_2767.mp3",
+    "title": "crow-4",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/crow-4-s2767.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/2767.mp3",
+    "bytes": 10592,
+    "sha256": "fad091b9144901e234a5fb1ded4c9d5cb6922d6d976e9b21780ba4f66600ad5b",
+    "downloaded": "2026-11-29 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_0754.mp3",
+    "title": "crows",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/crows-s0754.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/0754.mp3",
+    "bytes": 1296128,
+    "sha256": "dab7ff0bc2c8cb6563b4c4f761e49527a628603abba32f9f9497cdf4f23663ce",
+    "downloaded": "2026-11-29 (Claude, at the user's request)"
   }
 ]

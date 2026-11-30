@@ -85,6 +85,12 @@ namespace FeyMap
     const TArray<FVector>& LilyPads();
     FVector2D OverlookAt();
     FVector2D RedcapAt();   // Redcap Hollow's fire pit (the Deepwood)
+    /** (2026-11-29, the user: a small side path to a scenic woodland glade with a small natural spring; docs/regions/
+     *  FEYWILD-CHWINGAS.md) Dense Wood 1's glade, at the end of a spur from the wood's middle: its centre and radius, where the
+     *  spur comes in (In: the way in), the spring (X, Y, radius) and its water level, the knoll the chwingas roll their acorn
+     *  up (X, Y; its height in Z; KnollR its radius), and the great tree standing behind the spring. Local, cm. */
+    struct FGlade { FVector2D C = FVector2D::ZeroVector, In = FVector2D(1, 0), Entry = FVector2D::ZeroVector, Tree = FVector2D::ZeroVector; float R = 0, WaterZ = 0, KnollR = 0; FVector Spring = FVector::ZeroVector, Knoll = FVector::ZeroVector; };
+    const FGlade& Glade();
     float RapidXAt(float Y);
     float RapidWLAt(float Y);
     bool InRiver(int32 D, float X, float Y);

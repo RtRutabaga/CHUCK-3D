@@ -1,0 +1,35 @@
+{
+ "sources": "Feywild/Source/manifest.json: bsb_2764-2767 (Crow #1-#4), bsb_0754 (Crows); Joseph Sardin, CC0.",
+ "sounds": {
+  "SFX_FeyCrowCall_00": {
+   "seconds": 0.33,
+   "loop": false,
+   "sha256": "6166bf22d36014a48ba691a049343e572d7e52167fcd6b2de01c39300b9f1aef"
+  },
+  "SFX_FeyCrowCall_01": {
+   "seconds": 0.38,
+   "loop": false,
+   "sha256": "7639950022a36a3298b1c3498ac53eb6c2eb80285e208f45f88ba7ec70ea0b41"
+  },
+  "SFX_FeyCrowCall_02": {
+   "seconds": 0.48,
+   "loop": false,
+   "sha256": "290f2b8e5af3639cf5b52391702af50e8d2f78817d444268403e56bf433c39b4"
+  },
+  "SFX_FeyCrowCall_03": {
+   "seconds": 0.38,
+   "loop": false,
+   "sha256": "4b1b38351c70e90c3b9bd46d1211ad97fafd61c8627bccb49ce545bd0f1061bd"
+  },
+  "SFX_FeyCrowCall_04": {
+   "seconds": 0.6,
+   "loop": false,
+   "sha256": "19c54dd2295f13d96c6ba408af0f2fa9a67da40fad33b23c0e48d28aa12a9fed"
+  },
+  "SFX_FeyCrowCall_05": {
+   "seconds": 0.58,
+   "loop": false,
+   "sha256": "26460791181e202b0f42ece5ef437490a0e13a918f350d5174ebe929c08698c8"
+  }
+ }
+}

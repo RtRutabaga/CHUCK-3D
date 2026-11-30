@@ -150,7 +150,33 @@ namespace
         {Deepwood, 2, {{-80000, -37000 + DeepShift}, {-82000, -40000 + DeepShift}}},     // Redcap Hollow
         {Highmeadow, 2, {{-106000, 9000}, {-111900, 12500}}},    // the Maze Overlook
         {LilyMere, 1, {{-66500, 35000}}},                         // the fen
+        {DenseWood1, 3, {{-66150, -19600}, {-65450, -19900}, {-64808, -20380}}},   // (2026-11-29) the side path to the chwingas' glade (FeyMap::Glade)
     };
+    // (2026-11-29, the user; docs/regions/FEYWILD-CHWINGAS.md) Dense Wood 1's glade: inside the loop its path makes, 30 m from
+    // it every way, reached by the spur above from the wood's middle. A level floor, a mossy knoll for the acorn, the spring in
+    // a basin under a mossy bank at its back, and one great Deepwood oak behind that.
+    constexpr float GladeX = -64300.f, GladeY = -20700.f, GladeR = 1000.f, SpringR = 120.f;
+    float DenseRaw(int32 D, float X, float Y)   // (a dense wood's land before its paths, rim and mouths: as Land makes it)
+    {
+        const float H = 40.f * Noise(X, Y, 2600, D) + 18.f * Noise(X, Y, 700, D + 7) + 6.f * Noise(X, Y, 160, D + 13);
+        return .6f * H + 45.f * Noise(X, Y, 1300, D + 30) + 25.f * Noise(X, Y, 420, D + 31);
+    }
+    const FeyMap::FGlade& GladeData()
+    {
+        static const FeyMap::FGlade G = []()
+        {
+            FeyMap::FGlade O; O.C = FVector2D(GladeX, GladeY); O.R = GladeR;
+            O.In = (O.C - FVector2D(-67000.f, -19000.f)).GetSafeNormal();   // (from the wood's middle, where the spur leaves its path)
+            const FVector2D Side(-O.In.Y, O.In.X);
+            O.Entry = O.C - O.In * GladeR;
+            const FVector2D Sp = O.C + O.In * 480.f + Side * -120.f; O.Spring = FVector(Sp, SpringR);
+            O.WaterZ = DenseRaw(FeyMap::DenseWood1, GladeX, GladeY) - 7.f;
+            const FVector2D Kn = O.C + Side * 430.f - O.In * 80.f; O.Knoll = FVector(Kn, 48.f); O.KnollR = 270.f;
+            O.Tree = Sp + O.In * 760.f;
+            return O;
+        }();
+        return G;
+    }
     const FVector Pools[] = {{-67000, 28000, 1050}, {-59500, 32500, 2300}, {-75500, 35500, 2700}, {-66000, 39300, 1500}, {-57500, 21500, 1500}, {-77000, 23000, 1400}};
     const FVector2D Overlook(-111900, 12500), Redcap(-82000, -40000 + DeepShift), Wisteria(-110300, 14800);
     float RapidX(float Y) { return -95000.f + 600.f * FMath::Sin(Y / 3000.f); }
@@ -290,7 +316,23 @@ namespace
             break;
         }
         case Maze: H = 4.f * Noise(X, Y, 900, 70); break;
-        case DenseWood1: case DenseWood2: H = .6f * H + 45.f * Noise(X, Y, 1300, D + 30) + 25.f * Noise(X, Y, 420, D + 31); break;   // (2026-11-28, rough form)
+        case DenseWood1: case DenseWood2: H = .6f * H + 45.f * Noise(X, Y, 1300, D + 30) + 25.f * Noise(X, Y, 420, D + 31);   // (2026-11-28, rough form)
+            if (D == DenseWood1)   // (2026-11-29) the glade: a level floor, the knoll, the spring's basin under a mossy bank
+            {
+                const FeyMap::FGlade& Gl = GladeData(); const FVector2D P(X, Y); const float Dg = FVector2D::Distance(P, Gl.C);
+                if (Dg < Gl.R + 700.f)
+                {
+                    H = FMath::Lerp(H, Gl.WaterZ + 7.f + 5.f * Noise(X, Y, 380, 91), Smooth(Gl.R + 700.f, Gl.R - 150.f, Dg));
+                    const float Dk = FVector2D::Distance(P, FVector2D(Gl.Knoll)) / Gl.KnollR;
+                    H += Gl.Knoll.Z * Smooth(1.f, 0.f, Dk);
+                    const FVector2D Sp(Gl.Spring); const float Dsp = FVector2D::Distance(P, Sp), Sr = Gl.Spring.Z;
+                    const float Behind = Smooth(-.2f, .6f, FVector2D::DotProduct((P - Sp).GetSafeNormal(), Gl.In));
+                    H += 20.f * Behind * Smooth(Sr * 3.2f, Sr * 1.15f, Dsp) + 8.f * Noise(X, Y, 90, 92) * Smooth(Sr * 2.2f, Sr, Dsp);   // (the bank it wells from)
+                    H = FMath::Lerp(H, Gl.WaterZ - 24.f, Smooth(Sr * 1.02f, Sr * .55f, Dsp));
+                    Wet = FMath::Max(Wet, Smooth(Sr * 1.25f, Sr * .95f, Dsp));
+                }
+            }
+            break;
         default: break;
         }
         const float Pd = PathDist(D, X, Y);
@@ -1245,6 +1287,7 @@ float FeyMap::SpotYaw(int32 I)
     return FMath::RadiansToDegrees(FMath::Atan2(Look.Y - At.Y, Look.X - At.X));
 }
 const TArray<FVector2D>& FeyMap::RoadOf(int32 D, int32 T) { return Data().RoadOf[FMath::Clamp(D, 0, Districts - 1)][FMath::Clamp(T, 0, Thresholds - 1)]; }
+const FeyMap::FGlade& FeyMap::Glade() { return GladeData(); }
 const TArray<FVector2D>& FeyMap::SpurOf(int32 D) { return Data().SpurOf[FMath::Clamp(D, 0, Districts - 1)]; }
 float FeyMap::LandZ(int32 D, float X, float Y) { return Land(D, X, Y); }
 int32 FeyMap::SpotOf(const FString& Point) { for (int32 I = 0; I < SpotTotal; ++I) if (Point == Spot(I).Point) return I; return -1; }
@@ -1403,7 +1446,9 @@ namespace
                 const float X0 = Ds.X0 + I * Tile, Y0 = Ds.Y0 + J * Tile, X1 = FMath::Min(X0 + Tile, Ds.X1), Y1 = FMath::Min(Y0 + Tile, Ds.Y1);
                 // (2026-11-23) The narrow cut behind the arrival runs on into the riverbank: its 6 m walls need cells as fine as the
                 // slice's (41 cm, not 123), or they smear and the slice's grid does not meet them.
-                const int32 Cells = D == Riverbank && X1 > -8100.f ? CellsBase * 3 : CellsBase;
+                const FeyMap::FGlade& Gt = GladeData(); const float Gp = Gt.R + 700.f;   // (2026-11-29: and the tiles under Dense Wood 1's glade, for its small spring's basin)
+                const bool bGladeTile = D == DenseWood1 && Gt.C.X + Gp > X0 && Gt.C.X - Gp < X1 && Gt.C.Y + Gp > Y0 && Gt.C.Y - Gp < Y1;
+                const int32 Cells = D == Riverbank && X1 > -8100.f || bGladeTile ? CellsBase * 3 : CellsBase;
                 for (int32 A = 0; A <= Cells; ++A)
                     for (int32 B = 0; B <= Cells; ++B)
                     {
@@ -1416,6 +1461,22 @@ namespace
                 for (int32 A = 0; A < Cells; ++A) for (int32 B = 0; B < Cells; ++B) { const int32 Q = A * (Cells + 1) + B, R = Q + Cells + 1; L.Quad(Q, Q + 1, R + 1, R); }
             }
         // ------------------------------ water: the mere's pools, the meadow's rapids
+        if (D == DenseWood1)   // (2026-11-29) the glade's spring
+        {
+            const FeyMap::FGlade& Gl = GladeData(); const float Sr = Gl.Spring.Z, R = Sr * 1.3f, Step = 20.f;
+            FMapSurf& W = Plan.Surfs.AddDefaulted_GetRef(); W.Mat = MWater; W.bSolid = false; W.bShadow = false;
+            const int32 N = FMath::CeilToInt(2 * R / Step), Base = W.V.Num();
+            for (int32 A = 0; A <= N; ++A) for (int32 B = 0; B <= N; ++B)
+            {
+                const float X = Gl.Spring.X - R + A * Step, Y = Gl.Spring.Y - R + B * Step, E = FVector2D::Distance(FVector2D(X, Y), FVector2D(Gl.Spring)) / Sr;
+                W.Vert(FVector(X, Y, Gl.WaterZ), FVector::UpVector, FVector2D(X, Y) / 200.f, FLinearColor(Smooth(.6f, 1.f, E), 0, 0, 1).ToFColor(false));
+            }
+            for (int32 A = 0; A < N; ++A) for (int32 B = 0; B < N; ++B)
+            {
+                const int32 Q = Base + A * (N + 1) + B, Rr = Q + N + 1;
+                if (FVector2D::Distance(FVector2D(W.V[Q]), FVector2D(Gl.Spring)) < Sr * 1.25f) W.Quad(Q, Q + 1, Rr + 1, Rr);   // (a round pool; its edge under the bank)
+            }
+        }
         if (D == LilyMere)
         {
             FMapSurf& W = Plan.Surfs.AddDefaulted_GetRef(); W.Mat = MWater; W.bSolid = false; W.bShadow = false;
@@ -1943,6 +2004,52 @@ namespace
         // their crowns close over it; the undergrowth fills from the wall out.
         if (IsDenseWood(D))
         {
+            // (2026-11-29, the user: a small side path to a scenic woodland glade with a small natural spring; docs/regions/
+            // FEYWILD-CHWINGAS.md) Dense Wood 1's glade: one great oak behind the spring (first, so the others keep their
+            // distance from it), its floor moss and petals and low flowers (nothing tall where the chwingas play), grass and
+            // ferns round its rim, amber caps at the great tree's foot, and the low sun slanting in through the gap overhead.
+            const FeyMap::FGlade& Gl = GladeData();
+            auto InGlade = [&](const FVector2D& Q, float Pad) { return D == DenseWood1 && FVector2D::Distance(Q, Gl.C) < Gl.R + Pad; };
+            if (D == DenseWood1)
+            {
+                const FTransform Xf(FRotator(0, 205.f, 0), FVector(Gl.Tree.X, Gl.Tree.Y, Land(D, Gl.Tree.X, Gl.Tree.Y) - 18.f), FVector(1.5f));
+                Plan.Inst[KDense0].Add(Xf); Plan.Inst[KDnCol0].Add(Xf); Oaks.Add(FVector(Gl.Tree.X, Gl.Tree.Y, 1.5f));
+                FRandomStream Rg(4129);
+                auto Floor = [&](int32 K, int32 N, float R0, float R1, float S0, float S1, float Sink, bool bClearPlay)
+                {
+                    for (int32 I = 0; I < N; ++I)
+                    {
+                        const float A = Rg.FRandRange(0.f, 2 * PI), Rr = FMath::Sqrt(Rg.FRandRange(R0 * R0, R1 * R1)); const FVector2D Q = Gl.C + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Rr;
+                        float Wet = 0.f; Land(D, Q.X, Q.Y, nullptr, &Wet); if (Wet > .2f) continue;
+                        if (bClearPlay && (FVector2D::Distance(Q, FVector2D(Gl.Knoll)) < Gl.KnollR + 120.f || FVector2D::Distance(Q, FVector2D(Gl.Spring)) < Gl.Spring.Z + 140.f || PathDist(D, Q.X, Q.Y) < 170.f)) continue;
+                        if (FVector2D::Distance(Q, Gl.Tree) < 260.f) continue;
+                        Put(K, Q.X, Q.Y, Rg.FRandRange(S0, S1), Rg.FRandRange(0.f, 360.f), Sink, 4.f);
+                    }
+                };
+                Floor(KMoss, 260, 0.f, Gl.R + 300.f, .6f, 1.2f, 2.f, false);
+                Floor(KPetals, 120, 0.f, Gl.R * .85f, .8f, 1.3f, 1.f, true);
+                Floor(KCel0, 80, Gl.R * .4f, Gl.R + 200.f, 1.2f, 2.f, 1.f, true); Floor(KCel1, 80, Gl.R * .4f, Gl.R + 200.f, 1.2f, 2.f, 1.f, true);
+                Floor(KGrass1, 150, Gl.R * .72f, Gl.R + 350.f, 1.6f, 2.6f, 1.f, true);
+                for (int32 I = 0; I < 4; ++I) Floor(KFern0 + I, 22, Gl.R * .85f, Gl.R + 500.f, 1.2f, 2.f, 2.f, true);
+                for (int32 I = 0; I < 7; ++I) { const float A = Rg.FRandRange(0.f, 2 * PI); Put(KAmber, Gl.Tree.X + FMath::Cos(A) * 300.f, Gl.Tree.Y + FMath::Sin(A) * 300.f, Rg.FRandRange(.2f, .4f), Rg.FRandRange(0.f, 360.f), 3.f, 6.f); }
+                FMapSurf& Sh = Plan.Surfs.AddDefaulted_GetRef(); Sh.Mat = MShaft; Sh.bSolid = false; Sh.bShadow = false;
+                const FVector ToSun = -FRotator(-10.f, 168.f, 0.f).Vector(); const FVector2D Away = FVector2D(ToSun).GetSafeNormal();
+                for (int32 I = 0; I < 4; ++I)
+                {
+                    const FVector2D Q = Gl.C + FVector2D(Rg.FRandRange(-350.f, 350.f), Rg.FRandRange(-350.f, 350.f)); const float Hh = Rg.FRandRange(1300.f, 1700.f), W = Rg.FRandRange(260.f, 480.f);
+                    const FVector Bt(Q.X, Q.Y, Land(D, Q.X, Q.Y) - 20.f), Tp = Bt + FVector(Away * Hh * .75f, Hh), Ax = (Tp - Bt).GetSafeNormal();
+                    const FColor Col(255, 255, 255, uint8(Rg.FRandRange(.6f, 1.f) * 255.f));
+                    const FVector A1 = FVector::CrossProduct(Ax, FVector::UpVector).GetSafeNormal(), A2 = FVector::CrossProduct(Ax, A1).GetSafeNormal();
+                    for (const FVector& A : {A1, A2})
+                    {
+                        const FVector Nn = FVector::CrossProduct(Ax, A).GetSafeNormal();
+                        const int32 V0 = Sh.Vert(Tp - A * W * .5f, Nn, FVector2D(0, 0), Col), V1 = Sh.Vert(Tp + A * W * .5f, Nn, FVector2D(1, 0), Col);
+                        const int32 V2 = Sh.Vert(Bt + A * W * .5f, Nn, FVector2D(1, 1), Col), V3 = Sh.Vert(Bt - A * W * .5f, Nn, FVector2D(0, 1), Col);
+                        Sh.Quad(V0, V1, V2, V3);
+                    }
+                }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_GLADE_BUILT at=%.0f,%.0f spring=%.0f,%.0f water=%.1f knoll=%.0f,%.0f tree=%.0f,%.0f"), Gl.C.X, Gl.C.Y, Gl.Spring.X, Gl.Spring.Y, Gl.WaterZ, Gl.Knoll.X, Gl.Knoll.Y, Gl.Tree.X, Gl.Tree.Y);
+            }
             for (const TArray<FVector2D>& L : Data().Lines[D])
                 for (int32 I = 0; I + 1 < L.Num(); ++I)
                 {
@@ -1961,7 +2068,7 @@ namespace
                     for (float U = 0.f; U < Len; U += R.FRandRange(45.f, 90.f))
                     {
                         const float Sd = R.FRand() < .5f ? -1.f : 1.f; const FVector2D Q = L[I] + Tn * U + Side * Sd * R.FRandRange(225.f, 520.f);
-                        if (PathDist(D, Q.X, Q.Y) < 215.f || DistrictAt(Q.X, Q.Y) != D) continue;
+                        if (PathDist(D, Q.X, Q.Y) < 215.f || DistrictAt(Q.X, Q.Y) != D || InGlade(Q, -150.f)) continue;   // (the glade's floor stays open)
                         const float Roll = R.FRand();
                         Put(Roll < .5f ? KFern0 + R.RandRange(0, 3) : Roll < .72f ? KBroad : Roll < .95f ? KMoss : KFox, Q.X, Q.Y, Roll < .5f ? R.FRandRange(1.3f, 2.2f) : R.FRandRange(1.f, 1.8f), R.FRandRange(0.f, 360.f), 2.f, 8.f);
                     }
@@ -2389,19 +2496,19 @@ bool AFeyDistrict::Step(double BudgetMs)
             if (S.bSolid) Mesh->SetCollisionProfileName(TEXT("BlockAll"));
             Mesh->SetCastShadow(S.bShadow); Mesh->SetHiddenInGame(S.bHidden);
             Triangles += S.T.Num() / 3;
-            if (District == LilyMere && S.Mat == MWater && !Mirror && Mats.IsValidIndex(MWater) && Mats[MWater])
+            if ((District == LilyMere || District == DenseWood1) && S.Mat == MWater && !Mirror && Mats.IsValidIndex(MWater) && Mats[MWater])
             {
                 // (2026-11-23, the wonder pass: mirror water at the lily-pad crossing) One capture taken from the great pool's
                 // middle once the mere stands (and again when its textures have streamed in), the water reflecting it carried
                 // out to about the trees' distance (M_FeyWater's Probe and Reach). Never drawn again per frame.
-                const FVector At(Pools[1].X, Pools[1].Y, 70.f);
+                const FVector At = District == DenseWood1 ? FVector(GladeData().Spring.X, GladeData().Spring.Y, GladeData().WaterZ + 45.f) : FVector(Pools[1].X, Pools[1].Y, 70.f);   // (2026-11-29: and the glade's spring)
                 MirrorTarget = NewObject<UTextureRenderTargetCube>(this); MirrorTarget->Init(512, PF_FloatRGBA); MirrorTarget->ClearColor = FLinearColor::Black; MirrorTarget->UpdateResourceImmediate(true);
                 Mirror = NewObject<USceneCaptureComponentCube>(this); Mirror->SetupAttachment(RootComponent); Mirror->SetRelativeLocation(At);
                 Mirror->TextureTarget = MirrorTarget; Mirror->CaptureSource = SCS_SceneColorHDR; Mirror->bCaptureEveryFrame = false; Mirror->bCaptureOnMovement = false;
                 Mirror->HideComponent(Mesh); if (AActor* Chuck = UGameplayStatics::GetPlayerPawn(this, 0)) Mirror->HideActorComponents(Chuck);
                 Mirror->RegisterComponent();
                 auto* Mid = UMaterialInstanceDynamic::Create(Mats[MWater], this);
-                Mid->SetTextureParameterValue(TEXT("Reflection"), MirrorTarget); Mid->SetVectorParameterValue(TEXT("Probe"), FLinearColor(At.X, At.Y, At.Z, 0)); Mid->SetVectorParameterValue(TEXT("Reach"), FLinearColor(7000.f, 7000.f, 2600.f, 0));
+                Mid->SetTextureParameterValue(TEXT("Reflection"), MirrorTarget); Mid->SetVectorParameterValue(TEXT("Probe"), FLinearColor(At.X, At.Y, At.Z, 0)); Mid->SetVectorParameterValue(TEXT("Reach"), District == DenseWood1 ? FLinearColor(1600.f, 1600.f, 1200.f, 0) : FLinearColor(7000.f, 7000.f, 2600.f, 0));
                 Mesh->SetMaterial(0, Mid);
                 for (const float When : {4.f, 12.f})
                 {

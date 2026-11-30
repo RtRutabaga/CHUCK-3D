@@ -2,6 +2,68 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 29 (fourth) — Feywild: chwingas in both dense woods, Dense Wood 1's spring glade, real crow caws (Claude)
+
+- **Asked:** "Add Chwingas to both dense woods maps, based on the design of these reference images, Look up chwingas in
+  dnd to guide design. They should be 6 inches tall." It also asked for a small side path in one dense wood to a scenic
+  woodland glade like a Miyazaki film, with a small natural spring and a chwinga activity (the acorn suggested); the
+  procession, ceremony and relocation activities; some hiding behind mushrooms and peeking out; and "find download an
+  implement real crow caws for the crows in deep wood". Design: `docs/regions/FEYWILD-CHWINGAS.md`.
+- **Source:** `main` at 7eb9ddaf; this commit (the promoted build was compiled from this tree).
+- **Done:**
+  - `FeyChwinga.h/.cpp` (new, `AFeyChwingas`, one per dense wood, spawned by `FeyLife`): procedural chwingas after the
+    references, about 6 inches beside a human (the user's follow-up): measured beside a 183 cm guard (`SK_Guard`, a scale
+    stand-in spawned for the test only), they are 15.9 cm (6.3 in) hair and all and 14.1 cm (5.5 in) to the mask's
+    crown; first built 17.8 cm with hair, then drawn at 94% with the hair spread more sideways than up. Each has a black slender body with white dots, a white mask with dark
+    eyes and a mouth, a cloud of curling black tendril hair, and long thin arms. A head, hips, arms and legs are posed
+    each frame. They are shy (D&D's Natural Shelter): they watch him within 1.6 m, scurry into their shelter (a mushroom,
+    the ferns, the spring, the great tree) within 0.8 m and vanish with a faint chime, and come out once he has been 4 m
+    off for a few seconds; a group shares its alarm.
+    - Along each wood's path: four peekers crouched behind mushroom clusters, which lean out across his line of sight to
+      look at him from 2.5 to 9 m; wanderers; one procession of five carrying a big leaf over their heads across the path
+      and back; one ceremony of four bowing out of step before a pinecone.
+    - Places: Dense Wood 1 has 25 chwingas, Dense Wood 2 has 16. The groups take straight, open stretches; the singles
+      take a looser second pass.
+  - `FeyMap`: Dense Wood 1's glade (`FeyMap::Glade`), inside the loop of the wood's path, 30 m from it every way, reached
+    by a new spur from the wood's middle (about 35 m).
+    - Ground: a level mossy floor, a knoll and the spring's basin under a low mossy bank. The ground tiles under it are 3x
+      finer (41 cm), so the small basin resolves.
+    - Planting and light: one great dense oak behind the spring, petals, flowers, rim grass and ferns, amber caps, and
+      sun shafts into the gap.
+    - The spring: 1.2 m round water with the mere's one-off mirror capture.
+    - FeyLife keeps a 15 m clearing there; undergrowth along the spur stays out of the floor.
+    - In the glade (`AFeyChwingas`): four push an acorn up the knoll in fits and starts. Near the top it gets away, rolls
+      back past where they began and leaves them face down; they get up, walk down and begin again (about 35 s a
+      cycle). Two sit at the water, one kicking its feet in it, and one holds a glowing white bulb. Mossy stones and
+      glowing bulbs stand round the spring.
+  - Crow caws: `Tools/Fetch-FeySounds.ps1` now also fetches BigSoundBank "Crow #1-#4" and "Crows" (Joseph Sardin, CC0;
+    manifest has page/URL/SHA-256). `Tools/build_fey_crow_sfx.py` (Blender 4.5.14) trims the four short recordings and
+    cuts the two loudest separate calls from the long one into `SFX_FeyCrowCall_00-05` (`fey-crow-sfx-manifest.json`,
+    imported by `import_fey_sfx.py`). `FeyDelights` plays one of the six at random instead of the two synthesised caws.
+  - Life steps 128 (both woods built; the procession moves its leaf; the ceremony bows; the human-scale check), 129 (shy: watches, shelters, comes
+    out; a peeker peeks), 130 (the side path walked into the glade; the acorn slips and rolls back; the spring basin).
+- **Validation (actual):**
+  - Uncooked life from 109 (`Local/chw-life-6.log`): failures=0. After the rescale, 128-130 again (`Local/chw-scale-2.log`): all chwinga and
+    glade checks pass, scale 15.9 / 14.1 cm beside 183 cm (only the late-start creature_ground artifact). From 129 (`Local/chw-life-7.log`): the peek checks pass
+    (only the usual late-start creature_ground artifact).
+  - Route walk (`Local/chw-route-1.log`): failures=0 stuck=0 void=0 late=0 drowned=0. Dense Wood 1 is 19.97 ms (was
+    19.28) and Dense Wood 2 is 18.51 ms (was 17.84). The glade's four finer ground tiles each take about 8 ms to build
+    during the wood's load.
+  - `=cracks` not rerun (no threshold changed).
+  - Package: `Tools/Build-Game.ps1 -Package` verified the candidate (`Local/verify-package-20261129-174358.log`: 50 steps, 182 passes, VERIFIED_ALL; the temple `hero` step failed once on `fireball_skip`, a known flake in `Local/verify-flakes.csv`, and passed on retry); promoted as FeywildChwingas.
+  - Stills: `Life_ChwingaProcession1/2`, `Life_ChwingaCeremony1/2`, `Life_ChwingaMush1/2`, `Life_ChwingaWatch`,
+    `Life_ChwingaPeek`, `Life_ChwingaPeekClose`, `Life_ChwingaScaleHuman`, `Life_GladeWide/Spring/AcornPush/AcornSlip` under
+    `Saved/Screenshots/WindowsEditor/FeyMap`.
+  - The crow caws were imported (`SFX_FeyCrowCall_00-05`, 0.33-0.60 s) but not listened to in the game.
+- **Known flaws:**
+  - At normal camera distance a chwinga is small (15 cm, as asked). A peeker 5 m off is a speck; close up it reads.
+  - The mushrooms' stems are faceted. The procession's leaf is a plain flat leaf.
+  - The spring is dark and still (a mirror of the bank), with no welling or sound. The glade's floor is mostly the
+    ground's moss texture.
+  - The acorn's slip still is framed loosely.
+  - Not played by hand.
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude for chwinga and glade follow-ups.
+
 ## November 29 (third) — Feywild: dense-wood popping, cigarette tufts, dimmer orchids, the mound's new look (Claude)
 
 - **Asked:** "many of the logs and branches in dense wood disappear and reappear now, fix this. Instead of loose
