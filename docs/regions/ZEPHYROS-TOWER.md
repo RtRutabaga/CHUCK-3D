@@ -98,7 +98,15 @@ Cloud giants are about 7.3 m (24 ft) tall, so everything Zephyros uses is built 
 4. **The rainy-city descent and arrival:** he hits the sidewalk, reaches zero Sanity, re-forms at the city's first spot,
    and lights a cigarette. The rainy city itself is phase 11.
 
-## Open questions for the user
+## The user's answers (2026-11-30)
+
+- **Voice and music:** the user will supply Zephyros' voice lines and the soundtrack.
+- **References:** the user will supply reference images (the Aerie, Zephyros).
+- **Griffon:** a danger, but asleep: it wakes only if he goes close. The griffon slice is built to this once approved.
+- **First, before the later slices:** the maze's heart at the stair's foot becomes a small ruined fey temple courtyard
+  (see `FEYWILD.md`, "The heart's ruined courtyard").
+
+## Open questions for the user (answered above; kept for the record)
 
 - **Zephyros' voice:** subtitles only, or voiced lines (as the temple heroes and the Phlegethos trio were), and whose
   voice?

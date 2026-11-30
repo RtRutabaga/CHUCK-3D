@@ -4,6 +4,7 @@
 #include "FeyMesh.h"
 #include "FeyTower.h"
 #include "FeyAscension.h"
+#include "FeyCourtyard.h"
 #include "FeyLife.h"
 #include "FeyTrio.h"
 #include "FeywildSetting.h"
@@ -993,8 +994,9 @@ namespace
                                TEXT("/Game/Art/Feywild/M_FeyBlock.M_FeyBlock"), TEXT("/Game/Art/Feywild/M_FeyRoot.M_FeyRoot"), TEXT("/Game/Art/Feywild/M_FeyStone.M_FeyStone"),
                                TEXT("/Game/Art/Feywild/M_FeyHedge.M_FeyHedge"), TEXT("/Game/Art/Feywild/M_FeySign.M_FeySign"),
                                TEXT("/Game/Art/Feywild/M_FeyPlant.M_FeyPlant"), TEXT("/Game/Art/Feywild/M_FeyPlank.M_FeyPlank"), TEXT("/Game/Art/Feywild/Satyr/M_FeyMarble.M_FeyMarble"),
-                               TEXT("/Game/Art/Feywild/M_FeyShaft.M_FeyShaft")};   // (2026-11-28) the dense woods' shafts of sun
-    enum EMat { MGround, MWater, MRiver, MBlock, MRoot, MStone, MHedge, MSign, MPlant, MPlank, MMarble, MShaft, MatCount };
+                               TEXT("/Game/Art/Feywild/M_FeyShaft.M_FeyShaft"),   // (2026-11-28) the dense woods' shafts of sun
+                               TEXT("/Game/Art/Feywild/M_FeyCourt.M_FeyCourt"), TEXT("/Game/Art/Materials/M_FountainJetWater.M_FountainJetWater")};   // (2026-11-30) the heart's courtyard
+    enum EMat { MGround, MWater, MRiver, MBlock, MRoot, MStone, MHedge, MSign, MPlant, MPlank, MMarble, MShaft, MCourt, MJet, MatCount };
     // Stone's vertex colour: R a seed, B 1 for glowing runes.
     const FColor Runes(80, 0, 255, 255), Plain(140, 0, 0, 255);
     const FColor Stone(198, 192, 178), HedgeGreen(34, 64, 24), Cloud(236, 240, 248), RoofBlue(38, 62, 150), Grey(146, 150, 146);
@@ -1603,6 +1605,54 @@ namespace
                 {
                     const float A = Mz.HeartA; const FVector2D Out(FMath::Cos(A), FMath::Sin(A)), Across(-Out.Y, Out.X);
                     for (const float Sx : {-1.f, 1.f}) Satyr(MazeAt(MazeR0 - 260.f, A) + Across * (Sx * 330.f), Out, true);
+                }
+                // (2026-11-30, the user) The heart as a ruined fey courtyard: FeyCourtyard.cpp, docs/regions/FEYWILD.md.
+                {
+                    const float A = Mz.HeartA; const FVector2D Out(FMath::Cos(A), FMath::Sin(A)), Across(-Out.Y, Out.X), Hub = Table[Maze].Hub;
+                    const FVector2D Satyrs[] = {MazeAt(MazeR0 - 260.f, A) + Across * 330.f, MazeAt(MazeR0 - 260.f, A) - Across * 330.f};
+                    const float StairA = Stair()[0].A;
+                    TArray<FVector2D> WayPts; FeyCourtyard::Way(Hub, A, StairA, WayPts);
+                    auto Mk = [&](int32 M, bool bShadow) -> FMapSurf* { FMapSurf& Sf = Plan.Surfs.AddDefaulted_GetRef(); Sf.Mat = M; Sf.bSolid = false; Sf.bShadow = bShadow; return &Sf; };
+                    FeyCourtyard::FSink Sk;
+                    Sk.Marble = Mk(MCourt, true); Sk.Stone = Mk(MCourt, true); Sk.Runes = Mk(MCourt, true); Sk.Inlay = Mk(MBlock, false);
+                    Sk.Water = Mk(MWater, false); Sk.Jet = Mk(MJet, false); Sk.Ivy = Mk(MPlant, false); Sk.Stems = Mk(MRoot, false);
+                    Sk.Land = [D](float X, float Y) { return Land(D, X, Y); };
+                    Sk.Clear = [&](const FVector2D& P, float Rad, float Top, bool bOnWay)
+                    {
+                        const FVector2D Q = P - Hub; const float R = Q.Size(), Ap = FMath::Atan2(Q.Y, Q.X);
+                        if (R + Rad > MazeR0 - HedgeHalf - 15.f) return false;
+                        for (const FVector2D& Sy : Satyrs) if (FVector2D::Distance(P, Sy) < Rad + 75.f) return false;
+                        for (int32 I = 0; I < StairLanding; ++I)
+                        {
+                            const FStairStep& St = Stair()[I];
+                            if (Top + 50.f < St.Z - St.Dp) continue;
+                            if (FMath::Abs(R - St.R) < St.W + Rad + 40.f && FMath::Abs(FMath::FindDeltaAngleRadians(St.A, Ap)) * St.R < St.R * FMath::Sin(St.Da * .5f) + 14.f + Rad + 40.f) return false;
+                        }
+                        if (!bOnWay) for (int32 I = 0; I + 1 < WayPts.Num(); ++I) if (FMath::PointDistToSegmentSquared(FVector(P, 0.f), FVector(WayPts[I], 0.f), FVector(WayPts[I + 1], 0.f)) < FMath::Square(Rad + 140.f)) return false;
+                        return true;
+                    };
+                    FRandomStream Rk(9191);
+                    Sk.Kit = [&](int32 K, const FTransform& Xf)
+                    {
+                        switch (K)
+                        {
+                        case FeyCourtyard::KitArch0: Plan.Inst[KArch0].Add(Xf); Plan.Inst[KArchCol0].Add(Xf); break;
+                        case FeyCourtyard::KitArch1: Plan.Inst[KArch1].Add(Xf); Plan.Inst[KArchCol1].Add(Xf); break;
+                        case FeyCourtyard::KitMoss: Plan.Inst[KMoss].Add(Xf); break;
+                        case FeyCourtyard::KitFern: Plan.Inst[KFern0 + Rk.RandRange(0, 3)].Add(Xf); break;
+                        case FeyCourtyard::KitPetals: Plan.Inst[KPetals].Add(Xf); break;
+                        case FeyCourtyard::KitGrass: Plan.Inst[Rk.FRand() < .5f ? KGrass0 : KGrass1].Add(Xf); break;
+                        case FeyCourtyard::KitCel: Plan.Inst[Rk.FRand() < .5f ? KCel0 : KCel1].Add(Xf); break;
+                        case FeyCourtyard::KitFox: Plan.Inst[KFox].Add(Xf); break;
+                        case FeyCourtyard::KitBroad: Plan.Inst[KBroad].Add(Xf); break;
+                        case FeyCourtyard::KitBlue: Plan.Inst[KBlue].Add(Xf); break;
+                        default: break;
+                        }
+                    };
+                    Sk.Wall = [&](const FVector& C, const FVector& H, float Yaw) { Plan.Walls.Add({C, H, Yaw}); };
+                    Sk.Light = [&](const FVector& At, float Cd, const FLinearColor& Col) { Plan.Lights.Add(FVector4(At.X, At.Y, At.Z, Cd)); Plan.LightCols.Add(Col); };
+                    const FString Info = FeyCourtyard::Build(Sk, Hub, A, StairA);
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_COURTYARD %s"), *Info);
                 }
                 // (2026-11-23, the user: blue lamps from the Deepwood inside the maze, not as bright; very low fog in parts; more
                 // decor) Spread evenly over the whole maze (MazeData's Decor), so none of it marks the way.

@@ -986,6 +986,56 @@ def tower_mat(m):
                extra=[('Base', F3), ('Rough', F1), ('Glow', F3)])
     out(c, P.MP_BASE_COLOR, 'Base'); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_EMISSIVE_COLOR, 'Glow'); out(const(m, .3), P.MP_SPECULAR)
 
+# (2026-11-30, the user: the maze's heart as a ruined, opulent fey courtyard; FeyCourtyard.cpp) Aged marble, projected from three
+# sides in the component's frame (the satyrs' Poly Haven marble_01, CC0): VC R a shade and seed per stone, G 0 cream marble to
+# 1 a worn grey-buff limestone (the flagstones, plinths), B carved runes that glow faintly (the basin, the friezes), A how much
+# moss its tops and seams take. Grime gathers low and under; the veins are kept.
+COURT = NOISE_G + r"""
+float3 n=normalize(N);float3 w=pow(abs(n),4.);w/=dot(w,1);float S=150.;
+float3 q=P+VC.r*517.;
+float2 ua=q.yz/S,ub=q.xz/S,uc=q.xy/S;
+float3 c=Texture2DSample(C,CSampler,ua).rgb*w.x+Texture2DSample(C,CSampler,ub).rgb*w.y+Texture2DSample(C,CSampler,uc).rgb*w.z;
+float2 nx=Texture2DSample(NM,NMSampler,ua).rg*2-1,ny=Texture2DSample(NM,NMSampler,ub).rg*2-1,nz=Texture2DSample(NM,NMSampler,uc).rg*2-1;
+float3 dn=float3(0,nx.x,nx.y)*w.x+float3(ny.x,0,ny.y)*w.y+float3(nz.x,nz.y,0)*w.z;
+float l=dot(c,float3(.3,.59,.11));
+float vein=saturate((l-.42)*3.2);
+float3 marble=lerp(float3(.46,.38,.29),float3(1.,.89,.72),vein)*lerp(.8,1.07,VC.r);
+float mott=F.B(P.xy/31.+P.z/47.+VC.r*13.);
+float3 lime=lerp(float3(.34,.3,.24),float3(.63,.57,.47),saturate(l*.9+mott*.6-.2))*lerp(.82,1.12,VC.r);
+float3 base=lerp(marble,lime,VC.g);
+float grime=saturate(-n.z)*.35+saturate(1.-P.z/45.)*.18+smoothstep(.62,.9,F.B(P.xz/40.+P.yz/40.))*.12;
+base*=1.-grime;
+float tops=saturate((n.z-.55)*2.5);
+// (2026-11-30, the user: more wear and age) Rain streaks down the upright faces, pale lichen in spots, the marble dulled.
+float vert=1.-saturate(abs(n.z)*1.6);float hx=dot(P.xy,normalize(float2(-n.y,n.x)+1e-4));
+float streak=F.N(float2(hx/5.5,P.z/160.+VC.r*5.))*F.N(float2(hx/2.3,P.z/60.));
+base*=1.-vert*smoothstep(.12,.5,streak)*.42;
+base=lerp(base,dot(base,float3(.33,.33,.33))*float3(1.02,.98,.9),.3);
+float lich=smoothstep(.74,.8,F.N(P.xy/3.1+P.z/3.7+VC.r*11.))*smoothstep(.4,.7,F.B(P.xz/30.+P.yz/30.));
+base=lerp(base,float3(.52,.52,.36),lich*.55);
+base=lerp(base,base*float3(.48,.43,.35),tops*smoothstep(.3,.8,F.B(P.xy/26.+3.))*.75*VA);   // (earth and old stains on the tops)
+float mk=tops*smoothstep(.62,.86,F.B(P.xy/13.+VC.r*7.)+VA*.35-.15)*VA;
+mk=max(mk,(1.-tops)*smoothstep(.58,.86,F.B(P.xz/16.+P.yz/16.+VC.r*3.)+saturate(1.-P.z/90.)*.25)*.8*VA*saturate(1.-P.z/320.));
+float3 moss=lerp(float3(.028,.065,.018),float3(.13,.22,.05),F.N(P.xy/6.+P.z/9.));
+float2 g=(abs(n.x)>abs(n.y)?P.yz:P.xz)/24.;float2 id=floor(g),f=frac(g)-.5;float s=F.H(id+VC.r*31.);
+float rune=smoothstep(.045,.02,F.Glyph(f,s*97.))*step(.72,s)*VC.b*(1.-step(.6,abs(n.z)));
+base=lerp(base,base*.45,rune);
+Base=lerp(base,moss,mk);
+Rough=lerp(lerp(.42+.2*(1.-l),.8,VC.g),.93,max(mk,grime*.5));
+Glow=float3(.2,.7,1.)*rune*(.55+.3*sin(T*.6+s*6.28));
+return normalize(n+dn*lerp(.35,.8,VC.g)*(1.-mk*.5));
+"""
+
+
+def court_mat(m):
+    m.set_editor_property('tangent_space_normal', False)
+    mb = '/Game/Art/Feywild/Satyr'
+    vc = node(m, unreal.MaterialExpressionVertexColor)
+    c = custom(m, COURT, {'P': node(m, unreal.MaterialExpressionLocalPosition), 'N': node(m, unreal.MaterialExpressionVertexNormalWS), 'VC': vc, 'VA': (vc, 'A'), 'T': node(m, unreal.MaterialExpressionTime),
+                          'C': tobj(m, unreal.load_asset(f'{mb}/T_Marble01_Diff'), 'diffuse'), 'NM': tobj(m, unreal.load_asset(f'{mb}/T_Marble01_NorDX'), 'nor_dx')},
+               extra=[('Base', F3), ('Rough', F1), ('Glow', F3)])
+    out(c, P.MP_BASE_COLOR, 'Base'); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_EMISSIVE_COLOR, 'Glow'); out(c, P.MP_NORMAL); out(const(m, .45), P.MP_SPECULAR)
+
 mats = {}
 for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cloud),
                  ('M_FeyHedgeLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.78, 1.02, .52), None, .3, 0)), ('M_FeySign', sign), ('M_FeyHangMoss', hang), ('M_FeyHangMossPurple', lambda m: hang(m, True)), ('M_FeyHangMossGreen', lambda m: hang(m, green=True)), ('M_FeyShaft', shaft), ('M_FeyBarkDense', lambda m: bark(m, BARK_DENSE)), ('M_FeyJelly', jelly_mat), ('M_FeyArchStone', archstone), ('M_FeyHagThatch', lambda m: hag_surface(m, HAGTHATCH, 'thatch_roof_angled')), ('M_FeyHagWall', lambda m: hag_surface(m, HAGWALL, 'worn_mossy_plasterwall')), ('M_FeyBlock', block), ('M_FeySky', sky), ('M_FeyGround', ground), ('M_FeyBark', bark), ('M_FeyPlant', plant), ('M_FeyWater', water), ('M_FeyRiver', river), ('M_FeyRoot', lambda m: bark(m, ROOT)), ('M_FeyPlank', plank), ('M_FeyFall', fall), ('M_FeyMote', mote), ('M_FeyMist', mist),
@@ -994,7 +1044,7 @@ for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cl
                  # (2026-11-24) The Feywild's own fern: Chult's fern_02 as M_ChultFern draws it, its fronds curling away from him (with
                  # Chult's see-through fade put back below). FeyMap.cpp sets it on the districts' ferns; Chult's keep M_ChultFern.
                  ('M_FeyFern', lambda m: foliage(m, nat('T_fern_02_diff_2k'), nat('T_fern_02_nor_dx_2k'), nat('T_fern_02_arm_2k'), nat('T_fern_02_alpha_2k'), (.68, .74, .55), None, .9, 90., react=(170., 70., 35.))),
-                 ('M_FeyRainbow', rainbow), ('M_FeyKoi', koi), ('M_FeyTower', tower_mat),
+                 ('M_FeyRainbow', rainbow), ('M_FeyKoi', koi), ('M_FeyTower', tower_mat), ('M_FeyCourt', court_mat),
                  ('M_FeyCelandine', lambda m: foliage(m, textures['celandine_01', 'diffuse'], textures['celandine_01', 'nor_dx'], textures['celandine_01', 'arm'], textures['celandine_01', 'alpha'], (1., 1., .8), None, .8, 18.)),
                  ('M_FeyFungus', lambda m: fungus(m, 30.)), ('M_FeyFungusBig', lambda m: fungus(m, 64.)),
                  ('M_FeyBlade', lambda m: blade_mat(m, (.34, .46, .12), 9.)), ('M_FeyBladeRed', lambda m: blade_mat(m, (.62, .035, .09), 8.)),

@@ -651,6 +651,61 @@ CC-BY behind an account; SMK's scans are a rider and heads), so the horse was sc
   - The satyr's fur legs read dark in the evening light.
   - The bay's points end in a hard line at the knees and hocks.
 
+## The heart's ruined courtyard (2026-11-30)
+
+The user: the maze's heart, at the foot of the cloud stair, "spruced up as a ruined fey temple/courtyard, not a big
+structure by any means, but visually detailed and beautiful". The maze once led to a fey place that is now ruined, and
+Zephyros has set his cloud stair down from his tower here. It should have ruined arches with ivy like those elsewhere
+in the Feywild, a few ruined structures that fit with them, a small fountain, and the feel of a ruined, opulent
+courtyard. It is built in `FeyCourtyard.cpp`, inside the innermost hedge (18 m):
+
+- **The fountain** at the hub, still running.
+  - A twelve-sided basin 6.6 m across, its wall carved with runes that glow faintly. One side is broken down: its
+    coping stones lie outside, water trickles through the break into a puddle, and ivy hangs over it.
+  - A fluted pedestal, a wide lower bowl with eight spouts arcing into the basin, an upper bowl spilling twelve thin
+    streams, and a pine-cone finial.
+  - The water foams where the streams land, and a soft blue light glows from it.
+- **The floor** (the user, the same day: "a little too fresh and artificial ... more ruined stone floor"):
+  - The stones are broken and sinking into the earth. A stone may have chipped corners, may be cracked into two or three
+    pieces, and its pieces lean and sit at their own heights, some sunk into the soil. Their tops are bevelled.
+  - Grass and moss grow in the seams, and earth, grass and celandine show where stones are gone.
+  - Round the basin: a ring of pale marble, then a ring of pale and dark stones by turns, between limestone curbs.
+    About two thirds of it survives, less on the far side from the arch.
+  - Flagstones beyond, from half kept near the rosette down to an eighth at the hedge.
+  - A marble processional way keeps about three quarters of its stones. It runs from the heart's arch in to the
+    fountain, round it, and out along the stair's circle to its first tread (`FeyCourtyard::Way`). Nothing solid stands
+    on it.
+- **A broken colonnade** at 16 m, against the hedge:
+  - 22 places for fluted marble columns. Some are whole (4.4 m, Ionic capitals) and some are broken, stumps or gone,
+    with their drums lying fallen.
+  - Lintels with a glowing rune frieze and a cornice join neighbouring whole columns. Marble balustrades stand between
+    others, some broken, with their rails fallen.
+  - Two of the Feywild's archway ruins stand in the colonnade, one whole and one broken. A third arch stands over the
+    way to the stair's foot where the stair leaves room for it.
+  - Ivy climbs the columns and hangs from the lintels, balustrades and drums.
+- **Furnishings and planting:**
+  - Four urns on plinths with foxgloves; one urn has toppled and its flowers have run wild.
+  - Marble benches by the fountain.
+  - Moss, ferns, foxgloves, celandine, petals and a few blue caps.
+- **Age and ivy** (the user, the same day: "more wear and age to the look of the central space, with ivy reclaiming
+  parts"):
+  - The stone is streaked by rain down its upright faces, spotted with pale lichen, dulled, stained with earth on top,
+    and mossed from the ground up (`M_FeyCourt`).
+  - Ivy creeps in from the hedge's foot across the earth and stones, leaving the arch in open.
+  - It spreads round most column feet, the fallen drums, the urn plinths and the benches, and out from the basin.
+  - It climbs most columns, some twice, and hangs over the basin's coping in places, the drums, the plinths and the
+    benches. Its ground leaves are larger and lighter, so they read on dark earth.
+- **Light:** the heart lies in the tower cloud's cool shade, so amber lanterns in gilt frames hang under the whole arch,
+  the way's arch and each lintel, with warm light.
+- **Rules it keeps:**
+  - Nothing taller than the clearance stands under the stair's treads (`Clear` tests every tread's underside).
+  - Nothing stands within reach of the heart's satyrs or the hedge.
+  - The paving is visual only, 2 cm proud of the ground (he steps up only 4 cm). The basin, pedestal, columns,
+    balustrades, drums, urns and benches are collision boxes.
+- **Material:** `M_FeyCourt` (`create_feywild_assets.py`) is aged marble from the satyrs' Poly Haven marble_01, with
+  limestone, glowing runes, moss and earth stains set by vertex colour, with rain streaks and lichen.
+- **Stills:** `Art_Court*`, taken with `-ChuckFeyMapTest=stills` and `CHUCK_FEY_SHOTS=Court`.
+
 ## The wonder pass (planned 2026-11-22)
 
 The user's request: more immersive and visually stunning elements distinct to each district, and more movement for whimsy. Built 2026-11-23 (above, except the crows, which followed on 2026-11-24 with the small delights), each piece judged in stills.

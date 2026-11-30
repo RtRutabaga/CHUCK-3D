@@ -2,6 +2,53 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 30 (second) — The maze's heart as a ruined fey courtyard (Claude)
+
+- **Asked:** the user answered the tower plan's questions. They will supply Zephyros' soundtrack, voice lines and
+  reference images. The griffon is a danger, but asleep, and wakes only if he goes close. Recorded in
+  `docs/regions/ZEPHYROS-TOWER.md`. "But first": the maze's heart at the stair's foot "spruced up as a ruined fey
+  temple/courtyard, not a big structure by any means, but visually detailed and beautiful ... ruined arches with ivy like
+  we have elsewhere in fey wild and some minimal ruined structures that visually fit with it, maybe a small fountain,
+  ruined opulent courtyard feel".
+- **Source:** `main` at 87612f9f; this commit.
+- **Done:**
+  - `FeyCourtyard.h/.cpp` (new), called from the maze's plan in `FeyMap.cpp`. Details are in `FEYWILD.md`, "The heart's
+    ruined courtyard". The pieces:
+    - a running tiered fountain in a rune-carved twelve-sided basin, with one side broken and spilling;
+    - a ruined stone floor. After the user's first look ("a little too fresh and artificial"), the stones are chipped,
+      cracked into pieces, leaning and sinking into the earth, with grass and moss in the seams. A rosette of pale and
+      dark stone surrounds the basin, flagstones thin outward, and a marble way runs from the arch to the stair's foot;
+    - a broken fluted colonnade at 16 m, with lintels, rune friezes and balustrades;
+    - two kit archway ruins in the colonnade and one over the way to the stair;
+    - urns (one toppled), benches, flowers;
+    - age and ivy, after the user's next note ("more wear and age ... with ivy reclaiming parts"): rain streaks, lichen,
+      earth stains and moss in the stone, and about 200 ground creepers. The ivy comes in from the hedge, spreads round
+      the columns, drums, plinths, benches and basin, and climbs most columns (about 17,500 leaves in all);
+    - amber lanterns, because the heart lies in the tower cloud's cool shade.
+  - Nothing tall stands under the stair's treads, nothing solid stands on the way, and all collision is boxes. The
+    paving is visual only.
+  - `M_FeyCourt` (new, `create_feywild_assets.py`): aged marble, limestone, runes, moss, rain streaks, lichen and earth stains.
+    `M_FountainJetWater` (Waterdeep's) is used for the falling water.
+  - Stills `Art_Court*` (route-walk shot list; `CHUCK_FEY_SHOTS=<text>` filters the stills run).
+- **Validation (actual):**
+  - Courtyard stills, taken nine times while tuning (`Local/court-stills-1..9.log`; ruined floor from 7, age and ivy in 9). Final:
+    `Saved/Screenshots/WindowsEditor/FeyMap/Art_CourtIn/Fountain/Left/Far/Right/Back.png`.
+  - Uncooked life test from step 50 to the end (`Local/court-life-1.log`, before the floor rework): failures=0. All the
+    Ascension checks pass with the courtyard built. The floor and ivy reworks changed only visual surfaces and the random layout
+    of the drums and balustrades.
+  - Package: `Tools/Build-Game.ps1 -Package` (`Local/court-package-3.log`, `Local/verify-package-20261130-092857.log`): 50 steps, 182 passes, VERIFIED_ALL. feyLife failed its first pass on the Deepwood jellyfish checks (`jelly_holds_through_bite`, `jelly_let_go`, `jelly_hold_again`; far from the courtyard) and passed on retry. Promoted as FeywildCourtyard.
+- **Known flaws:**
+  - Not played by hand.
+  - The marble still reads cool grey-blue in the cloud's shade.
+  - The stones are flat-shaded pieces with no carved detail. The grass kit is small, so the gaps read as bare earth.
+  - The urns' lathes are faceted.
+  - The stair's own low first turn of cloud fills much of the heart, as it did before, so some views are a wall of
+    cloud. The tall pieces avoid it, so fewer columns stand whole on that side.
+  - The fountain makes no sound.
+  - The maze district's triangle count rose to about 1.38 million with the ivy (the district was ready in 0.7 s).
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude for the tower's later slices (they wait
+  on the user's soundtrack, voice lines and references).
+
 ## November 30 — Dense-wood logs and the camera, the jellyfish hum, Zephyros' tower slice 1: the Ascension and the platform (Claude)
 
 - **Asked:** "the disappearing log and branches and log wall issue is still there. also remove the humming sound from the

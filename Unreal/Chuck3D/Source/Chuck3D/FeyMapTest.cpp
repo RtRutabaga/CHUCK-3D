@@ -106,6 +106,11 @@ namespace
         {TEXT("MazeHedge"), Maze, {-121421.f, 6512.f}, {-121690.f, 7788.f}},
         {TEXT("StairFoot"), Maze, {-133389.f, 5222.f}, {-134077.f, 3903.f}},
         {TEXT("StairAlong"), Maze, {-135500.f, 5600.f}, {-134900.f, 3700.f}},
+        // (2026-11-30, the user) The heart's ruined courtyard (FeyCourtyard.cpp). At.X -4e5: round the maze's hub, Look.X the
+        // bearing in degrees from the heart's arch, Look.Y how far out, looking at the hub.
+        {TEXT("CourtIn"), Maze, {-4.e5f, 0.f}, {0.f, 1350.f}}, {TEXT("CourtFountain"), Maze, {-4.e5f, 0.f}, {25.f, 560.f}},
+        {TEXT("CourtLeft"), Maze, {-4.e5f, 0.f}, {35.f, 1450.f}}, {TEXT("CourtFar"), Maze, {-4.e5f, 0.f}, {280.f, 1450.f}},
+        {TEXT("CourtRight"), Maze, {-4.e5f, 0.f}, {330.f, 1500.f}}, {TEXT("CourtBack"), Maze, {-4.e5f, 0.f}, {310.f, 900.f}},
         // (2026-11-21, the user's stills of slits in the first canyon's walls) Along it both ways, T from its riverbank mouth;
         // At.X < -1.9e5 marks one of these: At.Y is T, Look.X the direction (1 on towards the orchard, -1 back).
         {TEXT("Canyon_05w"), Riverbank, {-2e5f, .05f}, {1.f, 0.f}}, {TEXT("Canyon_18w"), Riverbank, {-2e5f, .18f}, {1.f, 0.f}}, {TEXT("Canyon_32w"), Riverbank, {-2e5f, .32f}, {1.f, 0.f}},
@@ -2099,11 +2104,18 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             {
                 // (2026-11-20) Stills of the art pass's places: him standing there, looking toward something.
                 const FShot& Sh = Shots[R->Check - SpotCount()];
+                // (2026-11-30, a developer's filter) CHUCK_FEY_SHOTS=<text>: only the stills whose names contain it.
+                { static const FString Only = FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_FEY_SHOTS")); if (!Only.IsEmpty() && !FString(Sh.Name).Contains(Only)) { ++R->Check; return; } }
                 if (!R->bPlaced)
                 {
                     if (!Map->IsReady(Sh.D) || Map->GetLoadedCount() != 1) Map->LoadNow(Sh.D);
                     FVector2D At = Sh.At, Look = Sh.Look;
-                    if (At.X < -2.9e5f)   // (round the hag's cottage)
+                    if (At.X < -3.9e5f)   // (round the maze's hub, from the heart's arch)
+                    {
+                        FVector2D Hb; float R0m, Pm, Rm, Tm; MazeRings(Hb, R0m, Pm, Rm, Tm); const float A = MazeHeartAngle() + FMath::DegreesToRadians(Look.X);
+                        At = Hb + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Look.Y; Look = Hb;
+                    }
+                    else if (At.X < -2.9e5f)   // (round the hag's cottage)
                     {
                         const FVector Hc = FeyHagCottage(); const float A = FMath::DegreesToRadians(Look.X);
                         At = FVector2D(Hc) + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Look.Y; Look = FVector2D(Hc);
