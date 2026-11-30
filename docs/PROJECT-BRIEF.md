@@ -52,7 +52,7 @@ The order follows the 2D phases. "Done" means a playable, verified build exists.
 | 7 | The pirate ship | Built: plan approved 2026-11-01 ([regions/SHIP.md](regions/SHIP.md)); the escape from the temple, below decks, the deck and rig, the crew and their voiced lines, and the storm ending ([regions/SHIP-STORM-ENDING.md](regions/SHIP-STORM-ENDING.md)) are built, leading into the fall to Phlegethos |
 | 8 | Phlegethos | Built (2026-11-14, [regions/PHLEGETHOS.md](regions/PHLEGETHOS.md)): the fall cutscene and the region to the fortress gate, its parkour challenges and both of the user's tracks; no creatures yet, and the Pit Fiend battle, the Feywild river and its cutscene are not built |
 | 9 | The Feywild | — |
-| 10 | Zephyros' tower | — |
+| 10 | Zephyros' tower | Started (2026-11-30, [regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)): slice 1, the Ascension cutscene and the tower's platform, built at the user's request; the later slices need the plan's approval |
 | 11 | The rainy city | — |
 | 12 | The cabin | — |
 | 13 | The collided desert | — |

@@ -2,6 +2,88 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 30 — Dense-wood logs and the camera, the jellyfish hum, Zephyros' tower slice 1: the Ascension and the platform (Claude)
+
+- **Asked:** "the disappearing log and branches and log wall issue is still there. also remove the humming sound from the
+  jelly fish (keep the puffing sound when they puff i like that), then start building the cloud ascension cut scene and
+  tower, reference our docs for this and also look up Tower of Zephyros in DnD (and in the module storm kings thunder if
+  helpful) to guide dev". Plan: `docs/regions/ZEPHYROS-TOWER.md` (slice 1 built under this instruction; the later
+  slices need the user's approval).
+- **Source:** `main` at 64893191; this commit (the promoted build was compiled from this tree).
+- **Done:**
+  - Dense woods' vanishing logs, branches and log wall (likely cause; not seen by eye):
+    - A dev render watch (`CHUCK_FEY_RENDERWATCH=1` with the route walk, `CHUCK_FEY_RENDER_GAP` lines,
+      `Local/renderwatch-1.log`) found no culling of the crossings' visible roots while near: the root mesh missed a
+      few frames only 50-90 m off.
+    - The cause it points to: the visible roots (the root walls, overhead runs and loose logs) had no collision, so the
+      camera's probe passed into them and the lens sat inside a log, which then shows nothing.
+    - `FeyDeepCrossing.cpp`: the visible roots, hedge and trellis lath now block the camera only (cooked off the game
+      thread); his own collision is still the hidden walls. The thorn canes and leaves do not block it.
+    - **Not covered:** the dense oaks' boughs have no collision (their collision meshes are trunk and roots), so
+      branches overhead may still vanish the same way.
+    - The watch also logs `CHUCK_FEY_CAMERA_ROOTS` (how often his camera's way back meets the roots); not yet run with it.
+  - Jellyfish: the hum loop (`SFX_FeyJellyHum`) no longer plays; the pulses' puffs are unchanged (`FeyJelly.cpp`).
+  - Zephyros' tower, slice 1:
+    - `FeyTower.h/.cpp` (new): the tower after `maze-tower-overlook`, about 137 m from its floor to the bent tip of
+      its hat. It has a tiered pale-stone foot with buttresses, pinnacles and lit arched windows, a second tier, the
+      tapering shaft with string courses and small lit windows, a balcony ring, the open Aerie (16 columns), and the
+      flared brim and blue hat with gold stars.
+    - The great arch and the giant's shut doors (planked, iron bands) face the southern platform: 22 m across, paved,
+      with a low broken balustrade and hidden walls round its open side.
+    - `M_FeyTower` (new, `create_feywild_assets.py`): pale triplanar stone in courses, lit windows, the starred roof.
+    - `FeyMap`:
+      - the stair now ends on the platform;
+      - the stair above its foot is in 11 parts that can be drawn up;
+      - the tower's cloud keeps its puffs under the floor near the platform and the foot;
+      - a new spot, "Feywild Tower Platform", and respawn there when up at the tower;
+      - the Feywild's height bound is raised to 600 m;
+      - spots are reached only within 6 m of their height;
+      - a far-hills skirt from the painted distance to the horizon.
+    - `FeyAscension.h/.cpp` (new): the cutscene, started by walking onto the stair's first tread in the maze's heart.
+      It runs 45 s in seven shots, from the stair's foot to the side view where the stair draws up behind him; then he
+      steps off and walks toward the doors. No control; Esc skips.
+      - Music: the 2D game's own tower piece, copied unchanged as `SourceAssets/Audio/Zephyros_tower.wav`
+        (SHA-256 `1318f888...7b49`), imported as `SW_ZephyrosTower` by `Tools/import_zephyros_music.py`.
+      - `ChuckCharacter`: `BeginFeyAscension` / `EndFeyAscension`. These restore his input only if it was on at the
+        start: the life test runs with it off, and switching it back on broke every later traversal step.
+    - Life step 57 is now the Ascension: the walked climb's check is replaced. A dev switch `CHUCK_FEY_NO_ASCEND`
+      skips it.
+  - D&D (Storm King's Thunder; only secondary sources could be read): Zephyros is a kindly, eccentric, pacifist cloud
+    giant wizard whose flying tower rides a cloud kept up by a blue orb; he offers a cloud staircase; shelves of his
+    journals at 20, 40 and 60 ft; a hole in the floor down to a level 100 ft below. Used for the scale and the later
+    slices' plan.
+- **Validation (actual):**
+  - Uncooked life from 50 to the end (`Local/tower-life-4.log`): failures=1, which was `hare_stays_when_run_at`. He
+    never closed on the hare (closest 550). It passed in every earlier verify log, and that run has the input fix, so
+    it is treated as positional; it is checked again in the package below.
+    - The tower checks all pass: the Ascension starts; music; it runs whole; on the platform at floor height; stair
+      drawn up; doors hold (1781 from the axis); the far edge and the side hold (1086 from the centre); skip.
+    - The walkway and squeeze pass again after the input fix. Without it (`Local/tower-life-3.log`), and with a
+      control run without the Ascension (`Local/tower-life-noasc.log`), the walkway, squeeze and hare steps failed
+      only after the Ascension.
+  - Stills (`Saved/Screenshots/WindowsEditor/FeyMap`): `Life_AscendFoot/Rise/Band/Over/Loom/Draw1/Draw2/Platform`,
+    `Life_TowerDoors/Up/Side/FromMaze`; contact sheets `Local/ascend-sheet-2.png`, `-3.png`. The closing shot's
+    framing was changed after `-3` and not looked at again.
+  - Route walk with the camera collision and the new trigger: not run separately (in the package verification).
+  - First package (`Local/tower-package-1.log`): 49 of 50 steps passed. `feyLife` failed `hare_stays_when_run_at`
+    on both tries the same way (closest 451). He stalled on his way in, just as in `Local/trials-life-full-1.log`
+    (11-28, before this work), so this is the test, not the hare. Life step 83 now tries the next clear way in when
+    he stalls (`CHUCK_FEY_HARE_RUNIN_STALLED`).
+  - Package: second package (`Local/tower-package-2.log`, `Local/verify-package-20261130-010925.log`): 50 steps, 182 passes, `CHUCK_PACKAGE_VERIFIED_ALL` (the hero flake passed on its retry; the hare test stalled on its first way in and passed on the next, closest 104); promoted as ZephyrosAscension.
+- **Known flaws:**
+  - Not played by hand.
+  - The tower is a close-detail procedural model, not the goal image's ornate one. Its stone courses read like
+    siding close up.
+  - From the maze the tower's cloud hides most of it (it hangs 380 m up over a 60 m cloud).
+  - The stair is drawn up a part (12 steps) at a time, not smoothly.
+  - Chuck rides standing in his idle pose.
+  - The oak boughs (above).
+  - The tower music is the 2D game's; the user may want their own.
+  - The later slices (the Aerie and griffon, Zephyros and his lines, the throw and flight, the city arrival) need the
+    user's approval and answers in the plan.
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude for the Ascension, Zephyros and
+  the camera; the tower's interior setting could be Codex's once the plan is approved.
+
 ## November 29 (fourth) — Feywild: chwingas in both dense woods, Dense Wood 1's spring glade, real crow caws (Claude)
 
 - **Asked:** "Add Chwingas to both dense woods maps, based on the design of these reference images, Look up chwingas in

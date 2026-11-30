@@ -44,6 +44,11 @@ public:
     void BeginFeyRiver();
     void EndFeyRiver();
     bool IsInFeyRiver() const { return FeyRiverScene.IsValid(); }
+    /** (2026-11-30) The Ascension (FeyAscension.h): the Cloud Staircase carries him up to Zephyros' tower, out of his
+     *  control (Esc skips); it ends with him on the tower's platform at At, facing Yaw. */
+    void BeginFeyAscension();
+    void EndFeyAscension(const FVector& At, float Yaw);
+    bool IsInFeyAscension() const { return AscensionScene.IsValid(); }
     /** Take hold of swing grip Index now (GetChuckSwingGrips; the ship's ending cutscene puts him on the fore topsail yard). */
     void CatchSwingGrip(int32 Index);
     /** The ship's storm ending (2026-11-09): the cutscene holds him (no gait, physics or collision) and places him each
@@ -499,12 +504,15 @@ private:
     friend class AFallCutscene;
     friend class APhlegethosFall;
     friend class AFeyRiverScene;
+    friend class AFeyAscension;
     bool bDemoEnded = false;
     bool bCutscene = false;
     bool bSceneHold = false;
     TWeakObjectPtr<class AFallCutscene> FallScene;
     TWeakObjectPtr<class APhlegethosFall> HellFallScene;
     TWeakObjectPtr<class AFeyRiverScene> FeyRiverScene;
+    TWeakObjectPtr<class AFeyAscension> AscensionScene;
+    bool bAscensionInput = true;   // (whether his input was on when the Ascension began: tests run with it off)
     void BeginFallCutscene();
     /** In the cutscene the pose is the clip it sets (Base/BaseTime), with no gait logic or foot IK. */
     void UpdateCutscenePose(float DeltaSeconds);

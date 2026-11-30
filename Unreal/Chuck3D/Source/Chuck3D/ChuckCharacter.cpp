@@ -29,6 +29,7 @@
 #include "DockNPC.h"
 #include "FallCutscene.h"
 #include "FeyRiverScene.h"
+#include "FeyAscension.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -3984,6 +3985,41 @@ void AChuckCharacter::BeginFeyRiver()
     FeyRiverScene=AFeyRiverScene::Start(this);
     UE_LOG(LogTemp,Display,TEXT("CHUCK_FEY_RIVER_BEGIN"));
 }
+void AChuckCharacter::BeginFeyAscension()
+{
+    // (2026-11-30, docs/regions/ZEPHYROS-TOWER.md) On the Cloud Staircase's first tread: it carries him up to the tower.
+    if(bCutscene || AscensionScene.IsValid()) return;
+    bSceneHold=false; bCutscene=true;
+    auto* Movement=GetCharacterMovement();
+    Movement->StopMovementImmediately();
+    Movement->DisableMovement();
+    SetActorEnableCollision(false);
+    bAscensionInput=false;
+    if(auto* PC=Cast<APlayerController>(Controller)) { bAscensionInput=InputComponent && PC->IsInputComponentInStack(InputComponent); DisableInput(PC); }
+    TalkingTo.Reset(); TalkLine=0;
+    LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false; LadderIndex=-1;
+    Gait=EGait::Idle; NextExhaleAt=1e9f;
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
+    SetClip(EClip::Idle,0,.2f);
+    AscensionScene=AFeyAscension::Start(this);
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_FEY_ASCENSION_BEGIN"));
+}
+void AChuckCharacter::EndFeyAscension(const FVector& At, float Yaw)
+{
+    const int32 KeptSanity=Sanity;
+    const float KeptStamina=Stamina, KeptLock=StaminaLockUntil;
+    bCutscene=false;
+    SetActorEnableCollision(true);
+    ResetAtLocation(At);
+    SetActorRotation(FRotator(0,Yaw,0)); Recenter();
+    Sanity=KeptSanity; Stamina=KeptStamina; StaminaLockUntil=KeptLock;
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
+    NextExhaleAt=GetWorld()->GetTimeSeconds()+8.f;
+    if(auto* PC=Cast<APlayerController>(Controller)) if(bAscensionInput) EnableInput(PC);
+    AscensionScene.Reset();
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_FEY_ASCENSION_END at=%s"),*At.ToString());
+}
 void AChuckCharacter::EndFeyRiver()
 {
     // On the pond's south shore where the river left him, playable, his sanity and stamina as they were.
@@ -4059,6 +4095,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
         if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && FallScene.IsValid()) FallScene->Skip();
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && HellFallScene.IsValid()) HellFallScene->Skip();
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && FeyRiverScene.IsValid()) FeyRiverScene->Skip();
+        else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && AscensionScene.IsValid()) AscensionScene->Skip();
         UpdateCutscenePose(DeltaSeconds);
         UpdateExhale(DeltaSeconds);
         return;

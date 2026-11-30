@@ -13,6 +13,7 @@
 #include "FeyFlytrap.h"
 #include "FeyMound.h"
 #include "FeyChwinga.h"
+#include "FeyAscension.h"
 #include "DockGameMode.h"
 #include "Components/BoxComponent.h"
 #include "CigarettePickup.h"
@@ -604,21 +605,89 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 Check(Fz > Land.Z - 60.f, TEXT("boundary_holds"));
                 R->bPlaced = false; R->CrackStep = 57; R->PhaseStart = Now; return;
             }
-            case 57:   // and the steps climb: from the heart, along the stair, up
+            case 57:   // (2026-11-30, docs/regions/ZEPHYROS-TOWER.md) the Ascension: on the stair's first tread it carries him up
             {
+                // Phases (R->OrchidSub): 0 walk onto the foot; 1 the cutscene, stills at each shot; 2 on the platform (the doors and
+                // edges hold him; stills); 3 again from the foot; 5 skipped a few seconds in; 4 done.
                 const int32 Hs = SpotOf(TEXT("FeyMazeHeart"));
                 FVector2D Hub; float R0, Pitch, Rmax, Tall; MazeRings(Hub, R0, Pitch, Rmax, Tall);
-                // (from just before the first step, facing up the stair: it begins at 200 degrees, 11 m out, and turns anticlockwise)
                 const float A0 = FMath::DegreesToRadians(200.f) - 600.f / 1100.f; const FVector Foot(Hub + FVector2D(FMath::Cos(A0), FMath::Sin(A0)) * 1100.f, SpotAt(Hs).Z);
-                if (!R->bPlaced) { Put(Foot, FVector(-FMath::Sin(A0), FMath::Cos(A0), 0.f)); R->MinDist = FeyLocal(Chuck->GetActorLocation()).Z; R->bPlaced = true; R->PhaseStart = Now; return; }
-                const FVector L = FeyLocal(Chuck->GetActorLocation()); const FVector2D Rd = (FVector2D(L) - Hub).GetSafeNormal();
-                const float Rn = FVector2D::Distance(FVector2D(L), Hub);
-                // follow the spiral: along it, a little outward as it widens
-                if (Since < 24.f && R->Frame % 20 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_STAIRWALK r=%.0f a=%.1f z=%.0f"), Rn, FMath::RadiansToDegrees(FMath::Atan2(Rd.Y, Rd.X)), L.Z - Stand);
-                if (Since < 24.f) { Drive(FVector(-Rd.Y, Rd.X, 0.f) + FVector(Rd, 0.f) * FMath::Clamp((1100.f + 1100.f * FMath::Clamp((L.Z - 30.f) / 1900.f, 0.f, 1.f) - Rn) / 300.f, -.6f, .6f)); return; }
-                UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_STAIR from=%.0f to=%.0f"), R->MinDist, L.Z);
-                Check(L.Z > R->MinDist + 250.f, TEXT("stair_climbs"));
-                R->bPlaced = false; R->CrackStep = 58; R->PhaseStart = Now; return;
+                const FVector L = FeyLocal(Chuck->GetActorLocation());
+                if (!R->bPlaced) { if (R->OrchidSub != 3) R->OrchidSub = 0; Put(Foot, FVector(-FMath::Sin(A0), FMath::Cos(A0), 0.f)); R->bPlaced = true; R->PhaseStart = Now; return; }
+                const int32 Ph = R->OrchidSub;
+                auto Leave57 = [&]() { Uncam(); Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); R->OrchidSub = 0; R->bPlaced = false; R->CrackStep = 58; R->PhaseStart = Now; };
+                if (!FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_FEY_NO_ASCEND")).IsEmpty()) { Leave57(); return; }   // (a developer's switch: the steps after it without the Ascension)
+                if (Ph == 0 || Ph == 3)
+                {
+                    if (!Chuck->IsInFeyAscension())
+                    {
+                        if (Since < 9.f) { const FVector2D Rd = (FVector2D(L) - Hub).GetSafeNormal(); Drive(FVector(-Rd.Y, Rd.X, 0.f)); return; }
+                        Check(false, Ph == 0 ? TEXT("ascension_starts") : TEXT("ascension_skips")); Leave57(); return;
+                    }
+                    Drive(FVector::ZeroVector);
+                    if (Ph == 0) { Check(true, TEXT("ascension_starts")); R->OrchidSub = 1; R->Hits1 = 0; }
+                    else R->OrchidSub = 5;
+                    R->PkT0 = Now; return;
+                }
+                if (Ph == 1)
+                {
+                    // stills at each shot, by the scene's own clock
+                    static const float ShotAt[] = {3.f, 9.f, 15.f, 21.5f, 28.f, 33.5f, 38.f, 43.5f};
+                    static const TCHAR* ShotName[] = {TEXT("AscendFoot"), TEXT("AscendRise"), TEXT("AscendBand"), TEXT("AscendOver"), TEXT("AscendLoom"), TEXT("AscendDraw1"), TEXT("AscendDraw2"), TEXT("AscendPlatform")};
+                    for (TActorIterator<AFeyAscension> It(Chuck->GetWorld()); It; ++It)
+                    {
+                        if (R->Hits1 < 8 && It->GetClock() >= ShotAt[R->Hits1])
+                        {
+                            Shot(ShotName[R->Hits1]);
+                            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ASCENSION_SHOT name=%s clock=%.2f shot=%s step=%.1f chuck=%s music=%d"), ShotName[R->Hits1], It->GetClock(), It->GetShot(), It->GetStep(), *L.ToCompactString(), It->IsMusicPlaying());
+                            if (R->Hits1 == 1) Check(It->IsMusicPlaying(), TEXT("ascension_music"));
+                            ++R->Hits1;
+                        }
+                    }
+                    if (Chuck->IsInFeyAscension()) { if (Now - R->PkT0 > 70.f) { Check(false, TEXT("ascension_ends")); Leave57(); } return; }
+                    Check(Now - R->PkT0 > AFeyAscension::End - 2.f && R->Hits1 == 8, TEXT("ascension_ran_whole"));
+                    R->OrchidSub = 2; R->PkT0 = Now; return;
+                }
+                const FVector2D Pc = PlatformCentre(), Face = TowerFace(), Th = TowerHub(), Sd(-Face.Y, Face.X);
+                if (Ph == 2)
+                {
+                    const float T = Now - R->PkT0;
+                    if (T < 1.5f) return;
+                    if (T < 1.6f && R->Hits0 != 1)
+                    {
+                        R->Hits0 = 1; const float Fz = L.Z - Stand;
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_ARRIVED at=%s from_platform=%.0f feet=%.0f foot=%.0f ground=%d drawn=%d"), *L.ToCompactString(), FVector2D::Distance(FVector2D(L), Pc), Fz, TowerFoot(), Chuck->GetCharacterMovement()->IsMovingOnGround(), AFeyMap::bAscended);
+                        Check(FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() && FMath::Abs(Fz - TowerFoot()) < 30.f && Chuck->GetCharacterMovement()->IsMovingOnGround(), TEXT("ascension_on_platform"));
+                        Check(AFeyMap::bAscended, TEXT("stair_drawn_up"));
+                        return;
+                    }
+                    if (T < 10.f) { Drive(-FVector(Face, 0.f)); return; }                                   // into the doors: shut
+                    if (T < 10.1f && R->Hits0 != 2) { R->Hits0 = 2; const float Dt = FVector2D::Distance(FVector2D(L), Th); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_DOORS from_axis=%.0f"), Dt); Check(Dt > 1700.f && Dt < 1950.f, TEXT("tower_doors_hold")); return; }
+                    if (T < 22.f) { Drive(FVector(Face, 0.f)); return; }                                     // off the far edge (the stair's mouth)
+                    if (T < 22.1f && R->Hits0 != 3) { R->Hits0 = 3; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_EDGE from_platform=%.0f feet=%.0f"), FVector2D::Distance(FVector2D(L), Pc), L.Z - Stand); Check(FVector2D::Distance(FVector2D(L), Pc) > PlatformRadius() - 150.f && FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() + 40.f && L.Z - Stand > TowerFoot() - 30.f, TEXT("tower_edge_holds")); return; }
+                    if (T < 29.f) { Drive(FVector(Sd, 0.f)); return; }                                       // and off its side
+                    if (T < 29.1f && R->Hits0 != 4) { R->Hits0 = 4; Drive(FVector::ZeroVector); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_SIDE from_platform=%.0f feet=%.0f"), FVector2D::Distance(FVector2D(L), Pc), L.Z - Stand); Check(FVector2D::Distance(FVector2D(L), Pc) > PlatformRadius() - 150.f && FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() + 40.f && L.Z - Stand > TowerFoot() - 30.f, TEXT("tower_side_holds")); return; }
+                    if (T < 31.f) { Cam(FVector(Pc + Face * 900.f + Sd * 250.f, TowerFoot() + 220.f), FVector(Th + Face * 1700.f, TowerFoot() + 900.f)); return; }
+                    if (T < 31.1f && R->Hits0 != 5) { R->Hits0 = 5; Shot(TEXT("TowerDoors")); return; }
+                    if (T < 33.f) { Cam(FVector(Pc + Face * 600.f - Sd * 300.f, TowerFoot() + 120.f), FVector(Th, TowerFoot() + 7000.f)); return; }
+                    if (T < 33.1f && R->Hits0 != 6) { R->Hits0 = 6; Shot(TEXT("TowerUp")); return; }
+                    if (T < 35.f) { Cam(FVector(Th + Sd * 21000.f + Face * 3000.f, TowerFoot() + 2500.f), FVector(Th, TowerFoot() + 6000.f)); return; }
+                    if (T < 35.1f && R->Hits0 != 7) { R->Hits0 = 7; Shot(TEXT("TowerSide")); return; }
+                    if (T < 37.f) { Cam(FVector(Hub + FVector2D(1.f, .3f).GetSafeNormal() * 40000.f, 2200.f), FVector(Th, TowerFoot() + 6000.f)); return; }
+                    if (T < 37.1f && R->Hits0 != 8) { R->Hits0 = 8; Shot(TEXT("TowerFromMaze")); return; }
+                    if (T < 37.2f) return;
+                    Uncam(); R->Hits0 = 0; R->OrchidSub = 3; R->bPlaced = false; R->PhaseStart = Now; return;   // (again, to skip it)
+                }
+                if (Ph == 5)   // skipped four seconds in: on the platform shortly after
+                {
+                    for (TActorIterator<AFeyAscension> It(Chuck->GetWorld()); It; ++It) if (It->GetClock() > 4.f) It->Skip();
+                    if (Chuck->IsInFeyAscension()) { if (Now - R->PkT0 > 12.f) { Check(false, TEXT("ascension_skips")); Leave57(); } return; }
+                    if (Now - R->PkT0 < 7.f) return;   // (settle)
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ASCENSION_SKIPPED_TO at=%s skipped=%d"), *L.ToCompactString(), AFeyAscension::Skipped);
+                    Check(FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() && AFeyAscension::Skipped > 0, TEXT("ascension_skips"));
+                    Leave57(); return;
+                }
+                Leave57(); return;
             }
             // ---- (2026-11-23) the maze's parkour and thorns: 58 a short bed (slow, pricks), 59 the trellis run over a bed, 60 the
             // ivy hoops, 61 the walkway (the ladder up, along, the steps down), 62 a root gap crawled through.
@@ -1071,21 +1140,27 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     return;
                 }
                 case 83:   // (2026-11-26, the user: no running away) run straight at hare 0 from 5.5 m: it stays, and lets him ride
+                {
+                    static int32 HareWay = 0;
                     if (!R->bPlaced) { if (Since < 1.f || (Since < 8.f && Hares[0]->GetState() != AFeyHare::EState::Graze && Hares[0]->GetState() != AFeyHare::EState::Alert)) return; const FVector H = HL(0); FVector From = FVector(550.f, 0, 0);
                         // (a clear run in: the first of eight ways with nothing between him and it)
-                        for (int32 K = 0; K < 8; ++K)
+                        // (2026-11-30: if he stalls on a way the sweep thought clear, the next way is tried; HareWay remembers where it got to)
+                        for (int32 K = HareWay; K < 8; ++K)
                         {
                             const FVector D = FRotator(0, 45.f * K, 0).Vector() * 550.f; FHitResult Hb; FCollisionQueryParams Qb(SCENE_QUERY_STAT(HareRunIn), false, Hares[0]); Qb.AddIgnoredActor(Chuck);
-                            if (!Chuck->GetWorld()->SweepSingleByChannel(Hb, FeyWorld(H + D + FVector(0, 0, 60.f)), FeyWorld(H + D * .2f + FVector(0, 0, 60.f)), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(34.f, 50.f), Qb)) { From = D; break; }
+                            if (!Chuck->GetWorld()->SweepSingleByChannel(Hb, FeyWorld(H + D + FVector(0, 0, 60.f)), FeyWorld(H + D * .2f + FVector(0, 0, 60.f)), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(34.f, 50.f), Qb)) { From = D; HareWay = K; break; }
                         }
                         Put(H + From, -From); R->PadAt = H; R->Aimed0 = 0; R->Hits0 = AFeyHare::Shies; R->MinDist = 1e9f; R->bPlaced = true; R->PhaseStart = Now; return; }
                     R->MinDist = FMath::Min(R->MinDist, static_cast<float>(FVector::Dist2D(C, HL(0)))); if (Hares[0]->GetState() == AFeyHare::EState::Shy || Hares[0]->GetState() == AFeyHare::EState::Bolt) R->Aimed0 = 1;
                     if (Since < 4.5f && FVector::Dist2D(C, HL(0)) > 110.f && R->OrchidSub == 0) { Drive(HL(0) - C); return; }
+                    if (R->OrchidSub == 0 && R->MinDist >= 200.f && R->Aimed0 == 0 && AFeyHare::Shies == R->Hits0 && HareWay < 7)
+                    { UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HARE_RUNIN_STALLED way=%d closest=%.0f (next way)"), HareWay, R->MinDist); ++HareWay; R->bPlaced = false; R->PhaseStart = Now; return; }
                     if (R->OrchidSub == 0) { R->OrchidSub = 1; R->MinDist = FMath::Min(R->MinDist, static_cast<float>(FVector::Dist2D(C, HL(0)))); R->PhaseStart = Now; return; }   // (he has arrived: a still, then the checks)
                     if (Since < .5f) { Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); Behind(Hares[0], 300.f, 60.f); if (R->OrchidSub == 1 && Since > .3f) { Shot(TEXT("HareStays")); R->OrchidSub = 2; } return; }
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HARE_TEST_STAYS shies=%d ran=%d closest=%.0f state=%s moved=%.0f"), AFeyHare::Shies - R->Hits0, R->Aimed0, R->MinDist, Hares[0]->GetStateName(), FVector::Dist2D(HL(0), R->PadAt));
-                    Check(AFeyHare::Shies == R->Hits0 && R->MinDist < 200.f && R->Aimed0 == 0, TEXT("hare_stays_when_run_at"));   // (it may hop about as it grazes; it must not run)
+                    Check(AFeyHare::Shies == R->Hits0 && R->MinDist < 200.f && R->Aimed0 == 0, TEXT("hare_stays_when_run_at")); HareWay = 0;   // (it may hop about as it grazes; it must not run)
                     Uncam(); Chuck->SetRunHeld(false); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 84; R->PhaseStart = Now; return;
+                }
                 case 84:   // a calm hare: walk up beside it, the prompt, the talk key, up its side and seated
                 {
                     AFeyHare* H = Hares[1];

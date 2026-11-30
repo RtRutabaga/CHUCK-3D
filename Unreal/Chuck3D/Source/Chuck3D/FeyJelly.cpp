@@ -91,10 +91,8 @@ void AFeyJelly::BeginPlay()
     Attenuation->Attenuation.FalloffDistance = 1600.f;
     for (int32 I = 0; I < 3; ++I)
         if (USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/SFX_FeyJellyPulse_%02d.SFX_FeyJellyPulse_%02d"), I, I))) Pulses.Add(S);
-    if (USoundBase* S = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_FeyJellyHum.SFX_FeyJellyHum")))
-    {
-        Hum->SetSound(S); Hum->AttenuationSettings = Attenuation; Hum->SetVolumeMultiplier(.4f); Hum->Play(Rand.FRandRange(0.f, 4.f));
-    }
+    // (2026-11-30, the user: "remove the humming sound from the jelly fish (keep the puffing sound when they puff)") The hum
+    // loop (SFX_FeyJellyHum) is no longer played; only the pulses' puffs are heard.
 }
 
 void AFeyJelly::EndPlay(const EEndPlayReason::Type Reason)

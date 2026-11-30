@@ -2,6 +2,8 @@
 #include "ChultFoliageFade.h"
 #include "Misc/ScopeExit.h"
 #include "FeyMesh.h"
+#include "FeyTower.h"
+#include "FeyAscension.h"
 #include "FeyLife.h"
 #include "FeyTrio.h"
 #include "FeywildSetting.h"
@@ -25,6 +27,7 @@
 #include "HAL/PlatformMemory.h"
 #include "HAL/PlatformProcess.h"
 #include "Kismet/GameplayStatics.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
@@ -787,6 +790,7 @@ namespace
     // hedges, then a broad landing of cloud 19 m up (the stable boundary until the tower is planned); beyond it the stair
     // climbs on to the tower's cloud, scenery for now.
     constexpr int32 StairWalked = 57, StairLanding = 56, StairSteps = 150; constexpr float TowerBase = 38000.f;
+    constexpr float TowerFootUp = 350.f, PlatformOff = 2950.f, PlatformR = 1100.f;   // (2026-11-30) the platform's floor over the cloud's base, its centre's distance from the tower's axis, its radius
     const TArray<FStairStep>& Stair()
     {
         static TArray<FStairStep> S = []()
@@ -800,8 +804,10 @@ namespace
                 else
                 {
                     const float U = float(I - StairLanding) / (StairSteps - StairLanding - 1), Z0 = 34.f * (StairLanding + 1);
-                    St.R = FMath::Lerp(2400.f, 4300.f, FMath::Pow(U, .8f)); St.Da = 440.f / St.R;
-                    St.Z = Z0 + (TowerBase - 900.f - Z0) * FMath::Pow(U, 1.45f); St.W = FMath::Lerp(200.f, 560.f, U);
+                    // (2026-11-30, the Ascension: docs/regions/ZEPHYROS-TOWER.md) it now ends at the tower's platform, out on the
+                    // cloud's top 41 m from the tower, not under the cloud.
+                    St.R = FMath::Lerp(2400.f, 4100.f, FMath::Pow(U, .8f)); St.Da = 440.f / St.R;
+                    St.Z = Z0 + (TowerBase + TowerFootUp - Z0) * FMath::Pow(U, 1.45f); St.W = FMath::Lerp(200.f, 560.f, U);
                 }
                 if (I > 0) A += (Out.Last().Da + St.Da) * .5f;
                 St.A = A; St.Dp = (St.Z - Prev) + 160.f + .3f * St.W; Prev = St.Z;
@@ -1224,6 +1230,7 @@ namespace
         {Maze, TEXT("FeyCloudLanding"), TEXT("Feywild Cloud Landing")},            // (2026-11-22) the stair's landing, 19 m up
         {DenseWood1, TEXT("FeyDenseWood1Middle"), TEXT("Feywild Dense Wood 1 Middle")},   // (2026-11-28) each dense wood's middle
         {DenseWood2, TEXT("FeyDenseWood2Middle"), TEXT("Feywild Dense Wood 2 Middle")},
+        {Maze, TEXT("FeyTowerPlatform"), TEXT("Feywild Tower Platform")},          // (2026-11-30) Zephyros' tower, on its platform
     };
     constexpr int32 SpotTotal = Districts + UE_ARRAY_COUNT(ExtraSpots);
     bool Reached[SpotTotal] = {};
@@ -1262,6 +1269,7 @@ namespace
             const int32 D = E == 11 ? DenseWood1 : DenseWood2; const TArray<FVector2D>& Out = S.RoadOf[D][E == 11 ? 6 : 8];
             At = Table[D].Hub; Look = Out[Out.Num() - 2]; break;
         }
+        case 13: At = PlatformCentre() + TowerFace() * 300.f; Look = TowerHub(); break;   // (2026-11-30) the tower's platform
         default: { const FStairStep& L = Stair()[StairLanding]; At = MazeAt(L.R, L.A); Look = MazeAt(L.R + 900.f, L.A + .2f); break; }
         }
     }
@@ -1278,6 +1286,7 @@ FVector FeyMap::SpotAt(int32 I)
     if (I < Districts) return Checkpoint(I);
     FVector2D At, Look; SpotPlace(I - Districts, At, Look);
     if (I - Districts == 10) return FVector(At.X, At.Y, Stair()[StairLanding].Z);   // (the landing, up on the cloud)
+    if (I - Districts == 13) return FVector(At.X, At.Y, TowerFoot());                // (2026-11-30: the tower's platform)
     return FVector(At.X, At.Y, Land(ExtraSpots[I - Districts].D, At.X, At.Y));
 }
 float FeyMap::SpotYaw(int32 I)
@@ -1287,6 +1296,23 @@ float FeyMap::SpotYaw(int32 I)
     return FMath::RadiansToDegrees(FMath::Atan2(Look.Y - At.Y, Look.X - At.X));
 }
 const TArray<FVector2D>& FeyMap::RoadOf(int32 D, int32 T) { return Data().RoadOf[FMath::Clamp(D, 0, Districts - 1)][FMath::Clamp(T, 0, Thresholds - 1)]; }
+FVector2D FeyMap::TowerHub() { return Table[Maze].Hub; }
+float FeyMap::TowerFoot() { return TowerBase + TowerFootUp; }
+FVector2D FeyMap::TowerFace() { const float A = Stair().Last().A; return FVector2D(FMath::Cos(A), FMath::Sin(A)); }
+FVector2D FeyMap::PlatformCentre() { return TowerHub() + TowerFace() * PlatformOff; }
+float FeyMap::PlatformRadius() { return PlatformR; }
+int32 FeyMap::StairCount() { return StairSteps; }
+FVector FeyMap::StairTop(float S)
+{
+    // Along the treads' middles; within a step its tread is flat, rising in the last tenth to the next.
+    const TArray<FStairStep>& St = Stair(); const int32 Ns = St.Num();
+    const int32 I = FMath::Clamp(int32(S), 0, Ns - 1); const float F = FMath::Clamp(S - I, 0.f, 1.f);
+    const float A = St[I].A + (F - .5f) * St[I].Da;
+    const float R = I + 1 < Ns ? FMath::Lerp(St[I].R, St[I + 1].R, F) : St[I].R;
+    const float Z = I + 1 < Ns ? FMath::Lerp(St[I].Z, St[I + 1].Z, Smooth(.88f, 1.f, F)) : St[I].Z;
+    const FVector2D P = MazeAt(R, A);
+    return FVector(P.X, P.Y, Z);
+}
 const FeyMap::FGlade& FeyMap::Glade() { return GladeData(); }
 const TArray<FVector2D>& FeyMap::SpurOf(int32 D) { return Data().SpurOf[FMath::Clamp(D, 0, Districts - 1)]; }
 float FeyMap::LandZ(int32 D, float X, float Y) { return Land(D, X, Y); }
@@ -1302,7 +1328,7 @@ FVector FeyHagPoint(const FVector& Own)
 FVector FeySpotWorld(int32 I) { return I < Districts ? FeyCheckpointWorld(I) : FeyWorld(SpotAt(I) + FVector(0, 0, Stand + 2.f)); }
 void FeyReachSpots(const FVector& World)
 {
-    for (int32 I = 0; I < SpotTotal; ++I) if (!Reached[I] && FVector::Dist2D(World, FeySpotWorld(I)) < 400.f) { Reached[I] = true; ReachedAt[I] = ++ReachCount; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_SPOT_REACHED point=%s"), Spot(I).Point); }
+    for (int32 I = 0; I < SpotTotal; ++I) if (!Reached[I] && FVector::Dist2D(World, FeySpotWorld(I)) < 400.f && FMath::Abs(World.Z - FeySpotWorld(I).Z) < 600.f) { Reached[I] = true; ReachedAt[I] = ++ReachCount; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_SPOT_REACHED point=%s"), Spot(I).Point); }
 }
 void FeyForgetSpots() { for (bool& R : Reached) R = false; for (int32& A : ReachedAt) A = 0; }
 
@@ -1377,7 +1403,7 @@ float FeyMap::MazeWay() { return MazeRouteLength(); }
 bool InFeyMap(const FVector& World)
 {
     const FVector L = FeyLocal(World);
-    return L.X > -152000.f && L.X < -4000.f && L.Y > -48000.f + DeepShift && L.Y < 44000.f && L.Z > -2000.f && L.Z < 12000.f;
+    return L.X > -152000.f && L.X < -4000.f && L.Y > -48000.f + DeepShift && L.Y < 44000.f && L.Z > -2000.f && L.Z < 60000.f;   // (2026-11-30: up to Zephyros' tower, 383 m)
 }
 
 FVector FeyCheckpointWorld(int32 D) { return D == Riverbank ? FeywildArrival() : FeyWorld(Checkpoint(D) + FVector(0, 0, Stand + 2.f)); }
@@ -1388,6 +1414,7 @@ FVector FeyRespawn(const FVector& World)
     int32 D = DistrictAt(L.X, L.Y);
     if (D < 0) { float T; const int32 Th = ThresholdAt(L, T); if (Th >= 0) D = T < .5f ? Ways[Th].A : Ways[Th].B; }
     if (D < 0) D = Riverbank;
+    if (L.Z > TowerBase - 3000.f) return FeySpotWorld(SpotOf(TEXT("FeyTowerPlatform")));   // (2026-11-30: up at the tower, its platform)
     // (2026-11-21) The nearest of the district's checkpoint and the spots in it he has reached. (2026-11-28) In a dense wood,
     // whose path winds back on itself, the last of them he reached.
     if (IsDenseWood(D))
@@ -2772,6 +2799,25 @@ void AFeyMap::BuildDistance()
         }
     for (int32 I = 0; I < Nx; ++I) for (int32 J = 0; J < Ny; ++J) { const int32 A = I * (Ny + 1) + J, B = A + Ny + 1; L.Quad(A, A + 1, B + 1, B); }
     auto* Land = Emit(TEXT("FeyDistance"), L, FarMid, false, false); Land->bNeverDistanceCull = true;
+    // (2026-11-30, Zephyros' tower: from 383 m up the land ended in black a few kilometres out) A skirt from the painted
+    // distance's edge out to the horizon: far hills, then low land 60 km out, in the same haze.
+    {
+        FMapSurf K; const FVector2D Mid((X0 + X1) * .5f, (Y0 + Y1) * .5f);
+        TArray<FVector2D> Edge;   // round the rectangle, every 4 km
+        auto Along = [&](FVector2D A, FVector2D B) { const int32 N = FMath::CeilToInt(FVector2D::Distance(A, B) / 4000.f); for (int32 I = 0; I < N; ++I) Edge.Add(FMath::Lerp(A, B, float(I) / N)); };
+        Along(FVector2D(X0, Y0), FVector2D(X1, Y0)); Along(FVector2D(X1, Y0), FVector2D(X1, Y1)); Along(FVector2D(X1, Y1), FVector2D(X0, Y1)); Along(FVector2D(X0, Y1), FVector2D(X0, Y0));
+        const int32 N = Edge.Num();
+        const float Rings[] = {0.f, 120000.f, 450000.f, 6000000.f};
+        for (int32 Rg = 0; Rg < 4; ++Rg)
+            for (int32 I = 0; I <= N; ++I)
+            {
+                const FVector2D E = Edge[I % N], D = (E - Mid).GetSafeNormal(), P = E + D * Rings[Rg];
+                const float Z = Rg == 0 ? Height(E.X, E.Y) - 40.f : Rg == 1 ? 4500.f + 3500.f * Noise(P.X, P.Y, 60000, 7) : Rg == 2 ? 9000.f + 7000.f * Noise(P.X, P.Y, 140000, 8) : 2000.f;
+                K.Vert(FVector(P.X, P.Y, Z), FVector::UpVector, FVector2D::ZeroVector, FColor(150, 0, 0, 255));
+            }
+        for (int32 Rg = 0; Rg < 3; ++Rg) for (int32 I = 0; I < N; ++I) { const int32 A = Rg * (N + 1) + I, B = A + N + 1; K.TriFacing(A, A + 1, B + 1, FVector::UpVector); K.TriFacing(A, B + 1, B, FVector::UpVector); }
+        auto* Skirt = Emit(TEXT("FeyDistanceSkirt"), K, FarMid, false, false); Skirt->bNeverDistanceCull = true; Skirt->SetBoundsScale(2.f);
+    }
     // Its forest: one set of trees for the ground between and beyond, and one for each district's ground, hidden once it stands.
     UStaticMesh* Tree = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Feywild/SM_FeyFarTree.SM_FeyFarTree")); Missing += !Tree;
     auto Set = [&]()
@@ -2809,6 +2855,14 @@ void AFeyMap::BuildTower()
     FMapSurf S, Cs, Ct; const FVector Hub(Table[Maze].Hub.X, Table[Maze].Hub.Y, 0.f);
     constexpr float Base = TowerBase;
     FRandomStream R(52);
+    // (2026-11-30) The cloud's puffs near the platform and the tower's foot keep their tops under the floor.
+    auto PuffU = [&](const FVector& C, const FVector& Rr, int32 Sub, float Seed, float Floor, float Lumpy)
+    {
+        FVector Cc = C;
+        if (FVector2D::Distance(FVector2D(C), PlatformCentre()) < PlatformR + Rr.X * 1.2f + 150.f || FVector2D::Distance(FVector2D(C), FVector2D(Hub)) < FeyTower::PlinthR + Rr.X * 1.2f + 150.f)
+            Cc.Z = FMath::Min(C.Z, TowerFoot() - 30.f - Rr.Z * 1.25f);
+        FeyCloud::Puff(Cs, Cc, Rr, Sub, Seed, FMath::Min(Floor, Cc.Z - Rr.Z), Lumpy);
+    };
     // The tower's cloud (2026-11-21): a heap of billowing lumps, its outline broken all round, its underside nearly flat with
     // a few hanging below, heaped higher toward the middle where the tower stands.
     {
@@ -2817,35 +2871,35 @@ void AFeyMap::BuildTower()
         {
             const float A = R.FRandRange(0.f, 2 * PI), Rr = 5000.f * FMath::Sqrt(R.FRand()), K = 1.f - Rr / 5000.f;
             const float Sz = R.FRandRange(1700.f, 2700.f);
-            FeyCloud::Puff(Cs, Hub + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f, Base - 250.f + 550.f * K + R.FRandRange(-150.f, 200.f)), FVector(Sz, Sz * R.FRandRange(.85f, 1.15f), Sz * R.FRandRange(.42f, .55f)), 4, I * 1.37f, Floor + R.FRandRange(-100.f, 100.f), .22f);
+            const FVector2D Qb = FVector2D(Hub) + FVector2D(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f);
+            const float Lift = FVector2D::Distance(Qb, PlatformCentre()) < PlatformR + 2200.f || Rr < 3200.f ? -320.f : 0.f;   // (2026-11-30: under the floor there)
+            PuffU(Hub + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f, Base - 250.f + 550.f * K + R.FRandRange(-150.f, 200.f) + Lift), FVector(Sz, Sz * R.FRandRange(.85f, 1.15f), Sz * R.FRandRange(.42f, .55f)), 4, I * 1.37f, Floor + R.FRandRange(-100.f, 100.f), .22f);
         }
         for (int32 I = 0; I < 30; ++I)   // the rim, for a broken outline
         {
             const float A = 2 * PI * (I + R.FRandRange(-.3f, .3f)) / 30.f, Rr = R.FRandRange(4900.f, 6200.f);
             const float Sz = R.FRandRange(1000.f, 1800.f);
-            FeyCloud::Puff(Cs, Hub + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f, Base - 330.f + R.FRandRange(-200.f, 300.f)), FVector(Sz, Sz, Sz * R.FRandRange(.5f, .7f)), 3, 40.f + I * 2.11f, Floor + R.FRandRange(-60.f, 160.f), .26f);
+            const FVector2D Qr = FVector2D(Hub) + FVector2D(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f);
+            const float Dip = FVector2D::Distance(Qr, PlatformCentre()) < PlatformR + Sz + 300.f ? -700.f : 0.f;   // (2026-11-30: below the platform's edge)
+            PuffU(Hub + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f, Base - 330.f + R.FRandRange(-200.f, 300.f) + Dip), FVector(Sz, Sz, Sz * R.FRandRange(.5f, .7f)), 3, 40.f + I * 2.11f, Floor + R.FRandRange(-60.f, 160.f), .26f);
         }
         for (int32 I = 0; I < 11; ++I)   // heaps on top
         {
             const float A = R.FRandRange(0.f, 2 * PI), Rr = R.FRandRange(1500.f, 4600.f), Sz = R.FRandRange(1100.f, 1800.f);
-            FeyCloud::Puff(Cs, Hub + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f, Base + R.FRandRange(450.f, 900.f)), FVector(Sz, Sz, Sz * R.FRandRange(.65f, .85f)), 3, 90.f + I * 3.7f, Base - 300.f, .26f);
+            const FVector2D Q = FVector2D(Hub) + FVector2D(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f);   // (2026-11-30: none over the platform or the tower's foot)
+            if (FVector2D::Distance(Q, PlatformCentre()) < PlatformR + Sz + 500.f || Rr < 1950.f + Sz + 300.f) continue;
+            PuffU(Hub + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f, Base + R.FRandRange(450.f, 900.f)), FVector(Sz, Sz, Sz * R.FRandRange(.65f, .85f)), 3, 90.f + I * 3.7f, Base - 300.f, .26f);
         }
         for (int32 I = 0; I < 6; ++I)    // a few soft lobes hanging below
         {
             const float A = R.FRandRange(0.f, 2 * PI), Rr = R.FRandRange(1500.f, 4800.f), Sz = R.FRandRange(1200.f, 2000.f);
-            FeyCloud::Puff(Cs, Hub + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f, Floor + Sz * .05f), FVector(Sz * 1.2f, Sz, Sz * .3f), 3, 130.f + I * 1.9f, -1e6f, .2f);
+            PuffU(Hub + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A) * .82f, Floor + Sz * .05f), FVector(Sz * 1.2f, Sz, Sz * .3f), 3, 130.f + I * 1.9f, -1e6f, .2f);
         }
     }
-    auto Spire = [&](const FVector& C, float Rad, float Height)
-    {
-        const FVector2D Wall[] = {{Rad, Height}, {Rad, 0.f}};
-        S.Lathe(C, Wall, 18, Stone);
-        const FVector2D Roof[] = {{0.f, Height + Rad * 3.4f}, {Rad * 1.45f, Height}, {Rad * .9f, Height - 60.f}};
-        S.Lathe(C, Roof, 18, RoofBlue);
-    };
-    Spire(Hub + FVector(0, 0, Base + 600.f), 760.f, 7400.f);
-    const FVector Lesser[] = {{1500, 300, 4600}, {-1250, 900, 3800}, {-600, -1400, 4300}, {1100, -1300, 3300}, {200, 1700, 2900}};
-    for (const FVector& Ls : Lesser) Spire(Hub + FVector(Ls.X, Ls.Y, Base + 500.f), FMath::Lerp(360.f, 560.f, (Ls.Z - 2900.f) / 1700.f), Ls.Z);
+    // (2026-11-30, docs/regions/ZEPHYROS-TOWER.md) The tower itself after maze-tower-overlook (FeyTower.cpp), standing on the
+    // cloud's top with its southern platform, the stair's end; it was five plain spires.
+    FMapSurf Wood, Paving, Solid; Paving.Mat = MStone;
+    FeyTower::Build(S, Wood, Paving, Solid, FVector2D(Hub), TowerFoot(), TowerFace(), PlatformCentre(), PlatformR);
     // The stair: one continuous band of cloud from the heart to the tower's cloud, its top stepped (a flat tread for each step,
     // a riser in the last tenth of it), its sides and underside billowing and smooth from step to step, so there is never a
     // gap or a seam between two steps. Billows along its sides and under it break its outline.
@@ -2892,18 +2946,43 @@ void AFeyMap::BuildTower()
         }
         Into.Closed(P, Out, Tri, Col);
     };
-    Sweep(Ct, 0.f, 24.f, true, false); Sweep(Cs, 24.f, float(Ns), false, true);   // (the foot apart, so it can cast shadows on the heart)
+    // (the foot apart, so it can cast shadows on the heart; 2026-11-30: the rest in parts of 12 steps, so the Ascension can
+    // draw it up behind him a part at a time)
+    constexpr int32 PartSteps = 12; TArray<FMapSurf> Parts; TArray<float> PartTo;
+    for (int32 F = 24; F < Ns; F += PartSteps) { Parts.AddDefaulted(); PartTo.Add(float(FMath::Min(F + PartSteps, Ns))); }
+    auto PartOf = [&](int32 I) -> FMapSurf& { return I < 24 ? Ct : Parts[(I - 24) / PartSteps]; };
+    Sweep(Ct, 0.f, 24.f, true, false);
+    for (int32 P = 0; P < Parts.Num(); ++P) Sweep(Parts[P], 24.f + P * PartSteps, PartTo[P], P == 0 ? false : true, true);
     for (int32 I = 0; I < Ns; ++I)
     {
-        const FStairStep& Sp = St[I]; FMapSurf& Into = I < 24 ? Ct : Cs; const FVector Rad(FMath::Cos(Sp.A), FMath::Sin(Sp.A), 0.f);
+        const FStairStep& Sp = St[I]; FMapSurf& Into = PartOf(I); const FVector Rad(FMath::Cos(Sp.A), FMath::Sin(Sp.A), 0.f);
         const float Side = I % 2 ? 1.f : -1.f, Bot = Sp.Z - Sp.Dp;
         for (const float Sd : {Side, -Side})   // (both sides, staggered, their tops a little under the tread)
             FeyCloud::Puff(Into, Hub + Rad * (Sp.R + Sd * Sp.W * .72f) + FVector(FMath::Sin(Sp.A), -FMath::Cos(Sp.A), 0.f) * (Sd * Sp.R * Sp.Da * .2f) + FVector(0, 0, Sp.Z - FMath::Max(70.f, Sp.Dp * .42f)), FVector(Sp.W * .6f, Sp.W * .6f, FMath::Max(60.f, Sp.Dp * .38f)), I < 24 ? 2 : 1, 200.f + I + (Sd > 0 ? 0.f : 500.f), -1e6f, .3f);
         if (I % 2 == 0) FeyCloud::Puff(Into, Hub + Rad * Sp.R + FVector(0, 0, Bot + Sp.Dp * .18f), FVector(Sp.W * .75f, Sp.W * .75f, Sp.Dp * .3f), I < 24 ? 2 : 1, 400.f + I, -1e6f, .3f);
     }
-    auto* Mesh = Emit(TEXT("FeyTower"), S, Block, false, false); Mesh->bNeverDistanceCull = true; Mesh->SetBoundsScale(2.f);
+    UMaterialInterface* TowerMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyTower.M_FeyTower"));
+    auto* Mesh = Emit(TEXT("FeyTower"), S, TowerMat ? TowerMat : Block, false, true); Mesh->bNeverDistanceCull = true; Mesh->SetBoundsScale(2.f);
+    if (UMaterialInstanceDynamic* Md = TowerMat ? Mesh->CreateDynamicMaterialInstance(0, TowerMat) : nullptr) Md->SetScalarParameterValue(TEXT("TowerFoot"), TowerFoot());
+    Emit(TEXT("FeyTowerDoors"), Wood, Block, false, true)->bNeverDistanceCull = true;
+    Emit(TEXT("FeyTowerFloor"), Paving, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyArchStone.M_FeyArchStone")), true, false)->bNeverDistanceCull = true;
+    UProceduralMeshComponent* Hold = Emit(TEXT("FeyTowerSolid"), Solid, Block, true, false); Hold->SetVisibility(false); Hold->SetHiddenInGame(true);
+    StairParts.Reset(); StairPartTo = PartTo;
+    for (int32 P = 0; P < Parts.Num(); ++P)
+    {
+        auto* Pm = Emit(*FString::Printf(TEXT("FeyCloudStair%02d"), P), Parts[P], CloudMat, false, false); Pm->bNeverDistanceCull = true; Pm->SetBoundsScale(1.5f);
+        StairParts.Add(Pm);
+    }
+    if (bAscended) SetStairFrom(float(Ns));
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_BUILT tris=%d doors=%d floor=%d solid=%d stair_parts=%d foot=%.0f platform=%s"), S.T.Num() / 3, Wood.T.Num() / 3, Paving.T.Num() / 3, Solid.T.Num() / 3, Parts.Num(), TowerFoot(), *PlatformCentre().ToString());
     auto* Heap = Emit(TEXT("FeyTowerCloud"), Cs, CloudMat, false, false); Heap->bNeverDistanceCull = true; Heap->SetBoundsScale(2.f);
     auto* Foot = Emit(TEXT("FeyCloudStairFoot"), Ct, CloudMat, false, true); Foot->bNeverDistanceCull = true;
+}
+
+bool AFeyMap::bAscended = false;
+void AFeyMap::SetStairFrom(float S)
+{
+    for (int32 P = 0; P < StairParts.Num(); ++P) if (StairParts[P]) StairParts[P]->SetVisibility(S < 0.f || StairPartTo[P] > S + .01f);
 }
 
 // The maze as the overlook sees it, from the same hedges (the real one has its collision and planting).
@@ -3168,6 +3247,59 @@ void AFeyMap::Tick(float Dt)
     TArray<int32, TInlineAllocator<2>> Keep; float Fog = 0;
     const int32 D = DistrictAt(L.X, L.Y);
     float T = 0; const int32 Th = D < 0 ? ThresholdAt(L, T) : -1;
+    // (2026-11-30, docs/regions/ZEPHYROS-TOWER.md) On the Cloud Staircase's first tread, it carries him up to the tower.
+    if (D == Maze && !Chuck->IsInFeyAscension() && Chuck->GetCharacterMovement()->IsMovingOnGround())
+    {
+        const FVector First = StairTop(.5f);
+        if (FVector::Dist2D(L, First) < 190.f && L.Z > First.Z - 70.f && L.Z < First.Z + 140.f) { Chuck->BeginFeyAscension(); return; }
+    }
+    // (2026-11-30, a developer's tool for the dense woods' popping, not used by Verify-Package) CHUCK_FEY_RENDERWATCH=1: every
+    // frame in a dense wood, each shown mesh within 40 m and in the camera's view cone is watched; one that was drawn, is not
+    // drawn for a few frames while still in view, and is then drawn again is logged (CHUCK_FEY_RENDER_GAP).
+    static const bool bRenderWatch = !FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_FEY_RENDERWATCH")).IsEmpty();
+    if (bRenderWatch && D >= 0 && IsDenseWood(D))
+        if (APlayerCameraManager* Cm = UGameplayStatics::GetPlayerCameraManager(this, 0))
+        {
+            struct FSeen { double Last = -1; int32 Missed = 0; bool bWas = false; };
+            static TMap<TWeakObjectPtr<UPrimitiveComponent>, FSeen> Seen;
+            static int32 Gaps = 0;
+            const FVector Eye = Cm->GetCameraLocation(), Fw = Cm->GetCameraRotation().Vector();
+            // (and how often the camera's way back from his head meets the crossings' roots, which it used to pass into)
+            {
+                static int32 Frames = 0, RootFrames = 0; static float NextReport = 0.f; ++Frames;
+                const FVector Head = Chuck->GetActorLocation() + FVector(0, 0, 30.f); FHitResult Hit;
+                FCollisionQueryParams Q(SCENE_QUERY_STAT(FeyCamRoots), false, Chuck);
+                if (GetWorld()->SweepSingleByChannel(Hit, Head, Head + (Eye - Head).GetSafeNormal() * FMath::Max(FVector::Dist(Eye, Head), 250.f), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(3.f), Q)
+                    && Hit.GetActor() && Hit.GetActor()->GetClass()->GetName().Contains(TEXT("FeyDeepCrossings"))) ++RootFrames;
+                if (Clock > NextReport) { NextReport = Clock + 10.f; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_CAMERA_ROOTS frames=%d root_frames=%d chuck=%s"), Frames, RootFrames, *L.ToCompactString()); }
+            }
+            const float Cone = FMath::Cos(FMath::DegreesToRadians(Cm->GetFOVAngle() * .5f * .8f));
+            for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+            {
+                if (*It == Chuck || It->IsHidden()) continue;
+                for (UActorComponent* Ac : It->GetComponents())
+                {
+                    UPrimitiveComponent* Pc = Cast<UPrimitiveComponent>(Ac);
+                    if (!Pc || !Pc->IsRegistered() || !Pc->IsVisible() || Pc->bHiddenInGame) continue;
+                    const FBoxSphereBounds B = Pc->Bounds;
+                    const FVector To = B.Origin - Eye; const float Dist = To.Size();
+                    const bool bIn = Dist - B.SphereRadius < 4000.f && (Dist < B.SphereRadius || FVector::DotProduct(To / Dist, Fw) > Cone);
+                    FSeen& S = Seen.FindOrAdd(Pc);
+                    const double R = Pc->GetLastRenderTimeOnScreen(); const bool bDrawn = R != S.Last; S.Last = R;
+                    if (!bIn) { S.Missed = 0; S.bWas = false; continue; }
+                    if (bDrawn)
+                    {
+                        if (S.bWas && S.Missed >= 2 && S.Missed < 120)
+                        {
+                            ++Gaps;
+                            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RENDER_GAP n=%d comp=%s owner=%s class=%s frames=%d dist=%.0f radius=%.0f chuck=%s"), Gaps, *Pc->GetName(), *It->GetName(), *Pc->GetClass()->GetName(), S.Missed, Dist, B.SphereRadius, *L.ToCompactString());
+                        }
+                        S.bWas = true; S.Missed = 0;
+                    }
+                    else if (S.bWas) ++S.Missed;
+                }
+            }
+        }
     if (D >= 0) { Current = D; Want(D); Keep.Add(D); }
     else if (Th >= 0)
     {

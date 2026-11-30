@@ -90,5 +90,5 @@ private:
     float NextPrick = 0.f, Clock = 0.f;
     int32 District = -1;
     void Build();
-    void Emit(const FMapSurf& S, UMaterialInterface* M, bool bCollide, bool bVisible, bool bShadow);
+    void Emit(const FMapSurf& S, UMaterialInterface* M, bool bCollide, bool bVisible, bool bShadow, bool bCamera = false);
 };

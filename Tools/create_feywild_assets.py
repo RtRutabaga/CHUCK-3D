@@ -955,6 +955,37 @@ def hag_surface(m, code, asset):
     out(c, P.MP_BASE_COLOR, 'Base'); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL); out(const(m, .25), P.MP_SPECULAR)
 
 
+
+# (2026-11-30, Zephyros' tower: docs/regions/ZEPHYROS-TOWER.md) The tower after maze-tower-overlook: pale cream stone (the
+# gorge's cliff, triplanar, desaturated and lightened, in 60 cm courses), a little green-grey in the hollows near its foot;
+# its roof deep blue with gold five-pointed stars. Vertex colour: R a shade, G a lit window (warm glow), B the roof.
+TOWER = NOISE + r"""
+float3 n=normalize(N);float3 w=pow(abs(n),4.);w/=dot(w,1);float S=170.;
+float3 c=Texture2DSample(D,DSampler,P.yz/S).rgb*w.x+Texture2DSample(D,DSampler,P.xz/S).rgb*w.y+Texture2DSample(D,DSampler,P.xy/S).rgb*w.z;
+float g=saturate(dot(c,float3(.3,.59,.11))*1.7);
+float3 st=lerp(float3(.66,.63,.56),float3(.93,.9,.83),g)*lerp(.82,1.06,VC.r);
+float cz=frac(P.z/60.);st*=lerp(.8,1.,smoothstep(.0,.06,cz)*smoothstep(1.,.94,cz));
+float lo=saturate(1.-(P.z-Z0)/2500.);st=lerp(st,st*float3(.72,.8,.66),lo*smoothstep(.45,.8,F.N(P.xy/90.+P.z/70.))*.8);
+float3 t1=normalize(cross(float3(0,0,1),n)+float3(1e-4,0,0)),t2=cross(n,t1);float2 q=float2(dot(P,t1),dot(P,t2))/150.;
+float2 id=floor(q),f=frac(q)-.5;float h=F.H(id);float2 o=float2(F.H(id+3.7),F.H(id+9.1))*.36-.18;f-=o;
+float a=atan2(f.x,f.y)+F.H(id+1.3)*6.283,r=length(f);float k=cos(floor(.5+a/1.2566)*1.2566-a)*r;
+float star=(h>.55)*(1.-smoothstep(.07,.085,k*(1.+.9*abs(sin(a*2.5)))));
+float3 roof=lerp(float3(.035,.07,.27),float3(.07,.14,.46),F.N(P.xy/240.+P.z/330.));
+float3 gold=float3(.95,.68,.2);
+Base=lerp(st,lerp(roof,gold,star),VC.b);
+Rough=lerp(.82,lerp(.55,.3,star),VC.b);
+Glow=float3(1.,.66,.3)*VC.g*3.5+gold*star*VC.b*.35;
+return 0;
+"""
+
+
+def tower_mat(m):
+    c = custom(m, TOWER, {'P': node(m, unreal.MaterialExpressionLocalPosition), 'N': node(m, unreal.MaterialExpressionVertexNormalWS), 'VC': node(m, unreal.MaterialExpressionVertexColor),
+                          'Z0': node(m, unreal.MaterialExpressionScalarParameter, parameter_name='TowerFoot', default_value=38000.),
+                          'D': tobj(m, unreal.load_asset('/Game/Art/ChultGorge/T_cliff_side_diff_2k'), 'diffuse')},
+               extra=[('Base', F3), ('Rough', F1), ('Glow', F3)])
+    out(c, P.MP_BASE_COLOR, 'Base'); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_EMISSIVE_COLOR, 'Glow'); out(const(m, .3), P.MP_SPECULAR)
+
 mats = {}
 for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cloud),
                  ('M_FeyHedgeLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.78, 1.02, .52), None, .3, 0)), ('M_FeySign', sign), ('M_FeyHangMoss', hang), ('M_FeyHangMossPurple', lambda m: hang(m, True)), ('M_FeyHangMossGreen', lambda m: hang(m, green=True)), ('M_FeyShaft', shaft), ('M_FeyBarkDense', lambda m: bark(m, BARK_DENSE)), ('M_FeyJelly', jelly_mat), ('M_FeyArchStone', archstone), ('M_FeyHagThatch', lambda m: hag_surface(m, HAGTHATCH, 'thatch_roof_angled')), ('M_FeyHagWall', lambda m: hag_surface(m, HAGWALL, 'worn_mossy_plasterwall')), ('M_FeyBlock', block), ('M_FeySky', sky), ('M_FeyGround', ground), ('M_FeyBark', bark), ('M_FeyPlant', plant), ('M_FeyWater', water), ('M_FeyRiver', river), ('M_FeyRoot', lambda m: bark(m, ROOT)), ('M_FeyPlank', plank), ('M_FeyFall', fall), ('M_FeyMote', mote), ('M_FeyMist', mist),
@@ -963,7 +994,7 @@ for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cl
                  # (2026-11-24) The Feywild's own fern: Chult's fern_02 as M_ChultFern draws it, its fronds curling away from him (with
                  # Chult's see-through fade put back below). FeyMap.cpp sets it on the districts' ferns; Chult's keep M_ChultFern.
                  ('M_FeyFern', lambda m: foliage(m, nat('T_fern_02_diff_2k'), nat('T_fern_02_nor_dx_2k'), nat('T_fern_02_arm_2k'), nat('T_fern_02_alpha_2k'), (.68, .74, .55), None, .9, 90., react=(170., 70., 35.))),
-                 ('M_FeyRainbow', rainbow), ('M_FeyKoi', koi),
+                 ('M_FeyRainbow', rainbow), ('M_FeyKoi', koi), ('M_FeyTower', tower_mat),
                  ('M_FeyCelandine', lambda m: foliage(m, textures['celandine_01', 'diffuse'], textures['celandine_01', 'nor_dx'], textures['celandine_01', 'arm'], textures['celandine_01', 'alpha'], (1., 1., .8), None, .8, 18.)),
                  ('M_FeyFungus', lambda m: fungus(m, 30.)), ('M_FeyFungusBig', lambda m: fungus(m, 64.)),
                  ('M_FeyBlade', lambda m: blade_mat(m, (.34, .46, .12), 9.)), ('M_FeyBladeRed', lambda m: blade_mat(m, (.62, .035, .09), 8.)),

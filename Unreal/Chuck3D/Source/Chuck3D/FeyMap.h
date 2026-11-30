@@ -91,6 +91,16 @@ namespace FeyMap
      *  up (X, Y; its height in Z; KnollR its radius), and the great tree standing behind the spring. Local, cm. */
     struct FGlade { FVector2D C = FVector2D::ZeroVector, In = FVector2D(1, 0), Entry = FVector2D::ZeroVector, Tree = FVector2D::ZeroVector; float R = 0, WaterZ = 0, KnollR = 0; FVector Spring = FVector::ZeroVector, Knoll = FVector::ZeroVector; };
     const FGlade& Glade();
+    /** (2026-11-30, docs/regions/ZEPHYROS-TOWER.md) Zephyros' tower: its axis (X, Y), the floor of its platform and doors (Z),
+     *  the way from the tower to the southern platform (unit), the platform's centre and radius; the Cloud Staircase's steps
+     *  and the middle of its tread at step S (fractional, 0 the first; local), for the Ascension. */
+    FVector2D TowerHub();
+    float TowerFoot();
+    FVector2D TowerFace();
+    FVector2D PlatformCentre();
+    float PlatformRadius();
+    int32 StairCount();
+    FVector StairTop(float S);
     float RapidXAt(float Y);
     float RapidWLAt(float Y);
     bool InRiver(int32 D, float X, float Y);
@@ -245,6 +255,12 @@ private:
     TArray<FVector> IsleAt;
     UPROPERTY() class UStaticMeshComponent* Jelly = nullptr;
     UPROPERTY() class UPointLightComponent* JellyLight = nullptr;
+    UPROPERTY() TArray<UProceduralMeshComponent*> StairParts;   // (2026-11-30) the stair above its foot, a few steps a part
+    TArray<float> StairPartTo;                                   // (the step each part ends at)
+public:
+    /** (2026-11-30) The Ascension draws the stair up behind him: the parts wholly below step S are hidden (S < 0 shows all). */
+    void SetStairFrom(float S);
+    static bool bAscended;   // (once he has gone up, the stair stays drawn up)
 public:
     /** (Tests and stills) the jellyfish's place (local) now. */
     FVector GetJellyAt() const;

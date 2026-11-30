@@ -205,14 +205,19 @@ AFeyDeepCrossings* AFeyDeepCrossings::Spawn(UWorld* World, int32 InDistrict)
     return A;
 }
 
-void AFeyDeepCrossings::Emit(const FMapSurf& S, UMaterialInterface* M, bool bCollide, bool bVisible, bool bShadow)
+void AFeyDeepCrossings::Emit(const FMapSurf& S, UMaterialInterface* M, bool bCollide, bool bVisible, bool bShadow, bool bCamera)
 {
     if (S.V.Num() == 0) return;
-    auto* Pm = NewObject<UProceduralMeshComponent>(this); Pm->SetupAttachment(GetRootComponent()); Pm->bUseAsyncCooking = false; Pm->RegisterComponent();
-    Pm->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, bCollide);
+    // (2026-11-30, the user: logs, branches and a log wall still vanish and come back) The visible roots had no collision, so the
+    // camera's probe passed into them and the lens ended up inside a log, which then showed nothing of it. The visible
+    // surfaces now block the camera only (cooked off the game thread); his own collision is still the hidden Walls.
+    const bool bCameraOnly = bCamera && !bCollide && bVisible;   // (the roots, the hedge and the trellis lath, not the thorn canes or the leaves)
+    auto* Pm = NewObject<UProceduralMeshComponent>(this); Pm->SetupAttachment(GetRootComponent()); Pm->bUseAsyncCooking = bCameraOnly; Pm->RegisterComponent();
+    Pm->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, bCollide || bCameraOnly);
     if (M) Pm->SetMaterial(0, M);
-    Pm->SetCollisionEnabled(bCollide ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+    Pm->SetCollisionEnabled(bCollide ? ECollisionEnabled::QueryAndPhysics : bCameraOnly ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
     if (bCollide) Pm->SetCollisionProfileName(TEXT("BlockAll"));
+    else if (bCameraOnly) { Pm->SetCollisionResponseToAllChannels(ECR_Ignore); Pm->SetCollisionResponseToChannel(ECC_Camera, ECR_Block); }
     Pm->SetVisibility(bVisible); Pm->SetHiddenInGame(!bVisible);
     Pm->SetCastShadow(bShadow);
     Meshes.Add(Pm);
@@ -475,10 +480,10 @@ void AFeyDeepCrossings::Build()
     }
     // (the surfaces are made in local coordinates; this actor stands at the Feywild's origin)
     Emit(Walls, nullptr, true, false, false);
-    Emit(Roots, MRoot, false, true, true);
-    Emit(Hedge, MHedge, false, true, true);
+    Emit(Roots, MRoot, false, true, true, true);
+    Emit(Hedge, MHedge, false, true, true, true);
     Emit(Canes, MRoot, false, true, false);
-    Emit(Lath, MRoot, false, true, true);
+    Emit(Lath, MRoot, false, true, true, true);
     Emit(Bits, MPlant, false, true, false);
     Emit(Ivy, MPlant, false, true, false);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIALS_BUILT district=%s pieces=%d grips=%d new_grips=%d wall_tris=%d root_verts=%d hedge_verts=%d cane_verts=%d"), FeyMap::District(District).Name, Pieces, Grips, bGrips ? 1 : 0, Walls.T.Num() / 3, Roots.V.Num(), Hedge.V.Num(), Canes.V.Num());
