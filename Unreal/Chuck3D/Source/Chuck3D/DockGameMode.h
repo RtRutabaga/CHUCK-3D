@@ -34,6 +34,8 @@ public:
     void FadeOutMusic(float Seconds);
     /** No score for Seconds (the Fireball's silence, 2026-10-26); then the place's own comes back in. */
     void HoldMusic(float Seconds);
+    /** (Tests, 2026-11-30) How many of the region music tracks are playing. */
+    int32 CountMusicPlaying() const;
     /** (2026-11-18) The fortress encounter's track ("Ritual of the Broken Sun"): seconds since it started, counted over its
      *  loops, while it plays (false if it is not playing or not heard from); its length. The river's surge and the sweep's
      *  end are timed to it (PhlegethosBleed.cpp). It pauses with the game. */

@@ -2996,83 +2996,87 @@ void AFeyMap::BuildTower()
         }
         Into.Closed(P, Out, Tri, Col);
     };
-    // (the foot apart, so it can cast shadows on the heart; 2026-11-30: the rest in parts of 12 steps, so the Ascension can
-    // draw it up behind him a part at a time. 2026-11-30, the second Ascension: the whole stair in parts of three steps, each
-    // pivoted at its upper end, so the stair can be drawn up from its foot, each part shrinking into the next; and one tread
-    // apart, the rider, that carries him once his step is the last.)
-    constexpr int32 PartSteps = 3; TArray<FMapSurf> Parts; TArray<float> PartFrom, PartTo; FMapSurf Rider;
-    for (int32 F = 0; F < Ns; F += PartSteps) { Parts.AddDefaulted(); PartFrom.Add(float(F)); PartTo.Add(float(FMath::Min(F + PartSteps, Ns))); }
-    auto PartOf = [&](int32 I) -> FMapSurf& { return Parts[I / PartSteps]; };
+    // (the foot apart, so it can cast shadows on the heart; 2026-11-30: the stair in parts, so the Ascension can move it: since
+    // its third round a step a part, each pivoted at its tread's middle.)
+    TArray<FMapSurf> Parts; TArray<float> PartFrom, PartTo;
+    for (int32 F = 0; F < Ns; ++F) { Parts.AddDefaulted(); PartFrom.Add(float(F)); PartTo.Add(float(F + 1)); }
     for (int32 P = 0; P < Parts.Num(); ++P) Sweep(Parts[P], PartFrom[P], PartTo[P], true, true);
-    constexpr float RiderS0 = 4.02f, RiderS1 = 4.86f; Sweep(Rider, RiderS0, RiderS1, true, true);   // (step 4's flat tread)
-    auto Puffs = [&](FMapSurf& Into, int32 I)
+    for (int32 I = 0; I < Ns; ++I)
     {
-        const FStairStep& Sp = St[I]; const FVector Rad(FMath::Cos(Sp.A), FMath::Sin(Sp.A), 0.f);
+        const FStairStep& Sp = St[I]; FMapSurf& Into = Parts[I]; const FVector Rad(FMath::Cos(Sp.A), FMath::Sin(Sp.A), 0.f);
         const float Side = I % 2 ? 1.f : -1.f, Bot = Sp.Z - Sp.Dp;
         for (const float Sd : {Side, -Side})   // (both sides, staggered, their tops a little under the tread)
             FeyCloud::Puff(Into, Hub + Rad * (Sp.R + Sd * Sp.W * .72f) + FVector(FMath::Sin(Sp.A), -FMath::Cos(Sp.A), 0.f) * (Sd * Sp.R * Sp.Da * .2f) + FVector(0, 0, Sp.Z - FMath::Max(70.f, Sp.Dp * .42f)), FVector(Sp.W * .6f, Sp.W * .6f, FMath::Max(60.f, Sp.Dp * .38f)), I < 24 ? 2 : 1, 200.f + I + (Sd > 0 ? 0.f : 500.f), -1e6f, .3f);
         if (I % 2 == 0) FeyCloud::Puff(Into, Hub + Rad * Sp.R + FVector(0, 0, Bot + Sp.Dp * .18f), FVector(Sp.W * .75f, Sp.W * .75f, Sp.Dp * .3f), I < 24 ? 2 : 1, 400.f + I, -1e6f, .3f);
-    };
-    for (int32 I = 0; I < Ns; ++I) Puffs(PartOf(I), I);
-    Puffs(Rider, 4);
-    TArray<FVector> Pivots; for (int32 P = 0; P < Parts.Num(); ++P) Pivots.Add(StairTop(PartTo[P] - .5f));
-    for (int32 P = 0; P < Parts.Num(); ++P) for (FVector& V : Parts[P].V) V -= Pivots[P];
-    const FVector RiderPivot = StairTop((RiderS0 + RiderS1) * .5f); for (FVector& V : Rider.V) V -= RiderPivot;
-    {
-        const FVector Ahead = StairTop(RiderS1) - StairTop(RiderS0); StairRiderYaw0 = FMath::RadiansToDegrees(FMath::Atan2(Ahead.Y, Ahead.X));
     }
+    TArray<FVector> Pivots; for (int32 P = 0; P < Parts.Num(); ++P) Pivots.Add(StairTop(P + .5f));
+    for (int32 P = 0; P < Parts.Num(); ++P) for (FVector& V : Parts[P].V) V -= Pivots[P];
     UMaterialInterface* TowerMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyTower.M_FeyTower"));
     auto* Mesh = Emit(TEXT("FeyTower"), S, TowerMat ? TowerMat : Block, false, true); Mesh->bNeverDistanceCull = true; Mesh->SetBoundsScale(2.f);
     if (UMaterialInstanceDynamic* Md = TowerMat ? Mesh->CreateDynamicMaterialInstance(0, TowerMat) : nullptr) Md->SetScalarParameterValue(TEXT("TowerFoot"), TowerFoot());
     Emit(TEXT("FeyTowerDoors"), Wood, Block, false, true)->bNeverDistanceCull = true;
     Emit(TEXT("FeyTowerFloor"), Paving, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyArchStone.M_FeyArchStone")), true, false)->bNeverDistanceCull = true;
     UProceduralMeshComponent* Hold = Emit(TEXT("FeyTowerSolid"), Solid, Block, true, false); Hold->SetVisibility(false); Hold->SetHiddenInGame(true);
-    StairParts.Reset(); StairPartFrom = PartFrom; StairPartTo = PartTo; StairPivot = Pivots;
+    StairParts.Reset(); StairPartFrom = PartFrom; StairPartTo = PartTo; StairPivot = Pivots; StairGone.Init(false, Parts.Num());
     for (int32 P = 0; P < Parts.Num(); ++P)
     {
-        auto* Pm = Emit(*FString::Printf(TEXT("FeyCloudStair%02d"), P), Parts[P], CloudMat, false, PartFrom[P] < 24.f); Pm->bNeverDistanceCull = true; Pm->SetBoundsScale(1.5f);
+        auto* Pm = Emit(*FString::Printf(TEXT("FeyCloudStair%03d"), P), Parts[P], CloudMat, false, PartFrom[P] < 24.f); Pm->bNeverDistanceCull = true; Pm->SetBoundsScale(1.5f);
         Pm->SetRelativeLocation(Pivots[P]);
         StairParts.Add(Pm);
     }
-    StairRider = Emit(TEXT("FeyCloudStairRider"), Rider, CloudMat, false, true); StairRider->bNeverDistanceCull = true; StairRider->SetBoundsScale(2.f);
-    StairRider->SetRelativeLocation(RiderPivot); StairRider->SetVisibility(false);
     if (bAscended) { SetStairFrom(float(Ns)); PoseStairLanded(); }
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_BUILT tris=%d doors=%d floor=%d solid=%d stair_parts=%d foot=%.0f platform=%s"), S.T.Num() / 3, Wood.T.Num() / 3, Paving.T.Num() / 3, Solid.T.Num() / 3, Parts.Num(), TowerFoot(), *PlatformCentre().ToString());
     auto* Heap = Emit(TEXT("FeyTowerCloud"), Cs, CloudMat, false, false); Heap->bNeverDistanceCull = true; Heap->SetBoundsScale(2.f);
 }
 
 bool AFeyMap::bAscended = false;
+int32 AFeyMap::LandedPart = -1;
 void AFeyMap::SetStairFrom(float S)
-{
-    PoseStair(S < 0.f ? -1.f : S, 0.f, 0.f);
-    PoseStairRider(false, FVector::ZeroVector, 0.f, FVector::OneVector);
-}
-void AFeyMap::PoseStair(float Front, float Jolt, float Phase)
 {
     for (int32 P = 0; P < StairParts.Num(); ++P)
     {
         UProceduralMeshComponent* Pm = StairParts[P]; if (!Pm) continue;
-        const float K = Front < 0.f ? 0.f : FMath::Clamp((Front - StairPartFrom[P]) / (StairPartTo[P] - StairPartFrom[P]), 0.f, 1.f);
-        const float Sc = 1.f - K * K * (3.f - 2.f * K);   // (shrinking into its upper end)
-        Pm->SetVisibility(Sc > .03f);
-        if (Sc <= .03f) continue;
-        Pm->SetRelativeLocation(StairPivot[P] + FVector(0, 0, StairRipple(P, Jolt, Phase)));
-        Pm->SetRelativeScale3D(FVector(Sc));
+        StairGone[P] = S >= 0.f && StairPartTo[P] <= S + .01f;
+        Pm->SetVisibility(!StairGone[P]);
+        Pm->SetRelativeLocationAndRotation(StairPivot[P], FRotator::ZeroRotator); Pm->SetRelativeScale3D(FVector::OneVector);
     }
 }
-void AFeyMap::PoseStairRider(bool bShow, const FVector& At, float Yaw, const FVector& Scale)
+FVector AFeyMap::StairScrew(const FVector& Q, float Lift, float Turn)
 {
-    if (!StairRider) return;
-    StairRider->SetVisibility(bShow);
-    if (!bShow) return;
-    StairRider->SetRelativeLocationAndRotation(At, FRotator(0.f, Yaw - StairRiderYaw0, 0.f));
-    StairRider->SetRelativeScale3D(Scale);
+    const FVector2D H = TowerHub(), D = FVector2D(Q) - H, Dr(D.X * FMath::Cos(Turn) - D.Y * FMath::Sin(Turn), D.X * FMath::Sin(Turn) + D.Y * FMath::Cos(Turn));
+    return FVector(H + Dr, Q.Z + Lift);
+}
+void AFeyMap::PoseStair(float Lift, float Turn, float Jolt, float Phase, float Behind, int32 Keep, bool bCut)
+{
+    const float Inside = TowerBase - 950.f + 450.f;   // (the tower cloud's underside, and a step's depth: wholly within it)
+    for (int32 P = 0; P < StairParts.Num(); ++P)
+    {
+        UProceduralMeshComponent* Pm = StairParts[P]; if (!Pm) continue;
+        if (StairGone[P]) { Pm->SetVisibility(false); continue; }
+        const FVector At = StairScrew(StairPivot[P], Lift, Turn) + FVector(0, 0, StairRipple(P, Jolt, Phase));
+        if ((bCut && StairPartTo[P] <= Behind + .01f) || (P != Keep && Behind >= 0.f && At.Z > Inside)) { StairGone[P] = true; Pm->SetVisibility(false); continue; }
+        Pm->SetVisibility(true);
+        Pm->SetRelativeLocationAndRotation(At, FRotator(0.f, FMath::RadiansToDegrees(Turn), 0.f)); Pm->SetRelativeScale3D(FVector::OneVector);
+    }
+}
+void AFeyMap::PoseStairPart(int32 P, const FVector& At, float Yaw, const FVector& Scale)
+{
+    if (!StairParts.IsValidIndex(P) || !StairParts[P]) return;
+    StairGone[P] = false; StairParts[P]->SetVisibility(true);
+    StairParts[P]->SetRelativeLocationAndRotation(At, FRotator(0.f, Yaw, 0.f)); StairParts[P]->SetRelativeScale3D(Scale);
 }
 void AFeyMap::PoseStairLanded()
 {
-    const float Last = float(StairCount()) - .5f; const FVector D = StairTop(Last) - StairTop(Last - .8f);
-    PoseStairRider(true, StairTop(Last) - FVector(0, 0, 4.f), FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)), FVector(2.4f, 2.4f, 1.4f));
+    if (!StairParts.IsValidIndex(LandedPart)) return;
+    const float Last = float(StairCount()) - .5f;
+    auto Yaw = [](float S) { const FVector D = StairTop(S + .4f) - StairTop(S - .4f); return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); };
+    PoseStairPart(LandedPart, StairTop(Last) - FVector(0, 0, 4.f), Yaw(Last - .4f) - Yaw(LandedPart + .5f), FVector(2.2f, 2.2f, 1.3f));
 }
+int32 AFeyMap::StairShown(int32 From, int32 To) const
+{
+    int32 N = 0; for (int32 P = FMath::Max(From, 0); P < FMath::Min(To, StairParts.Num()); ++P) N += StairParts[P] && StairParts[P]->IsVisible(); return N;
+}
+int32 AFeyMap::StairGoneCount() const { int32 N = 0; for (const bool G : StairGone) N += G; return N; }
 
 // The maze as the overlook sees it, from the same hedges (the real one has its collision and planting).
 void AFeyMap::BuildStandIn()

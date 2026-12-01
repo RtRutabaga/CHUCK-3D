@@ -255,23 +255,30 @@ private:
     TArray<FVector> IsleAt;
     UPROPERTY() class UStaticMeshComponent* Jelly = nullptr;
     UPROPERTY() class UPointLightComponent* JellyLight = nullptr;
-    UPROPERTY() TArray<UProceduralMeshComponent*> StairParts;   // (2026-11-30) the whole stair, three steps a part, each pivoted at its upper end
+    UPROPERTY() TArray<UProceduralMeshComponent*> StairParts;   // (2026-11-30) the whole stair, a step a part, each pivoted at its tread's middle
     TArray<float> StairPartFrom, StairPartTo;                    // (the steps each part spans)
-    TArray<FVector> StairPivot;                                  // (local: the middle of the tread at its upper end)
-    UPROPERTY() UProceduralMeshComponent* StairRider = nullptr;  // (2026-11-30, second Ascension) the one tread that carries him up
-    float StairRiderYaw0 = 0;
+    TArray<FVector> StairPivot;                                  // (local: the middle of its tread's top)
+    TArray<bool> StairGone;                                      // (drawn up for good, until SetStairFrom(-1))
 public:
-    /** (2026-11-30) The stair drawn up as far as step S (S < 0 shows all of it); the rider hidden. */
+    /** (2026-11-30) The stair drawn up as far as step S (S < 0: all of it back, whole and in place). */
     void SetStairFrom(float S);
-    /** (2026-11-30, the second Ascension) The stair drawn up from its foot as far as step Front: each part shrinks into its upper
-     *  end as Front passes over it (Front < 0: all of it whole). Jolt (cm) shudders every part, a ripple along the stair at Phase (s). */
-    void PoseStair(float Front, float Jolt, float Phase);
-    /** The tread that carries him: shown at At (local, the middle of its top), turned to Yaw (deg), scaled (1 its own size). */
-    void PoseStairRider(bool bShow, const FVector& At, float Yaw, const FVector& Scale);
-    /** Once he has gone up: the rider left at the stair's top as a cloud platform at the tower's platform. */
+    /** (2026-11-30, the Ascension's third round: the user, "I don't want to see clouds falling away ... the very top-most clouds
+     *  disappearing out of sight") The stair as one rigid spiral lifted Lift (cm) and turned Turn (rad) about the tower's axis,
+     *  shuddering by Jolt (cm, a ripple along it at Phase s). When bCut, the steps wholly below step Behind go (the scene cuts
+     *  as they do). A step other than Keep that has risen right inside the tower's cloud goes (out of sight there). */
+    void PoseStair(float Lift, float Turn, float Jolt, float Phase, float Behind, int32 Keep, bool bCut);
+    /** Step P alone, its tread's middle at At (local), turned Yaw (deg) from as built, scaled; shown. */
+    void PoseStairPart(int32 P, const FVector& At, float Yaw, const FVector& Scale);
+    /** Once he has gone up: his step left at the platform's mouth as a cloud platform (LandedPart), the rest drawn up. */
     void PoseStairLanded();
-    /** The shudder of stair part P (three steps a part) at Jolt (cm) and Phase (s). */
-    static float StairRipple(int32 P, float Jolt, float Phase) { return Jolt == 0.f ? 0.f : Jolt * FMath::Sin(Phase * 13.f - P * .9f) * FMath::Lerp(1.f, .55f, FMath::Frac(P * .618f)); }
+    static int32 LandedPart;
+    /** (Tests) how many of steps [From, To) are shown, and how many have gone up. */
+    int32 StairShown(int32 From, int32 To) const;
+    int32 StairGoneCount() const;
+    /** The shudder of stair part P at Jolt (cm) and Phase (s). */
+    static float StairRipple(int32 P, float Jolt, float Phase) { return Jolt == 0.f ? 0.f : Jolt * FMath::Sin(Phase * 13.f - P * .3f) * FMath::Lerp(1.f, .55f, FMath::Frac(P * .618f)); }
+    /** Where a local point on the stair is once the stair is lifted and turned so. */
+    static FVector StairScrew(const FVector& Q, float Lift, float Turn);
     static bool bAscended;   // (once he has gone up, the stair stays drawn up)
 public:
     /** (Tests and stills) the jellyfish's place (local) now. */

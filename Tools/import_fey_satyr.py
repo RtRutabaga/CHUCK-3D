@@ -3,13 +3,15 @@
 
 UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" -unattended -nosplash -NoLiveCoding
 
-  SM_FeySatyr   SMK's public-domain scan of the Medici Faun (KAS460), laughing, 70,000 triangles, 141.5 cm, no collision
+  SM_FeySatyr   SMK's public-domain scan of the Medici Faun (KAS460), laughing, on goat's legs since 2026-11-30, about 85,000
+                triangles, 141.5 cm, no collision
                 (FeyMap gives each a box), with generated LODs.
   SM_FeySatyrFrown  the same faun with his face re-carved to a scowl (Tools/build_fey_satyr.py), for the dead ends.
   M_FeyMarble   Poly Haven marble_01 (CC0) projected from three sides in the statue's own space (the scan has no UVs), a
                 little weathered: grey in the hollows that face down, a faint green on the tops of the lower parts. (2026-11-26,
                 the user: white marble) near-white, the scan's veins only faint; CHUCK_FEY_SATYR_MARBLE_ONLY=1 rebuilds the
                 material alone (delete M_FeyMarble.uasset first), without re-importing the textures or the statues.
+CHUCK_FEY_SATYR_STATUES_ONLY=1 re-imports the statues alone (2026-11-30, when the goat legs were added).
 Only these assets are created or replaced.
 """
 from pathlib import Path
@@ -41,7 +43,9 @@ def texture(name, file, kind):
 
 import os
 MARBLE_ONLY = bool(os.environ.get('CHUCK_FEY_SATYR_MARBLE_ONLY'))
-if MARBLE_ONLY:
+# (2026-11-30, the goat legs) CHUCK_FEY_SATYR_STATUES_ONLY=1 re-imports the two statues alone, the textures and M_FeyMarble as they are.
+STATUES_ONLY = bool(os.environ.get('CHUCK_FEY_SATYR_STATUES_ONLY'))
+if MARBLE_ONLY or STATUES_ONLY:
     C, N, R = (unreal.load_asset(f'{DEST}/{n}') for n in ('T_Marble01_Diff', 'T_Marble01_NorDX', 'T_Marble01_Rough'))
 else:
     C = texture('T_Marble01_Diff', 'marble_01_diff_2k.jpg', 'color')
@@ -106,7 +110,7 @@ def build_marble():
     return mat
 
 
-mat = build_marble()
+mat = unreal.load_asset(f'{DEST}/M_FeyMarble') if STATUES_ONLY else build_marble()
 for name in (() if MARBLE_ONLY else ('SM_FeySatyr', 'SM_FeySatyrFrown')):
     o = unreal.FbxImportUI()
     o.import_mesh = True; o.import_as_skeletal = False

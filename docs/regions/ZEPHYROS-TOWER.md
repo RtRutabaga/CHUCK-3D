@@ -48,29 +48,30 @@ Cloud giants are about 7.3 m (24 ft) tall, so everything Zephyros uses is built 
 - **The trigger.** He walks up the plaza in the maze's heart onto the stair's first tread, and the Ascension begins.
   - There is no YES/NO prompt: the brief allows no question prompts for transitions.
   - The walked climb (and the landing's boundary) is replaced. The stair's footing stays under the first treads only.
-- **The cutscene** (no control; Esc skips). Rebuilt the same day to the user's direction: not an escalator, but "first the
-  cut scene shows chuck walking ... then movement of the cloud steps and his reaction to the sudden movement, then the cloud
-  stair spiral begins retracting and when it catches up to him ... the cloud step hes on is the last step, and the spiral
-  retracts upward in a way that also pulls him upward ... when he arrives at the tower he's standing on a cloud platform at
-  the top", cinematic, "like something that would be a scene in a movie". Cut to the user's track (91 s of it):
+- **The cutscene** (no control; Esc skips). Rebuilt twice the same day to the user's direction. First: not an escalator,
+  but walking, a jolt, the spiral retracting until his step is its last, then retracting upward and pulling him with it,
+  cinematic, "like something that would be a scene in a movie". Then: "I don't want to see clouds falling away, you can skip
+  to him up close with the cloud platform he's on as the end of the staircase, then ... the very top-most clouds to be
+  disappearing out of sight of these shots, so that it's like the spiral is retracting ... more cinematic too with some swans
+  flying by". So nothing is seen to vanish: the steps behind him go at a cut, and once his step is the end, the whole spiral
+  lifts and turns about the tower's axis like a spring drawn up, its upper steps going up into the tower's cloud one by one,
+  out of sight inside it. Cut to the user's track (91 s of it):
   1. Foot (0 s): low behind him on the courtyard floor as he walks onto the first treads, the stair winding up ahead;
   2. Climb (8 s): beside him a little way up, still walking, the fountain behind;
-  3. Lurch (15.5 s): toward him on the stair; at 19 s, on the music's swell, the treads tremble and jolt (every part
+  3. Lurch (15.5 s): toward him on the stair; at 19 s, on the music's swell, the treads tremble and jolt (every step
      shudders, the camera too); he braces and turns to look back down the stair;
-  4. Unravel (22 s): wide from the courtyard: the stair is drawn up from its foot, each three-step part shrinking into
-     the one above, toward him;
-  5. Brink (26 s): over his shoulder as it reaches the step behind him; his step is now the last;
-  6. Catch (28 s, the music's hit): low, outside: his step lifts away up the spiral with him on it; he braces again;
-  7. Lift (33 s): beside him riding up, the hedges sinking;
-  8. Reel (41 s): far and wide: the white band reeling up into the sky with a speck at its end;
-  9. Look (50 s): close on him high up, looking left and right;
-  10. Over (58 s): high behind him, the Feywild far below;
-  11. Ahead (66 s): from out to the side, he rides on, the stair winding up beyond him into the tower's cloud;
-  12. Loom (72 s): from far out under the tower's cloud, the tower above;
-  13. Draw (77.5 s, the music's new section): the 2D game's side view, the tower on its cloud, the stair drawn in after him;
-  14. Arrive (83 s): from the air beyond the platform's mouth, he rises past the platform's wall on his step, which
-      swells into a cloud platform at the mouth; he turns to the tower and steps onto the stone toward the doors (91 s);
-      control returns.
+  4. Last (22 s, a cut): close on him, his step now the stair's end, open air where the steps behind him were;
+  5. Catch (28 s, the music's hit): from the heart's side: the spiral lifts and turns, him on its end; he braces again;
+  6. Lift (33 s): beside him rising, the hedges sinking;
+  7. Reel (41 s): far and wide: the spiral rising into the sky, coil over coil, a speck at its end; swans cross;
+  8. Look (50 s): close on him high up, looking left and right; swans fly past behind him;
+  9. Over (58 s): high behind him, the Feywild far below, swans beneath;
+  10. Ahead (66 s): from inside the spiral, its coils rising above him into the cloud;
+  11. Loom (72 s): from far out under the tower's cloud, the last coils drawn up into it; swans cross;
+  12. Draw (77.5 s, the music's new section): the 2D game's side view, the tower on its cloud, the stair drawn up into it;
+  13. Arrive (83 s): from the air beyond the platform's mouth, his step rises out of the cloud there and swells into a cloud
+      platform; he turns to the tower and steps onto the stone toward the doors (91 s); control returns.
+  - The Feywild's music is faded out as the scene starts and comes back after it (it stayed on under the scene before).
   - The stair stays drawn up afterwards; only his cloud platform is left at the platform's mouth.
   - **Music:** the user's own `Zephyros_Ascension.wav` (`SourceAssets/Audio`, whole, 226 s). `Tools/import_zephyros_ascension.py`
     imports its first 96 s as `SW_ZephyrosAscension`; the scene fades it out over its last 3 s. The cuts follow its
@@ -88,12 +89,12 @@ Cloud giants are about 7.3 m (24 ft) tall, so everything Zephyros uses is built 
   - a broad paved way north to the great arch, whose doors stand shut (the boundary until the Aerie is built);
   - "Feywild Tower Platform" as its respawn spot;
   - stepping off the edge puts him back on the platform after a fade, as a fall would.
-- **Tests:** life step 57 (it replaced the walked climb's check): he walks onto the first tread and it begins; 17 stills
-  through the shots (`Life_Ascend*`); he is still walking up the lower treads in the second shot with the stair whole; the
-  drawing-up has reached the step behind him by the brink; high up the stair is drawn up to his step; it runs its 91 s
-  and leaves him on the platform with the stair drawn up; the doors stop him (about 1781 cm from the axis, walked straight
-  at the tower), the platform's far edge and side stop him; started again and skipped 4 s in, he is on the platform.
-  Stills `Life_TowerDoors`, `Life_TowerUp`, `Life_TowerSide`, `Life_TowerFromMaze`.
+- **Tests:** life step 57 (it replaced the walked climb's check): he walks onto the first tread and it begins; 16 stills
+  through the shots (`Life_Ascend*`); the region's music is out under the scene's own; he walks the lower treads with the
+  stair whole; at the cut his step is its end (none shown behind it); high up it has lifted him over 70 m and its upper steps
+  have gone into the cloud; it runs its 91 s and leaves him on the platform with the stair drawn up; the doors stop him
+  (about 1781 cm from the axis, walked straight at the tower), the platform's far edge and side stop him; started again and
+  skipped 4 s in, he is on the platform. Stills `Life_TowerDoors`, `Life_TowerUp`, `Life_TowerSide`, `Life_TowerFromMaze`.
 - **As built, differences from the plan above:** no fade-back when stepping off the edge (hidden walls stop him instead);
   the walked stair's landing and its respawn spot are still there but unreachable except from the dev menu; the music
   plays once and the maze's music returns after it.

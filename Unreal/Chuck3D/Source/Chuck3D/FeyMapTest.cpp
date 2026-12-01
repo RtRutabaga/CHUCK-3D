@@ -637,21 +637,27 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (Ph == 1)
                 {
                     // stills at each shot, by the scene's own clock
-                    // (2026-11-30, the second Ascension: a still in each shot, two in the lurch and the arrival)
-                    static const float ShotAt[] = {4.f, 11.5f, 18.5f, 20.2f, 21.6f, 24.5f, 27.4f, 30.f, 37.f, 45.f, 54.f, 62.f, 69.f, 75.f, 80.f, 86.f, 90.5f};
-                    static const TCHAR* ShotName[] = {TEXT("AscendFoot"), TEXT("AscendClimb"), TEXT("AscendLurch1"), TEXT("AscendLurch2"), TEXT("AscendLurch3"), TEXT("AscendUnravel"), TEXT("AscendBrink"), TEXT("AscendCatch"), TEXT("AscendLift"), TEXT("AscendReel"), TEXT("AscendLook"), TEXT("AscendOver"), TEXT("AscendAhead"), TEXT("AscendLoom"), TEXT("AscendDraw"), TEXT("AscendArrive1"), TEXT("AscendArrive2")};
+                    // (2026-11-30, the Ascension's third round: a still in each shot, two in the lurch and the arrival)
+                    static const float ShotAt[] = {4.f, 11.5f, 18.5f, 20.2f, 21.6f, 25.f, 30.f, 37.f, 45.f, 54.f, 62.f, 69.f, 75.f, 80.f, 86.f, 90.5f};
+                    static const TCHAR* ShotName[] = {TEXT("AscendFoot"), TEXT("AscendClimb"), TEXT("AscendLurch1"), TEXT("AscendLurch2"), TEXT("AscendLurch3"), TEXT("AscendLast"), TEXT("AscendCatch"), TEXT("AscendLift"), TEXT("AscendReel"), TEXT("AscendLook"), TEXT("AscendOver"), TEXT("AscendAhead"), TEXT("AscendLoom"), TEXT("AscendDraw"), TEXT("AscendArrive1"), TEXT("AscendArrive2")};
                     constexpr int32 NShots = UE_ARRAY_COUNT(ShotAt);
                     for (TActorIterator<AFeyAscension> It(Chuck->GetWorld()); It; ++It)
                     {
                         if (R->Hits1 < NShots && It->GetClock() >= ShotAt[R->Hits1])
                         {
                             Shot(ShotName[R->Hits1]);
-                            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ASCENSION_SHOT name=%s clock=%.2f shot=%s step=%.2f front=%.2f chuck=%s music=%d"), ShotName[R->Hits1], It->GetClock(), It->GetShot(), It->GetStep(), It->GetFront(), *L.ToCompactString(), It->IsMusicPlaying());
+                            const AFeyMap* Fm = AFeyMap::Get(Chuck->GetWorld()); const ADockGameMode* Mode = Chuck->GetWorld()->GetAuthGameMode<ADockGameMode>();
+                            const int32 Mine = AFeyAscension::HisStep();
+                            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ASCENSION_SHOT name=%s clock=%.2f shot=%s step=%.2f lift=%.0f behind_shown=%d mine=%d gone=%d region_music=%d chuck=%s music=%d"), ShotName[R->Hits1], It->GetClock(), It->GetShot(), It->GetStep(), It->GetLift(),
+                                Fm ? Fm->StairShown(0, Mine) : -1, Fm ? Fm->StairShown(Mine, Mine + 1) : -1, Fm ? Fm->StairGoneCount() : -1, Mode ? Mode->CountMusicPlaying() : -1, *L.ToCompactString(), It->IsMusicPlaying());
                             if (R->Hits1 == 1) Check(It->IsMusicPlaying(), TEXT("ascension_music"));
-                            // (he walks the first shots, the stair is drawn up only after the jolt, and reaches him as his step lifts)
-                            if (R->Hits1 == 1) Check(It->GetStep() > 3.5f && It->GetStep() < 5.5f && It->GetFront() < 0.f, TEXT("ascension_walks"));
-                            if (R->Hits1 == 6) Check(It->GetFront() > It->GetStep() - 1.5f && It->GetStep() < 6.f, TEXT("ascension_draws_up_to_him"));
-                            if (R->Hits1 == 10) Check(It->GetStep() > 40.f && It->GetFront() > It->GetStep() - 1.f, TEXT("ascension_pulls_him_up"));
+                            // (2026-11-30, the user: the Feywild's music stayed on under it) only the scene's track plays
+                            if (R->Hits1 == 1) Check(Mode && Mode->CountMusicPlaying() == 0, TEXT("ascension_region_music_out"));
+                            // (he walks the first shots on the stair as built; at the cut to his close-up his step is its end, nothing
+                            // behind it; high up it has lifted him, its upper steps gone up into the tower's cloud)
+                            if (R->Hits1 == 1) Check(It->GetStep() > 3.5f && It->GetStep() < 5.5f && It->GetLift() == 0.f && Fm && Fm->StairShown(0, Mine) == Mine, TEXT("ascension_walks"));
+                            if (R->Hits1 == 5) Check(Fm && Fm->StairShown(0, Mine) == 0 && Fm->StairShown(Mine, Mine + 1) == 1 && It->GetLift() == 0.f, TEXT("ascension_his_step_is_the_end"));
+                            if (R->Hits1 == 9) Check(It->GetLift() > 7000.f && Fm && Fm->StairGoneCount() > Mine + 5 && Fm->StairShown(Mine, Mine + 1) == 1, TEXT("ascension_pulls_him_up"));
                             ++R->Hits1;
                         }
                     }

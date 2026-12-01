@@ -2,6 +2,62 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 1 — The Ascension's third round (the spiral drawn up, swans), the Feywild music fix, goat-legged marble satyrs (Claude)
+
+- **Asked:**
+  - "the fewild main music stayed stuck on as the cutscene music played ... fix that";
+  - "I don't want to see clouds falling away, you can skip to him up close with the cloud platform he's on as the end of the
+    staircase, then ... the very top-most clouds to be disappearing out of sight of these shots, so that it's like the spiral
+    is retracting ... more cinematic too with some swans flying by";
+  - "take the maze statures and give them actual satyr goat legs (while still being marble)".
+- **Source:** `main` at f3c71ca6; this commit.
+- **Done:**
+  - **Music.** The scene only held the region music; it never faded the Feywild track that was playing. Now it fades every
+    region track at the start (`FadeOutMusic`), holds them until 3 s after its end, and on a skip lets them back after 1.5 s.
+    `ADockGameMode::CountMusicPlaying` was added for the test.
+  - **The stair** (`FeyMap.cpp`) is now 150 parts, a step each, pivoted at each tread's middle. Nothing shrinks any more.
+    - `PoseStair` lifts and turns the whole spiral rigidly about the tower's axis (`StairScrew`). The steps below his go at
+      a cut, and any other step goes once it has risen right inside the tower cloud's underside.
+    - `PoseStairPart` poses his step alone at the platform's mouth; `PoseStairLanded` leaves it there afterwards (`LandedPart`).
+  - **The scene** (`FeyAscension.cpp`) keeps the walking, jolt and look-back shots.
+    - At 22 s it cuts to a close-up with his step as the stair's end; the Unravel and Brink shots are gone.
+    - From the music's hit at 28 s the spiral rises (370 m by 83 s) and turns 1 radian per 25 m, carrying him at its end.
+    - Its coils go up into the tower's cloud.
+    - Two shots changed: Reel is now a wide view of the rising spiral, and Ahead is shot from inside the spiral.
+    - In the side view he goes up into the cloud. He comes out of it on his step at the platform's mouth, where the step
+      swells into a cloud platform.
+  - **Swans:** a V of five swans (FeyDelights' swans, exposed as `FeyDelightsKit`) flies across the frame, placed relative to
+    the camera, in the Reel, Look, Over and Loom shots.
+  - **Satyrs** (`Tools/build_fey_satyr.py`, goatify): every maze satyr and the two at the heart's arch (both meshes) now stand
+    on goat's legs in the faun's own stance:
+    - the scan's legs are cut away from the upper thigh;
+    - Skin-modifier legs with displaced fur locks down past the knee, the hock high and back, slim cannons;
+    - cloven hooves where his feet stood, one on the foot-clapper.
+    - About 85,000 triangles each (the budget is now 90,000; the legs' fur is partly spared from decimation). Review renders
+      `_review_side/_legs` were added.
+    - `import_fey_satyr.py` gained `CHUCK_FEY_SATYR_STATUES_ONLY=1`, which re-imported only the two meshes.
+  - Life step 57: 16 stills and new checks: `ascension_region_music_out`, `ascension_his_step_is_the_end`, and
+    `ascension_pulls_him_up` (lift over 70 m, steps gone into the cloud).
+- **Validation (actual):**
+  - Uncooked life runs from step 50 (`Local/ascend3-life-1..3.log`): every Ascension and platform check passed. The region
+    music count is 0 under the scene.
+  - Run 3 went on through step 65 with no failed check. Its `Life_MazeSatyr`/`MazeFrownWide` stills show the goat legs in
+    the maze.
+  - The final satyr build (toes cut lower, the pastern joined to the hoof) has been seen only in Blender's review renders
+    and in the package.
+  - Package: `Tools/Build-Game.ps1 -Package` (`Local/ascend3-package.log`, `Local/verify-package-20261130-225958.log`): 50 steps, 182 passes, none retried, VERIFIED_ALL. Promoted as ZephyrosAscensionSpiral.
+- **Known flaws:**
+  - Not watched in motion by a person.
+  - The swans' wings are flat cards; from far off their beat reads as stiff.
+  - The spiral turns and lifts as one rigid helix. It does not follow its own path, so near the end he rises under the
+    tower's middle, out of sight in the cloud, and comes out at the platform's mouth after a cut.
+  - The steps that rise into the cloud vanish there unseen, but the last few under him stay inside the cloud until the scene ends.
+  - The satyrs' fur locks are noise-carved and faceted up close. The cut at the hips shows as a line where the fur begins.
+    The tail is not modelled.
+  - The platform floor still reads green in this light.
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude for the tower's later slices (they wait
+  on the user's voice lines and references, and the user's approval).
+
 ## November 30 (third) — The Ascension rebuilt as a film scene to the user's track (Claude)
 
 - **Asked:** the user supplied the Ascension's music (`zephyros_Ascension.wav`, "doesnt have to go for full length") and

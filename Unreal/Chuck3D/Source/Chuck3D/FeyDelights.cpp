@@ -218,6 +218,9 @@ namespace
     }
 }
 
+void FeyDelightsKit::SwanBody(FMapSurf& S) { MakeSwanBody(S); }
+void FeyDelightsKit::SwanWing(FMapSurf& S, float Side) { MakeSwanWing(S, Side); }
+
 int32 AFeyDelights::RingCigarettes = 0;
 int32 AFeyDelights::RingVisits = 0, AFeyDelights::WispMoves = 0, AFeyDelights::KoiScatters = 0, AFeyDelights::Bursts = 0, AFeyDelights::SignTurns = 0, AFeyDelights::CrowFlights = 0;
 float AFeyDelights::MusicDip = 1.f, AFeyDelights::SwanHold = -1.f;

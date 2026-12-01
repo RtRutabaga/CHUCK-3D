@@ -1520,6 +1520,10 @@ void ADockGameMode::FadeOutMusic(float Seconds)
     for(const TWeakObjectPtr<UAudioComponent>& Track : MusicTracks)
         if(Track.IsValid() && Track->IsPlaying()) Track->FadeOut(Seconds,0.f);
 }
+int32 ADockGameMode::CountMusicPlaying() const
+{
+    int32 N = 0; for (const TWeakObjectPtr<UAudioComponent>& Track : MusicTracks) N += Track.IsValid() && Track->IsPlaying(); return N;
+}
 void ADockGameMode::HoldMusic(float Seconds)
 {
     MusicHoldUntil = GetWorld()->GetTimeSeconds() + Seconds;

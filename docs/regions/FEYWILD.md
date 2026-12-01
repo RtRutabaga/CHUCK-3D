@@ -354,6 +354,10 @@ The user: the gaps through the rock and the floating petals in the first canyon 
   - The hit plants' shortcuts all come out on the way.
 - **Statues.**
   - Along the way: marble satyrs on plinths at every smiling mark (17), SMK's public-domain scan of the Medici Faun, laughing as carved. Two more flank the heart's arch.
+    (2026-11-30, the user: "give them actual satyr goat legs (while still being marble)".) All of them now stand on goat's legs
+    in the faun's own stance (`Tools/build_fey_satyr.py`, goatify): the scan's legs cut away from the upper thigh, shaggy
+    carved fur down past the knee, the hock high and back, slim cannons and cloven hooves where his feet stood (one on the
+    block). About 85,000 triangles each.
   - In about twenty dead ends: the same faun re-carved to a scowl (`Tools/build_fey_satyr.py`: mouth corners down, lips pressed, brows drawn down and together). Each is set back from the dead end's way in and faces it.
   - Sources and licences: `Tools/Fetch-FeySatyr.ps1`. The scan is under the Public Domain Mark; the marble is Poly Haven marble_01, CC0.
   - `Tools/import_fey_satyr.py` makes `SM_FeySatyr`, `SM_FeySatyrFrown` and `M_FeyMarble`. The material is projected from three sides (the scan has no UVs), with a little grime and moss low down.
