@@ -48,16 +48,34 @@ Cloud giants are about 7.3 m (24 ft) tall, so everything Zephyros uses is built 
 - **The trigger.** He walks up the plaza in the maze's heart onto the stair's first tread, and the Ascension begins.
   - There is no YES/NO prompt: the brief allows no question prompts for transitions.
   - The walked climb (and the landing's boundary) is replaced. The stair's footing stays under the first treads only.
-- **The cutscene** (no control; Esc skips):
-  1. behind him at the stair's foot: the cloud stirs, and the treads begin to carry him up like an escalator;
-  2. beside him: the hedge tops sink away;
-  3. wide, from the maze: a tiny figure on the winding white band;
-  4. high over the Feywild: the maze, the woods and the low sun below;
-  5. the tower looms, from low under its cloud;
-  6. the side view (the 2D beat): the tower on its cloud, while the stair draws up behind him into the cloud;
-  7. he steps off onto the southern platform, and control returns.
-  - **Music:** the 2D game's own `zephyros_tower.wav` (its Cloud Staircase/Tower piece), faded at the end of a phrase,
-    until the user supplies another.
+- **The cutscene** (no control; Esc skips). Rebuilt the same day to the user's direction: not an escalator, but "first the
+  cut scene shows chuck walking ... then movement of the cloud steps and his reaction to the sudden movement, then the cloud
+  stair spiral begins retracting and when it catches up to him ... the cloud step hes on is the last step, and the spiral
+  retracts upward in a way that also pulls him upward ... when he arrives at the tower he's standing on a cloud platform at
+  the top", cinematic, "like something that would be a scene in a movie". Cut to the user's track (91 s of it):
+  1. Foot (0 s): low behind him on the courtyard floor as he walks onto the first treads, the stair winding up ahead;
+  2. Climb (8 s): beside him a little way up, still walking, the fountain behind;
+  3. Lurch (15.5 s): toward him on the stair; at 19 s, on the music's swell, the treads tremble and jolt (every part
+     shudders, the camera too); he braces and turns to look back down the stair;
+  4. Unravel (22 s): wide from the courtyard: the stair is drawn up from its foot, each three-step part shrinking into
+     the one above, toward him;
+  5. Brink (26 s): over his shoulder as it reaches the step behind him; his step is now the last;
+  6. Catch (28 s, the music's hit): low, outside: his step lifts away up the spiral with him on it; he braces again;
+  7. Lift (33 s): beside him riding up, the hedges sinking;
+  8. Reel (41 s): far and wide: the white band reeling up into the sky with a speck at its end;
+  9. Look (50 s): close on him high up, looking left and right;
+  10. Over (58 s): high behind him, the Feywild far below;
+  11. Ahead (66 s): from out to the side, he rides on, the stair winding up beyond him into the tower's cloud;
+  12. Loom (72 s): from far out under the tower's cloud, the tower above;
+  13. Draw (77.5 s, the music's new section): the 2D game's side view, the tower on its cloud, the stair drawn in after him;
+  14. Arrive (83 s): from the air beyond the platform's mouth, he rises past the platform's wall on his step, which
+      swells into a cloud platform at the mouth; he turns to the tower and steps onto the stone toward the doors (91 s);
+      control returns.
+  - The stair stays drawn up afterwards; only his cloud platform is left at the platform's mouth.
+  - **Music:** the user's own `Zephyros_Ascension.wav` (`SourceAssets/Audio`, whole, 226 s). `Tools/import_zephyros_ascension.py`
+    imports its first 96 s as `SW_ZephyrosAscension`; the scene fades it out over its last 3 s. The cuts follow its
+    loudness: a quiet start, a swell at 19-21 s, a hush at 22-27 s, a hit at 28 s, a new section at 77.5 s.
+    (`SW_ZephyrosTower`, the 2D game's piece, is no longer played.)
 - **The tower's exterior** (`FeyTower.cpp`), rebuilt after the goal image, at a closer level of detail, as one exterior
   seen both from far off and from the platform:
   - a tiered pale-stone base with buttresses, pinnacles and lit arched windows;
@@ -70,14 +88,15 @@ Cloud giants are about 7.3 m (24 ft) tall, so everything Zephyros uses is built 
   - a broad paved way north to the great arch, whose doors stand shut (the boundary until the Aerie is built);
   - "Feywild Tower Platform" as its respawn spot;
   - stepping off the edge puts him back on the platform after a fade, as a fall would.
-- **Tests:** life step 57 (it replaced the walked climb's check): he walks onto the first tread and it begins; stills
-  at each shot; it runs its 45 s and leaves him standing on the platform with the stair drawn up; the doors stop him
-  (1781 cm from the axis), the platform's far edge and side stop him (1086 cm from its centre, on the floor); started
-  again and skipped 4 s in, he is on the platform. Stills `Life_Ascend*`, `Life_TowerDoors`, `Life_TowerUp`,
-  `Life_TowerSide`, `Life_TowerFromMaze`.
+- **Tests:** life step 57 (it replaced the walked climb's check): he walks onto the first tread and it begins; 17 stills
+  through the shots (`Life_Ascend*`); he is still walking up the lower treads in the second shot with the stair whole; the
+  drawing-up has reached the step behind him by the brink; high up the stair is drawn up to his step; it runs its 91 s
+  and leaves him on the platform with the stair drawn up; the doors stop him (about 1781 cm from the axis, walked straight
+  at the tower), the platform's far edge and side stop him; started again and skipped 4 s in, he is on the platform.
+  Stills `Life_TowerDoors`, `Life_TowerUp`, `Life_TowerSide`, `Life_TowerFromMaze`.
 - **As built, differences from the plan above:** no fade-back when stepping off the edge (hidden walls stop him instead);
-  the walked stair's landing and its respawn spot are still there but unreachable except from the dev menu; the tower
-  piece plays once (105 s) and the maze's music returns after it.
+  the walked stair's landing and its respawn spot are still there but unreachable except from the dev menu; the music
+  plays once and the maze's music returns after it.
 - **Also:** from 383 m up the painted land ended in black a few kilometres out; a skirt of far hills now runs from the
   painted distance to the horizon (`FeyDistanceSkirt`).
 

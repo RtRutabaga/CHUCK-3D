@@ -637,20 +637,26 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (Ph == 1)
                 {
                     // stills at each shot, by the scene's own clock
-                    static const float ShotAt[] = {3.f, 9.f, 15.f, 21.5f, 28.f, 33.5f, 38.f, 43.5f};
-                    static const TCHAR* ShotName[] = {TEXT("AscendFoot"), TEXT("AscendRise"), TEXT("AscendBand"), TEXT("AscendOver"), TEXT("AscendLoom"), TEXT("AscendDraw1"), TEXT("AscendDraw2"), TEXT("AscendPlatform")};
+                    // (2026-11-30, the second Ascension: a still in each shot, two in the lurch and the arrival)
+                    static const float ShotAt[] = {4.f, 11.5f, 18.5f, 20.2f, 21.6f, 24.5f, 27.4f, 30.f, 37.f, 45.f, 54.f, 62.f, 69.f, 75.f, 80.f, 86.f, 90.5f};
+                    static const TCHAR* ShotName[] = {TEXT("AscendFoot"), TEXT("AscendClimb"), TEXT("AscendLurch1"), TEXT("AscendLurch2"), TEXT("AscendLurch3"), TEXT("AscendUnravel"), TEXT("AscendBrink"), TEXT("AscendCatch"), TEXT("AscendLift"), TEXT("AscendReel"), TEXT("AscendLook"), TEXT("AscendOver"), TEXT("AscendAhead"), TEXT("AscendLoom"), TEXT("AscendDraw"), TEXT("AscendArrive1"), TEXT("AscendArrive2")};
+                    constexpr int32 NShots = UE_ARRAY_COUNT(ShotAt);
                     for (TActorIterator<AFeyAscension> It(Chuck->GetWorld()); It; ++It)
                     {
-                        if (R->Hits1 < 8 && It->GetClock() >= ShotAt[R->Hits1])
+                        if (R->Hits1 < NShots && It->GetClock() >= ShotAt[R->Hits1])
                         {
                             Shot(ShotName[R->Hits1]);
-                            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ASCENSION_SHOT name=%s clock=%.2f shot=%s step=%.1f chuck=%s music=%d"), ShotName[R->Hits1], It->GetClock(), It->GetShot(), It->GetStep(), *L.ToCompactString(), It->IsMusicPlaying());
+                            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ASCENSION_SHOT name=%s clock=%.2f shot=%s step=%.2f front=%.2f chuck=%s music=%d"), ShotName[R->Hits1], It->GetClock(), It->GetShot(), It->GetStep(), It->GetFront(), *L.ToCompactString(), It->IsMusicPlaying());
                             if (R->Hits1 == 1) Check(It->IsMusicPlaying(), TEXT("ascension_music"));
+                            // (he walks the first shots, the stair is drawn up only after the jolt, and reaches him as his step lifts)
+                            if (R->Hits1 == 1) Check(It->GetStep() > 3.5f && It->GetStep() < 5.5f && It->GetFront() < 0.f, TEXT("ascension_walks"));
+                            if (R->Hits1 == 6) Check(It->GetFront() > It->GetStep() - 1.5f && It->GetStep() < 6.f, TEXT("ascension_draws_up_to_him"));
+                            if (R->Hits1 == 10) Check(It->GetStep() > 40.f && It->GetFront() > It->GetStep() - 1.f, TEXT("ascension_pulls_him_up"));
                             ++R->Hits1;
                         }
                     }
-                    if (Chuck->IsInFeyAscension()) { if (Now - R->PkT0 > 70.f) { Check(false, TEXT("ascension_ends")); Leave57(); } return; }
-                    Check(Now - R->PkT0 > AFeyAscension::End - 2.f && R->Hits1 == 8, TEXT("ascension_ran_whole"));
+                    if (Chuck->IsInFeyAscension()) { if (Now - R->PkT0 > AFeyAscension::End + 25.f) { Check(false, TEXT("ascension_ends")); Leave57(); } return; }
+                    Check(Now - R->PkT0 > AFeyAscension::End - 2.f && R->Hits1 == NShots, TEXT("ascension_ran_whole"));
                     R->OrchidSub = 2; R->PkT0 = Now; return;
                 }
                 const FVector2D Pc = PlatformCentre(), Face = TowerFace(), Th = TowerHub(), Sd(-Face.Y, Face.X);
@@ -666,21 +672,21 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         Check(AFeyMap::bAscended, TEXT("stair_drawn_up"));
                         return;
                     }
-                    if (T < 10.f) { Drive(-FVector(Face, 0.f)); return; }                                   // into the doors: shut
-                    if (T < 10.1f && R->Hits0 != 2) { R->Hits0 = 2; const float Dt = FVector2D::Distance(FVector2D(L), Th); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_DOORS from_axis=%.0f"), Dt); Check(Dt > 1700.f && Dt < 1950.f, TEXT("tower_doors_hold")); return; }
-                    if (T < 22.f) { Drive(FVector(Face, 0.f)); return; }                                     // off the far edge (the stair's mouth)
-                    if (T < 22.1f && R->Hits0 != 3) { R->Hits0 = 3; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_EDGE from_platform=%.0f feet=%.0f"), FVector2D::Distance(FVector2D(L), Pc), L.Z - Stand); Check(FVector2D::Distance(FVector2D(L), Pc) > PlatformRadius() - 150.f && FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() + 40.f && L.Z - Stand > TowerFoot() - 30.f, TEXT("tower_edge_holds")); return; }
-                    if (T < 29.f) { Drive(FVector(Sd, 0.f)); return; }                                       // and off its side
-                    if (T < 29.1f && R->Hits0 != 4) { R->Hits0 = 4; Drive(FVector::ZeroVector); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_SIDE from_platform=%.0f feet=%.0f"), FVector2D::Distance(FVector2D(L), Pc), L.Z - Stand); Check(FVector2D::Distance(FVector2D(L), Pc) > PlatformRadius() - 150.f && FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() + 40.f && L.Z - Stand > TowerFoot() - 30.f, TEXT("tower_side_holds")); return; }
-                    if (T < 31.f) { Cam(FVector(Pc + Face * 900.f + Sd * 250.f, TowerFoot() + 220.f), FVector(Th + Face * 1700.f, TowerFoot() + 900.f)); return; }
-                    if (T < 31.1f && R->Hits0 != 5) { R->Hits0 = 5; Shot(TEXT("TowerDoors")); return; }
-                    if (T < 33.f) { Cam(FVector(Pc + Face * 600.f - Sd * 300.f, TowerFoot() + 120.f), FVector(Th, TowerFoot() + 7000.f)); return; }
-                    if (T < 33.1f && R->Hits0 != 6) { R->Hits0 = 6; Shot(TEXT("TowerUp")); return; }
-                    if (T < 35.f) { Cam(FVector(Th + Sd * 21000.f + Face * 3000.f, TowerFoot() + 2500.f), FVector(Th, TowerFoot() + 6000.f)); return; }
-                    if (T < 35.1f && R->Hits0 != 7) { R->Hits0 = 7; Shot(TEXT("TowerSide")); return; }
-                    if (T < 37.f) { Cam(FVector(Hub + FVector2D(1.f, .3f).GetSafeNormal() * 40000.f, 2200.f), FVector(Th, TowerFoot() + 6000.f)); return; }
-                    if (T < 37.1f && R->Hits0 != 8) { R->Hits0 = 8; Shot(TEXT("TowerFromMaze")); return; }
-                    if (T < 37.2f) return;
+                    if (T < 26.f) { Drive(FVector((Th - FVector2D(L)).GetSafeNormal(), 0.f)); return; }                                   // into the doors: shut
+                    if (T < 26.1f && R->Hits0 != 2) { R->Hits0 = 2; const float Dt = FVector2D::Distance(FVector2D(L), Th); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_DOORS from_axis=%.0f"), Dt); Check(Dt > 1700.f && Dt < 1950.f, TEXT("tower_doors_hold")); return; }
+                    if (T < 48.f) { Drive(FVector(Face, 0.f)); return; }                                     // off the far edge (the stair's mouth)
+                    if (T < 48.1f && R->Hits0 != 3) { R->Hits0 = 3; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_EDGE from_platform=%.0f feet=%.0f"), FVector2D::Distance(FVector2D(L), Pc), L.Z - Stand); Check(FVector2D::Distance(FVector2D(L), Pc) > PlatformRadius() - 150.f && FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() + 40.f && L.Z - Stand > TowerFoot() - 30.f, TEXT("tower_edge_holds")); return; }
+                    if (T < 56.f) { Drive(FVector(Sd, 0.f)); return; }                                       // and off its side
+                    if (T < 56.1f && R->Hits0 != 4) { R->Hits0 = 4; Drive(FVector::ZeroVector); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_SIDE from_platform=%.0f feet=%.0f"), FVector2D::Distance(FVector2D(L), Pc), L.Z - Stand); Check(FVector2D::Distance(FVector2D(L), Pc) > PlatformRadius() - 150.f && FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() + 40.f && L.Z - Stand > TowerFoot() - 30.f, TEXT("tower_side_holds")); return; }
+                    if (T < 58.f) { Cam(FVector(Pc + Face * 900.f + Sd * 250.f, TowerFoot() + 220.f), FVector(Th + Face * 1700.f, TowerFoot() + 900.f)); return; }
+                    if (T < 58.1f && R->Hits0 != 5) { R->Hits0 = 5; Shot(TEXT("TowerDoors")); return; }
+                    if (T < 60.f) { Cam(FVector(Pc + Face * 600.f - Sd * 300.f, TowerFoot() + 120.f), FVector(Th, TowerFoot() + 7000.f)); return; }
+                    if (T < 60.1f && R->Hits0 != 6) { R->Hits0 = 6; Shot(TEXT("TowerUp")); return; }
+                    if (T < 62.f) { Cam(FVector(Th + Sd * 21000.f + Face * 3000.f, TowerFoot() + 2500.f), FVector(Th, TowerFoot() + 6000.f)); return; }
+                    if (T < 62.1f && R->Hits0 != 7) { R->Hits0 = 7; Shot(TEXT("TowerSide")); return; }
+                    if (T < 64.f) { Cam(FVector(Hub + FVector2D(1.f, .3f).GetSafeNormal() * 40000.f, 2200.f), FVector(Th, TowerFoot() + 6000.f)); return; }
+                    if (T < 64.1f && R->Hits0 != 8) { R->Hits0 = 8; Shot(TEXT("TowerFromMaze")); return; }
+                    if (T < 64.2f) return;
                     Uncam(); R->Hits0 = 0; R->OrchidSub = 3; R->bPlaced = false; R->PhaseStart = Now; return;   // (again, to skip it)
                 }
                 if (Ph == 5)   // skipped four seconds in: on the platform shortly after

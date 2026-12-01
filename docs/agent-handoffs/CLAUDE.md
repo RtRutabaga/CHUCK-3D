@@ -2,6 +2,53 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## November 30 (third) — The Ascension rebuilt as a film scene to the user's track (Claude)
+
+- **Asked:** the user supplied the Ascension's music (`zephyros_Ascension.wav`, "doesnt have to go for full length") and
+  redirected the scene. Not an escalator: he walks up a little, with cinematic cuts; the cloud steps move suddenly and he
+  reacts; the spiral retracts from below until his step is the last; then it retracts upward, pulling him with it, shot
+  from angles that look good and keep it simple; some shots of him high up looking back and forth; he arrives standing
+  on a cloud platform at the tower. "Like something that would be a scene in a movie."
+- **Source:** `main` at de4304cd; this commit.
+- **Done:**
+  - `FeyAscension.h/.cpp` rewritten. The shot list, with the cuts on the track's own landmarks (from its loudness: a
+    swell at 19-21 s, a hush at 22-27 s, a hit at 28 s, a new section at 77.5 s), is in `ZEPHYROS-TOWER.md`.
+    - 0-19 s: he walks the lower treads (72 cm/s) in two shots.
+    - 19 s: the treads tremble and jolt (every stair part shudders, the camera too). He braces (the landing clip,
+      slowed) and turns to look back.
+    - 22-28 s: the stair is drawn up from its foot to the step behind him.
+    - 28 s: his step lifts. He rides it up the spiral with the steps behind and just ahead drawn in, quickening through
+      wide and close shots. Then the tower loom and the 2D side view.
+    - 83-91 s: he rises out of the tower's cloud on his step, which swells into a cloud platform at the platform's mouth,
+      turns to the tower and walks onto the stone. Control returns there. Esc still skips.
+  - The stair (`FeyMap.cpp`): the whole stair, the foot included, is now 50 parts of three steps. Each is pivoted at its
+    upper end, so `PoseStair` shrinks it into the next part as the drawing-up passes over it, and shudders it. A separate
+    rider tread (`PoseStairRider`) carries him. Once he has gone up, the stair stays drawn up, with his cloud platform left at
+    the mouth (`PoseStairLanded`, also on rebuild).
+  - Music: `SourceAssets/Audio/Zephyros_Ascension.wav` (the user's, whole, LFS). `Tools/import_zephyros_ascension.py`
+    imports its first 96 s as `SW_ZephyrosAscension` (12 MB); the scene fades it over its last 3 s.
+  - Life step 57 has 17 stills and three new checks: walks, draws up to him, pulls him up. The platform phase walks him
+    straight at the tower's axis and has longer windows, because he now steps off near the platform's edge.
+- **Validation (actual):**
+  - Uncooked life test from step 50 through step 57, eight times while framing the shots (`Local/ascend2-life-2..8.log`).
+    The last run has every Ascension and platform check passing: the scene runs its 91 s, he is on the platform
+    (963 cm from its centre, on the floor), the stair is drawn up, the doors/edge/side hold, and the skip works.
+    Stills in `Saved/Screenshots/WindowsEditor/FeyMap/Life_Ascend*.png`.
+  - The landed cloud's 4 cm drop under the stone came after that run and has not been seen in a still.
+  - Package: `Tools/Build-Game.ps1 -Package` (`Local/ascend2-package.log`, `Local/verify-package-20261130-193815.log`): 50 steps, 182 passes, none retried, VERIFIED_ALL. Promoted as ZephyrosAscensionFilm.
+- **Known flaws:**
+  - Not watched in motion by a person; the stills show single frames.
+  - His reactions use the landing clip and body turns only (no head look, no arms out for balance).
+  - The ride is steep high up (the stair climbs about 5 m a step there), so he rises faster than he moves along.
+  - The steps ahead of him are drawn in as they reach him rather than travelling, which reads as reeling in the wide
+    shots but may look like shrinking up close.
+  - The parts shrink rather than fold or roll up.
+  - The first shot's framing is loose and he is small in it.
+  - The platform's floor reads green at this light (unchanged).
+  - No wind or cloud sound.
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude for the tower's later slices (they wait
+  on the user's voice lines and references, and the user's approval).
+
 ## November 30 (second) — The maze's heart as a ruined fey courtyard (Claude)
 
 - **Asked:** the user answered the tower plan's questions. They will supply Zephyros' soundtrack, voice lines and
