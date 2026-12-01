@@ -17,6 +17,9 @@ given goat's legs in the faun's own stance (goatify): the scan's human legs are 
 stump, the base and the block under his raised foot kept); in their place, on joints set out from the scan's own legs, shaggy
 thighs whose fur is carved in long locks down past the knee, the knee forward, the hock high and back, a slim cannon and a
 cloven hoof standing where his foot stood. The thighs reach up into the hips, so the fur covers the groin.
+(2026-12-01, the user: "have the goat legs go all the way to the hips".) The scan's own hips, groin and buttocks are carved
+into the same fur from a ragged line about the waist (HIP_TOP), so he is goat from the waist down; the legs are subdivided
+finer (4 levels) so their fur meets the hips' without a hem. No sash: the ragged waist reads well without one.
 
 Each: stood on the origin, 141.5 cm tall (the cast's height), about 90,000 triangles (70,000 before the goat legs) with the head and the legs' fur kept denser (its expression
 must read), written to SourceAssets/Props/Feywild/Satyr/<name>.fbx (metres), with review renders of the face beside it.
@@ -105,6 +108,7 @@ LEGS = (
     ((0., 14.), (6.4, 64.), [(7., 3., 77., 9.4), (7.5, .5, 70., 9.), (8., -2.5, 61., 7.8), (7., -6.5, 48., 5.3), (7.8, -.5, 38.5, 4.3),
                              (9., 8.5, 27.5, 3.), (8.7, 5.5, 17., 2.1), (8.5, 2.5, 10.5, 2.2)], 6.4),
 )
+HIP_TOP = 89.   # the fur's top edge in front (cm; the navel is about 94, the hip crests about 90)
 
 
 def goatify(ob):
@@ -121,6 +125,23 @@ def goatify(ob):
     tex = bpy.data.textures.new('FurLocks', 'CLOUDS'); tex.noise_scale = 1.1; tex.noise_depth = 3; tex.noise_basis = 'IMPROVED_PERLIN'
     bpy.ops.object.empty_add(location=(0, 0, 0)); squeeze = bpy.context.object; squeeze.scale = (1., 1., 4.5)
     tex2 = bpy.data.textures.new('FurTufts', 'CLOUDS'); tex2.noise_scale = .45; tex2.noise_depth = 1
+    # (2026-12-01, the user: "have the goat legs go all the way to the hips".) The scan's own hips, groin and buttocks are
+    # carved into the same fur, from a ragged line about the waist (a little higher behind) down to where the legs join; the
+    # scan is dense there (edges about 0.4 cm), so the locks are displaced into its own surface and it stays one with the
+    # torso above. The hand by his left hip (x 18 and out) and the tree stump (x 16 and out, below 70) are left alone.
+    g = ob.vertex_groups.new(name='HipFur')
+    for v in me.vertices:
+        x, y, z = v.co
+        if z < 56. or x < -30. or x > (15. if z < 70. else 17.): continue
+        top = HIP_TOP + .12 * max(0., y) + 1.4 * math.sin(x * .9 + y * .3) + .9 * math.sin(x * 2.3 - y * .7 + 1.)
+        w = max(0., min(1., (top - z) / 3.5))
+        if w > 0: g.add([v.index], w, 'REPLACE')
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    d = ob.modifiers.new('HipLocks', 'DISPLACE'); d.texture = tex; d.texture_coords = 'OBJECT'; d.texture_coords_object = squeeze
+    d.strength = 4.2; d.mid_level = .2; d.vertex_group = 'HipFur'
+    d2 = ob.modifiers.new('HipTufts', 'DISPLACE'); d2.texture = tex2; d2.texture_coords = 'LOCAL'; d2.strength = 1.4; d2.mid_level = .5; d2.vertex_group = 'HipFur'
+    bpy.ops.object.modifier_apply(modifier='HipLocks'); bpy.ops.object.modifier_apply(modifier='HipTufts')
+    ob.vertex_groups.remove(ob.vertex_groups['HipFur'])
     parts = []
     for li, (_, _, joints, floor) in enumerate(LEGS):
         hx, hy, _, _ = joints[-1]
@@ -132,7 +153,7 @@ def goatify(ob):
         sk = leg.modifiers.new('Skin', 'SKIN')
         for i, j in enumerate(joints): lm.skin_vertices[0].data[i].radius = (j[3], j[3] * (1.08 if j[2] > 45. else 1.))
         lm.skin_vertices[0].data[0].use_root = True
-        sub = leg.modifiers.new('Sub', 'SUBSURF'); sub.levels = sub.render_levels = 3
+        sub = leg.modifiers.new('Sub', 'SUBSURF'); sub.levels = sub.render_levels = 4   # (4, not 3: as fine as the scan's hips, so their fur meets without a hem)
         bpy.ops.object.modifier_apply(modifier='Skin'); bpy.ops.object.modifier_apply(modifier='Sub')
         # the fur: thick from the hip, thinning out past the knee (a weight by height), its locks long and hanging
         g = leg.vertex_groups.new(name='Fur')
@@ -140,7 +161,7 @@ def goatify(ob):
             w = max(0., min(1., (v.co.z - 34.) / 12.))
             if w > 0: g.add([v.index], w, 'REPLACE')
         d = leg.modifiers.new('Locks', 'DISPLACE'); d.texture = tex; d.texture_coords = 'OBJECT'; d.texture_coords_object = squeeze
-        d.strength = 4.2; d.mid_level = .3; d.vertex_group = 'Fur'
+        d.strength = 4.2; d.mid_level = .22; d.vertex_group = 'Fur'
         d2 = leg.modifiers.new('Tufts', 'DISPLACE'); d2.texture = tex2; d2.texture_coords = 'LOCAL'; d2.strength = 1.4; d2.mid_level = .5; d2.vertex_group = 'Fur'
         bpy.ops.object.modifier_apply(modifier='Locks'); bpy.ops.object.modifier_apply(modifier='Tufts')
         parts.append(leg)
@@ -176,7 +197,7 @@ def finish(ob, name):
     # down to a game mesh, the head kept denser (a vertex group the decimation spares, inverted)
     g = ob.vertex_groups.new(name='Head')
     g.add([v.index for v in me.vertices if (v.co - head).length < 15. * s], 1., 'REPLACE')
-    g.add([v.index for v in me.vertices if v.co.z < 80. and v.co.x < 16. and (v.co - head).length >= 15. * s], .7, 'REPLACE')   # (the goat legs' fur, mostly spared too)
+    g.add([v.index for v in me.vertices if v.co.z < 95. and v.co.x < 17. and (v.co - head).length >= 15. * s], .8, 'REPLACE')   # (the goat legs' and hips' fur, mostly spared too)
     if len(me.polygons) > TRIS:
         m = ob.modifiers.new('Decimate', 'DECIMATE')
         m.ratio = TRIS / len(me.polygons); m.vertex_group = 'Head'; m.invert_vertex_group = True; m.vertex_group_factor = .85

@@ -2,6 +2,50 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 1 (second) — Satyrs goat from the waist down; frowning satyrs at the wrong turns' mouths (Claude)
+
+- **Asked:**
+  - "Have the goat legs go all the way to the hips, if it would make the transition easier you could have a waist sash on
+    him but only if you think that makes it easy and/or better";
+  - "add more of the frowning wrong path satyrs to starts ordering paths, when I played through I couldn't find any".
+- **Source:** `main` at 3fb05ead; this commit.
+- **Done:**
+  - **Hips** (`Tools/build_fey_satyr.py`, goatify):
+    - The scan's own hips, groin and buttocks are carved into fur from a ragged line about the waist (`HIP_TOP` 89 cm, a
+      little higher behind), displaced into its dense surface with the legs' lock and tuft noise, so it stays one with the
+      torso. The hand by his hip and the tree stump are left out.
+    - The legs are subdivided at 4 levels (was 3), and their locks sit a little further out, so the two furs meet without a
+      hem.
+    - The lower body is spared more by the decimation (0.8). About 89,700 triangles each.
+    - No sash: the ragged waist reads well without one.
+    - Both meshes were re-imported (`CHUCK_FEY_SATYR_STATUES_ONLY=1`).
+  - **Frowns** (`FeyMap.cpp`, maze build):
+    - The 20 dead-end frowns stood at the far ends of dead ends, out of sight.
+    - Now every wrong turn off the way through gets one just inside its mouth: against a hedge with no opening, facing the
+      junction, seen from the way. Across a ring's hedge it is straight across from the opening; through a radial wall it
+      is 2.4 to 3.2 m along.
+    - Wrong turns into parkour or lane cells, or within 3 m of a mark, gap, squeeze, parkour or another statue, get none
+      (logged as `CHUCK_FEY_MAZE_FROWNS dead_ends=20 wrong_turns=25 no_room=`).
+    - Decor now keeps clear of every frown.
+  - Life step 65: the `Life_MazeWrongTurn` still (the last wrong-turn frown, from the junction) and the check
+    `maze_wrong_turn_frowns` (at least 40; 45 built).
+- **Validation (actual):**
+  - Blender review renders (`SM_FeySatyr*_review_whole/side/legs.png`).
+  - Uncooked life runs from step 60:
+    - `Local/hips-life-1.log`: stills `Life_MazeSatyr` and `Life_MazeFrownWide` show the fur from the waist; 0 failures.
+    - `Local/frowns-life-1.log`: 45 frowns, check ok; the `Life_MazeWrongTurn` still shows the statue through the opening.
+  - Package: `Tools/Build-Game.ps1 -Package` (`Local/frowns-package.log`, `Local/verify-package-20261201-093438.log`).
+    - 50 steps, 182 passes, VERIFIED_ALL.
+    - `phleg` passed on its retry; it is a known flake, with nothing changed there.
+    - Promoted as SatyrHipsFrowns.
+- **Known flaws:**
+  - Nobody has walked the maze to judge whether 25 wrong-turn frowns are too many or too few.
+  - Through a radial wall, the statue stands in the corridor beside the hedge (about 80 cm left to pass).
+  - The hip fur is a curlier fleece than the legs' long locks, close up.
+  - Still no tail is modelled (the scan's small one shows above the fur behind).
+- **Next owner:** Next part of the work can be done by either agent; prefer Claude for the tower's later slices (they wait
+  on the user's voice lines and references, and the user's approval).
+
 ## December 1 — The Ascension's third round (the spiral drawn up, swans), the Feywild music fix, goat-legged marble satyrs (Claude)
 
 - **Asked:**

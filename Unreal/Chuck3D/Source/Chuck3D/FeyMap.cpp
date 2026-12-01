@@ -747,6 +747,54 @@ namespace
                         break;
                     }
             }
+            // (2026-12-01, the user: "add more of the frowning wrong path satyrs to [the] starts [of the] wrong paths, when I played
+            // through I couldn't find any") The dead ends' frowns stood at their far ends, out of sight. Now every wrong turn off the
+            // way through has one just inside its mouth, against a hedge with no opening, facing the junction, seen from the way.
+            {
+                const int32 DeadEndFrowns = Out.Frowns.Num(); int32 Skipped = 0; TArray<FVector2D> Taken;
+                for (const FVector4& Fr : Out.Frowns) Taken.Add(FVector2D(Fr.X, Fr.Y));
+                for (const FeyMap::FMazeMark& Mk : Out.Marks) Taken.Add(Mk.P);
+                for (const FeyMap::FMazeMark& Sq : Out.Squeezes) Taken.Add(Sq.P);
+                for (const FeyMap::FMazeGap& G : Out.Gaps) Taken.Add(G.C);
+                for (const FeyMap::FMazeParkour& Pk : Out.Parkour) for (float Sb = -560.f; Sb <= 420.f; Sb += 70.f) Taken.Add(MazeAt(Pk.R, Pk.Ac + Pk.Dir * Sb / Pk.R));
+                auto Free = [&](const FVector2D& P) { for (const FVector2D& Q : Taken) if (FVector2D::DistSquared(Q, P) < 300.f * 300.f) return false; return true; };
+                for (const int32 C : Way)
+                    for (const int32 B : Adj[C])
+                    {
+                        if (!Links.Contains(Key(C, B)) || WaySet.Contains(B) || ParkCells.Contains(B) || LaneCells.Contains(B) || B == Heart || B == Gate) continue;
+                        const int32 I = Ring(C), Ib = Ring(B); const float RmB = MazeR0 + (Ib + .5f) * MazePitch, SpanB = A1(B) - A0(B);
+                        FVector2D P, Mouth; bool bFound = false;
+                        if (Ib == I)   // through the wall between neighbours on one ring: along B's arc, against one of its hedges
+                        {
+                            const bool bUp = FMath::Abs(FMath::FindDeltaAngleRadians(A1(C), A0(B))) < .01f;
+                            const float Ab = bUp ? A0(B) : A1(B), Dir = bUp ? 1.f : -1.f;
+                            if (SpanB * RmB < 480.f) continue;
+                            Mouth = MazeAt(RmB, Ab);
+                            for (const float Along : {240.f, 320.f}) for (const float Sx : {1.f, -1.f})
+                            {
+                                const float A = Ab + Dir * Along / RmB;
+                                if (!bFound && SideClear(B, Ib + (Sx > 0.f ? 1 : -1), A, MazeR0 + (Ib + (Sx > 0.f ? 1 : 0)) * MazePitch, 90.f))
+                                { P = MazeAt(RmB + Sx * 72.f, A); bFound = Free(P); }
+                            }
+                        }
+                        else   // through a ring's hedge: against B's far hedge, straight across from the opening
+                        {
+                            const float Lo = FMath::Max(A0(C), A0(B)), Hi = FMath::Min(A1(C), A1(B)), Am = (Lo + Hi) * .5f, Sg = Ib > I ? 1.f : -1.f;
+                            Mouth = MazeAt(MazeR0 + FMath::Max(I, Ib) * MazePitch, Am);
+                            for (const float Off : {0.f, 150.f, -150.f})
+                            {
+                                const float A = Am + Off / RmB;
+                                if (bFound || A < A0(B) + 90.f / RmB || A > A1(B) - 90.f / RmB) continue;
+                                if (SideClear(B, Ib + (Sg > 0.f ? 1 : -1), A, MazeR0 + (Ib + (Sg > 0.f ? 1 : 0)) * MazePitch, 90.f))
+                                { P = MazeAt(RmB + Sg * 72.f, A); bFound = Free(P); }
+                            }
+                        }
+                        if (!bFound) { ++Skipped; continue; }
+                        const FVector2D Face = (Mouth - P).GetSafeNormal();
+                        Out.Frowns.Add(FVector4(P.X, P.Y, Face.X, Face.Y)); Taken.Add(P);
+                    }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAZE_FROWNS dead_ends=%d wrong_turns=%d no_room=%d"), DeadEndFrowns, Out.Frowns.Num() - DeadEndFrowns, Skipped);
+            }
             // (2026-11-23, the user: blue lamps as in the Deepwood, not as bright; very low fog in parts; more decor) Spread evenly
             // over the whole maze, so none of it marks the way: lanterns (0), plants at the hedges' feet (1), stone urns (2),
             // benches (3), patches of low fog (4), fallen petals (5).
@@ -756,6 +804,7 @@ namespace
                 for (const FeyMap::FMazeParkour& Pk : Out.Parkour) for (float Sb = -520.f; Sb <= 380.f; Sb += 90.f) Busy.Add(MazeAt(Pk.R, Pk.Ac + Pk.Dir * Sb / Pk.R));
                 for (const FeyMap::FMazeMark& Mk : Out.Marks) Busy.Add(Mk.P);
                 for (const FeyMap::FMazeGap& G : Out.Gaps) Busy.Add(G.C);
+                for (const FVector4& Fr : Out.Frowns) Busy.Add(FVector2D(Fr.X, Fr.Y));   // (2026-12-01: no urn or bench on a statue)
                 for (const FeyMap::FMazeMark& Sq : Out.Squeezes) { Busy.Add(Sq.P); const FVector2D Tn(-Sq.In.Y, Sq.In.X); Busy.Add(Sq.P + Tn * 130.f); Busy.Add(Sq.P - Tn * 130.f); }
                 auto Near = [&](const FVector2D& P, float Rr) { for (const FVector2D& B : Busy) if (FVector2D::DistSquared(B, P) < Rr * Rr) return true; return false; };
                 for (int32 C = 0; C < Total; ++C)

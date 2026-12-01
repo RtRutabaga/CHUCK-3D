@@ -358,7 +358,15 @@ The user: the gaps through the rock and the floating petals in the first canyon 
     in the faun's own stance (`Tools/build_fey_satyr.py`, goatify): the scan's legs cut away from the upper thigh, shaggy
     carved fur down past the knee, the hock high and back, slim cannons and cloven hooves where his feet stood (one on the
     block). About 85,000 triangles each.
+    (2026-12-01, the user: "have the goat legs go all the way to the hips".) The fur now starts at a ragged line about the
+    waist: the scan's hips, groin and buttocks are carved into it, and the legs' fur meets it without a hem. No sash (offered
+    by the user only if it helped; the ragged waist reads well without one). About 90,000 triangles each.
   - In about twenty dead ends: the same faun re-carved to a scowl (`Tools/build_fey_satyr.py`: mouth corners down, lips pressed, brows drawn down and together). Each is set back from the dead end's way in and faces it.
+    (2026-12-01, the user: "add more of the frowning wrong path satyrs to [the] starts [of the] wrong paths, when I played
+    through I couldn't find any".) Now 25 more stand just inside the mouths of the wrong turns off the way through, against
+    a hedge with no opening and facing the junction, so each is seen from the way (45 frowns in all; a few wrong turns have
+    no room for one beside their parkour, lanes or other marks: `CHUCK_FEY_MAZE_FROWNS ... no_room`). Still
+    `Life_MazeWrongTurn`; check `maze_wrong_turn_frowns` (at least 40).
   - Sources and licences: `Tools/Fetch-FeySatyr.ps1`. The scan is under the Public Domain Mark; the marble is Poly Haven marble_01, CC0.
   - `Tools/import_fey_satyr.py` makes `SM_FeySatyr`, `SM_FeySatyrFrown` and `M_FeyMarble`. The material is projected from three sides (the scan has no UVs), with a little grime and moss low down.
 - **Squeezes.** On the way, the hedges bulge in to leave a slot 80 cm wide and 3.6 m long for the hedges' full height, with flat faces to run on. He chimney-jumps to the top (8.5 m in 17 kicks in the test), and the bees knock him down.

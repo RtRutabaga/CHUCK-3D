@@ -848,6 +848,9 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     const FVector4& F = MazeFrowns()[0]; Views.Add({TEXT("MazeFrown"), FVector2D(F.X, F.Y), FVector2D(F.Z, F.W), 120.f, 0.f, 135.f, 155.f});
                     Views.Add({TEXT("MazeFrownWide"), FVector2D(F.X, F.Y), FVector2D(F.Z, F.W), 330.f, 0.f, 260.f, 100.f});
                     if (Since < .05f) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_FROWN at=%.0f,%.0f face=%.2f,%.2f"), F.X, F.Y, F.Z, F.W);
+                    // (2026-12-01) a wrong turn's frown (they follow the dead ends'), seen from the way through at its junction
+                    const FVector4& Fw = MazeFrowns().Last(); Views.Add({TEXT("MazeWrongTurn"), FVector2D(Fw.X, Fw.Y), FVector2D(Fw.Z, Fw.W), 560.f, 0.f, 140.f, 120.f});
+                    if (Since < .05f) { UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_FROWNS total=%d"), MazeFrowns().Num()); Check(MazeFrowns().Num() >= 40, TEXT("maze_wrong_turn_frowns")); }
                 }
                 for (const FVector4& Dc : MazeDecor()) if (int32(Dc.W) == 0) { Views.Add({TEXT("MazeLantern"), FVector2D(Dc.X, Dc.Y), FVector2D(FMath::Cos(Dc.Z), FMath::Sin(Dc.Z)), 160.f, 380.f, 110.f, 180.f}); break; }
                 for (const FVector4& Dc : MazeDecor()) if (int32(Dc.W) == 4) { Views.Add({TEXT("MazeFog"), FVector2D(Dc.X, Dc.Y), FVector2D::ZeroVector, 0.f, 700.f, 70.f, 20.f}); break; }
