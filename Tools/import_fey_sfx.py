@@ -26,6 +26,8 @@ SOUNDS.update(json.loads((ROOT / 'SourceAssets/Audio/SFX/fey-flytrap-sfx-manifes
 SOUNDS.update(json.loads((ROOT / 'SourceAssets/Audio/SFX/fey-mound-sfx-manifest.json').read_text())['sounds'])
 # (2026-11-29) and the Deepwood crows' real caws (Tools/build_fey_crow_sfx.py, BigSoundBank CC0 recordings)
 SOUNDS.update(json.loads((ROOT / 'SourceAssets/Audio/SFX/fey-crow-sfx-manifest.json').read_text())['sounds'])
+# (2026-12-01) and the river into the Feywild's recorded water (Tools/build_fey_river_sfx.py, BigSoundBank CC0)
+SOUNDS.update(json.loads((ROOT / 'SourceAssets/Audio/SFX/fey-river-sfx-manifest.json').read_text())['sounds'])
 ONLY = [n for n in os.environ.get('CHUCK_FEY_SFX_ONLY', '').split(',') if n]   # (a comma list: import only these, so the rest do not churn)
 for name, info in sorted(SOUNDS.items()):
     if ONLY and name not in ONLY: continue

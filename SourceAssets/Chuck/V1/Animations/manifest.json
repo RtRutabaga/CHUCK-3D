@@ -2067,6 +2067,47 @@
     "foot_R": []
    },
    "notes": "From standing at the hare's left side to the seat (RideSit's first frame) in 0.8 s: crouch, reach up its side, pull, the right leg over. The runtime carries him up in an arc."
+  },
+  {
+   "name": "RiverStruggle",
+   "file": "Animations/AS_Chuck_RiverStruggle.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 95,
+   "frame_count": 96,
+   "duration_s": 3.2,
+   "loop": true,
+   "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
+   "root_motion": false,
+   "max_leg_reach_ratio": 1.1815,
+   "pitch_deg": 42.0,
+   "pivot_cm": [
+    0.0,
+    0.0,
+    40.0
+   ],
+   "stroke_entries_s": [
+    0.0,
+    0.149,
+    0.297,
+    0.446,
+    0.595,
+    0.743,
+    0.892,
+    1.041,
+    1.207,
+    2.03,
+    2.329,
+    2.629,
+    2.875,
+    3.038
+   ],
+   "slap_s": 1.808,
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "notes": "In fast water, struggling to keep his head up (loop, 3.2 s): tipped forward, chin up, quick uneven dog-paddle strokes at and under the surface, a lunge with both forepaws up and slapped down, tiring strokes as he tips upright, the burst again. stroke_entries_s/slap_s: when a forepaw meets the water (the runtime plays splashes there)."
   }
  ]
 }

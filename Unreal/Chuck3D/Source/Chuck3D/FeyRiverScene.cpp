@@ -14,6 +14,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/ScopeExit.h"
 #include "Sound/SoundWave.h"
 #include "UnrealClient.h"
 
@@ -70,16 +71,23 @@ AFeyRiverScene* AFeyRiverScene::Start(AChuckCharacter* Chuck)
         auto* Wave = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/%s.%s"), Name, Name));
         return Wave ? UGameplayStatics::CreateSound2D(World, Wave, 0.f, 1.f, 0.f, nullptr, false, false) : nullptr;
     };
-    Scene->Rush = Loop(TEXT("SFX_ShipWater_00"));
-    Scene->Roar = Loop(TEXT("SFX_FeyFalls_00"));
-    for (int32 I = 0; I < 6; ++I)
-        if (auto* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/SFX_StreamSplash_%02d.SFX_StreamSplash_%02d"), I, I))) Scene->Splashes.Add(S);
+    // (2026-12-01, the user: better sounds) Recorded CC0 water (BigSoundBank; Tools/build_fey_river_sfx.py): a mountain
+    // torrent for the wash, a mill weir's roar slowed for the falls, a hydrophone in a waterfall for under it, big
+    // splashes for his body, a board slapped and pulled through water for his paws.
+    Scene->Rush = Loop(TEXT("SFX_FeyRiverTorrent_Loop"));
+    Scene->Roar = Loop(TEXT("SFX_FeyRiverFalls_Loop"));
+    Scene->Under = Loop(TEXT("SFX_FeyRiverUnder_Loop"));
+    for (int32 I = 0; I < 8; ++I)
+    {
+        if (auto* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/SFX_FeyBodySplash_%02d.SFX_FeyBodySplash_%02d"), I, I))) Scene->Splashes.Add(S);
+        if (auto* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/SFX_FeyPaddle_%02d.SFX_FeyPaddle_%02d"), I, I))) Scene->Paddles.Add(S);
+    }
     Scene->LandSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_Land_02.SFX_Land_02"));
     Scene->Glow = NewObject<UPointLightComponent>(Scene); Scene->Glow->SetupAttachment(Scene->RootComponent);
     Scene->Glow->SetMobility(EComponentMobility::Movable); Scene->Glow->SetIntensityUnits(ELightUnits::Candelas); Scene->Glow->SetIntensity(0.f);
     Scene->Glow->SetLightColor(FLinearColor(.45f, .66f, 1.f)); Scene->Glow->SetAttenuationRadius(420.f); Scene->Glow->SetCastShadows(false); Scene->Glow->SetVolumetricScatteringIntensity(0.f);
     Scene->Glow->RegisterComponent();
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_START music=%d rush=%d roar=%d splashes=%d"), Scene->Music != nullptr, Scene->Rush != nullptr, Scene->Roar != nullptr, Scene->Splashes.Num());
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_START music=%d rush=%d roar=%d under=%d splashes=%d paddles=%d"), Scene->Music != nullptr, Scene->Rush != nullptr, Scene->Roar != nullptr, Scene->Under != nullptr, Scene->Splashes.Num(), Scene->Paddles.Num());
     return Scene;
 }
 
@@ -117,7 +125,8 @@ void AFeyRiverScene::BuildStage()
     ShoreAt = FeyWorld(ShoreSpot()); ShoreYawDeg = ShoreYaw();
     for (UAudioComponent* A : {Rush, Roar}) if (A) { A->SetLowPassFilterEnabled(true); A->SetLowPassFilterFrequency(420.f); }
     if (Rush) Rush->FadeIn(.4f, .55f);
-    if (Roar) { Roar->SetPitchMultiplier(.72f); Roar->FadeIn(.4f, .25f); }
+    if (Roar) Roar->FadeIn(.4f, .25f);
+    if (Under) Under->FadeIn(.2f, 0.f);
     bStage = true;
 }
 
@@ -152,9 +161,18 @@ void AFeyRiverScene::UpdateChuck(float DeltaSeconds)
         const UAnimSequence* Seq = C->Clips[static_cast<int32>(Clip)];
         C->BaseTime = FMath::Fmod(C->BaseTime + DeltaSeconds * Rate, Seq ? FMath::Max(Seq->GetPlayLength(), .1f) : 1.f);
     };
-    // Flailing, turned and rolled by the current, as the sweep at Phlegethos carried him.
-    auto Tossed = [T](float Yaw, float Calm) { return FRotator((-12.f + 8.f * FMath::Sin(T * 2.6f)) * Calm, Yaw + 40.f * Calm * FMath::Sin(T * 1.2f), 14.f * Calm * FMath::Sin(T * 2.1f)); };
-    const float Bob = 5.f * FMath::Sin(T * 6.3f);
+    // (2026-12-01, the user: the flail "looks like he's dancing at a rave") Struggling in the water (RiverStruggle: tipped
+    // forward, chin up, quick uneven dog-paddle strokes at and under the surface). The current turns and rolls him slowly
+    // and at no beat (incommensurate swells), not the old regular swing.
+    auto Tossed = [T](float Yaw, float Calm)
+    {
+        return FRotator((2.5f * FMath::Sin(T * 1.1f) + 2.f * FMath::Sin(T * 2.9f + .6f)) * Calm,
+            Yaw + Calm * (16.f * FMath::Sin(T * .53f) + 8.f * FMath::Sin(T * 1.37f + .8f)),
+            Calm * (7.f * FMath::Sin(T * .81f + .3f) + 3.5f * FMath::Sin(T * 2.27f + 1.f)));
+    };
+    const float Bob = 2.6f * FMath::Sin(T * 4.1f) + 1.8f * FMath::Sin(T * 7.3f + .5f) + 1.2f * FMath::Sin(T * 1.7f);
+    const float BeforeTime = C->Base == EClip::RiverStruggle ? C->BaseTime : -1.f;
+    ON_SCOPE_EXIT { StrokeFrom = BeforeTime; StrokeTo = C->Base == EClip::RiverStruggle ? C->BaseTime : -1.f; };
     if (T < Falls)
     {
         const float S = RiverS(T);
@@ -165,12 +183,12 @@ void AFeyRiverScene::UpdateChuck(float DeltaSeconds)
         const float Across = 55.f * FMath::Sin(T * .9f) + 25.f * FMath::Sin(T * 2.3f + 1.f);
         const FVector Local = Mid + Side * Across + FVector(0, 0, Float + Bob - 46.f * Dunk);
         C->SetActorLocationAndRotation(FeyWorld(Local), Tossed(Fwd.Rotation().Yaw, 1.f), false, nullptr, ETeleportType::TeleportPhysics);
-        Loop(EClip::FallFlail, 1.f);
+        Loop(EClip::RiverStruggle, 1.f);
         return;
     }
     const float Weave = 30.f * FMath::Sin(T * 1.3f);
     FVector L; FRotator R = Tossed(180.f, 1.f);
-    if (T < UpperLip) { L = FVector(StreamX0 - (StreamX0 - UpperLipX) * Span(T, Falls, UpperLip), FallY + Weave, UpperZ + Float + Bob); Loop(EClip::FallFlail, 1.f); }
+    if (T < UpperLip) { L = FVector(StreamX0 - (StreamX0 - UpperLipX) * Span(T, Falls, UpperLip), FallY + Weave, UpperZ + Float + Bob); Loop(EClip::RiverStruggle, 1.15f); }
     else if (T < Shelf)
     {
         // Over the upper lip, turning over as he drops onto the shelf.
@@ -179,7 +197,7 @@ void AFeyRiverScene::UpdateChuck(float DeltaSeconds)
         R = FRotator(-12.f - 75.f * FMath::Sin(PI * D / (Shelf - UpperLip)), 180.f + 20.f * D, 30.f * FMath::Sin(D * 5.f));
         Loop(EClip::Tumble, 1.f);
     }
-    else if (T < LowerLip) { L = FVector(ShelfX - (ShelfX - LowerLipX) * Span(T, Shelf, LowerLip), FallY + Weave, ShelfZ + Float + Bob); Loop(EClip::FallFlail, 1.2f); }
+    else if (T < LowerLip) { L = FVector(ShelfX - (ShelfX - LowerLipX) * Span(T, Shelf, LowerLip), FallY + Weave, ShelfZ + Float + Bob); Loop(EClip::RiverStruggle, 1.2f); }
     else if (T < Plunge)
     {
         // The big drop, out in front of the curtain, into the pond.
@@ -194,7 +212,7 @@ void AFeyRiverScene::UpdateChuck(float DeltaSeconds)
         const float U = Span(T, Plunge, Surface);
         L = FVector(FMath::Lerp(PlungeX, SurfaceX, Ease(U)), FallY + Weave, FMath::Lerp(WaterZ + Float, WaterZ - 44.f, FMath::Sin(PI * FMath::Pow(U, .6f))));
         R = Tossed(170.f, 1.f);
-        Loop(EClip::FallFlail, .7f);
+        Loop(EClip::RiverStruggle, .8f);
         DriftFrom = FVector(SurfaceX, FallY + Weave, WaterZ + Float);
     }
     else if (T < Wash)
@@ -205,7 +223,7 @@ void AFeyRiverScene::UpdateChuck(float DeltaSeconds)
         const float U = Span(T, Surface, Wash), E = 1.f - FMath::Pow(1.f - U, 2.2f);
         L = FMath::Lerp(DriftFrom, FVector(Edge.X, Edge.Y, WaterZ + Float), E) + FVector(0, 0, Bob * (1.f - U));
         R = Tossed(Dir.Rotation().Yaw, 1.f - .6f * U);
-        Loop(EClip::FallFlail, 1.f - .55f * U);
+        Loop(EClip::RiverStruggle, 1.f - .5f * U);
     }
     else
     {
@@ -339,6 +357,32 @@ void AFeyRiverScene::UpdateSound(float DeltaSeconds)
     const float Rate = bUnderNow ? 6.f : 20.f;
     if (Rush) Rush->SetVolumeMultiplier(FMath::FInterpTo(Rush->VolumeMultiplier, RushWant, DeltaSeconds, Rate));
     if (Roar) Roar->SetVolumeMultiplier(FMath::FInterpTo(Roar->VolumeMultiplier, RoarWant, DeltaSeconds, T < Falls ? Rate : 3.f));
+    // Under: the hydrophone's dull churn and thump comes up as the wash goes muffled; out, it is gone at once.
+    if (Under) Under->SetVolumeMultiplier(FMath::FInterpTo(Under->VolumeMultiplier, bUnderNow ? .8f : 0.f, DeltaSeconds, bUnderNow ? 8.f : 25.f));
+    // His paws on the water: one small splash each time a forepaw comes down at the front of its stroke (RiverStruggle's
+    // stroke_entries_s, Tools/build_chuck_v1.py), a bigger one for the lunge's slap. Not under, not falling.
+    static constexpr float StrokeAt[] = {0.f, .149f, .297f, .446f, .595f, .743f, .892f, 1.041f, 1.207f, 2.03f, 2.329f, 2.629f, 2.875f, 3.038f};
+    static constexpr float SlapAt = 1.808f;
+    if (StrokeFrom >= 0.f && StrokeTo >= 0.f && !bUnderNow && Paddles.Num())
+    {
+        auto Passed = [this](float At) { return StrokeTo >= StrokeFrom ? (StrokeFrom < At && At <= StrokeTo) : (At > StrokeFrom || At <= StrokeTo); };
+        const float Near = T < Score ? .55f : T < Falls ? .42f : .32f;   // (under the torrent's wash; quieter once the falls roar)
+        // ...and a small splash where the paw comes down: ahead of him, to the side of the paw (the strokes alternate, left first).
+        AFeywildSetting* Set = AFeywildSetting::Get(GetWorld());
+        const AChuckCharacter* C = Chuck.Get();
+        const FVector WaterTop = ChuckTarget(), Fore = C ? C->GetActorForwardVector().GetSafeNormal2D() : FVector::ForwardVector, Side = FVector::CrossProduct(FVector::UpVector, Fore);
+        for (int32 I = 0; I < UE_ARRAY_COUNT(StrokeAt); ++I)
+            if (Passed(StrokeAt[I]))
+            {
+                UGameplayStatics::PlaySound2D(this, Paddles[PaddleCount++ % Paddles.Num()], Near * FMath::FRandRange(.75f, 1.f), FMath::FRandRange(.92f, 1.12f)); ++Strokes;
+                if (Set) Set->PawSplash(WaterTop + Fore * 22.f + Side * ((I % 2) ? -9.f : 9.f));
+            }
+        if (Passed(SlapAt))
+        {
+            PlaySplash(WaterTop, Near * 1.1f, FMath::FRandRange(1.05f, 1.2f));
+            if (Set) { Set->PawSplash(WaterTop + Fore * 26.f + Side * 9.f); Set->PawSplash(WaterTop + Fore * 26.f - Side * 9.f); }
+        }
+    }
 }
 
 void AFeyRiverScene::PlaySplash(const FVector& World, float Volume, float Pitch)
@@ -388,6 +432,12 @@ void AFeyRiverScene::Events(float From, float To)
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_SHOT t=%.1f shot=%s chuck=%s camera=%s"), At, ShotName(At), C ? *FeyLocal(C->GetActorLocation()).ToString() : TEXT("-"), *FeyLocal(Camera->GetActorLocation()).ToString());
             }
         if (Crossed(10.f)) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_MUSIC playing=%d"), IsMusicPlaying());
+        // (2026-12-01) For reviewing his motion: CHUCK_FEY_RIVER_BURST=<from>,<to> also takes a still every 0.2 s between.
+        static const FString Burst = FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_FEY_RIVER_BURST"));
+        FString B0, B1;
+        if (Burst.Split(TEXT(","), &B0, &B1))
+            for (float At = FCString::Atof(*B0); At <= FCString::Atof(*B1) + .001f; At += .2f)
+                if (Crossed(At)) FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("FeyRiver/Burst/B%05.2f.png"), At), true, false);
     }
 }
 
@@ -395,7 +445,7 @@ void AFeyRiverScene::Finish()
 {
     if (bFinished) return;
     bFinished = true;
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_END at=%.2f skipped=%d surfacings=%d washed=%d rose=%d music_playing=%d"), Clock, bSkipping, Surfacings, bWashed, bRose, IsMusicPlaying());
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_END at=%.2f skipped=%d surfacings=%d washed=%d rose=%d music_playing=%d strokes=%d"), Clock, bSkipping, Surfacings, bWashed, bRose, IsMusicPlaying(), Strokes);
     for (int32 I = 0; I < 3; ++I)
         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_FPS part=%s average=%.1f worst_frame_ms=%.1f"), I == 0 ? TEXT("river") : I == 1 ? TEXT("falls") : TEXT("shore"),
             PartTime[I] > 0 ? PartFrames[I] / PartTime[I] : 0.f, PartWorst[I] * 1000.f);

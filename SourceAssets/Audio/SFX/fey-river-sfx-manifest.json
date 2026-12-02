@@ -1,0 +1,107 @@
+{
+ "sources": "Feywild/Source/manifest.json (BigSoundBank, CC0)",
+ "sounds": {
+  "SFX_FeyRiverTorrent_Loop": {
+   "seconds": 24.0,
+   "loop": true,
+   "source": "bsb_2756 from 42.0 s + bsb_3217 from 133.5 s",
+   "sha256": "3900a67fcffa84ba463395aec87733efdc235e25e7440ed009b05a8a7d5c0ba4"
+  },
+  "SFX_FeyRiverFalls_Loop": {
+   "seconds": 24.0,
+   "loop": true,
+   "source": "bsb_0871 from 6.5 s at 0.78x + bsb_3132 from 64.0 s at 0.85x, lowpassed 5.2 kHz",
+   "sha256": "f854ebc779bf000089586157e526452e2764d022efed433fabd6e2823dc22425"
+  },
+  "SFX_FeyRiverUnder_Loop": {
+   "seconds": 16.0,
+   "loop": true,
+   "source": "bsb_3430 from 7.0 s",
+   "sha256": "e82fb931a29ed684168596950e8754a72ff2396def3e0ceb6728680b8795442c"
+  },
+  "SFX_FeyBodySplash_00": {
+   "seconds": 2.2,
+   "loop": false,
+   "source": "bsb_1519 from 0.28 s at 1.0x",
+   "sha256": "a821a01f2b00abb967ce56543c629cb78ba8bd8f731eb908449fce220647874b"
+  },
+  "SFX_FeyBodySplash_01": {
+   "seconds": 2.56,
+   "loop": false,
+   "source": "bsb_1519 from 0.28 s at 0.86x",
+   "sha256": "0a846c62ff81325e9c7c7f79a6548d87ea83a429d5f0aff5d2263904cb273b25"
+  },
+  "SFX_FeyBodySplash_02": {
+   "seconds": 2.2,
+   "loop": false,
+   "source": "bsb_1520 from 0.11 s at 1.0x",
+   "sha256": "1917904346ed9081e89276bc6a14c7e6a18994da7ba36a607d465abe4b44eefd"
+  },
+  "SFX_FeyBodySplash_03": {
+   "seconds": 2.56,
+   "loop": false,
+   "source": "bsb_1520 from 0.11 s at 0.86x",
+   "sha256": "21026e83bfa2d0918091470a97c2117107758b4fa5ab923b8d6515f365f0f89d"
+  },
+  "SFX_FeyBodySplash_04": {
+   "seconds": 2.2,
+   "loop": false,
+   "source": "bsb_1521 from 0.14 s at 1.0x",
+   "sha256": "ed46d0f4348eb1cb200e144b27889b6c6aace409d0e1d8530dfa8a60147e56bf"
+  },
+  "SFX_FeyBodySplash_05": {
+   "seconds": 2.56,
+   "loop": false,
+   "source": "bsb_1521 from 0.14 s at 0.86x",
+   "sha256": "1ab35dc07d06060020c731c55d672efb80b4f0fcf23c349ae7fa82703e6ddf95"
+  },
+  "SFX_FeyPaddle_00": {
+   "seconds": 0.38,
+   "loop": false,
+   "source": "bsb_1513 from 23.09 s at 1.12x",
+   "sha256": "20a211c25e4006c47f87f6479a42bda05a106115ae7df9067a7a2cd59a0c33d7"
+  },
+  "SFX_FeyPaddle_01": {
+   "seconds": 0.38,
+   "loop": false,
+   "source": "bsb_1513 from 13.49 s at 1.12x",
+   "sha256": "ad38288dc29ae74fd8650ee3d7294d55de87667cd1cc69804bf541441ef448ec"
+  },
+  "SFX_FeyPaddle_02": {
+   "seconds": 0.38,
+   "loop": false,
+   "source": "bsb_1513 from 26.18 s at 1.12x",
+   "sha256": "c15c60f42cd2fc1735a60049154419ebef80871e0836579321a000544b6ffa6d"
+  },
+  "SFX_FeyPaddle_03": {
+   "seconds": 0.38,
+   "loop": false,
+   "source": "bsb_1513 from 3.82 s at 1.12x",
+   "sha256": "69fd04de853a3df4ee7a3cf11bce68cde82fd5ad6eedcd0a367be25d6626e7bf"
+  },
+  "SFX_FeyPaddle_04": {
+   "seconds": 0.38,
+   "loop": false,
+   "source": "bsb_1513 from 48.07 s at 1.12x",
+   "sha256": "4046dd95a3b6181f85cdef4213937a86f1f24e58d12343a47e997ee0fde6877e"
+  },
+  "SFX_FeyPaddle_05": {
+   "seconds": 0.38,
+   "loop": false,
+   "source": "bsb_1513 from 30.83 s at 1.12x",
+   "sha256": "c3202c7f755efc90a5c7c96d6191329bd3cf42d198538e876fac51bf8e727e10"
+  },
+  "SFX_FeyPaddle_06": {
+   "seconds": 0.38,
+   "loop": false,
+   "source": "bsb_1513 from 17.92 s at 1.12x",
+   "sha256": "8df4ac51f9eb8e9f9c9e8b62bfba96ff009d2ca6ea03dbc62cf939530633b39b"
+  },
+  "SFX_FeyPaddle_07": {
+   "seconds": 0.38,
+   "loop": false,
+   "source": "bsb_1513 from 27.90 s at 1.12x",
+   "sha256": "f80a86b2374f24dc966c5b723421fb994c8f6f7b5364c8e016365220c4f51ee3"
+  }
+ }
+}

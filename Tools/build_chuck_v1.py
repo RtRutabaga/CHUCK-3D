@@ -2513,6 +2513,109 @@ author('Mount', MOUNT_FRAMES, mount, False, {
     'seat_z': RIDE_SEAT_Z, 'stance_intervals_s': {'foot_L': [], 'foot_R': []},
     'notes': 'From standing at the hare\'s left side to the seat (RideSit\'s first frame) in 0.8 s: crouch, reach up its side, pull, the right leg over. The runtime carries him up in an arc.'}, ground=False)
 
+# RiverStruggle (loop, 3.2 s; Claude, 2026-12-01, the user: in the river into the Feywild FallFlail "looks like he's
+# dancing at a rave"). Swept down the river, struggling to keep his head up, the way a small animal swims for its life:
+# tipped forward in the water (the runtime floats him with head and shoulders out), chin up and nose high; short quick
+# dog-paddle strokes, each forepaw reaching out in front at the surface and pulling down and back under it, the hind
+# legs kicking under him on the diagonal; at no steady beat: a burst of strokes, a lunge (both forepaws thrown up and
+# forward, grabbing at nothing, slapped down), weaker strokes as he tires and tips upright, chin back, then the burst
+# again. Ears pinned, the tail trailing as a rudder. The paws stay at the surface or under it; nothing is held high
+# (a first take threw a paw up over his head in the lunge, which read as the same dance).
+SWIM_FRAMES, SWIM_PITCH, SWIM_STROKES = 96, 42., 7
+SWIM_PIVOT = Vector((0., 0., 40.))   # the body turns about the chest, so the head stays where the runtime floats it
+
+def _swim_rate(u):
+    burst = 1. - smoothstep(u, .34, .42)
+    lunge = smoothstep(u, .34, .42) * (1. - smoothstep(u, .56, .64))
+    tired = smoothstep(u, .56, .64) * (1. - smoothstep(u, .84, .92))
+    back = smoothstep(u, .84, .92)
+    return 1.25 * burst + .12 * lunge + .62 * tired + 1.15 * back
+
+def _swim_phase_table(n=4000):
+    acc, out = 0., [0.]
+    for i in range(n):
+        acc += _swim_rate((i + .5) / n) / n
+        out.append(acc)
+    return [SWIM_STROKES * v / acc for v in out]
+
+SWIM_TABLE = _swim_phase_table()
+
+def swim_phase(u):
+    x = (u % 1.) * (len(SWIM_TABLE) - 1); i = min(int(x), len(SWIM_TABLE) - 2)
+    return SWIM_TABLE[i] + (SWIM_TABLE[i + 1] - SWIM_TABLE[i]) * (x - i)
+
+def swim_events():
+    """Clip times (s) a forepaw enters the water at the front of its stroke, and the lunge's slap."""
+    dur = SWIM_FRAMES / FPS; out = []
+    for k in range(SWIM_STROKES * 2):
+        want = k * .5
+        lo, hi = 0., 1.
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            if swim_phase(mid) < want: lo = mid
+            else: hi = mid
+        u = (lo + hi) / 2
+        if not (.40 < u < .60): out.append(round(u * dur, 3))   # (no strokes while the paws are up in the lunge)
+    return sorted(out), round(.565 * dur, 3)
+
+def roll_hand(s, degrees):
+    """Roll a hand about its own length (its bone Y; + turns the left palm down when the paw points ahead), after poser.arm."""
+    pb = rig.pose.bones[f'hand_{s}']; m = pb.matrix.copy()
+    r = Matrix.Rotation(math.radians(degrees), 3, m.to_3x3().col[1].normalized()) @ m.to_3x3()
+    n = r.to_4x4(); n.translation = m.translation; pb.matrix = n
+    poser.update()
+
+def river_struggle(phase, f):
+    u = phase
+    p = swim_phase(u)
+    up = smoothstep(u, .38, .47) * (1. - smoothstep(u, .53, .57))            # forepaws thrown up and forward
+    slap = smoothstep(u, .53, .57) * (1. - smoothstep(u, .6, .68))            # ...and slapped down on the water
+    lunge = max(up, slap)
+    tire = smoothstep(u, .6, .7) * (1. - smoothstep(u, .84, .95))            # tipping upright, chin back
+    look = 9. * math.sin(TAU * u + .4) + 4. * math.sin(TAU * 3 * u + 1.1)   # (looking for the bank, slowly)
+    roll = 4. * math.sin(TAU * p) * (1. - lunge)                              # the shoulders roll with each stroke
+    poser.rotate('spine_01', 'Y', -3. - 5. * up)
+    poser.rotate('spine_02', 'Y', -2. - 4. * up)
+    poser.rotate('chest', 'Y', -4. - 6. * up + 3. * slap)
+    poser.rotate('chest', 'X', roll)
+    poser.rotate('spine_02', 'Z', .4 * look)
+    poser.rotate('neck', 'Y', -16. - 6. * up - 6. * tire)
+    poser.rotate('head', 'Y', -20. - 8. * up - 10. * tire + 3. * math.sin(TAU * 2 * p))   # chin up, nose out
+    poser.rotate('head', 'Z', look)
+    for side in 'LR':
+        poser.rotate(f'ear_{side}', 'Y', 30.)
+    smooth_tail(TAU * 2 * u, 4., 2., 7., .7)
+    poser.update()
+    pitch = SWIM_PITCH - 6. * up - 16. * tire
+    lift = Vector((0., 0., 1.2 * math.sin(TAU * 2 * p) * (1. - lunge) + 3. * up - 2.5 * slap - 2. * tire))
+    tb, rot = turn_body(SWIM_PIVOT, pitch, lift)
+    r = 0.
+    for s, sg, ph in (('L', 1, 0.), ('R', -1, .5)):
+        sh = poser.head(f'upperarm_{s}')
+        a = -TAU * (p + ph)                                                   # front, down, back, and round again
+        stroke = sh + Vector((6. + 8.5 * math.cos(a), sg * (6. + 1.5 * math.sin(a)), -6.5 + 6. * math.sin(a)))   # (the paw breaks the surface on its way forward)
+        grab = sh + Vector((17., sg * 5.5, 5. + 1.5 * (1. if s == 'L' else -1.) * up))  # out ahead, low, grabbing (never overhead)
+        down = sh + Vector((15., sg * 8., -7.))                                         # slapped flat on the water
+        wrist = lerp(lerp(stroke, grab, up), down, slap)
+        r = max(r, poser.arm(s, wrist, pole=tuple((Vector((-.3, sg * 1., -.5))).normalized())))
+        pulling = .5 - .5 * math.sin(a)                                       # cupped and spread on the pull
+        roll_hand(s, sg * lerp(lerp(55., 80., pulling), 75., lunge))         # palm down and back, paddling (not turned out)
+        curl(s, lerp(lerp(38., 14., pulling), 52., up))
+        hip = poser.head(f'thigh_{s}')
+        b = TAU * (p + ph + .5)                                               # on the diagonal to the forepaw
+        kick = Vector((-2. + 5. * math.sin(b), sg * 6.5, -17. + 4. * math.cos(b)))
+        thrust = Vector((-4., sg * 7.5, -19.))                                # both legs driving down in the lunge
+        ball = hip + rot @ lerp(kick, thrust, up)
+        r = max(r, poser.leg(s, ball, 30. + 15. * math.sin(b), 10., pole=tuple((rot @ Vector((1., sg * .3, 0.))).normalized())))
+    ik_goals()
+    return r
+
+SWIM_STROKE_S, SWIM_SLAP_S = swim_events()
+author('RiverStruggle', SWIM_FRAMES, river_struggle, True, {
+    'pitch_deg': SWIM_PITCH, 'pivot_cm': list(SWIM_PIVOT), 'stroke_entries_s': SWIM_STROKE_S, 'slap_s': SWIM_SLAP_S,
+    'stance_intervals_s': {'foot_L': [], 'foot_R': []},
+    'notes': 'In fast water, struggling to keep his head up (loop, 3.2 s): tipped forward, chin up, quick uneven dog-paddle strokes at and under the surface, a lunge with both forepaws up and slapped down, tiring strokes as he tips upright, the burst again. stroke_entries_s/slap_s: when a forepaw meets the water (the runtime plays splashes there).'}, ground=False)
+
 # ---------------------------------------------------------------- export
 FBX = dict(apply_unit_scale=True, axis_forward='-Y', axis_up='Z', add_leaf_bones=False,
            primary_bone_axis='Y', secondary_bone_axis='X', use_armature_deform_only=False,

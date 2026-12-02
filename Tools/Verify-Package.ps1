@@ -430,13 +430,14 @@ if($hellProcess.ExitCode -or !(Select-String -LiteralPath $hellLog -Pattern 'CHU
 }
 }
 # The river into the Feywild (Claude, 2026-11-19, FeyRiverScene.h): the dark, the score at 7 s, the plunge, washed up on the
-# pond's shore and back on his feet, then playable there.
+# pond's shore and back on his feet, then playable there. (2026-12-01: the recorded water sounds load; his paws splash on
+# his strokes, at least 30 of them.)
 Step 'feyRiver' {
 $feyRiverLog=Join-Path $evidence ('verify-fey-river-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $feyRiverProcess=Start-Game @('-ChuckChultTest','-ChuckFeyRiverTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$feyRiverLog+'"'))
-if($feyRiverProcess.ExitCode -or !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_START music=1 rush=1 roar=1 splashes=6' -Quiet) -or
+if($feyRiverProcess.ExitCode -or !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_START music=1 rush=1 roar=1 under=1 splashes=[1-9] paddles=[1-9]' -Quiet) -or
    !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_SCORE at=7\.0' -Quiet) -or
-   !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_END at=36\.[0-9]+ skipped=0 surfacings=5 washed=1 rose=1' -Quiet) -or
+   !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_END at=36\.[0-9]+ skipped=0 surfacings=5 washed=1 rose=1 music_playing=[01] strokes=([3-9][0-9]|[1-9][0-9][0-9])' -Quiet) -or
    !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_TEST failures=0 handoff=1 .* missing=0' -Quiet)) {
     throw "Feywild river cutscene verification failed. Inspect $feyRiverLog"
 }

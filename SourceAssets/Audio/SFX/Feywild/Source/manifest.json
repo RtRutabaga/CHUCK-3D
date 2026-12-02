@@ -383,5 +383,104 @@
     "bytes": 1296128,
     "sha256": "dab7ff0bc2c8cb6563b4c4f761e49527a628603abba32f9f9497cdf4f23663ce",
     "downloaded": "2026-11-29 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_2756.mp3",
+    "title": "mountain-stream-3",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/mountain-stream-3-s2756.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/2756.mp3",
+    "bytes": 5560352,
+    "sha256": "8af1d82605b8973789df5ba443cf9504880af24117ef1c79540392223588782a",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_3217.mp3",
+    "title": "mountain-stream-4",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/mountain-stream-4-s3217.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/3217.mp3",
+    "bytes": 7022733,
+    "sha256": "bedd732fe604a76a73dff5c3e04dbaed32c17e5ef98959112c1c62353a2e26b1",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_0871.mp3",
+    "title": "small-dam",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/small-dam-s0871.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/0871.mp3",
+    "bytes": 2792768,
+    "sha256": "3f96e552671b47dbd80eb6ff1843e7c9fd9c78b7e50184133f08366bc855f584",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_3132.mp3",
+    "title": "watercourse-1",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/watercourse-1-s3132.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/3132.mp3",
+    "bytes": 3530253,
+    "sha256": "c64e38ca9a7e8392a15e56e80fc62ea609b1eeff3fd8df950d33e4b85fe91f73",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_3430.mp3",
+    "title": "underwater",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/underwater-s3430.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/3430.mp3",
+    "bytes": 2424360,
+    "sha256": "0d4f312bc21c7c653916d037b987bd3d5286932fab74691a8e798446517f8f5a",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_1519.mp3",
+    "title": "splash-big-1",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/splash-big-1-s1519.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/1519.mp3",
+    "bytes": 133668,
+    "sha256": "17b3b966bca3129077fb1d2be72c9ce60aaa32327ef1168b74016335aa460cf1",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_1520.mp3",
+    "title": "splash-big-2",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/splash-big-2-s1520.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/1520.mp3",
+    "bytes": 299748,
+    "sha256": "e1117e33d87a9d1f34400bca25b48bc5c2d665ab2a5c56f208fa4eacadb3e9e4",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_1521.mp3",
+    "title": "splash-big-3",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/splash-big-3-s1521.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/1521.mp3",
+    "bytes": 167268,
+    "sha256": "640c2b470b22b9735f840c6678bb44005ea7ca0181dfdb9052bddd8b786f3055",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
+  },
+  {
+    "file": "BigSoundBank/bsb_1513.mp3",
+    "title": "rowing-quickly",
+    "author": "Joseph Sardin (BigSoundBank)",
+    "license": "CC0 1.0",
+    "page": "https://bigsoundbank.com/rowing-quickly-s1513.html",
+    "url": "https://bigsoundbank.com/UPLOAD/mp3/1513.mp3",
+    "bytes": 1971108,
+    "sha256": "9197a7224c04d1b8333b4ebdbb686264afab0debecc69d0d76370798a5c8f131",
+    "downloaded": "2026-12-01 (Claude, at the user's request)"
   }
 ]

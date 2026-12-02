@@ -1064,6 +1064,17 @@ void AFeywildSetting::Splash(const FVector& World, float Hard)
     }
 }
 
+void AFeywildSetting::PawSplash(const FVector& World)
+{
+    if (Ripples.Num() < 70) { FRing N; N.P = FeyLocal(World); N.Size = FMath::FRandRange(34.f, 52.f); N.Alpha = .55f; N.Life = .9f; Ripples.Add(N); }
+    for (int32 I = 0; I < 7 && Drops.Num() < 90; ++I)
+    {
+        FDrop D; const float A = FMath::FRandRange(0.f, 2 * PI), Out = FMath::FRandRange(20.f, 75.f);
+        D.P = World; D.V = FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, FMath::FRandRange(70.f, 150.f)); D.Life = FMath::FRandRange(.25f, .45f); D.Size = FMath::FRandRange(1.4f, 2.6f);
+        Drops.Add(D);
+    }
+}
+
 void AFeywildSetting::Tick(float Dt)
 {
     Super::Tick(Dt);

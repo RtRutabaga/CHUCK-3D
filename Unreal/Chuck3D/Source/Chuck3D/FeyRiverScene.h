@@ -65,12 +65,15 @@ private:
     UPROPERTY() UAudioComponent* Music = nullptr;
     UPROPERTY() UAudioComponent* Rush = nullptr;    // the river's wash
     UPROPERTY() UAudioComponent* Roar = nullptr;    // its deeper roar, rising toward the falls
-    UPROPERTY() TArray<USoundBase*> Splashes;
+    UPROPERTY() UAudioComponent* Under = nullptr;   // (2026-12-01) the river heard from under it (a hydrophone), while his head is under
+    UPROPERTY() TArray<USoundBase*> Splashes;       // (2026-12-01) recorded body-sized splashes (SFX_FeyBodySplash_*)
+    UPROPERTY() TArray<USoundBase*> Paddles;        // ...and his paws on the water, one per stroke of RiverStruggle (SFX_FeyPaddle_*)
     UPROPERTY() USoundBase* LandSound = nullptr;
     UPROPERTY() UPointLightComponent* Glow = nullptr;   // the faint cold light round his head in the dark
     float Clock = 0, SkipAt = 0;
     bool bSkipping = false, bStage = false, bFinished = false, bUnder = false, bWashed = false, bRose = false;
-    int32 Surfacings = 0, SplashCount = 0;
+    int32 Surfacings = 0, SplashCount = 0, PaddleCount = 0, Strokes = 0;
+    float StrokeFrom = -1.f, StrokeTo = -1.f;   // RiverStruggle's clip time over this frame (-1: not paddling)
     FVector ShoreAt = FVector::ZeroVector, DriftFrom = FVector::ZeroVector;
     float ShoreYawDeg = 0;
     int32 PartFrames[3] = {0, 0, 0};

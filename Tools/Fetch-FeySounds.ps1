@@ -23,8 +23,13 @@ $wanted = [ordered]@{
     '1000' = 'bumblebee-1'; '1001' = 'bumblebee-2'   # (stage 6: the bees on the maze's hedge tops)
     '1376' = 'bunny-hutch'   # (2026-11-25: rabbits stamping their feet, for the great hare's warning thump and its bound)
     '2764' = 'crow-1'; '2765' = 'crow-2'; '2766' = 'crow-3'; '2767' = 'crow-4'; '0754' = 'crows'   # (2026-11-29: real caws for the Deepwood crows)
+    # (2026-12-01: the river into the Feywild, the user: "better sound effects" for his struggle in the river)
+    '2756' = 'mountain-stream-3'; '3217' = 'mountain-stream-4'; '0871' = 'small-dam'; '3132' = 'watercourse-1'
+    '3430' = 'underwater'; '1519' = 'splash-big-1'; '1520' = 'splash-big-2'; '1521' = 'splash-big-3'
+    '1513' = 'rowing-quickly'
 }
 $dated = @{ '2764' = '2026-11-29'; '2765' = '2026-11-29'; '2766' = '2026-11-29'; '2767' = '2026-11-29'; '0754' = '2026-11-29' }
+foreach ($i in @('2756','3217','0871','3132','3430','1519','1520','1521','1513')) { $dated[$i] = '2026-12-01' }
 $records = @()
 foreach ($id in $wanted.Keys) {
     $file = "bsb_$id.mp3"; $target = Join-Path $folder $file

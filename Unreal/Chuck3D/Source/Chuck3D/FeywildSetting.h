@@ -75,6 +75,8 @@ public:
     void SetShade(float K);
     /** Rings and drops on the pond where something hits it or moves in it (the cutscene's plunge and drift). */
     void Splash(const FVector& World, float Hard);
+    /** (2026-12-01) A paw's splash where it is (on the river or the pond): a small ring and a few drops. */
+    void PawSplash(const FVector& World);
     int32 GetMissing() const { return Missing; }
     /** The look slice's own land and planting, built again, or dropped (stage 3: it is the riverbank's east end, FeyMap.h). */
     void LoadSlice();

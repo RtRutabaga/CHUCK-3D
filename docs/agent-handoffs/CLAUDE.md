@@ -2,6 +2,62 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 1 (fourth) — The river cutscene: a real swimming struggle and recorded water (Claude)
+
+- **Asked:** "rework chucks struggling in the river animation for the entry to feywild cutscene, currently it looks like
+  he's dancing at a rave. Also download an implement better sound effects for this than what we currently have".
+- **Source:** `main` at 357a6a8e; this commit.
+- **Done:**
+  - **Clip** `RiverStruggle` (`Tools/build_chuck_v1.py`, 96 frames, looped, not grounded):
+    - He swims pitched forward about 42 degrees, chin up, ears back, in a desperate uneven dog-paddle. The paws reach
+      forward and pull down under his chin, palms turned down. He kicks on the diagonal.
+    - The stroke rate is not steady: a fast burst, a lunge where both paws reach for the surface and slap down, a tired
+      stretch with his head sinking and slower strokes, then another burst.
+    - The first take threw a paw overhead during the lunge (still rave-like). It now reaches forward instead.
+    - The stroke-entry and slap times are written into the clip manifest (`stroke_entries_s`, `slap_s`).
+  - **Scene** (`FeyRiverScene.cpp/.h`):
+    - Every in-water use of `FallFlail` is now `RiverStruggle`, at rates per stretch. `Tumble` is kept for the drops.
+    - The old rhythmic sway and bob became uneven sums of slow sines, so the river tosses him rather than rocking him.
+    - Paddle sounds and small paw splashes (`AFeywildSetting::PawSplash`: a ring and seven drops) follow the clip's own
+      stroke times. The slap plays a body splash.
+  - **Sounds:** recorded, CC0, from BigSoundBank (Joseph Sardin).
+    - Fetched by `Tools/Fetch-FeySounds.ps1`: 2756, 3217, 0871, 3132, 3430, 1519-1521 and 1513. They are recorded in its
+      manifest.
+    - Built by the new `Tools/build_fey_river_sfx.py` (Blender audio + numpy) and imported by `Tools/import_fey_sfx.py`:
+      - `SFX_FeyRiverTorrent_Loop`: two mountain torrents. Replaces the ship's surf loop.
+      - `SFX_FeyRiverFalls_Loop`: a weir and a waterfall, slowed and lowpassed. Replaces the synthesised falls.
+      - `SFX_FeyRiverUnder_Loop`: a hydrophone in a waterfall, faded in while his head is under. This is new.
+      - `SFX_FeyBodySplash_00-05`: heavy splashes. Replaces the synthesised stream splashes.
+      - `SFX_FeyPaddle_00-07`: quick strokes through water, one per paw stroke. This is new.
+  - **Verify** (`Tools/Verify-Package.ps1` feyRiver): START now requires `under=1`, `splashes` and `paddles`. END requires
+    at least 30 `strokes`.
+- **Contract:** the rig is unchanged. `EClip::RiverStruggle` is appended, and no existing clip was regenerated (the other
+  FBX exports were restored after the build). New: `AFeywildSetting::PawSplash`.
+- **Binary (LFS):**
+  - `AS_Chuck_RiverStruggle` (uasset and FBX);
+  - `Chuck_V1.blend`;
+  - 17 sound uassets and their WAVs;
+  - nine source MP3s (about 25 MB together).
+- **Validation (actual):**
+  - Editor river test (`Local/river-test-3.log`):
+    - `START music=1 rush=1 roar=1 under=1 splashes=6 paddles=8`;
+    - `END surfacings=5 washed=1 rose=1 strokes=102`;
+    - failures=0;
+    - 53.7 fps average, worst frame 383 ms (the old baseline's worst was about 400 ms).
+  - Stills reviewed: `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyRiver/Burst/B13.80.png`, `B14.20`, `B15.00` and
+    `B15.20`, plus `FeyRiver/T22.9_Lip.png` and `T29.0_Drift.png`.
+  - Package (`Local/riverswim-package.log`, `Local/verify-package-20261201-233020.log`):
+    - 50 steps, 182 passes, none retried;
+    - promoted as RiverSwim.
+- **Known flaws:**
+  - Claude cannot hear. The sounds were cut and checked by level only, and the mix levels have not been judged by ear.
+  - The elbows sit a little wide.
+  - The forward pitch reads modestly from the side cameras.
+  - His cigarette stays lit in the water (this was already so).
+- **Launcher:** current (RiverSwim).
+- **Next owner:** Next part of the work can be done here (Claude) or by Codex; prefer Claude if the user wants the river's
+  sound mix or the swim adjusted after listening.
+
 ## December 1 (third) — Maze planters fixed, flytraps in the maze, an aerial Feywild under the Ascension (Claude)
 
 - **Asked:**
