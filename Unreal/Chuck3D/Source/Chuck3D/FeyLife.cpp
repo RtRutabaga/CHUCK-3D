@@ -700,6 +700,14 @@ void AFeyLife::Build(int32 D)
             if (Sl.D == District && (Sl.Kind == FeyDeep::SlotHang || Sl.Kind == FeyDeep::SlotSide))
                 if (AFeyFlytrap* T = AFeyFlytrap::Spawn(GetWorld(), District, Sl.Centre, Sl.Along, Sl.bBeat, Sl.Offset, Sl.Kind == FeyDeep::SlotSide ? Sl.Side : 0.f)) Spawned.Add(T);
     }
+    // (2026-12-01, the user) Hanging flytraps over the maze's way through, and only there (FeyMap::MazeFlytraps): the first
+    // strikes when he comes near, the rest on their own beat.
+    if (District == FeyMap::Maze)
+    {
+        int32 K = 0;
+        for (const FVector4& Tp : FeyMap::MazeFlytraps())
+            if (AFeyFlytrap* T = AFeyFlytrap::Spawn(GetWorld(), District, FVector2D(Tp.X, Tp.Y), FVector2D(Tp.Z, Tp.W), K > 0, (K % 3) * 1.3f)) { Spawned.Add(T); ++K; }
+    }
     if (District == FeyMap::Crossroads)
     {
         // (2026-11-23) The trio milling by the great tree: on its ring road to the north-west, between the roads to the

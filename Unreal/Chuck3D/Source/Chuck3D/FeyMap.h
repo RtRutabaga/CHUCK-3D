@@ -137,6 +137,8 @@ namespace FeyMap
      *  way: both hedges bulge in, leaving a slot SqueezeGap wide and SqueezeLen long, the hedges' full height (P its middle,
      *  In across it). */
     const TArray<FMazeMark>& MazeSqueezes();
+    /** (2026-12-01, the user) Hanging flytraps over the way through (X, Y; along the way toward the heart X, Y). */
+    const TArray<FVector4>& MazeFlytraps();
     /** (for stills) The dead ends' frowning statues (X, Y, facing X, Y) and the decor (X, Y, angle in, kind: 0 lantern, 4 low fog). */
     const TArray<FVector4>& MazeFrowns();
     const TArray<FVector4>& MazeDecor();
@@ -216,6 +218,10 @@ public:
     AFeyMap();
     virtual void Tick(float DeltaSeconds) override;
     static AFeyMap* Get(const UWorld* World);
+    /** (2026-12-01, the user) The distance's aerial look, for the view down from the Ascension and the tower: the painted land lit
+     *  and coloured (forest, meadow, blossom, pools), the far trees' crowns in the Feywild's colours, a forest over the far hills. */
+    void SetAerial(bool bOn);
+    bool IsAerial() const { return bAerial; }
     /** The map, spawned with its thresholds and distance if it is not there yet (in the Feywild, after the river). */
     static AFeyMap* Ensure(UWorld* World);
     /** Only district D, built at once (a checkpoint start or a respawn). */
@@ -246,6 +252,9 @@ private:
     UPROPERTY() UProceduralMeshComponent* StandIn = nullptr;                     // the maze seen from the overlook
     UPROPERTY() UProceduralMeshComponent* StandInStone = nullptr;
     UPROPERTY() class UMaterialInstanceDynamic* FarMid = nullptr;
+    UPROPERTY() UHierarchicalInstancedStaticMeshComponent* AerialTrees = nullptr;   // (2026-12-01) shown with the aerial look
+    UPROPERTY() UProceduralMeshComponent* AerialCapMesh = nullptr;                   // (2026-12-01) the far giant mushrooms, likewise
+    bool bAerial = false;
     int32 Current = -1, MaxLoaded = 0, Late = 0, Missing = 0, Triangles = 0;
     float WorstReady = 0, Clock = 0, ReportAt = 0, Mist = 0, Gloom = 0, Dense = 0;
     FVector LastSafe = FVector::ZeroVector;   // the last ground he stood on outside the deep water (world)

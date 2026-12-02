@@ -2,6 +2,61 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 1 (third) — Maze planters fixed, flytraps in the maze, an aerial Feywild under the Ascension (Claude)
+
+- **Asked:**
+  - "many of the foxglove planters in the maze are partial invisible and they lack collision, please fix";
+  - "add some of our venus fly trap hazards from dense wood to the maze hazards, keeping with our process of only having
+    hazards in the correct direction in the maze";
+  - "just for the cloud cut scene can the fewild setting below have more of its visually good look instead of its simple
+    landscape vista? if this isn't an option without major drawbacks, maybe making better looking distant vista?";
+  - then: "There not much pink up close in our feywild so I don't want pink in distant vista. Some tree-sized mushroom
+    distant vista would be good though".
+- **Source:** `main` at 53493bc5; this commit.
+- **Done:**
+  - **Urns** (`FeyMap.cpp`, maze decor kind 2): the lathe profile ran bottom to top, so its outer faces pointed inward and
+    were culled. It now runs top to bottom, with a soil disc at 60 cm. Each urn has a hidden box wall (`Plan.Walls`), and
+    so does each bench.
+  - **Flytraps** (`FeyMap.cpp` `FMazeData::Traps`, `FeyMap::MazeFlytraps()`, `FeyLife.cpp`, `FeyFlytrap.cpp`):
+    - Up to five are placed along same-ring runs of the way through: never in a lane cell, at least 9 m from the middle, 4.5 m
+      from marks, squeezes and gaps, 3.5 m from parkour, and 22 m apart.
+    - Five are built (`CHUCK_FEY_MAZE_FLYTRAPS count=5`). The first strikes when he comes near; the rest strike on a beat.
+    - In the maze the hanging kind's bough spans one corridor (245 cm, not 760). Frowns and decor keep clear of them.
+  - **Aerial distance** (`FeyMap.cpp` `BuildDistance`, `AFeyMap::SetAerial`, `Tools/create_feywild_assets.py`):
+    - Loading the real districts under the cutscene was rejected: on this 16 GB machine they would add memory and hitches, and
+      the kits cull past about 300 m anyway.
+    - Instead, a hidden aerial layer: about 51,095 far trees (HISM, scaled up with distance, kept off districts,
+      thresholds and the brink valley), and 1,603 tree-sized mushrooms in groves (one merged lathe mesh on `M_FeyFar`, so
+      the haze takes them). The land skirt now runs to 60 km in rings.
+    - `M_FeyFar`'s new `Aerial` parameter (0 by default) turns its far colours to an aerial Feywild: forest greens,
+      meadows, darker old woods, ochre, small glinting pools, 6% gold and 4% russet crowns, amber-ochre mushroom caps, and
+      distance haze. There is no pink or lavender.
+    - It is on during the Ascension and whenever he is above the tower's foot less 30 m, so nothing pops at the end.
+  - **Tests:** life step 65 adds the stills `Life_MazeUrn` and `Life_MazeFlytrap` and the check `maze_flytraps` (at least
+    3 planned, all spawned). Step 57 adds `ascension_aerial_distance`.
+- **Contract:** the rig is unchanged. New: `FeyMap::MazeFlytraps`, `AFeyMap::SetAerial/IsAerial`, and the `M_FeyFar` scalar
+  `Aerial`.
+- **Binary:** `Content/Art/Feywild/M_FeyFar.uasset` only (rebuilt with `CHUCK_FEY_ONLY=M_FeyFar`).
+- **Validation (actual):**
+  - Uncooked life test from step 50 (`Local/aerial-life-5.log`):
+    - failures=0;
+    - `CHUCK_FEY_MAP_DISTANCE aerial_trees=51095 aerial_caps=1603`;
+    - 5 maze flytraps spawned.
+  - Stills reviewed: `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Life_MazeUrn.png`, `Life_MazeFlytrap.png`,
+    `Life_AscendLook.png` and `Life_AscendDraw.png`.
+  - Package (`Local/mazevista-package.log`, `Local/verify-package-20261201-205004.log`):
+    - 50 steps, 182 passes;
+    - `hero` passed on its retry (the known flake; nothing changed there);
+    - promoted as MazeVista.
+- **Known flaws:**
+  - Nobody has walked the maze's flytraps by hand. A bough may end over an opening.
+  - The far trees read as lumps from the platform.
+  - The Ascension's frame time with the aerial layer was not measured separately.
+  - The urns' soil rim reads green.
+- **Launcher:** current (MazeVista).
+- **Next owner:** Next part of the work can be done here (Claude): the river cutscene's struggle animation and recorded
+  water sounds, which the user asked for next.
+
 ## December 1 (second) — Satyrs goat from the waist down; frowning satyrs at the wrong turns' mouths (Claude)
 
 - **Asked:**

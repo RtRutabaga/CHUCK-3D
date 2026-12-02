@@ -6,6 +6,12 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Feywild: maze planters, maze flytraps, the Ascension's aerial view (December 1, Claude):** the maze's foxglove urns
+  were half invisible (their lathe faced inward) and had no collision; both fixed, benches given collision too. Five of
+  the dense woods' Venus flytraps now guard the way through the maze (never a dead end). During the Ascension and above
+  the tower's foot, the distance turns into an aerial Feywild: about 51,000 far trees, 1,600 tree-sized amber mushrooms
+  in groves, greens and gold with no pink, under haze (`AFeyMap::SetAerial`, `M_FeyFar` `Aerial`). Verified 50/50 and
+  promoted as MazeVista. See [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Feywild: the Deepwood jellyfish (November 26, Claude):** the user's Deepwood mount, built from
   [regions/FEYWILD-JELLYFISH.md](regions/FEYWILD-JELLYFISH.md). Four drift in the Deepwood, one inside each way in and
   one in the middle. Walk under one and press F/Y to hold on.

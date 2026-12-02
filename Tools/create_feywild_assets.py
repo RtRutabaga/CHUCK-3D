@@ -459,7 +459,48 @@ c*=lerp(.55,1.2,VC);
 float3 s=normalize(Sun);
 float rim=pow(saturate(dot(normalize(N),s)*.5+.5),4.);
 float az=pow(saturate(dot(normalize(-Cam),s)),10.);
-return c*lerp(1.,1.7,az)+float3(1.1,.62,.28)*rim*lerp(.16,.14,d)+float3(.9,.5,.22)*az*d*.35;
+float3 o0=c*lerp(1.,1.7,az)+float3(1.1,.62,.28)*rim*lerp(.16,.14,d)+float3(.9,.5,.22)*az*d*.35;
+if(A<.001)return o0;
+// (2026-12-01, the user: the Feywild below the Ascension should look like the Feywild, not a plain) Aerial: the land seen from
+// high above, lit by the sun, in forest, meadow and blossom, its trees' crowns in the Feywild's colours, hazed with distance.
+float3 n=normalize(N);float sl=saturate(dot(n,s));
+float2 p=W.xy;
+float3 g;
+if(VG>.5)   // the ground: forest floor under the canopy, meadows, groves in blossom, a few still pools
+{
+ float big=F.B(p/160000.+1.3),mid=F.B(p/42000.+3.7),fine=F.B(p/5200.+9.1),grain=F.B(p/900.);
+ g=lerp(float3(.03,.085,.03),float3(.06,.15,.045),fine);
+ float mead=smoothstep(.52,.64,mid);g=lerp(g,lerp(float3(.2,.27,.07),float3(.33,.36,.11),fine),mead);
+ g=lerp(g,lerp(float3(.05,.13,.08),float3(.09,.19,.1),fine),smoothstep(.66,.74,big)*(1-mead)*.6);   // (darker old woods; no pink: the user)
+ g=lerp(g,float3(.27,.22,.06),smoothstep(.7,.8,F.B(p/14000.+5.5))*mead*.6);
+ g*=lerp(.8,1.15,grain);
+ g*=.42+.85*sl;
+ float pool=smoothstep(.73,.76,F.B(p/26000.+8.8))*saturate(n.z*4.-3.);
+ float gl=pow(saturate(dot(reflect(normalize(-Cam),n),s)),40.);
+ g=lerp(g,float3(.16,.3,.46)+float3(1.4,1.,.6)*gl,pool*.85);
+}
+else if(VB>.3)   // (the user, 12-01) a giant mushroom among the far woods: amber-ochre cap, pale stem, dark gills
+{
+ float v=F.N(p/3000.);
+ float3 k=VB>.75?lerp(float3(.46,.24,.07),float3(.6,.4,.12),v):float3(.42,.38,.29);
+ g=k*lerp(.3,1.15,VC)*(.65+.55*sl);
+}
+else   // a tree: VC R is how lit it is; its crown takes one of the Feywild's colours
+{
+ // (the woods' greens, deep to bright, some blue-green, some olive; now and then one gold or russet. No pink: the user, 12-01,
+ // there is little up close)
+ float v=frac(Rnd*7.3);
+ float3 k=Rnd<.9?lerp(lerp(float3(.035,.12,.035),float3(.11,.24,.06),v),float3(.05,.15,.11),step(.7,frac(Rnd*13.1))*.7):Rnd<.96?float3(.38,.33,.09):float3(.36,.2,.07);
+ k=lerp(float3(.05,.035,.025),k,smoothstep(.12,.3,VC));
+ g=k*lerp(.35,1.2,VC)*(.65+.55*sl);
+}
+float dist=length(W-CP);
+float sw=pow(saturate(dot(normalize(W.xy-CP.xy+1e-3),normalize(s.xy))*.5+.5),6.);
+float3 hz=lerp(float3(.34,.5,.72),float3(.82,.68,.52),sw);
+float h=1.-exp(-dist/300000.);
+g=lerp(g,hz,saturate(h*.92));
+g+=float3(.9,.5,.22)*az*h*.25;
+return lerp(o0,g,A);
 '''
 
 
@@ -467,8 +508,11 @@ def far(m):
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
     sun = node(m, unreal.MaterialExpressionVectorParameter, parameter_name='SunDir', default_value=unreal.LinearColor(.96, -.2, .17, 0))
     orig = node(m, unreal.MaterialExpressionScalarParameter, parameter_name='OriginX', default_value=0.)
-    out(custom(m, FAR, {'W': node(m, unreal.MaterialExpressionWorldPosition), 'O': orig, 'VC': (node(m, unreal.MaterialExpressionVertexColor), 'R'), 'N': node(m, unreal.MaterialExpressionVertexNormalWS),
-                        'Cam': node(m, unreal.MaterialExpressionCameraVectorWS), 'Sun': sun, 'Rnd': node(m, unreal.MaterialExpressionPerInstanceRandom)}), P.MP_EMISSIVE_COLOR)
+    aerial = node(m, unreal.MaterialExpressionScalarParameter, parameter_name='Aerial', default_value=0.)   # (2026-12-01: AFeyMap::SetAerial)
+    vc = node(m, unreal.MaterialExpressionVertexColor)
+    out(custom(m, FAR, {'W': node(m, unreal.MaterialExpressionWorldPosition), 'O': orig, 'VC': (vc, 'R'), 'VG': (vc, 'G'), 'VB': (vc, 'B'), 'N': node(m, unreal.MaterialExpressionVertexNormalWS),
+                        'Cam': node(m, unreal.MaterialExpressionCameraVectorWS), 'Sun': sun, 'Rnd': node(m, unreal.MaterialExpressionPerInstanceRandom),
+                        'A': aerial, 'CP': node(m, unreal.MaterialExpressionCameraPositionWS)}), P.MP_EMISSIVE_COLOR)
 
 
 RIPPLE = r'''

@@ -373,7 +373,7 @@ namespace
     constexpr float MazeR0 = 1800.f, MazePitch = 380.f, MazeRmax = 13000.f, HedgeHalf = 60.f, HedgeTall = 840.f, MazeGap = 300.f;
     struct FMazeData { TArray<FHedge> Hedges; TArray<FVector2D> Route; TArray<FVector2D> DeadEnds; int32 Cells = 0; float Gate = 0, HeartA = 0;
                        TArray<FeyMap::FMazeShortcut> Shortcuts; TArray<FVector> Lanes; TArray<FeyMap::FMazeParkour> Parkour; TArray<FeyMap::FMazeGap> Gaps;
-                       TArray<FeyMap::FMazeMark> Marks, Squeezes; TArray<FVector4> Decor; TArray<FVector4> Frowns; };   // (Frowns: dead-end statues X, Y, facing X, Y)   // (2026-11-23: Decor X, Y, the angle toward the corridor's middle, its kind)   // (2026-11-22) Lanes: straight runs (X, Y of its start; Z its angle) for orchids
+                       TArray<FeyMap::FMazeMark> Marks, Squeezes; TArray<FVector4> Decor; TArray<FVector4> Frowns; TArray<FVector4> Traps; };   // (Frowns: dead-end statues X, Y, facing X, Y)   // (2026-11-23: Decor X, Y, the angle toward the corridor's middle, its kind)   // (2026-11-22) Lanes: straight runs (X, Y of its start; Z its angle) for orchids
     const FMazeData& MazeData()
     {
         static FMazeData S = []()
@@ -747,6 +747,48 @@ namespace
                         break;
                     }
             }
+            // (2026-12-01, the user: "add some of our venus fly trap hazards from dense wood to the maze hazards, keeping with our
+            // process of only having hazards in the correct direction") Hanging flytraps (FeyFlytrap.h) over the way through, and
+            // only there: on a run of the way along one ring, their bough across the corridor and into both hedges, which have no
+            // opening near it; clear of the parkour and its thorns, the lanes, the marks, squeezes, gaps and the redcaps' middle. The first strikes when he comes near; the rest on their own beat.
+            {
+                TArray<FVector2D> Taken;
+                for (const FeyMap::FMazeMark& Mk : Out.Marks) Taken.Add(Mk.P);
+                for (const FeyMap::FMazeMark& Sq : Out.Squeezes) Taken.Add(Sq.P);
+                for (const FeyMap::FMazeGap& G : Out.Gaps) Taken.Add(G.C);
+                const FVector2D Middle = Out.Route[FMath::Min((Out.Route.Num() + 2) / 2, Out.Route.Num() - 1)];
+                int32 Rej[5] = {0, 0, 0, 0, 0};
+                TArray<FVector2D> Pk; for (const FeyMap::FMazeParkour& Pq : Out.Parkour) for (float Sb = -560.f; Sb <= 420.f; Sb += 40.f) Pk.Add(MazeAt(Pq.R, Pq.Ac + Pq.Dir * Sb / Pq.R));
+                // Each run of the way along one ring, from the opening it comes in by to the one it leaves by (as the parkour's);
+                // along it, every metre, the first spot clear of everything (its jaws need 1.8 m of the run either side).
+                auto Port = [&](int32 C, int32 X) { const int32 I = Ring(C); if (Ring(X) == I) return FMath::Abs(FMath::FindDeltaAngleRadians(A1(C), A0(X))) < .01f ? A1(C) : A0(C);
+                                                     const float Lo = FMath::Max(A0(C), A0(X)), Hi = FMath::Min(A1(C), A1(X)); return (Lo + Hi) * .5f; };
+                for (int32 W0 = 4; W0 + 4 < Way.Num() && Out.Traps.Num() < 5; )
+                {
+                    int32 W1 = W0; while (W1 + 1 < Way.Num() && Ring(Way[W1 + 1]) == Ring(Way[W0])) ++W1;
+                    const int32 Wa = W0, I = Ring(Way[Wa]); W0 = W1 + 1;
+                    if (I < 2 || W1 + 1 >= Way.Num()) { ++Rej[0]; continue; }
+                    if (Out.Traps.Num() && FVector2D::Distance(FVector2D(Out.Traps.Last().X, Out.Traps.Last().Y), Mid(Way[Wa])) < 2200.f) { ++Rej[4]; continue; }
+                    const float Rm = MazeR0 + (I + .5f) * MazePitch, Ain = Port(Way[Wa], Way[Wa - 1]), Dl = FMath::FindDeltaAngleRadians(Ain, Port(Way[W1], Way[W1 + 1])), Len = FMath::Abs(Dl) * Rm;
+                    if (Len < 400.f) { ++Rej[1]; continue; }
+                    bool bDone = false;
+                    for (float Sr = 180.f; Sr <= Len - 180.f && !bDone; Sr += 100.f)
+                    {
+                        const float A = Ain + FMath::Sign(Dl) * Sr / Rm; const FVector2D P = MazeAt(Rm, A);
+                        int32 C = -1; for (int32 W = Wa; W <= W1; ++W) if (FMath::FindDeltaAngleRadians(A0(Way[W]), A) >= 0.f && FMath::FindDeltaAngleRadians(A, A1(Way[W])) >= 0.f) C = Way[W];
+                        if (C < 0 || LaneCells.Contains(C)) continue;
+                        if (!SideClear(C, I + 1, A, MazeR0 + (I + 1) * MazePitch, -60.f) && !SideClear(C, I - 1, A, MazeR0 + I * MazePitch, -60.f)) { ++Rej[2]; continue; }   // (an opening on one side is fine: the bough ends in it)
+                        if (FVector2D::Distance(P, Middle) < 900.f) { ++Rej[3]; continue; }
+                        bool bNear = false; for (const FVector2D& Tq : Taken) bNear |= FVector2D::DistSquared(Tq, P) < 450.f * 450.f;
+                        for (const FVector2D& Tq : Pk) bNear |= FVector2D::DistSquared(Tq, P) < 350.f * 350.f;
+                        if (bNear) { ++Rej[4]; continue; }
+                        // (along the way, gate to heart)
+                        const FVector2D Tg(-FMath::Sin(A), FMath::Cos(A)), Al = Dl >= 0.f ? Tg : -Tg;
+                        Out.Traps.Add(FVector4(P.X, P.Y, Al.X, Al.Y)); bDone = true;
+                    }
+                }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAZE_FLYTRAPS count=%d rejected edge=%d short=%d opening=%d middle=%d near=%d"), Out.Traps.Num(), Rej[0], Rej[1], Rej[2], Rej[3], Rej[4]);
+            }
             // (2026-12-01, the user: "add more of the frowning wrong path satyrs to [the] starts [of the] wrong paths, when I played
             // through I couldn't find any") The dead ends' frowns stood at their far ends, out of sight. Now every wrong turn off the
             // way through has one just inside its mouth, against a hedge with no opening, facing the junction, seen from the way.
@@ -756,6 +798,7 @@ namespace
                 for (const FeyMap::FMazeMark& Mk : Out.Marks) Taken.Add(Mk.P);
                 for (const FeyMap::FMazeMark& Sq : Out.Squeezes) Taken.Add(Sq.P);
                 for (const FeyMap::FMazeGap& G : Out.Gaps) Taken.Add(G.C);
+                for (const FVector4& T : Out.Traps) Taken.Add(FVector2D(T.X, T.Y));
                 for (const FeyMap::FMazeParkour& Pk : Out.Parkour) for (float Sb = -560.f; Sb <= 420.f; Sb += 70.f) Taken.Add(MazeAt(Pk.R, Pk.Ac + Pk.Dir * Sb / Pk.R));
                 auto Free = [&](const FVector2D& P) { for (const FVector2D& Q : Taken) if (FVector2D::DistSquared(Q, P) < 300.f * 300.f) return false; return true; };
                 for (const int32 C : Way)
@@ -805,6 +848,7 @@ namespace
                 for (const FeyMap::FMazeMark& Mk : Out.Marks) Busy.Add(Mk.P);
                 for (const FeyMap::FMazeGap& G : Out.Gaps) Busy.Add(G.C);
                 for (const FVector4& Fr : Out.Frowns) Busy.Add(FVector2D(Fr.X, Fr.Y));   // (2026-12-01: no urn or bench on a statue)
+                for (const FVector4& T : Out.Traps) Busy.Add(FVector2D(T.X, T.Y));       // (nor under a flytrap)
                 for (const FeyMap::FMazeMark& Sq : Out.Squeezes) { Busy.Add(Sq.P); const FVector2D Tn(-Sq.In.Y, Sq.In.X); Busy.Add(Sq.P + Tn * 130.f); Busy.Add(Sq.P - Tn * 130.f); }
                 auto Near = [&](const FVector2D& P, float Rr) { for (const FVector2D& B : Busy) if (FVector2D::DistSquared(B, P) < Rr * Rr) return true; return false; };
                 for (int32 C = 0; C < Total; ++C)
@@ -1404,6 +1448,7 @@ const TArray<FeyMap::FMazeParkour>& FeyMap::MazeParkour() { return MazeData().Pa
 const TArray<FeyMap::FMazeGap>& FeyMap::MazeGaps() { return MazeData().Gaps; }
 const TArray<FeyMap::FMazeMark>& FeyMap::MazeMarks() { return MazeData().Marks; }
 const TArray<FeyMap::FMazeMark>& FeyMap::MazeSqueezes() { return MazeData().Squeezes; }
+const TArray<FVector4>& FeyMap::MazeFlytraps() { return MazeData().Traps; }
 const TArray<FVector4>& FeyMap::MazeFrowns() { return MazeData().Frowns; }
 const TArray<FVector4>& FeyMap::MazeDecor() { return MazeData().Decor; }
 FVector2D FeyMap::MazeParkourAt(const FMazeParkour& P, float S, float Across) { return MazeAt(P.R + Across, P.Ac + P.Dir * S / P.R); }
@@ -1745,15 +1790,20 @@ namespace
                         }
                         else if (Kind == 2)   // a stone urn, flowers in it
                         {
-                            const FVector C(P.X, P.Y, Z); const FVector2D Urn[] = {{.5f, 0.f}, {16.f, 0.f}, {17.f, 6.f}, {11.f, 12.f}, {10.f, 22.f}, {20.f, 34.f}, {26.f, 50.f}, {25.f, 62.f}, {29.f, 66.f}, {29.f, 70.f}, {22.f, 70.f}, {21.f, 64.f}};
-                            Deco.Lathe(C, Urn, 14, Plain);
-                            for (int32 K = 0; K < 3; ++K) Plan.Inst[K == 0 ? KFox : KCel0 + (K & 1)].Add(FTransform(FRotator(0, Rd.FRandRange(0.f, 360.f), 0), C + FVector(Rd.FRandRange(-8.f, 8.f), Rd.FRandRange(-8.f, 8.f), 62.f), FVector(K == 0 ? .7f : 1.3f)));
+                            // (2026-12-01, the user: "partial invisible ... lack collision") The profile runs top to bottom, as Lathe
+                            // wants (it ran bottom to top, so the outside faced in and was culled); soil inside; a box to stand on.
+                            const FVector C(P.X, P.Y, Z - 3.f); const FVector2D Urn[] = {{21.f, 64.f}, {22.f, 70.f}, {29.f, 70.f}, {29.f, 66.f}, {25.f, 62.f}, {26.f, 50.f}, {20.f, 34.f}, {10.f, 22.f}, {11.f, 12.f}, {17.f, 6.f}, {16.f, 0.f}, {.5f, 0.f}};
+                            const FVector2D Soil[] = {{.5f, 60.f}, {21.5f, 60.f}};
+                            Deco.Lathe(C, Urn, 14, Plain); Deco.Lathe(C, Soil, 14, FColor(30, 0, 0, 255));
+                            Plan.Walls.Add({C + FVector(0, 0, 36.f), FVector(20.f, 20.f, 36.f), 45.f});
+                            for (int32 K = 0; K < 3; ++K) Plan.Inst[K == 0 ? KFox : KCel0 + (K & 1)].Add(FTransform(FRotator(0, Rd.FRandRange(0.f, 360.f), 0), C + FVector(Rd.FRandRange(-8.f, 8.f), Rd.FRandRange(-8.f, 8.f), 60.f), FVector(K == 0 ? .7f : 1.3f)));
                         }
                         else if (Kind == 3)   // a stone bench along the hedge
                         {
                             const FVector C(P.X, P.Y, Z), Back = -Fi * 8.f; const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Tn.Y, Tn.X));
                             for (const float Sx : {-1.f, 1.f}) Deco.Box(C + Back + Ft * (Sx * 46.f) + FVector(0, 0, 17.f), FVector(8.f, 18.f, 17.f), Yaw, Plain);
                             Deco.Box(C + Back + FVector(0, 0, 38.f), FVector(64.f, 21.f, 5.f), Yaw, Plain);
+                            Plan.Walls.Add({C + Back + FVector(0, 0, 21.5f), FVector(64.f, 21.f, 21.5f), Yaw});   // (2026-12-01: solid, like the urns)
                         }
                         else if (Kind == 4)   // a patch of low fog: a few veils lying close over the floor
                             for (int32 K = 0; K < 6; ++K) { const float X = P.X + Rd.FRandRange(-260.f, 260.f), Y = P.Y + Rd.FRandRange(-260.f, 260.f); Plan.Veils.Add(FVector4(X, Y, Land(D, X, Y) + Rd.FRandRange(18.f, 40.f), Rd.FRandRange(240.f, 380.f))); }
@@ -2894,27 +2944,43 @@ void AFeyMap::BuildDistance()
         {
             const float X = X0 + I * Step, Y = Y0 + J * Step, E = 500.f, H = Height(X, Y);
             const FVector Nn = FVector(Height(X - E, Y) - Height(X + E, Y), Height(X, Y - E) - Height(X, Y + E), 2 * E).GetSafeNormal();
-            L.Vert(FVector(X, Y, H), Nn, FVector2D::ZeroVector, FColor(150, 0, 0, 255));
+            L.Vert(FVector(X, Y, H), Nn, FVector2D::ZeroVector, FColor(150, 255, 0, 255));   // (G: ground, for M_FeyFar's aerial look)
         }
     for (int32 I = 0; I < Nx; ++I) for (int32 J = 0; J < Ny; ++J) { const int32 A = I * (Ny + 1) + J, B = A + Ny + 1; L.Quad(A, A + 1, B + 1, B); }
     auto* Land = Emit(TEXT("FeyDistance"), L, FarMid, false, false); Land->bNeverDistanceCull = true;
     // (2026-11-30, Zephyros' tower: from 383 m up the land ended in black a few kilometres out) A skirt from the painted
     // distance's edge out to the horizon: far hills, then low land 60 km out, in the same haze.
+    // (2026-12-01, the Ascension's view down) Its height is one function of the place (SkirtZ), so the aerial forest can stand
+    // on it: from the painted edge's height, rolling hills a kilometre out, higher ones beyond, then the low land.
+    auto Rect = [&](const FVector2D& P) { return FVector2D(FMath::Clamp(P.X, X0, X1), FMath::Clamp(P.Y, Y0, Y1)); };
+    auto SkirtZ = [&](const FVector2D& P)
+    {
+        const FVector2D E = Rect(P); const float O = FVector2D::Distance(P, E);
+        const float Base = Height(E.X, E.Y) - 40.f;
+        const float Hill1 = 4500.f + 3500.f * Noise(P.X, P.Y, 60000, 7) + 1400.f * Noise(P.X, P.Y, 22000, 12);
+        const float Hill2 = 9000.f + 7000.f * Noise(P.X, P.Y, 140000, 8) + 2000.f * Noise(P.X, P.Y, 50000, 13);
+        if (O < 120000.f) return FMath::Lerp(Base, Hill1, Smooth(0.f, 120000.f, O));
+        if (O < 450000.f) return FMath::Lerp(Hill1, Hill2, Smooth(120000.f, 450000.f, O));
+        return FMath::Lerp(Hill2, 2000.f, FMath::Clamp((O - 450000.f) / 5550000.f, 0.f, 1.f));
+    };
     {
         FMapSurf K; const FVector2D Mid((X0 + X1) * .5f, (Y0 + Y1) * .5f);
-        TArray<FVector2D> Edge;   // round the rectangle, every 4 km
+        TArray<FVector2D> Edge;   // round the rectangle, every 40 m
         auto Along = [&](FVector2D A, FVector2D B) { const int32 N = FMath::CeilToInt(FVector2D::Distance(A, B) / 4000.f); for (int32 I = 0; I < N; ++I) Edge.Add(FMath::Lerp(A, B, float(I) / N)); };
         Along(FVector2D(X0, Y0), FVector2D(X1, Y0)); Along(FVector2D(X1, Y0), FVector2D(X1, Y1)); Along(FVector2D(X1, Y1), FVector2D(X0, Y1)); Along(FVector2D(X0, Y1), FVector2D(X0, Y0));
         const int32 N = Edge.Num();
-        const float Rings[] = {0.f, 120000.f, 450000.f, 6000000.f};
-        for (int32 Rg = 0; Rg < 4; ++Rg)
+        const float Rings[] = {0.f, 12000.f, 30000.f, 60000.f, 120000.f, 200000.f, 300000.f, 450000.f, 6000000.f};
+        constexpr int32 NR = UE_ARRAY_COUNT(Rings);
+        for (int32 Rg = 0; Rg < NR; ++Rg)
             for (int32 I = 0; I <= N; ++I)
             {
                 const FVector2D E = Edge[I % N], D = (E - Mid).GetSafeNormal(), P = E + D * Rings[Rg];
-                const float Z = Rg == 0 ? Height(E.X, E.Y) - 40.f : Rg == 1 ? 4500.f + 3500.f * Noise(P.X, P.Y, 60000, 7) : Rg == 2 ? 9000.f + 7000.f * Noise(P.X, P.Y, 140000, 8) : 2000.f;
-                K.Vert(FVector(P.X, P.Y, Z), FVector::UpVector, FVector2D::ZeroVector, FColor(150, 0, 0, 255));
+                const float Z = Rg == 0 ? Height(E.X, E.Y) - 40.f : Rg == NR - 1 ? 2000.f : SkirtZ(P);
+                const float Ex = 3000.f + Rings[Rg] * .02f;
+                const FVector Nn = Rg == 0 || Rg == NR - 1 ? FVector::UpVector : FVector(SkirtZ(P - FVector2D(Ex, 0)) - SkirtZ(P + FVector2D(Ex, 0)), SkirtZ(P - FVector2D(0, Ex)) - SkirtZ(P + FVector2D(0, Ex)), 2.f * Ex).GetSafeNormal();
+                K.Vert(FVector(P.X, P.Y, Z), Nn, FVector2D::ZeroVector, FColor(150, 255, 0, 255));
             }
-        for (int32 Rg = 0; Rg < 3; ++Rg) for (int32 I = 0; I < N; ++I) { const int32 A = Rg * (N + 1) + I, B = A + N + 1; K.TriFacing(A, A + 1, B + 1, FVector::UpVector); K.TriFacing(A, B + 1, B, FVector::UpVector); }
+        for (int32 Rg = 0; Rg + 1 < NR; ++Rg) for (int32 I = 0; I < N; ++I) { const int32 A = Rg * (N + 1) + I, B = A + N + 1; K.TriFacing(A, A + 1, B + 1, FVector::UpVector); K.TriFacing(A, B + 1, B, FVector::UpVector); }
         auto* Skirt = Emit(TEXT("FeyDistanceSkirt"), K, FarMid, false, false); Skirt->bNeverDistanceCull = true; Skirt->SetBoundsScale(2.f);
     }
     // Its forest: one set of trees for the ground between and beyond, and one for each district's ground, hidden once it stands.
@@ -2943,7 +3009,72 @@ void AFeyMap::BuildDistance()
         BackTrees[Holder]->AddInstance(FTransform(FRotator(0, R.FRandRange(0.f, 360.f), 0), FVector(X, Y, H - 40.f), FVector(S, S, S * R.FRandRange(.85f, 1.2f)))); ++Planted;
     }
     for (auto* H : BackTrees) H->BuildTreeIfOutdated(false, true);
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAP_DISTANCE trees=%d"), Planted);
+    // (2026-12-01, the user: the Feywild below the Ascension) The aerial forest, shown only with the aerial look (SetAerial): groves
+    // and woods out over the skirt's hills to 4.5 km, the trees growing into whole clumps of crowns with distance, clearings
+    // between; and more among the painted distance's own (none on a district's ground, a threshold, or the brink's valley).
+    AerialTrees = Set(); AerialTrees->SetVisibility(false); AerialTrees->bNeverDistanceCull = true;
+    {
+        FRandomStream Ra(1201); TArray<FTransform> Xf; Xf.Reserve(60000);
+        constexpr float Out = 450000.f;
+        for (int32 I = 0; I < 90000 && Xf.Num() < 52000; ++I)
+        {
+            const FVector2D P(Ra.FRandRange(X0 - Out, X1), Ra.FRandRange(Y0 - Out, Y1 + Out));
+            const FVector2D E = Rect(P); const float O = FVector2D::Distance(P, E);
+            if (O > Out || Noise(P.X, P.Y, 26000, 11) < -.12f) continue;
+            float Z;
+            if (O <= 0.f)
+            {
+                if (InRect(P.X, P.Y, -300.f) || Ra.FRand() < .55f) continue;
+                Z = Height(P.X, P.Y); if (Z < -2500.f) continue;
+                bool bNear = false; for (const FThreshold& Wy : Ways) bNear |= SegDist(P, Wy.PA, Wy.PB) < 4800.f;
+                if (bNear || (P.X > Table[Maze].X1 - 200.f && P.X < Table[Highmeadow].X0 + 200.f && P.Y > -10200.f && P.Y < 20200.f)) continue;
+            }
+            else Z = SkirtZ(P);
+            const float S = FMath::Lerp(1.f, 6.f, FMath::Pow(FMath::Clamp(O / Out, 0.f, 1.f), .7f)) * Ra.FRandRange(.8f, 1.35f);
+            Xf.Add(FTransform(FRotator(0, Ra.FRandRange(0.f, 360.f), 0), FVector(P.X, P.Y, Z - 60.f - 80.f * S), FVector(S, S, S * Ra.FRandRange(.8f, 1.15f))));
+        }
+        AerialTrees->AddInstances(Xf, false, false); AerialTrees->BuildTreeIfOutdated(false, true);
+        // (2026-12-01, the user: "some tree-sized mushroom[s in the] distant vista") Groves of the Feywild's giant amber caps among
+        // the far woods, 7 to 16 m tall, on their own material; none on a district's ground.
+        int32 Caps = 0;
+        {
+            // (drawn in M_FeyFar like the trees, so the haze takes them: VC B marks a mushroom, 255 its cap, 128 its stem; R how lit)
+            FMapSurf M;
+            for (int32 G = 0; G < 400 && Caps < 1600; ++G)   // (a grove: a few caps round a centre)
+            {
+                const FVector2D C(Ra.FRandRange(X0 - 250000.f, X1), Ra.FRandRange(Y0 - 250000.f, Y1 + 250000.f));
+                const float Oc = FVector2D::Distance(C, Rect(C)); if (Oc > 250000.f || InRect(C.X, C.Y, -1500.f)) continue;
+                const float Gs = FMath::Lerp(1.f, 2.2f, FMath::Clamp(Oc / 250000.f, 0.f, 1.f));
+                for (int32 K = Ra.RandRange(3, 8); K > 0; --K)
+                {
+                    const FVector2D P = C + FVector2D(Ra.FRandRange(-1.f, 1.f), Ra.FRandRange(-1.f, 1.f)) * 1400.f * Gs;
+                    if (InRect(P.X, P.Y, -300.f)) continue;
+                    const float O = FVector2D::Distance(P, Rect(P)), Z = O <= 0.f ? Height(P.X, P.Y) : SkirtZ(P);
+                    if (Z < -2500.f) continue;
+                    const float Sc = Ra.FRandRange(3.f, 7.f) * Gs, Rr = 150.f * Sc * Ra.FRandRange(.8f, 1.2f), Hh = 230.f * Sc;
+                    const FVector B(P.X, P.Y, Z - 30.f * Sc);
+                    const FVector2D Top[] = {{.5f, Hh}, {Rr * .45f, Hh * .97f}, {Rr * .85f, Hh * .84f}, {Rr, Hh * .72f}};
+                    const FVector2D Under[] = {{Rr, Hh * .72f}, {Rr * .6f, Hh * .69f}, {Rr * .12f, Hh * .7f}};
+                    const FVector2D Stem[] = {{Rr * .12f, Hh * .7f}, {Rr * .17f, 0.f}};
+                    M.Lathe(B, Top, 10, FColor(255, 0, 255, 255)); M.Lathe(B, Under, 10, FColor(60, 0, 255, 255)); M.Lathe(B, Stem, 8, FColor(150, 0, 128, 255));
+                    ++Caps;
+                }
+            }
+            AerialCapMesh = Emit(TEXT("FeyDistanceCaps"), M, FarMid, false, false); AerialCapMesh->bNeverDistanceCull = true; AerialCapMesh->SetVisibility(false);
+        }
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAP_DISTANCE trees=%d aerial_trees=%d aerial_caps=%d"), Planted, Xf.Num(), Caps);
+    }
+}
+
+// (2026-12-01) The aerial look of the distance (M_FeyFar's Aerial and the aerial forest), for the view down from the Ascension.
+void AFeyMap::SetAerial(bool bOn)
+{
+    if (bOn == bAerial) return;
+    bAerial = bOn;
+    if (FarMid) FarMid->SetScalarParameterValue(TEXT("Aerial"), bOn ? 1.f : 0.f);
+    if (AerialTrees) AerialTrees->SetVisibility(bOn);
+    if (AerialCapMesh) AerialCapMesh->SetVisibility(bOn);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_AERIAL on=%d"), bOn ? 1 : 0);
 }
 
 // Zephyros' tower on its cloud over the maze, and the cloud stair winding up to it: one far model, always there.
@@ -3386,6 +3517,8 @@ void AFeyMap::Tick(float Dt)
     if (!Chuck || Chuck->IsInFeyRiver() || !InFeywild(Chuck->GetActorLocation())) return;
     const FVector L = FeyLocal(Chuck->GetActorLocation());
     if (Chuck->GetCharacterMovement()->IsMovingOnGround()) FeyReachSpots(Chuck->GetActorLocation());
+    // (2026-12-01, the user) The distance's aerial look while the Ascension plays and while he is up at the tower.
+    SetAerial(Chuck->IsInFeyAscension() || L.Z > TowerFoot() - 3000.f);
     TArray<int32, TInlineAllocator<2>> Keep; float Fog = 0;
     const int32 D = DistrictAt(L.X, L.Y);
     float T = 0; const int32 Th = D < 0 ? ThresholdAt(L, T) : -1;

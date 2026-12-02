@@ -653,6 +653,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                             if (R->Hits1 == 1) Check(It->IsMusicPlaying(), TEXT("ascension_music"));
                             // (2026-11-30, the user: the Feywild's music stayed on under it) only the scene's track plays
                             if (R->Hits1 == 1) Check(Mode && Mode->CountMusicPlaying() == 0, TEXT("ascension_region_music_out"));
+                            if (R->Hits1 == 1) Check(Fm && Fm->IsAerial(), TEXT("ascension_aerial_distance"));   // (2026-12-01)
                             // (he walks the first shots on the stair as built; at the cut to his close-up his step is its end, nothing
                             // behind it; high up it has lifted him, its upper steps gone up into the tower's cloud)
                             if (R->Hits1 == 1) Check(It->GetStep() > 3.5f && It->GetStep() < 5.5f && It->GetLift() == 0.f && Fm && Fm->StairShown(0, Mine) == Mine, TEXT("ascension_walks"));
@@ -854,6 +855,16 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 }
                 for (const FVector4& Dc : MazeDecor()) if (int32(Dc.W) == 0) { Views.Add({TEXT("MazeLantern"), FVector2D(Dc.X, Dc.Y), FVector2D(FMath::Cos(Dc.Z), FMath::Sin(Dc.Z)), 160.f, 380.f, 110.f, 180.f}); break; }
                 for (const FVector4& Dc : MazeDecor()) if (int32(Dc.W) == 4) { Views.Add({TEXT("MazeFog"), FVector2D(Dc.X, Dc.Y), FVector2D::ZeroVector, 0.f, 700.f, 70.f, 20.f}); break; }
+                // (2026-12-01) an urn of foxgloves (its outside was culled), and a flytrap over the way, from along the corridor
+                for (const FVector4& Dc : MazeDecor()) if (int32(Dc.W) == 2) { Views.Add({TEXT("MazeUrn"), FVector2D(Dc.X, Dc.Y), FVector2D(FMath::Cos(Dc.Z), FMath::Sin(Dc.Z)), 230.f, 70.f, 210.f, 45.f}); break; }
+                if (MazeFlytraps().Num()) { const FVector4& Tp = MazeFlytraps()[0]; Views.Add({TEXT("MazeFlytrap"), FVector2D(Tp.X, Tp.Y), FVector2D::ZeroVector, 0.f, 700.f, 160.f, 380.f}); }
+                if (Since < .05f)
+                {
+                    FVector2D Hb; float Ra, Pa, Rx, Ta; MazeRings(Hb, Ra, Pa, Rx, Ta);
+                    int32 Traps = 0; for (const TWeakObjectPtr<AFeyFlytrap>& P : AFeyFlytrap::All()) Traps += P.IsValid() && FVector2D::Distance(FVector2D(P->GetSpot()), Hb) < Rx + 500.f;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_MAZE_FLYTRAPS planned=%d spawned=%d"), MazeFlytraps().Num(), Traps);
+                    Check(MazeFlytraps().Num() >= 3 && Traps == MazeFlytraps().Num(), TEXT("maze_flytraps"));
+                }
                 const int32 Vi = int32(Since / 1.6f);
                 if (Vi >= Views.Num()) { Uncam(); R->CrackStep = 66; R->PhaseStart = Now; return; }
                 FVector2D Hub; float R0, Pitch, Rmax, Tall; MazeRings(Hub, R0, Pitch, Rmax, Tall);

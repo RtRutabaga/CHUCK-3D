@@ -102,7 +102,9 @@ void AFeyFlytrap::Build()
     {
         // The great bough across the path, out of the woods either side, mossed; leaves and moss hanging by the vine's root.
         FMapSurf B, L;
-        const FVector Pts[] = {FVector(-40.f, -760.f, BoughZ - 70.f), FVector(-20.f, -380.f, BoughZ - 10.f), FVector(10.f, 0.f, BoughZ + 20.f), FVector(-15.f, 380.f, BoughZ - 15.f), FVector(-35.f, 760.f, BoughZ - 80.f)};
+        // (2026-12-01) In the maze it spans one corridor, its ends buried in the hedges either side (they are 8.4 m high).
+        const float Span = District == FeyMap::Maze ? 245.f / 760.f : 1.f;
+        const FVector Pts[] = {FVector(-40.f, -760.f * Span, BoughZ - 70.f * Span), FVector(-20.f, -380.f * Span, BoughZ - 10.f), FVector(10.f, 0.f, BoughZ + 20.f), FVector(-15.f, 380.f * Span, BoughZ - 15.f), FVector(-35.f, 760.f * Span, BoughZ - 80.f * Span)};
         B.Pipe(Pts, 48.f, 34.f, 12, 3, Wood, R.FRand() * 9.f);
         Bough = Make(TEXT("Bough"), GetRootComponent(), B, Root, true);
         for (int32 K = 0; K < 14; ++K)
