@@ -1,0 +1,11 @@
+# Threshold mouths (2026-12-02, the user: a gap at each transition's start and end).
+at FeyDenseWood1
+origin feywild
+wait 10
+fov 70
+chuck dw1_in -74500 -14300 160   -74500 -16500 40
+shot dw1_low -74350 -15500 60   -74500 -14200 30
+shot dw1_side -73900 -15000 300   -74500 -15000 0
+chuck cr_in -74500 -11700 160   -74500 -9500 40
+shot cr_low -74350 -10500 60   -74500 -11800 30
+shot cr_side -73900 -11000 300   -74500 -11000 0

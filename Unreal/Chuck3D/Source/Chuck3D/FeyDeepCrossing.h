@@ -42,6 +42,12 @@ namespace FeyDeep
         // it reaches the ground, 1 a rib across the path / 0 a runner along it) and its grips (local, with each one's swing line).
         struct FRootLine { FVector2D C = FVector2D::ZeroVector, Dir = FVector2D(1, 0); float Hs = 0.f, Rg = 0.f; bool bRib = true; };
         TArray<FRootLine> RootLines;
+        // (2026-12-02, the user: natural trees crowding the path, their roots sticking up at a height to swing along, not long
+        // straight roots bent down at two corners) Each great root, out of a trial tree's trunk and across the path: its middle
+        // line (local, its height in Z) and its radius at each point. An overhead field's are its rows; loose roots' and the
+        // root crossing's vaults are low ones.
+        struct FArc { TArray<FVector> Pts; TArray<float> R; bool bLow = false; };
+        TArray<FArc> Arcs;
         TArray<FVector> GripPts;
         TArray<FVector2D> GripAlong;
         TArray<float> RowS;                         // its ribs' places along the path, first to last
@@ -52,6 +58,12 @@ namespace FeyDeep
         float X(const FVector2D& P) const { return FVector2D::DotProduct(P - Centre, Perp()); }
         FVector2D At(float Sv, float Xv) const { return Centre + Along * Sv + Perp() * Xv; }
     };
+    /** (2026-12-02) The trees beside the path whose roots make the pieces (a dense oak of the kit, Kind 0 or 1, at scale S),
+     *  planted by the district (FeyMap) before its other oaks. */
+    struct FTree { FVector2D At = FVector2D::ZeroVector; float S = 1.f, Yaw = 0.f; int32 Kind = 0; };
+    const TArray<FTree>& Trees(int32 District);
+    /** A kit dense oak's trunk radius at height Z over its foot (scale 1). */
+    float TrunkRadius(float Z);
     /** Every piece, in both dense woods, in order along each wood's path. */
     const TArray<FCrossing>& Crossings();
     /** (2026-11-28) Places along the paths for the creatures: 0 a stretch for thorn mites, 1 a flytrap hanging over the path,

@@ -7,6 +7,7 @@
 #include "FeyCourtyard.h"
 #include "FeyLife.h"
 #include "FeyTrio.h"
+#include "FeyDeepCrossing.h"
 #include "FeywildSetting.h"
 #include "ChuckCharacter.h"
 #include "ChuckClimbable.h"
@@ -1177,10 +1178,26 @@ namespace
                     {
                         const FDistrict& Ds = Table[Dn];
                         const float Cx = FMath::Clamp(X, Ds.X0 + 5.f, Ds.X1 - 5.f), Cy = FMath::Clamp(Y, Ds.Y0 + 5.f, Ds.Y1 - 5.f);
-                        if (FVector2D::Distance(FVector2D(X, Y), FVector2D(Cx, Cy)) < 500.f) F.H[Ix] = FMath::Max(F.H[Ix], Land(Dn, Cx, Cy) - 5.f);
+                        const float Dd = static_cast<float>(FVector2D::Distance(FVector2D(X, Y), FVector2D(Cx, Cy)));
+                        if (Dd < 500.f) F.H[Ix] = FMath::Max(F.H[Ix], Land(Dn, Cx, Cy) - 5.f);
+                        // (2026-12-02, the user: a gap at each threshold's start and end) The floor 4 cm under the district's land
+                        // at its mouth, the land's edge open over it: a step and a dark slot. The floor now rises to meet the
+                        // land's own edge over its last 3.5 m.
+                        if (Dd < 350.f && Up < 2.f) F.H[Ix] = FMath::Lerp(F.H[Ix], Land(Dn, Cx, Cy) - .5f, Smooth(350.f, 20.f, Dd));
                     }
                 }
-                else if (bClosedField) { F.Skip[Ix] = 0; F.H[Ix] = FMath::Max(Fz + FMath::Max(Up, 0.f), Land(Which, X, Y) - 30.f); if (Up < 2.f) F.H[Ix] = Land(Which, X, Y) - 30.f; }
+                else if (bClosedField)
+                {
+                    F.Skip[Ix] = 0; F.H[Ix] = FMath::Max(Fz + FMath::Max(Up, 0.f), Land(Which, X, Y) - 30.f);
+                    if (Up < 2.f)
+                    {
+                        // (2026-12-02) Just inside the district, under its land's edge, it lies only 3 cm under (no slot to see in
+                        // through), deeper further in.
+                        const FDistrict& Dw = Table[Which];
+                        const float Ein = FMath::Min(FMath::Min(X - Dw.X0, Dw.X1 - X), FMath::Min(Y - Dw.Y0, Dw.Y1 - Y));
+                        F.H[Ix] = Land(Which, X, Y) - FMath::Lerp(3.f, 30.f, Smooth(150.f, 400.f, Ein));
+                    }
+                }
                 else { F.Skip[Ix] = F.IsFloor[Ix] || Up < 2.f; F.H[Ix] = FMath::Max(Fz + Up, Land(Which, X, Y) + 3.f); }
             }
         });
@@ -2087,6 +2104,39 @@ namespace
         FRandomStream R(1000 + D);
         const float Ha = (Ds.X1 - Ds.X0) * (Ds.Y1 - Ds.Y0) / 1e8f;
         TArray<FVector> Oaks;   // (X, Y, scale)
+        // (2026-12-02, the user: natural trees crowding the path, their roots the way over the thorns) The dense woods' trial
+        // trees first, so every other oak keeps its distance from them: their great roots (FeyDeepCrossing) reach out from their
+        // trunks across the path.
+        if (IsDenseWood(D))
+            for (const FeyDeep::FTree& Tr : FeyDeep::Trees(D))
+            {
+                const FTransform Xf(FRotator(0, Tr.Yaw, 0), FVector(Tr.At.X, Tr.At.Y, Land(D, Tr.At.X, Tr.At.Y) - 14.f), FVector(Tr.S));
+                Plan.Inst[Tr.Kind ? KDense1 : KDense0].Add(Xf); Plan.Inst[Tr.Kind ? KDnCol1 : KDnCol0].Add(Xf); Oaks.Add(FVector(Tr.At.X, Tr.At.Y, Tr.S));
+            }
+        // (2026-12-02, the user: tree bases with impossible gaps between tree and ground) An oak used to stand 14 cm into the
+        // ground at its middle only, so on a slope its flare's downhill side and its roots' far ends (the kit's run out 2.4 to 12 m
+        // and lie 22 cm under its foot) hung over the ground. Now it is sunk until the lowest ground under its flare's rim and
+        // its roots' ends meets them, at most 2 m (times its scale) further, so its uphill side goes into the slope as a tree's does.
+        int32 OakSunk = 0, OakCapped = 0, OakSteep = 0; float OakSinkMax = 0.f; bool bOakCapped = false;   // (bOakCapped: the last OakZ's flare or inner roots still hang at the 2 m limit)
+        auto OakZ = [&](float X, float Y, float S, float Reach, float Base)
+        {
+            // (2026-12-03) The flare and the roots' inner half are sunk to the ground; the roots' thin far ends may keep a little
+            // air under them on rolling ground. Never more than the limit: on a steep bank or a gorge lip what is left stays.
+            const float Z0 = Land(D, X, Y) - Base; float Zc = Z0, Zt = Z0;
+            for (const FVector Ring : {FVector(200.f, 30.f, 0.f), FVector(Reach * .55f, 40.f, 0.f), FVector(Reach, 70.f, 1.f)})   // (radius, how far above it the ground may sit under it, tip ring)
+                for (int32 A = 0; A < 12; ++A)
+                {
+                    const float An = 2 * PI * (A + .5f) / 12, Rr = Ring.X * S, Px = X + FMath::Cos(An) * Rr, Py = Y + FMath::Sin(An) * Rr;
+                    if (Px < Ds.X0 || Px > Ds.X1 || Py < Ds.Y0 || Py > Ds.Y1) continue;   // (no ground of this district out there: an edge tree's roots there go into the neighbour's ridge)
+                    float Wet = 0.f; const float G = Land(D, Px, Py, nullptr, &Wet); if (Wet > .3f) continue;   // (roots reaching over a pond or stream meet its water, not its bed)
+                    float& Zr = Ring.Z > .5f ? Zt : Zc; Zr = FMath::Min(Zr, G + Ring.Y * S);
+                }
+            const float Cap = Z0 - 200.f * S; bOakCapped = Zc < Cap;
+            float Z = FMath::Max(FMath::Min(Zc, Zt), Cap); if (Zt < Cap) ++OakCapped;
+            if (Z < Z0 - 1.f) ++OakSunk; OakSinkMax = FMath::Max(OakSinkMax, Z0 - Z);
+            if (Z0 - Z > 120.f) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_OAK_SUNK district=%s at=%.0f,%.0f,%.0f s=%.2f sunk=%.0f"), Ds.Name, X, Y, Z, S, Z0 - Z);
+            return Z;
+        };
         TArray<FVector> Wonders; int32 WonderCount = 0;   // (2026-11-23, the wonder pass: X, Y, its clear radius)
         auto Put = [&](int32 K, float X, float Y, float S, float Yaw, float Sink, float Tilt)
         {
@@ -2120,15 +2170,25 @@ namespace
         };
         auto Oak = [&](float X, float Y, float S, float Gap)
         {
-            for (const FVector& O : Oaks) if (FVector2D::DistSquared(FVector2D(X, Y), FVector2D(O)) < FMath::Square(Gap * FMath::Max(S, O.Z) * .5f + Gap * .5f)) return false;
-            for (const FVector& Cl : FeyLifeClearings()) if (FVector2D::DistSquared(FVector2D(X, Y), FVector2D(Cl)) < FMath::Square(Cl.Z)) return false;   // (2026-11-25: the wisps' way, the beasts' rounds)
-            if (D == Highmeadow)   // (2026-11-21) none in the overlook's view down onto the maze, whatever planted it
+            auto Fits = [&](float Fx, float Fy)
             {
-                const FVector2D V = FVector2D(X, Y) - Overlook, To = (Table[Maze].Hub - Overlook).GetSafeNormal();
-                if (V.Size() < 16000.f && FVector2D::DotProduct(V.GetSafeNormal(), To) > .6f) { UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_OVERLOOK_CLEARED oak=%.0f,%.0f"), X, Y); return false; }
-            }
+                for (const FVector& O : Oaks) if (FVector2D::DistSquared(FVector2D(Fx, Fy), FVector2D(O)) < FMath::Square(Gap * FMath::Max(S, O.Z) * .5f + Gap * .5f)) return false;
+                for (const FVector& Cl : FeyLifeClearings()) if (FVector2D::DistSquared(FVector2D(Fx, Fy), FVector2D(Cl)) < FMath::Square(Cl.Z)) return false;   // (2026-11-25: the wisps' way, the beasts' rounds)
+                if (D == Highmeadow)   // (2026-11-21) none in the overlook's view down onto the maze, whatever planted it
+                {
+                    const FVector2D V = FVector2D(Fx, Fy) - Overlook, To = (Table[Maze].Hub - Overlook).GetSafeNormal();
+                    if (V.Size() < 16000.f && FVector2D::DotProduct(V.GetSafeNormal(), To) > .6f) { UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_OVERLOOK_CLEARED oak=%.0f,%.0f"), Fx, Fy); return false; }
+                }
+                return true;
+            };
+            if (!Fits(X, Y)) return false;
             const int32 Kind = R.RandRange(0, 1); const float Yaw = R.FRandRange(0.f, 360.f);
-            const FTransform Xf(FRotator(0, Yaw, 0), FVector(X, Y, Land(D, X, Y) - 14.f), FVector(S));
+            // (2026-12-03, the user: "All deep wood trees are good") The Deepwood keeps its oaks as they stood; its jellyfish rides under their boughs.
+            bOakCapped = false; float Oz = D == Deepwood ? Land(D, X, Y) - 14.f : OakZ(X, Y, S, IsDenseWood(D) ? 355.f : 625.f, 14.f);
+            // (2026-12-03, the user: not too many trees moved; a drastic change is not wanted) Every oak stays where it stood;
+            // on the steepest ground it sinks only to the 2 m limit and its root tips keep a little air.
+            if (bOakCapped) ++OakSteep;
+            const FTransform Xf(FRotator(0, Yaw, 0), FVector(X, Y, Oz), FVector(S));
             if (D == Deepwood) { Plan.Inst[Kind ? KDeep1 : KDeep0].Add(Xf); Plan.Inst[Kind ? KDCol1 : KDCol0].Add(Xf); }   // (the Deepwood's own: mossed, rooty, hung with moss)
             else if (IsDenseWood(D)) { Plan.Inst[Kind ? KDense1 : KDense0].Add(Xf); Plan.Inst[Kind ? KDnCol1 : KDnCol0].Add(Xf); }   // (2026-11-28: the dense woods' own)
             else { Plan.Inst[Kind ? KOak1 : KOak0].Add(Xf); Plan.Inst[Kind ? KCol1 : KCol0].Add(Xf); }
@@ -2319,7 +2379,7 @@ namespace
                 {
                     const float Px = X + R.FRandRange(-150.f, 150.f), Py = Y + R.FRandRange(-150.f, 150.f);
                     if (!Free(Px, Py, 350.f)) continue;
-                    const float S = R.FRandRange(.48f, .62f); const FTransform Xf(FRotator(0, R.FRandRange(0.f, 360.f), 0), FVector(Px, Py, Land(D, Px, Py) - 8.f), FVector(S));
+                    const float S = R.FRandRange(.48f, .62f); const FTransform Xf(FRotator(0, R.FRandRange(0.f, 360.f), 0), FVector(Px, Py, OakZ(Px, Py, S, 625.f, 8.f)), FVector(S));
                     Plan.Inst[KOak0].Add(Xf); Plan.Inst[KCol0].Add(Xf); Oaks.Add(FVector(Px, Py, S));   // (the wisteria-hung oak: its blossom)
                 }
             // The Needle Garden: lanes between low walls of stone, tall flower spires between them (orchids later).
@@ -2335,7 +2395,7 @@ namespace
         case Crossroads:
         {
             // The vast old tree, and standing stones round the ring, clear of the roads.
-            const FTransform Xf(FRotator(0, 30.f, 0), FVector(Ds.Hub.X, Ds.Hub.Y, Land(D, Ds.Hub.X, Ds.Hub.Y) - 60.f), FVector(5.2f));
+            const FTransform Xf(FRotator(0, 30.f, 0), FVector(Ds.Hub.X, Ds.Hub.Y, OakZ(Ds.Hub.X, Ds.Hub.Y, 5.2f, 625.f, 60.f)), FVector(5.2f));
             Plan.Inst[KOak0].Add(Xf); Plan.Inst[KCol0].Add(Xf);
             for (int32 I = 0; I < 16; ++I)
             {
@@ -2386,7 +2446,7 @@ namespace
         case Highmeadow:
         {
             // (2026-11-23, the wonder pass) The great wisteria: an oak hung all over with wisteria (was the plain oak, a stand-in).
-            const FTransform Xf(FRotator(0, 110.f, 0), FVector(Wisteria.X, Wisteria.Y, Land(D, Wisteria.X, Wisteria.Y) - 30.f), FVector(2.7f));
+            const FTransform Xf(FRotator(0, 110.f, 0), FVector(Wisteria.X, Wisteria.Y, OakZ(Wisteria.X, Wisteria.Y, 2.7f, 625.f, 30.f)), FVector(2.7f));
             Plan.Inst[KWist].Add(Xf); Plan.Inst[KWistCol].Add(Xf); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_WONDER district=Highmeadow kit=%d at=%.0f,%.0f,%.0f"), int32(KWist), Wisteria.X, Wisteria.Y, Xf.GetLocation().Z);
             const FVector Giants[] = {{-90000, 12000, 2.6f}, {-104000, -6000, 3.4f}, {-97500, 16500, 2.2f}, {-108000, -2000, 4.f}, {-88500, -7000, 1.8f}};
             for (const FVector& G : Giants) if (Free(G.X, G.Y, 500.f)) Put(KAmber, G.X, G.Y, G.Z, R.FRandRange(0.f, 360.f), 6.f, 2.f);
@@ -2521,6 +2581,7 @@ namespace
             default: break;
             }
             if (WonderCount) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_WONDERS district=%s pieces=%d"), Ds.Name, WonderCount);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_OAK_GROUNDING district=%s oaks=%d sunk=%d capped=%d steep=%d max_cm=%.0f"), Ds.Name, Oaks.Num(), OakSunk, OakCapped, OakSteep, OakSinkMax);
         }
         if (D == Deepwood)
         {

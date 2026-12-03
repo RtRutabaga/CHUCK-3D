@@ -1,0 +1,10 @@
+# Most-sunk oaks after the 2026-12-03 grounding pass (FeyDenseWood2).
+at FeyDenseWood2
+origin feywild
+wait 12
+fov 70
+chuck dw2a_a -99085 -24247 1059   -100005 -24527 909
+chuck dw2a_b -100785 -25947 1059   -100505 -25027 909
+chuck dw2b_a -98867 -15487 566   -99787 -15767 416
+chuck dw2b_b -100567 -17187 566   -100287 -16267 416
+

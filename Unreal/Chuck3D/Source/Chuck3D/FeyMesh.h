@@ -51,6 +51,55 @@ struct FMapSurf
                 Face(P(U, A0), P(U, A1), P(L, A1), P(L, A0), Nn, Col, 600.f);
             }
     }
+    // (2026-12-02, the user: the flytrap's bulb, the chwingas' and the mound's mushrooms looked polygonal) The same surface of
+    // revolution, smooth: the profile drawn through as a curve (Sub points a span), Segs round, shared vertices with normals
+    // from the curve, so it shades round rather than in facets.
+    // (2026-12-02) Cols: a colour at each profile point, blended down it; Wave: the radius waved round by that fraction at WaveK
+    // lobes (phase WaveT), growing toward the profile's end (a cap's wavy rim, a gill's pleats).
+    void LatheSmooth(const FVector& Ce, TArrayView<const FVector2D> Profile, int32 Segs, const FColor& Col, int32 Sub = 4, float Squash = 1.f, TArrayView<const FColor> Cols = {}, float Wave = 0.f, int32 WaveK = 5, float WaveT = 0.f, float WaveFrom = 0.f)
+    {
+        TArray<FVector2D> Pf; TArray<FVector4f> Pc;   // (raw byte channels: the colours are data, not sRGB)
+        const int32 Np = Profile.Num(); const bool bCols = Cols.Num() == Np;
+        for (int32 I = 0; I + 1 < Np; ++I)
+            for (int32 K = 0; K < Sub; ++K)
+            {
+                const float U = float(K) / Sub; const FVector2D& P0 = Profile[FMath::Max(I - 1, 0)]; const FVector2D& P1 = Profile[I]; const FVector2D& P2 = Profile[I + 1]; const FVector2D& P3 = Profile[FMath::Min(I + 2, Np - 1)];
+                FVector2D Q = .5f * (2.f * P1 + (P2 - P0) * U + (2.f * P0 - 5.f * P1 + 4.f * P2 - P3) * U * U + (3.f * P1 - P0 - 3.f * P2 + P3) * U * U * U);
+                Q.X = FMath::Max(Q.X, 0.f); Pf.Add(Q);
+                if (bCols) Pc.Add(FMath::Lerp(FVector4f(Cols[I].R, Cols[I].G, Cols[I].B, Cols[I].A), FVector4f(Cols[I + 1].R, Cols[I + 1].G, Cols[I + 1].B, Cols[I + 1].A), U));
+            }
+        Pf.Add(Profile[Np - 1]); if (bCols) Pc.Add(FVector4f(Cols[Np - 1].R, Cols[Np - 1].G, Cols[Np - 1].B, Cols[Np - 1].A));
+        const int32 Nr = Pf.Num(), Base = V.Num();
+        float Along = 0.f;
+        for (int32 I = 0; I < Nr; ++I)
+        {
+            if (I > 0) Along += FVector2D::Distance(Pf[I], Pf[I - 1]);
+            const FVector2D Tg = Pf[FMath::Min(I + 1, Nr - 1)] - Pf[FMath::Max(I - 1, 0)];   // (down the profile)
+            for (int32 J = 0; J <= Segs; ++J)
+            {
+                const float A = 2 * PI * J / Segs, Ca = FMath::Cos(A), Sa = FMath::Sin(A);
+                FVector Nn(Ca * -Tg.Y, Sa * -Tg.Y / FMath::Max(Squash, .05f), Tg.X); if (!Nn.Normalize()) Nn = FVector(Ca, Sa, 0.f);
+                const float Fi = float(I) / FMath::Max(Nr - 1, 1), Wa = Wave == 0.f || Fi < WaveFrom ? 0.f : Wave * FMath::Square((Fi - WaveFrom) / FMath::Max(1.f - WaveFrom, .01f));
+                const float Wv = 1.f + Wa * (.65f * FMath::Sin(WaveK * A + WaveT) + .35f * FMath::Sin((WaveK * 2 + 1) * A + WaveT * 1.7f));
+                if (Wa > 0.f)   // (the waves shade: the normal leans round against the radius' slope)
+                {
+                    const float Dw = Wa * (.65f * WaveK * FMath::Cos(WaveK * A + WaveT) + .35f * (WaveK * 2 + 1) * FMath::Cos((WaveK * 2 + 1) * A + WaveT * 1.7f));
+                    const float Hz = FVector2D(Nn.X, Nn.Y).Size(); Nn += FVector(-Sa, Ca, 0.f) * (-Dw / Wv) * Hz; Nn.Normalize();
+                }
+                Vert(Ce + FVector(Pf[I].X * Wv * Ca, Pf[I].X * Wv * Sa * Squash, Pf[I].Y), Nn, FVector2D(float(J) / Segs * 2.f, Along / 60.f), bCols ? FColor(uint8(Pc[I].X + .5f), uint8(Pc[I].Y + .5f), uint8(Pc[I].Z + .5f), uint8(Pc[I].W + .5f)) : Col);
+            }
+        }
+        for (int32 I = 0; I + 1 < Nr; ++I)
+        {
+            if (Pf[I].X < .2f && Pf[I + 1].X < .2f) continue;
+            for (int32 J = 0; J < Segs; ++J)
+            {
+                const int32 A = Base + I * (Segs + 1) + J, B = A + 1, Cc = A + Segs + 1, D = Cc + 1;
+                const FVector Nm = N[A] + N[B] + N[Cc] + N[D];
+                TriFacing(A, B, D, Nm); TriFacing(A, D, Cc, Nm);
+            }
+        }
+    }
     // A hedge section (2026-11-21, the user: the maze from above): straight sides, a rounded and lumpy crown (clipped, not
     // squared), its ends closed. UVs in 2 m units along its length and round its profile (M_FeyHedge); VC R a tint per hedge.
     void Hedge(const FVector& Ce, const FVector& H, float Yaw, float Seed)
@@ -130,8 +179,31 @@ struct FMapSurf
         }
         Closed(P, Out, Tri, Cs);
     }
+    // (2026-12-02) A pipe through points with a radius at each point (no curve between them: give them close together).
+    void PipeR(TArrayView<const FVector> Path, TArrayView<const float> Radii, int32 Sides, const FColor& Col, float Seed, float LumpK = .18f)
+    {
+        TArray<FVector> P, Out; TArray<FColor> Cs; TArray<int32> Tri; FVector Ref = FVector::UpVector;
+        FVector Ax0 = FVector::ZeroVector;
+        for (int32 I = 0; I < Path.Num(); ++I)
+        {
+            const FVector Tg = (Path[FMath::Min(I + 1, Path.Num() - 1)] - Path[FMath::Max(I - 1, 0)]).GetSafeNormal();
+            if (FMath::Abs(FVector::DotProduct(Tg, Ref)) > .95f) Ref = FVector::ForwardVector;
+            FVector Ax = FVector::CrossProduct(Tg, Ref).GetSafeNormal();
+            if (!Ax0.IsZero()) { Ax = (Ax0 - Tg * FVector::DotProduct(Ax0, Tg)).GetSafeNormal(); if (Ax.IsNearlyZero()) Ax = FVector::CrossProduct(Tg, Ref).GetSafeNormal(); }   // (carried along: no twist)
+            Ax0 = Ax; const FVector Ay = FVector::CrossProduct(Ax, Tg);
+            const float U = float(I) / FMath::Max(1, Path.Num() - 1), R = Radii[FMath::Min(I, Radii.Num() - 1)];
+            for (int32 J = 0; J < Sides; ++J)
+            {
+                const float A = 2 * PI * J / Sides; const FVector D = Ax * FMath::Cos(A) + Ay * FMath::Sin(A);
+                const float Lump = 1.f + LumpK * FMath::PerlinNoise3D(FVector(U * Path.Num() * .12f + Seed, FMath::Cos(A) * 1.3f, FMath::Sin(A) * 1.3f));
+                P.Add(Path[I] + D * R * Lump); Out.Add(D); Cs.Add(Col);
+                if (I + 1 < Path.Num()) { const int32 A0 = I * Sides + J, A1 = I * Sides + (J + 1) % Sides; Tri.Append({A0, A1, A1 + Sides, A0, A1 + Sides, A0 + Sides}); }
+            }
+        }
+        Closed(P, Out, Tri, Cs);
+    }
     // A closed smooth-shaded mesh: Out is roughly outward at each point (it only picks each triangle's facing).
-    void Closed(const TArray<FVector>& P, const TArray<FVector>& Out, TArray<int32> Tri, const TArray<FColor>& Col)
+    void Closed(const TArray<FVector>& P, const TArray<FVector>& Out, TArray<int32> Tri, const TArray<FColor>& Col, const TArray<FVector2D>* Uvs = nullptr)
     {
         TArray<FVector> Nn; Nn.Init(FVector::ZeroVector, P.Num());
         for (int32 I = 0; I + 2 < Tri.Num(); I += 3)
@@ -142,7 +214,7 @@ struct FMapSurf
             Nn[A] += X; Nn[B] += X; Nn[Cc] += X;
         }
         const int32 Base = V.Num();
-        for (int32 I = 0; I < P.Num(); ++I) { FVector N1 = Nn[I].GetSafeNormal(); if (N1.IsNearlyZero()) N1 = Out[I].GetSafeNormal(); Vert(P[I], N1, FVector2D(P[I].X + P[I].Z, P[I].Y - P[I].Z) / 400.f, Col[I]); }
+        for (int32 I = 0; I < P.Num(); ++I) { FVector N1 = Nn[I].GetSafeNormal(); if (N1.IsNearlyZero()) N1 = Out[I].GetSafeNormal(); Vert(P[I], N1, Uvs ? (*Uvs)[I] : FVector2D(P[I].X + P[I].Z, P[I].Y - P[I].Z) / 400.f, Col[I]); }
         for (int32 I = 0; I + 2 < Tri.Num(); I += 3) T.Append({Base + Tri[I], Base + Tri[I + 2], Base + Tri[I + 1]});   // (front faces wind clockwise)
     }
 };

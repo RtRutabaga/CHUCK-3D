@@ -1,0 +1,9 @@
+# Threshold mouths, low across the seam (2026-12-02).
+at FeyDenseWood1
+origin feywild
+wait 10
+fov 60
+shot seam_a -74300 -14750 25   -74650 -15350 -5
+shot seam_b -74300 -15250 25   -74650 -14650 -5
+shot seam_c -74650 -14600 40   -74400 -15600 -10
+shot seam_top -74500 -14900 220   -74500 -15150 -10

@@ -263,21 +263,15 @@ void ADockGameMode::StartPlay()
                 FeyMainState->Active=Next; FeyMainState->SwitchedAt=FPlatformTime::Seconds();
                 UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_FEY_MAIN track=%s"),Next?TEXT("alt"):TEXT("main"));
             }
-            const TWeakObjectPtr<UAudioComponent> DenseTracks[]={FeyDense,FeyDenseMain};
-            if(Region->Mode==54 && DenseTracks[1-FeyDenseState->Active].IsValid() && FeyDenseState->Percent[FeyDenseState->Active]>.985f && FPlatformTime::Seconds()-FeyDenseState->SwitchedAt>20.)
-            {
-                const int32 Next=1-FeyDenseState->Active;
-                if(DenseTracks[FeyDenseState->Active].IsValid()) DenseTracks[FeyDenseState->Active]->FadeOut(4.f,0.f);
-                FeyDenseState->Percent[Next]=0.f; DenseTracks[Next]->FadeIn(4.f,.5f,0.f);
-                FeyDenseState->Active=Next; FeyDenseState->SwitchedAt=FPlatformTime::Seconds();
-                UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_FEY_DENSE track=%s"),Next?TEXT("main"):TEXT("dense"));
-            }
+            // (2026-12-02, the user: the dense wood's track did not loop; the main theme took over while he was still in the dense
+            // wood) The dense woods no longer take turns with Feywild_main: their own track loops for as long as he is in one.
             if(Region->Mode==50+Zone) return;
             if(!bFey)
                 for(const TWeakObjectPtr<UAudioComponent>& Track : {Docks,Sewer,Night,Chult,Bridge,Temple,Interior,Run,Boss,Ship,Concertina,StormMusic,IntenseMusic,Phleg,Phleg2,Phleg3})
                     if(Track.IsValid() && Track->IsPlaying()) Track->FadeOut(1.5f,0.f);
             const TWeakObjectPtr<UAudioComponent> FeyTracks[]={MainTracks[FeyMainState->Active].IsValid()?MainTracks[FeyMainState->Active]:FeyMusic,FeyDark,FeyOpen,FeyMaze,
-                DenseTracks[FeyDenseState->Active].IsValid()?DenseTracks[FeyDenseState->Active]:FeyDense};
+                FeyDense};
+            if(FeyDenseMain.IsValid() && FeyDenseMain->IsPlaying()) FeyDenseMain->FadeOut(4.f,0.f);   // (a save from before the change)
             for(int32 I=0;I<5;++I)
             {
                 const TWeakObjectPtr<UAudioComponent>& Track=FeyTracks[I];

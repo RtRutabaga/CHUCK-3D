@@ -315,6 +315,30 @@ flytraps (`FeyDeep::Slots`).
 - The Deepwood: its arcs are gone; its jellyfish meet no barriers, and only the three at its two ways in and its middle
   remain.
 
+## Trials from real trees (2026-12-02)
+
+The user: natural trees crowding the path with roots sticking up where Chuck can swing over the thorns, not long
+straight roots bent down at two corners; the root walls as large logs or roots of big trees that are really there; "taking
+advantage of the natural environment", not a contrived course.
+
+- **Trial trees** (`FeyDeep::Trees`, `FTree`): each overhead field, loose-root run and root crossing now has the dense
+  oaks its roots come from, 7-7.6 m out from the path and 5.2 m apart. They are planted by the district (`FeyMap`
+  `PlanDistrict`, as kit `SM_FeyOakDense0/1` with collision) before its other oaks, which keep their distance from
+  them.
+- **Roots** (`FArc`): each one runs out of its tree's trunk (`TrunkRadius` mirrors the kit oak), humps, bends in plan
+  (30-65 cm either way, still crossing the path at its set point), runs at grip height over the path, then dives into the
+  ground on the far side. It is thick at the trunk and thin over the path (50·S to 15 cm), with knots. The overhead fields
+  are rows of such roots from two or three trees. Their grips are read off the roots where they run at grip height
+  over the corridor, and a chain search checks each field can be swung end to end (`CHUCK_FEY_TRIAL_FIELD_LAID`).
+  Loose roots are low arcs, the vault in stride.
+- **Logs** (root walls, the facing pair, the root and thorn crossings' cheeks): fallen trunks of 1.45 m radius, with a
+  torn root ball standing up at one end and a splintered break at the other, broken boughs and moss. The collision is
+  the flat face for the wall run, as before.
+- **Vanishing roots and logs:** the roots no longer block the camera (that is what made it jump in front of them and
+  back). They fade in a dither only between the camera and Chuck (`M_FeyRootFade`, `ROOT_CODE` in
+  `chult_foliage_fade.py`). The logs still block the camera and also fade.
+- The mound's spit takes the clearest way out (an oak beyond the path had stopped him within its reach).
+
 ## Previously open for the user (now answered above)
 
 1. **The flytrap's catch.** Recommendation: 2 Sanity points and spat back the way he came. The alternative is a death
@@ -328,3 +352,10 @@ flytraps (`FeyDeep::Slots`).
    him off.
 5. **Names.** Working names are Dense Wood 1 and Dense Wood 2 (the checkpoints "Feywild Dense Wood" and "Feywild Dense
    Wood West"). Any name the user prefers.
+
+## Tree rings, toadstools, tree bases, ferns (2026-12-03)
+
+- Log and trunk ends carry `M_FeyTreeEnd` (ambientCG TreeEnd002, CC0; `Tools/Fetch-FeyTreeEnd.ps1`).
+- Oaks outside the Deepwood are sunk in place (`FeyMap.cpp` `OakZ`) so their flares and inner roots meet the ground. The sink is capped at 2 m times scale. No tree is moved or dropped, and the Deepwood is left as it was.
+- The Feywild's ferns no longer fade near the camera (Chult's are unchanged).
+

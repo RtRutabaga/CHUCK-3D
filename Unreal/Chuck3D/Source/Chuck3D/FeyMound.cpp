@@ -206,8 +206,8 @@ void AFeyMound::Build()
             for (int32 J = 0; J < 3; ++J)
             {
                 const float Rs = R.FRandRange(9.f, 15.f) * (1.f - .2f * J); const FVector C = Surf(Lat - .17f * J, Lon + R.FRandRange(-.12f, .12f), -Rs * .25f);
-                const FVector2D Top[] = {{.5f, 3.f}, {Rs * .6f, 2.6f}, {Rs * .92f, 1.f}, {Rs, 0.f}}; P.Lathe(C, Top, 14, Lc(.3f, .17f, .07f));
-                const FVector2D Rim[] = {{Rs * 1.02f, .3f}, {Rs * 1.03f, -.6f}, {Rs * .7f, -1.4f}, {.5f, -1.6f}}; P.Lathe(C, Rim, 14, Lc(.62f, .5f, .32f));
+                const FVector2D Top[] = {{.5f, 3.f}, {Rs * .6f, 2.6f}, {Rs * .92f, 1.f}, {Rs, 0.f}}; P.LatheSmooth(C, Top, 30, Lc(.3f, .17f, .07f));
+                const FVector2D Rim[] = {{Rs * 1.02f, .3f}, {Rs * 1.03f, -.6f}, {Rs * .7f, -1.4f}, {.5f, -1.6f}}; P.LatheSmooth(C, Rim, 30, Lc(.62f, .5f, .32f));
             }
         }
         for (int32 K = 0; K < 150; ++K)   // moss dripping off it, long and stringy
@@ -291,15 +291,15 @@ void AFeyMound::Build()
         {
             const float S = Cp0.S, Rc = 9.5f * S, Sr = FMath::Max(1.8f, 1.9f * S);
             const FVector2D St[] = {{.5f, Cp0.Stem}, {Sr * .9f, Cp0.Stem}, {Sr, Cp0.Stem * .5f}, {Sr * 1.25f, 2.f}, {Sr * 1.4f, 0.f}, {.5f, -1.f}};
-            P.Lathe(Cp0.B, St, 10, Stem);
-            if (S > 1.f) { const FVector2D Ring[] = {{Sr * 1.05f, Cp0.Stem * .72f}, {Sr * 1.9f, Cp0.Stem * .62f}, {Sr * 1.05f, Cp0.Stem * .64f}}; P.Lathe(Cp0.B, Ring, 10, CapWhite); }
+            P.LatheSmooth(Cp0.B, St, 24, Stem);   // (2026-12-02, the user: the toadstools round, not polygonal)
+            if (S > 1.f) { const FVector2D Ring[] = {{Sr * 1.05f, Cp0.Stem * .72f}, {Sr * 1.9f, Cp0.Stem * .62f}, {Sr * 1.05f, Cp0.Stem * .64f}}; P.LatheSmooth(Cp0.B, Ring, 24, CapWhite); }
             const FVector C = Cp0.B + FVector(0, 0, Cp0.Stem);
-            const FVector2D Cap[] = {{.5f, Rc * .55f}, {Rc * .45f, Rc * .5f}, {Rc * .8f, Rc * .32f}, {Rc, Rc * .06f}, {Rc * .97f, -Rc * .03f}}; P.Lathe(C, Cap, 18, CapRed);
-            const FVector2D Gill[] = {{Rc * .96f, -Rc * .03f}, {Rc * .6f, -Rc * .09f}, {Sr * 1.1f, -Rc * .13f}}; P.Lathe(C, Gill, 18, Lc(.7f, .62f, .46f));
+            const FVector2D Cap[] = {{.5f, Rc * .55f}, {Rc * .45f, Rc * .5f}, {Rc * .8f, Rc * .32f}, {Rc, Rc * .06f}, {Rc * .97f, -Rc * .03f}}; P.LatheSmooth(C, Cap, 40, CapRed);
+            const FVector2D Gill[] = {{Rc * .96f, -Rc * .03f}, {Rc * .6f, -Rc * .09f}, {Sr * 1.1f, -Rc * .13f}}; P.LatheSmooth(C, Gill, 40, Lc(.7f, .62f, .46f));
             for (int32 Sp = 0; Sp < 4 + int32(S * 5.f); ++Sp)
             {
                 const float Sa = R.FRandRange(0.f, 2 * PI), Rf = R.FRandRange(.05f, .85f), Sr2 = Rf * Rc; const float Hz = FMath::Lerp(.55f, .2f, Rf) * Rc;
-                Blob(P, C + FVector(Sr2 * FMath::Cos(Sa), Sr2 * FMath::Sin(Sa), Hz + .4f), FVector(1.2f * S, 1.2f * S, .55f * FMath::Max(1.f, S * .6f)), float(Sp), [](const FVector&) { return CapWhite; }, 3, 6, 0.f);
+                Blob(P, C + FVector(Sr2 * FMath::Cos(Sa), Sr2 * FMath::Sin(Sa), Hz + .4f), FVector(1.2f * S, 1.2f * S, .55f * FMath::Max(1.f, S * .6f)), float(Sp), [](const FVector&) { return CapWhite; }, 5, 10, 0.f);
             }
         }
         Make(TEXT("HeadPlant"), Head, P, PlantM); Make(TEXT("HeadWood"), Head, W, Root);
@@ -591,6 +591,23 @@ void AFeyMound::Tick(float Dt)
         if (StateT >= 1.8f)
         {
             H->GetMesh()->SetVisibility(true, true);
+            // (2026-12-02) Spat out along a clear line: back the way he came if it is open, else the nearest way that is (a
+            // dense wood's oaks stand close beyond the path, and a slam against one dropped him back within its reach).
+            {
+                const FVector From = GetActorTransform().TransformPosition(FVector(60.f, 0.f, 150.f)) + SpitDir * 90.f;
+                FCollisionQueryParams Q(SCENE_QUERY_STAT(FeyMoundSpit), false, this); Q.AddIgnoredActor(H);
+                const FCollisionShape Ball = FCollisionShape::MakeSphere(30.f);
+                float BestFree = -1.f; FVector Best = SpitDir;
+                for (const float SpitTurn : {0.f, 25.f, -25.f, 50.f, -50.f, 75.f, -75.f, 100.f, -100.f})
+                {
+                    const FVector Dd = SpitDir.RotateAngleAxis(SpitTurn, FVector::UpVector); FHitResult Hit;
+                    const float Free = GetWorld()->SweepSingleByChannel(Hit, From, From + Dd * 650.f - FVector(0, 0, 60.f), FQuat::Identity, ECC_Pawn, Ball, Q) ? Hit.Distance : 650.f;
+                    if (Free > BestFree + 1.f) { BestFree = Free; Best = Dd; }
+                    if (Free >= 650.f) break;
+                }
+                if (Best != SpitDir) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOUND_SPIT_TURNED free=%.0f"), BestFree);
+                SpitDir = Best;
+            }
             H->SetLegHold(GetActorTransform().TransformPosition(FVector(60.f, 0.f, 150.f)) + SpitDir * 90.f, Yaw, Dt);
             H->ThrowFromLegHold(SpitDir, 420.f, 300.f); Held.Reset(); ++Spits; Sound(SpitSound, 1.f); Squeeze = 0.f;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOUND_SPIT dir=%.2f,%.2f"), SpitDir.X, SpitDir.Y);

@@ -1106,7 +1106,7 @@ void AFeyLife::Tick(float DeltaSeconds)
 namespace
 {
     // A hollow log along X, centred at the origin: bark outside, worn wood inside, open at both ends.
-    void HollowLog(FMapSurf& S, float Len, float Ro, float Ri, float Seed)
+    void HollowLog(FMapSurf& S, float Len, float Ro, float Ri, float Seed, FMapSurf* EndRings = nullptr)
     {
         constexpr int32 Nx = 14, Na = 18;
         auto Ring = [&](int32 I, float R0, bool bOut)
@@ -1137,6 +1137,18 @@ namespace
             for (int32 J = 0; J < Na; ++J)
             {
                 const int32 J1 = (J + 1) % Na; const FVector Ne(I ? 1.f : -1.f, 0, 0);
+                if (EndRings)   // (2026-12-02, the user: proper tree rings) the end on its own surface, its UVs the tree-end photo's disc
+                {
+                    FMapSurf& E = *EndRings; int32 Id[4]; const int32 Src[4] = {Out[I][J], In[I][J], In[I][J1], Out[I][J1]};
+                    for (int32 K = 0; K < 4; ++K)
+                    {
+                        const FVector& P = S.V[Src[K]]; const float Rr = FMath::Sqrt(P.Y * P.Y + P.Z * P.Z) / Ro;
+                        const float Ang = FMath::Atan2(P.Z, P.Y); const float Ru = FMath::Min(.45f * Rr, .46f);
+                        Id[K] = E.Vert(P, Ne, FVector2D(.483f + Ru * FMath::Cos(Ang), .522f - Ru * FMath::Sin(Ang)), Col(.5f, .5f, 0.f));
+                    }
+                    E.TriFacing(Id[0], Id[1], Id[2], Ne); E.TriFacing(Id[0], Id[2], Id[3], Ne);
+                    continue;
+                }
                 S.TriFacing(Out[I][J], In[I][J], In[I][J1], Ne); S.TriFacing(Out[I][J], In[I][J1], Out[I][J1], Ne);
             }
     }
@@ -1344,10 +1356,12 @@ void AFeyLife::BuildRefuges()
     for (int32 I = 0; I < P.Logs.Num(); ++I)
     {
         const FVector& L = P.Logs[I];
-        FMapSurf S; HollowLog(S, 520.f, 80.f, 60.f, I * 3.1f);
+        FMapSurf S, Ends; HollowLog(S, 520.f, 80.f, 60.f, I * 3.1f, &Ends);
         auto* M = NewMesh(nullptr, *FString::Printf(TEXT("RefugeLog%d"), I));
         M->SetRelativeLocationAndRotation(FVector(L.X, L.Y, LandZ(District, L.X, L.Y) + 48.f), FRotator(0, L.Z, 0));
         Solid(this, M, S, Mats[MRoot]);
+        UMaterialInterface* EndMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyTreeEnd.M_FeyTreeEnd"));
+        M->CreateMeshSection(1, Ends.V, Ends.T, Ends.N, Ends.UV, Ends.C, Ends.Tan, false); M->SetMaterial(1, EndMat ? EndMat : Mats[MRoot]);
     }
 }
 

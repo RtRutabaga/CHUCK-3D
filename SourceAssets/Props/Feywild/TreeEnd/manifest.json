@@ -1,0 +1,25 @@
+{
+    "provider":  "ambientCG (https://ambientcg.com/view?id=TreeEnd002)",
+    "license":  "CC0-1.0",
+    "source":  "https://ambientcg.com/get?file=TreeEnd002_2K-JPG.zip",
+    "zip_sha256":  "fdaa58ccbb246f5a2af68bb03462c828969e8ac9e1adc648b941dd4a3bb8e888",
+    "downloaded":  "2026-12-02 (Claude, at the user\u0027s request)",
+    "files":  [
+                  {
+                      "file":  "TreeEnd002_2K-JPG_Color.jpg",
+                      "sha256":  "5ba3ad12a09e06abd548c61e179e4fd5deec9159f669873ac90a9c9645e02629"
+                  },
+                  {
+                      "file":  "TreeEnd002_2K-JPG_NormalDX.jpg",
+                      "sha256":  "380ef351decba402623477e1aa5641ff46403b5553fb06b55310ef3c8def1732"
+                  },
+                  {
+                      "file":  "TreeEnd002_2K-JPG_Roughness.jpg",
+                      "sha256":  "3c783541ee29fea9891977b9ac30012e0a0c218111617785bad9a071deb113f6"
+                  },
+                  {
+                      "file":  "TreeEnd002_2K-JPG_Opacity.jpg",
+                      "sha256":  "fb33d64283af5988785d8de960d1fcfee8479eeee3c1daece22c6683b7e62aa1"
+                  }
+              ]
+}

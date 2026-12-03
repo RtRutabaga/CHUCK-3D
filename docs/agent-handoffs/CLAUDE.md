@@ -2,6 +2,105 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 3 — Tree rings, chwinga toadstools, grounded oaks, solid Feywild ferns (Claude)
+
+- **Asked:** "implement free resource to give tree trunks proper tree rings, make the chwinga mushrooms look better, then
+  go through other feywild maps and find & fix tree bases that have impossible looking gaps between tree and ground (or at
+  least do the best you can here). Also, remove the disappearing on proximity feature in the ferns (but no changes to these
+  ferns in Chult I just want them non-translucent in feywild)".
+- **Source:** `main` at 62c08e70; this commit holds both this entry and the Dense Wood entry below it.
+- **Done:**
+  - **Tree rings.** The texture is ambientCG TreeEnd002 (CC0), a photographed log end with growth rings, a crack and a
+    bark rim.
+    - `Tools/Fetch-FeyTreeEnd.ps1` downloads it into `SourceAssets/Props/Feywild/TreeEnd/` with a SHA-256 manifest. No
+      software was installed.
+    - `create_feywild_assets.py` imports it as `T_TreeEnd002_*` and builds `M_FeyTreeEnd` on it
+      (`CHUCK_FEY_ONLY=M_FeyTreeEnd`). The material greys, warms and darkens the photo for a long-fallen log, with moss
+      creeping in from the bark rim and along the cracks.
+    - The ends of the Dense Wood logs, broken trunks and boughs (`FeyDeepCrossing` `Disc`, new `Ends` surface) carry it,
+      and so do the hollow log ends of the refuges (`FeyLife` `HollowLog`). Each is laid by polar UVs centred on the
+      photo's pith.
+  - **Chwinga toadstools** (`FeyChwinga.cpp` `Toadstool`), rewritten as smooth lathes:
+    - The stem has a swollen foot and runs from cream to earth. Some have a skirt.
+    - The cap has an umbo and a down-curled, lobed rim, coloured chestnut to gold, with pale warts.
+    - Underneath are a gill lathe and two-sided gill blades.
+    - Each leans a little. There are five toadstools per cluster now, with leaf and moss litter.
+  - **Tree bases** (`FeyMap.cpp` `OakZ`, `FeywildSetting.cpp` slice oaks):
+    - Before, an oak stood 14 cm into the ground at its middle only, so on slopes its flare and root ends hung in the air.
+    - Now it is sunk until the lowest ground under its flare's rim and its roots' ends meets them. This applies to every
+      district's oaks, the orchards, the Crossroads' vast tree, the Highmeadow wisteria and the 13 slice trees.
+    - The flare and the roots' inner half must reach the ground; the thin root tips may keep up to 70 cm (times scale) of
+      air on rolling ground. Ground outside the tree's own district, and water (ponds and streams), is not sampled.
+    - The sink is capped at 2 m times the tree's scale. **Every oak stays where it stood**: at the user's word ("I don't
+      want too many trees moved"), none is moved or dropped. On the steepest ground (steep banks, gorge lips) the root tips
+      keep what air is left at the cap. The log line `CHUCK_FEY_OAK_GROUNDING ... steep=` counts those trees.
+    - **The Deepwood is left as it was**, at the user's word: "All deep wood trees are good". In the verify run its sunk
+      oaks had once stopped the jellyfish going round a trunk (`jelly_round_trunk`, which passed on retry).
+    - Three rules were tried first and replaced:
+      - Sinking until every root tip touched dropped up to 80% of the open districts' oaks.
+      - Skipping wet ground alone did not change the counts: the dropped trees were on true slopes, 4 to 5 m of fall
+        within 5.5 m.
+      - Moving steep-site trees up to 15 m kept almost all of them, but it moved about 220. The user did not want that.
+  - **Ferns:** Chult's proximity fade is no longer applied to `M_FeyFern`, so the Feywild's ferns stay solid. Chult's
+    fern materials are untouched. The Feywild's slice and river ferns use `M_FeyFern` on every slot (`FeyFern` helper).
+- **Contract:** rig and clips unchanged. New material `M_FeyTreeEnd` and textures under `/Game/Art/Feywild/TreeEnd/`.
+  `FMapSurf::Closed` takes optional UVs; `HollowLog` takes an optional end-ring surface.
+- **Binary:** `M_FeyTreeEnd`, `M_FeyFern`, three `T_TreeEnd002_*` textures (uassets). The source JPGs are not in Git,
+  following the hag and satyr textures; the fetch script and its manifest reproduce them.
+- **Validation (actual):**
+  - Editor build clean. Material log: `CHUCK_FEY_MATERIAL M_FeyFern`, `CHUCK_FEY_MATERIAL M_FeyTreeEnd`.
+  - Whole Feywild life test in the editor, under the moving rule (`Local/round2-life-full3.log`): failures=0, including `jelly_round_trunk` (beyond=1959). The final in-place rule is covered by the package's feyLife step.
+  - Life test from step 128 (`Local/round2-life.log`): every chwinga and glade check passes. The only failure is
+    `creature_ground`, which is the known artefact of starting partway through.
+  - Stills:
+    - `Local/shots/feywild-dense-pieces/` (rings on the log ends; ferns solid);
+    - `Life_ChwingaMush1/2` (the toadstools);
+    - `Local/shots/feywild-oak-ground-rb/`, `-dw1/`, `-dw2/`: the most-sunk oaks, taken under an earlier rule. The dense-wood edge oaks were seen from outside the district.
+  - Package: 50 steps, 182 passes (`Local/verify-package-20261203-091250.log`). hero and smoke passed on retry; hero has passed on retry before. Grounding in the package: every district keeps its original oak count (Riverbank 48, Dense Wood 1 219). Trees left at the cap (`steep`): Maze 51, Highmeadow 54, Lily Mere 46, Orchard 46, Crossroads 39, Riverbank 18, Dense Wood 1 1. Promoted as TreeRings.
+- **Known flaws:**
+  - Seen from outside a district (where the player cannot go), edge oaks' roots still reach over the neighbouring ground.
+  - Root tips may keep a thin gap on rolling ground, and a wider one on the steepest sites. The steep-site trees have not been looked at one by one.
+  - From a distance the ring photo reads as a plain pale disc.
+  - The toadstool stems are plain.
+- **Launcher:** current (TreeRings). Its receipt names 62c08e70, because it was built before this commit; the commit holds exactly the packaged source and assets.
+- **Next owner:** Next part of the work can be done here (Claude) or by Codex; prefer Claude if the user wants the steep-site oaks, the log-end look or the toadstools adjusted.
+
+## December 2 — Dense Wood from real trees, smooth bulbs and caps, the dense music loops (Claude)
+
+- **Asked:**
+  - Fix the gap at the start and end of each Feywild transition.
+  - Make Dense Wood brachiation come from natural trees crowding the path, their roots over the thorns at swinging
+    height, instead of long straight roots with two L-bends.
+  - Rework the root walls into large logs or the roots of big trees that are really there.
+  - Make the flytrap's bulb, the chwinga mushrooms and the Shambling Mound's head mushrooms smooth.
+  - Stop brachiation roots from disappearing and reappearing.
+  - Fix the dense-wood soundtrack not looping.
+- **Source:** `main` at 62c08e70; committed together with the December 3 entry above.
+- **Done:**
+  - **Transition gaps:** the WayField seams in `FeyMap.cpp` are closed.
+  - **Trees:** Dense Wood's trial crossings now come from real trees (`FeyDeepCrossing` `FTree`, `PlaceTree`, logged as
+    `CHUCK_FEY_TRIAL_TREE`). Their roots arc over the thorns at swinging height.
+  - **Walls:** the old root walls are now big fallen logs with broken ends (bark slivers on a torn side) and the roots of
+    trees that stand there.
+  - **Vanishing roots:** the roots now use a `M_FeyRootFade` that keeps them solid (`chult_foliage_fade.py` `ROOT_CODE`).
+  - **Smooth shapes:** the flytrap bulb and the mound's mushrooms use `FMapSurf::LatheSmooth`, a sub-divided lathe with
+    smooth normals and an optional wave. The chwinga toadstools have been rewritten again in the December 3 entry above.
+  - **Mound fixes:**
+    - The spit now searches for a clear direction (`CHUCK_FEY_MOUND_SPIT_TURNED`), so he is no longer slammed into an oak.
+    - The life test holds the flytraps during the mound step.
+    - `CHUCK_THROWN_WALL_SLAM` now logs what he hit.
+  - **Music:** the dense woods' music loops while he is in them (`DockGameMode.cpp`).
+- **Validation (actual):**
+  - Field chains and stills of every piece.
+  - Life test from 109 (`Local/roots-life-3.log`): the only failure is `creature_ground`, from starting partway through.
+  - Package: 50 steps, 182 passes, none retried. Promoted as DenseRoots. Its receipt names 62c08e70, because the work
+    was not yet committed.
+- **Known flaws:**
+  - The dense music has not been heard; Claude cannot listen.
+  - The vanishing fix has not been played by hand.
+  - The side-view still cameras landed inside trees.
+- **Launcher:** superseded by the December 3 entry.
+
 ## December 1 (fourth) — The river cutscene: a real swimming struggle and recorded water (Claude)
 
 - **Asked:** "rework chucks struggling in the river animation for the entry to feywild cutscene, currently it looks like

@@ -1,0 +1,25 @@
+# Dense Wood 1's pieces after the 2026-12-02 rework.
+at FeyDenseWood1
+origin feywild
+wait 12
+fov 70
+shot ovh_in -72810 -19210 190   -73319 -19978 70
+shot ovh_side -72490 -20348 260   -73319 -19978 60
+shot ovh_low -73179 -19766 45   -73374 -20061 120
+shot roots_in -75352 -22479 190   -74292 -22553 70
+shot roots_side -74379 -21642 260   -74292 -22553 60
+shot roots_low -74628 -22529 45   -74192 -22560 120
+shot wall_in -72586 -22686 190   -71666 -22750 70
+shot wall_side -71753 -21840 260   -71666 -22750 60
+shot wall_low -71918 -22732 45   -71566 -22757 120
+shot loose_in -74122 -17264 190   -73753 -17994 70
+shot loose_side -73020 -17456 260   -73753 -17994 60
+shot loose_low -73839 -17823 45   -73708 -18083 120
+shot ovh2_in -70267 -22268 190   -69473 -21700 70
+shot ovh2_side -70116 -21058 260   -69473 -21700 60
+shot ovh2_low -69706 -21867 45   -69392 -21642 120
+shot thorn_in -63577 -17133 190   -62706 -17256 70
+shot thorn_side -62728 -16344 260   -62706 -17256 60
+shot thorn_low -62932 -17224 45   -62607 -17270 120
+shot trap_calyx -72536 -22862 330   -72836 -22662 440
+shot trap_side_calyx -67930 -20840 200   -68230 -20640 220

@@ -1000,6 +1000,47 @@ def hag_surface(m, code, asset):
 
 
 
+# (2026-12-02, the user: "give tree trunks proper tree rings") The dense woods' fallen logs' and boughs' cut ends and the
+# hollow logs' ends: ambientCG TreeEnd002 (CC0; Tools/Fetch-FeyTreeEnd.ps1), a photographed end with its rings, a crack and
+# its bark rim, laid on each end's disc by its UVs (FeyDeepCrossing Disc, FeyLife HollowLog). Aged for a log long down in a
+# damp wood: a little greyer and darker, and moss creeping in from the bark rim and along the cracks. VC R a shade per end.
+TREEEND_TEX = {}
+def treeend_texture(role):
+    if role in TREEEND_TEX: return TREEEND_TEX[role]
+    name = f'T_TreeEnd002_{role}'; path = f'{DEST}/TreeEnd/{name}'
+    tex = unreal.load_asset(path)
+    if not tex:
+        ASSETS.make_directory(f'{DEST}/TreeEnd'); t = unreal.AssetImportTask(); t.filename = str(Path(__file__).resolve().parents[1] / 'SourceAssets/Props/Feywild/TreeEnd' / f'TreeEnd002_2K-JPG_{role}.jpg')
+        t.destination_path = f'{DEST}/TreeEnd'; t.destination_name = name
+        t.automated = True; t.replace_existing = True; t.save = False; TOOLS.import_asset_tasks([t]); tex = unreal.load_asset(path)
+        tex.set_editor_property('srgb', role == 'Color')
+        tex.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_NORMALMAP if role == 'NormalDX' else unreal.TextureCompressionSettings.TC_DEFAULT if role == 'Color' else unreal.TextureCompressionSettings.TC_MASKS)
+        ASSETS.save_loaded_asset(tex, only_if_is_dirty=False)
+    TREEEND_TEX[role] = tex; return tex
+
+
+TREEEND = NOISE + r"""
+float3 c=Texture2DSample(D,DSampler,UV).rgb;float r=Texture2DSample(R,RSampler,UV).r;
+float2 nn=Texture2DSample(NM,NMSampler,UV).rg*2-1;
+float l=dot(c,float3(.3,.59,.11));
+c=lerp(c,l.xxx*float3(1.,.88,.72),.35)*lerp(.44,.6,VC.r);
+float rr=length((UV-float2(.483,.522))/.47);
+float crack=saturate((.3-l)*4.);
+float mn=F.B(UV*5.+VC.r*7.)*.7+F.N(UV*23.)*.3;
+float mk=saturate(smoothstep(.78,1.,rr+mn*.25)*1.3+crack*mn*.6);
+float3 moss=lerp(float3(.03,.075,.015),float3(.12,.2,.04),F.N(UV*31.));
+Base=lerp(c,moss,mk);Rough=lerp(max(r,.72),.95,mk);
+return normalize(float3(nn*(1.-mk*.7)*.8,1.));
+"""
+
+
+def tree_end(m):
+    c = custom(m, TREEEND, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'VC': node(m, unreal.MaterialExpressionVertexColor),
+                            'D': tobj(m, treeend_texture('Color'), 'diffuse'), 'NM': tobj(m, treeend_texture('NormalDX'), 'nor_dx'), 'R': tobj(m, treeend_texture('Roughness'), 'arm')},
+               extra=[('Base', F3), ('Rough', F1)])
+    out(c, P.MP_BASE_COLOR, 'Base'); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL); out(const(m, .25), P.MP_SPECULAR)
+
+
 # (2026-11-30, Zephyros' tower: docs/regions/ZEPHYROS-TOWER.md) The tower after maze-tower-overlook: pale cream stone (the
 # gorge's cliff, triplanar, desaturated and lightened, in 60 cm courses), a little green-grey in the hollows near its foot;
 # its roof deep blue with gold five-pointed stars. Vertex colour: R a shade, G a lit window (warm glow), B the roof.
@@ -1085,10 +1126,10 @@ for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cl
                  ('M_FeyHedgeLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.78, 1.02, .52), None, .3, 0)), ('M_FeySign', sign), ('M_FeyHangMoss', hang), ('M_FeyHangMossPurple', lambda m: hang(m, True)), ('M_FeyHangMossGreen', lambda m: hang(m, green=True)), ('M_FeyShaft', shaft), ('M_FeyBarkDense', lambda m: bark(m, BARK_DENSE)), ('M_FeyJelly', jelly_mat), ('M_FeyArchStone', archstone), ('M_FeyHagThatch', lambda m: hag_surface(m, HAGTHATCH, 'thatch_roof_angled')), ('M_FeyHagWall', lambda m: hag_surface(m, HAGWALL, 'worn_mossy_plasterwall')), ('M_FeyBlock', block), ('M_FeySky', sky), ('M_FeyGround', ground), ('M_FeyBark', bark), ('M_FeyPlant', plant), ('M_FeyWater', water), ('M_FeyRiver', river), ('M_FeyRoot', lambda m: bark(m, ROOT)), ('M_FeyPlank', plank), ('M_FeyFall', fall), ('M_FeyMote', mote), ('M_FeyMist', mist),
                  ('M_FeyLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.95, 1.02, .5), None, 2.2, 0, light=True)),
                  ('M_FeyGrass', lambda m: foliage(m, textures['grass_medium_02', 'diffuse'], textures['grass_medium_02', 'nor_dx'], textures['grass_medium_02', 'arm'], textures['grass_medium_02', 'alpha'], (.62, .88, .42), None, 1.6, 22., react=(80., 20., 9.))),
-                 # (2026-11-24) The Feywild's own fern: Chult's fern_02 as M_ChultFern draws it, its fronds curling away from him (with
-                 # Chult's see-through fade put back below). FeyMap.cpp sets it on the districts' ferns; Chult's keep M_ChultFern.
+                 # (2026-11-24) The Feywild's own fern: Chult's fern_02 as M_ChultFern draws it, its fronds curling away from him (no
+                 # see-through fade since 2026-12-02). FeyMap.cpp sets it on the districts' ferns; Chult's keep M_ChultFern.
                  ('M_FeyFern', lambda m: foliage(m, nat('T_fern_02_diff_2k'), nat('T_fern_02_nor_dx_2k'), nat('T_fern_02_arm_2k'), nat('T_fern_02_alpha_2k'), (.68, .74, .55), None, .9, 90., react=(170., 70., 35.))),
-                 ('M_FeyRainbow', rainbow), ('M_FeyKoi', koi), ('M_FeyTower', tower_mat), ('M_FeyCourt', court_mat),
+                 ('M_FeyTreeEnd', tree_end), ('M_FeyRainbow', rainbow), ('M_FeyKoi', koi), ('M_FeyTower', tower_mat), ('M_FeyCourt', court_mat),
                  ('M_FeyCelandine', lambda m: foliage(m, textures['celandine_01', 'diffuse'], textures['celandine_01', 'nor_dx'], textures['celandine_01', 'arm'], textures['celandine_01', 'alpha'], (1., 1., .8), None, .8, 18.)),
                  ('M_FeyFungus', lambda m: fungus(m, 30.)), ('M_FeyFungusBig', lambda m: fungus(m, 64.)),
                  ('M_FeyBlade', lambda m: blade_mat(m, (.34, .46, .12), 9.)), ('M_FeyBladeRed', lambda m: blade_mat(m, (.62, .035, .09), 8.)),
@@ -1133,8 +1174,14 @@ if MESHES:
         elif mesh.get_num_lods() > 1: subsystem.remove_lods(mesh)   # (2026-11-23: a reimport keeps old levels)
         ASSETS.save_loaded_asset(mesh, only_if_is_dirty=False)
         unreal.log(f'CHUCK_FEY_MESH {file.stem} triangles={rec["triangles"]} lods={mesh.get_num_lods()}')
-# The fern's see-through fade, as M_ChultFern has it (Tools/chult_foliage_fade.py).
-if not ONLY or 'M_FeyFern' in ONLY:
+# (2026-12-02, the user: the dense woods' brachiation roots vanishing and coming back) M_FeyRootFade: M_FeyRoot, masked, thinning
+# out between the camera and him and at the lens (chult_foliage_fade.ROOT_CODE), for the dense woods' roots and fallen logs.
+def root_fade(m):
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .5)
+    bark(m, ROOT); out(const(m, 1.), P.MP_OPACITY_MASK)
+if material('M_FeyRootFade', root_fade):
     fade_src = Path(__file__).with_name('chult_foliage_fade.py'); fade = {'__file__': str(fade_src), '__name__': 'chult_foliage_fade'}
-    exec(compile(fade_src.read_text(encoding='utf-8'), str(fade_src), 'exec'), fade); fade['apply'](unreal.load_asset(f'{DEST}/M_FeyFern'))
+    exec(compile(fade_src.read_text(encoding='utf-8'), str(fade_src), 'exec'), fade); fade['apply'](unreal.load_asset(f'{DEST}/M_FeyRootFade'), code=fade['ROOT_CODE'])
+# (2026-12-02, the user: no disappearing on proximity for the Feywild's ferns, Chult's unchanged) M_FeyFern no longer gets
+# Chult's see-through fade (Tools/chult_foliage_fade.py); M_ChultFern keeps it.
 unreal.log('CHUCK_FEY_ASSETS_DONE')

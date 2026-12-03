@@ -43,6 +43,26 @@ float Noise = frac(52.9829189 * frac(dot(Px, float2(0.06711056, 0.00583715))));
 return Noise < 1.0 - Fade * 0.68 ? A : 0.0;
 '''
 
+# (2026-12-02, the dense woods' roots and fallen logs: M_FeyRootFade) No fade round him (the root he hangs from stays whole):
+# only between the camera and him, short of him, and right at the lens, so a root the camera passes goes see-through instead
+# of popping out of view.
+ROOT_CODE = r'''
+#if SHADOW_DEPTH_SHADER
+return A;
+#endif
+float3 C = Chuck.xyz, E = Eye.xyz;
+float3 D = C - E;
+float T = saturate(dot(P - E, D) / max(dot(D, D), 1.0));
+float Line = length(P - (E + D * T));
+float Between = (1.0 - smoothstep(35.0, 85.0, Line)) * (1.0 - smoothstep(0.72, 0.9, T));
+float Near = 1.0 - smoothstep(35.0, 95.0, length(P - E));
+float Fade = saturate(max(Between, Near) * Chuck.w);
+if (Fade <= 0.0) return A;
+float2 Px = Parameters.SvPosition.xy + 5.588238 * float(View.StateFrameIndexMod8);
+float Noise = frac(52.9829189 * frac(dot(Px, float2(0.06711056, 0.00583715))));
+return Noise < 1.0 - Fade * 0.8 ? A : 0.0;
+'''
+
 
 def collection():
     mpc = unreal.load_asset(MPC_PATH)
@@ -62,7 +82,7 @@ def collection():
     return mpc
 
 
-def apply(mat, mpc=None):
+def apply(mat, mpc=None, code=None):
     """Insert the fade between mat's opacity-mask source and the mask (the shadow pass keeps the source)."""
     mpc = mpc or collection()
     prop = unreal.MaterialProperty.MP_OPACITY_MASK
@@ -78,7 +98,7 @@ def apply(mat, mpc=None):
     for name in ('A', 'P', 'Chuck', 'Eye'):
         a = unreal.CustomInput(); a.set_editor_property('input_name', name); args.append(a)
     custom = LIB.create_material_expression(mat, unreal.MaterialExpressionCustom, -700, 600)
-    custom.set_editor_property('code', CODE)
+    custom.set_editor_property('code', code or CODE)
     custom.set_editor_property('inputs', args)
     custom.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
     custom.set_editor_property('desc', TAG)

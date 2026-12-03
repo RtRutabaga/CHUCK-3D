@@ -42,6 +42,16 @@
 // and the materials Tools/create_feywild_assets.py. Everything here is a first pass to be judged against References/Feywild/.
 using namespace Fey;
 
+
+// (2026-12-02, the user: the Feywild's ferns do not vanish when he comes near; Chult's unchanged) The slice's ferns draw with
+// the Feywild's own fern (M_FeyFern: curling away from him, no see-through fade) rather than Chult's.
+static void FeyFern(UHierarchicalInstancedStaticMeshComponent* H)
+{
+    if (!H || !H->GetStaticMesh()) return;
+    if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyFern.M_FeyFern")))
+        for (int32 Sl = 0; Sl < H->GetStaticMesh()->GetStaticMaterials().Num(); ++Sl) H->SetMaterial(Sl, M);
+}
+
 namespace
 {
     float Noise(float X, float Y, float Scale, float Seed = 0) { return FMath::PerlinNoise2D(FVector2D(X / Scale + Seed * 3.71f + .31f, Y / Scale - Seed * 1.93f + .77f)); }
@@ -749,8 +759,20 @@ void AFeywildSetting::BuildPlanting()
                            {1, -1100, -2500, 1.2f, 150}, {0, 5050, -3150, 1.5f, 260}, {1, 7300, 3100, 1.7f, 30}, {0, 7900, -1000, 2.1f, 100}, {1, 8700, 1500, 2.3f, 210}, {0, 9700, -3200, 2.6f, 330}, {1, 10000, 3900, 2.8f, 60}};
     for (const FTree& T : Trees)
     {
-        Place(T.Kind ? Oak1 : Oak0, T.X, T.Y, T.Scale, T.Yaw, 14.f);
-        (T.Kind ? Col1 : Col0)->AddInstance(FTransform(FRotator(0, T.Yaw, 0), FVector(T.X, T.Y, Ground(T.X, T.Y) - 14.f), FVector(T.Scale)));
+        // (2026-12-02, the user: no gaps between a tree's foot and the ground) Sunk until its flare's rim and its roots' ends
+        // (the kit oak's run out 4.3 to 8.2 m, 22 cm under its foot) meet the lowest ground under them, at most 2 m times its
+        // scale, as FeyMap's OakZ does.
+        const float G0 = Ground(T.X, T.Y); float Z = G0 - 14.f;
+        for (const FVector2D Ring : {FVector2D(200.f, 30.f), FVector2D(500.f, 34.f), FVector2D(625.f, 34.f)})
+            for (int32 A = 0; A < 12; ++A)
+            {
+                const float An = 2 * PI * (A + .5f) / 12, Rr = Ring.X * T.Scale;
+                Z = FMath::Min(Z, Ground(T.X + FMath::Cos(An) * Rr, T.Y + FMath::Sin(An) * Rr) + Ring.Y * T.Scale);
+            }
+        Z = FMath::Max(Z, G0 - 14.f - 200.f * T.Scale);
+        Place(T.Kind ? Oak1 : Oak0, T.X, T.Y, T.Scale, T.Yaw, G0 - Z);
+        (T.Kind ? Col1 : Col0)->AddInstance(FTransform(FRotator(0, T.Yaw, 0), FVector(T.X, T.Y, Z), FVector(T.Scale)));
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_SLICE_OAK at=%.0f,%.0f sunk=%.0f"), T.X, T.Y, G0 - 14.f - Z);
     }
     // ------------------------------ the amber-gilled giants, near and, house-high, on the far rises
     auto* Amber = Kit(*Path(TEXT("SM_FeyCapAmber")), 22000, 30000, true);
@@ -778,7 +800,7 @@ void AFeywildSetting::BuildPlanting()
     Scatter(Kit(*Path(TEXT("SM_FeyCapBlue")), 7000, 11000, false), 900, NX0, NX1, NY0, NY1, 150, .7f, 2.1f, 1.f, 5.f, Rooted);
     Scatter(Kit(*Path(TEXT("SM_FeyCapViolet")), 7000, 11000, false), 520, NX0, NX1, NY0, NY1, 190, .8f, 2.f, 1.f, 5.f, Rooted);
     // ------------------------------ the undergrowth
-    UHierarchicalInstancedStaticMeshComponent* Fern[4]; for (int32 I = 0; I < 4; ++I) { const FString N = FString::Printf(TEXT("/Game/Art/ChultNature/SM_ChultFern%d.SM_ChultFern%d"), I, I); Fern[I] = Kit(*N, 6000, 9000, false); }
+    UHierarchicalInstancedStaticMeshComponent* Fern[4]; for (int32 I = 0; I < 4; ++I) { const FString N = FString::Printf(TEXT("/Game/Art/ChultNature/SM_ChultFern%d.SM_ChultFern%d"), I, I); Fern[I] = Kit(*N, 6000, 9000, false); FeyFern(Fern[I]); }
     for (int32 I = 0; I < 4; ++I) Scatter(Fern[I], 420, NX0, NX1, NY0, NY1, 170, 1.f, 1.9f, 2.f, 8.f, Clumps(620, I + 3));
     Scatter(Kit(*Path(TEXT("SM_FeyBroadLeaf")), 6000, 9000, false), 420, NX0, NX1, NY0, NY1, 180, .8f, 1.7f, 2.f, 6.f, Clumps(720, 8));
     Scatter(Kit(*Path(TEXT("SM_FeyCrimsonLeaf")), 6000, 9000, false), 340, NX0, NX1, NY0, NY1, 180, .8f, 1.6f, 2.f, 6.f, Clumps(560, 9));
@@ -995,7 +1017,8 @@ void AFeywildSetting::BuildRiver()
         for (int32 I = 0; I < 4; ++I)
         {
             const FString N = FString::Printf(TEXT("/Game/Art/ChultNature/SM_ChultFern%d.SM_ChultFern%d"), I, I);
-            Scatter(Kit(*N, 6000, 9000, false), 420, RiverMouth - 600.f, RiverEnd - 200.f, 120.f, 2700.f, 1.f, 2.2f, 2.f, 8.f, Greening);
+            UHierarchicalInstancedStaticMeshComponent* F = Kit(*N, 6000, 9000, false); FeyFern(F);
+            Scatter(F, 420, RiverMouth - 600.f, RiverEnd - 200.f, 120.f, 2700.f, 1.f, 2.2f, 2.f, 8.f, Greening);
         }
         Scatter(Kit(*Path(TEXT("SM_FeyBroadLeaf")), 6000, 9000, false), 240, RiverMouth, RiverEnd - 200.f, 90.f, 1200.f, .8f, 1.7f, 2.f, 6.f, Lush);
         Scatter(Kit(*Path(TEXT("SM_FeyCrimsonLeaf")), 6000, 9000, false), 180, RiverMouth + 400.f, RiverEnd - 200.f, 90.f, 1200.f, .8f, 1.6f, 2.f, 6.f, Lush);

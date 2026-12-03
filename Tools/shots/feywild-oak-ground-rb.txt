@@ -1,0 +1,14 @@
+# Most-sunk oaks after the 2026-12-03 grounding pass (FeyRiverbank).
+at FeyRiverbankWest
+origin feywild
+wait 12
+fov 70
+chuck rb1_a -11625 -4448 720   -12545 -4728 570
+chuck rb1_b -13325 -6148 720   -13045 -5228 570
+chuck rb2_a -14960 -4251 559   -15880 -4531 409
+chuck rb2_b -16660 -5951 559   -16380 -5031 409
+chuck rb3_a -4623 5438 1119   -5543 5158 969
+chuck rb3_b -6323 3738 1119   -6043 4658 969
+chuck rb4_a -9662 -4878 1123   -10582 -5158 973
+chuck rb4_b -11362 -6578 1123   -11082 -5658 973
+

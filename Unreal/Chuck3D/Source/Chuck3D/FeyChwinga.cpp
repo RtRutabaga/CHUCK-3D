@@ -131,17 +131,66 @@ namespace
         Blob(S, FVector(.45f, 0, -5.95f), FVector(.85f, .42f, .3f), 3.f, Black, 6, 8);
         Blob(S, FVector(.5f, 0, -3.f), FVector(.08f, .13f, .13f), 4.f, Dot, 4, 6, 0.f);
     }
+    // (2026-12-02, the user: make the chwinga mushrooms look better) Each toadstool its own shape and lean: a swollen, earthy
+    // foot under a pale stem with a skirt, a chestnut cap darkest at its crown and golden at its wavy, down-curled rim, flecked
+    // with pale warts, and pleated gills beneath (smooth lathes, as asked 2026-12-02 before).
     void Toadstool(FMapSurf& S, const FVector& At, float K, float Seed)
     {
-        const FVector2D Stem[] = {{3.6f * K, 17.f * K}, {3.9f * K, 10.f * K}, {4.5f * K, 2.f * K}, {5.2f * K, 0.f}, {0.f, 0.f}};
-        S.Lathe(At, Stem, 12, StemC);
-        const FVector2D Cap[] = {{0.f, 24.f * K}, {4.f * K, 23.6f * K}, {8.f * K, 21.8f * K}, {11.f * K, 19.f * K}, {12.3f * K, 17.f * K}};
-        S.Lathe(At, Cap, 16, CapC);
-        const FVector2D Rim[] = {{12.3f * K, 17.f * K}, {11.2f * K, 16.3f * K}};
-        S.Lathe(At, Rim, 16, CapRim);
-        const FVector2D Gill[] = {{11.2f * K, 16.3f * K}, {7.f * K, 16.8f * K}, {3.6f * K, 17.2f * K}};
-        S.Lathe(At, Gill, 16, GillC);
-        (void)Seed;
+        FRandomStream R(int32(Seed * 977.f) + 13); const int32 Base = S.V.Num();
+        const float H = (22.f + R.FRandRange(-1.5f, 2.f)) * K, W = (12.f + R.FRandRange(-1.2f, 1.6f)) * K, Top = (17.3f + R.FRandRange(-.8f, .8f)) * K;
+        const float Sr = R.FRandRange(.9f, 1.12f);
+        const FVector2D Stem[] = {{3.2f * K * Sr, Top}, {3.4f * K * Sr, Top * .76f}, {3.8f * K * Sr, Top * .42f}, {4.7f * K * Sr, Top * .15f}, {5.9f * K * Sr, Top * .035f}, {5.3f * K * Sr, 0.f}, {0.f, 0.f}};
+        const FColor StemCols[] = {Lc(.76f, .72f, .6f), Lc(.73f, .68f, .55f), Lc(.66f, .59f, .45f), Lc(.5f, .41f, .27f), Lc(.3f, .23f, .13f), Lc(.22f, .17f, .1f), Lc(.22f, .17f, .1f)};
+        S.LatheSmooth(At, Stem, 28, StemC, 4, 1.f, StemCols, .05f, 3, R.FRandRange(0.f, 6.f), .2f);
+        if (K > .5f)   // (a torn skirt round the stem's top)
+        {
+            const FVector2D Skirt[] = {{3.5f * K * Sr, Top * .86f}, {4.9f * K * Sr, Top * .81f}, {5.1f * K * Sr, Top * .74f}, {4.2f * K * Sr, Top * .77f}};
+            const FColor SkC[] = {Lc(.74f, .7f, .58f), Lc(.7f, .65f, .52f), Lc(.6f, .54f, .4f), Lc(.56f, .5f, .37f)};
+            S.LatheSmooth(At, Skirt, 28, StemC, 3, 1.f, SkC, .12f, 6, R.FRandRange(0.f, 6.f), .3f);
+        }
+        const FVector2D Cap[] = {{0.f, H + .7f * K}, {2.6f * K, H + .55f * K}, {5.6f * K, H - .35f * K}, {8.6f * K, H - 2.1f * K}, {W - .7f * K, H - 4.4f * K}, {W, H - 6.f * K}, {W - .45f * K, H - 6.7f * K}};
+        const FColor CapCols[] = {Lc(.2f, .075f, .025f), Lc(.24f, .09f, .03f), Lc(.34f, .15f, .05f), Lc(.48f, .25f, .085f), Lc(.62f, .38f, .15f), Lc(.7f, .48f, .22f), Lc(.66f, .54f, .34f)};
+        const float WaveT = R.FRandRange(0.f, 6.f);
+        S.LatheSmooth(At, Cap, 40, CapC, 4, 1.f, CapCols, .07f, R.RandRange(4, 6), WaveT, .45f);
+        const FVector2D Gill[] = {{W - .45f * K, H - 6.7f * K}, {(W + 3.3f * K) * .5f, H - 6.1f * K}, {3.3f * K * Sr, H - 5.5f * K}};
+        const FColor GillCols[] = {Lc(.6f, .52f, .4f), Lc(.56f, .48f, .36f), Lc(.46f, .38f, .27f)};
+        S.LatheSmooth(At, Gill, 40, GillC, 4, 1.f, GillCols);
+        // the gills: thin blades radiating under the cap, deepest midway, both faces
+        const int32 Ng = K > .4f ? 44 : 26; const float G0 = 3.4f * K * Sr, G1 = W - .7f * K;
+        for (int32 Q = 0; Q < Ng; ++Q)
+        {
+            const float A = 2 * PI * (Q + .5f) / Ng; const FVector Rd(FMath::Cos(A), FMath::Sin(A), 0.f), Nside(-Rd.Y, Rd.X, 0.f);
+            auto Under = [&](float Rr) { const float T = (Rr - G0) / FMath::Max(G1 - G0, .01f); return FMath::Lerp(H - 5.55f * K, H - 6.55f * K, T) - .02f * K; };
+            FVector Pt[6]; const float Ts[3] = {0.f, .5f, 1.f};
+            for (int32 Kk = 0; Kk < 3; ++Kk)
+            {
+                const float Rr = FMath::Lerp(G0, G1, Ts[Kk]), Z = Under(Rr);
+                Pt[Kk] = At + Rd * Rr + FVector(0, 0, Z); Pt[Kk + 3] = Pt[Kk] - FVector(0, 0, .75f * K * FMath::Sin(PI * FMath::Lerp(.12f, .88f, Ts[Kk])));
+            }
+            for (const float Sd : {1.f, -1.f})
+            {
+                const FVector Nn = Nside * Sd; int32 Id[6];
+                for (int32 Kk = 0; Kk < 6; ++Kk) Id[Kk] = S.Vert(Pt[Kk], Nn, FVector2D(0, 0), Kk < 3 ? Lc(.58f, .5f, .38f) : Lc(.5f, .42f, .3f));
+                S.TriFacing(Id[0], Id[1], Id[4], Nn); S.TriFacing(Id[0], Id[4], Id[3], Nn); S.TriFacing(Id[1], Id[2], Id[5], Nn); S.TriFacing(Id[1], Id[5], Id[4], Nn);
+            }
+        }
+        // pale warts over the cap
+        const int32 Nw = K > .4f ? R.RandRange(5, 9) : R.RandRange(2, 4);
+        for (int32 Q = 0; Q < Nw; ++Q)
+        {
+            const float A = R.FRandRange(0.f, 2 * PI), T = R.FRandRange(.15f, .78f), Rr = T * (W - .7f * K);
+            float Z = H + .7f * K;   // (the cap's height there, from its profile)
+            for (int32 Pi = 0; Pi + 1 < 5; ++Pi) if (Rr >= Cap[Pi].X && Rr <= Cap[Pi + 1].X) Z = FMath::Lerp(Cap[Pi].Y, Cap[Pi + 1].Y, (Rr - Cap[Pi].X) / FMath::Max(Cap[Pi + 1].X - Cap[Pi].X, .01f));
+            const float Rw = R.FRandRange(.35f, .7f) * K;
+            Blob(S, At + FVector(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr, Z + .05f * K), FVector(Rw, Rw * R.FRandRange(.8f, 1.2f), Rw * .35f), Seed + Q, Lc(.8f, .76f, .64f), 4, 8, .15f);
+        }
+        // its lean, about its foot
+        const FQuat Lean(FRotator(R.FRandRange(-9.f, 9.f), R.FRandRange(0.f, 360.f), R.FRandRange(-9.f, 9.f)));
+        for (int32 V = Base; V < S.V.Num(); ++V)
+        {
+            S.V[V] = At + Lean.RotateVector(S.V[V] - At); S.N[V] = Lean.RotateVector(S.N[V]);
+            S.Tan[V].TangentX = Lean.RotateVector(S.Tan[V].TangentX);
+        }
     }
     void MakeMush(FMapSurf& S)   // (pivot on the ground; the cluster a chwinga hides behind)
     {
@@ -149,6 +198,14 @@ namespace
         Toadstool(S, FVector(-1.5f, 8.f, 0), .62f, 1.f);
         Toadstool(S, FVector(1.5f, -7.5f, 0), .48f, 2.f);
         Toadstool(S, FVector(-4.f, -3.f, 0), .3f, 3.f);
+        Toadstool(S, FVector(5.f, 4.5f, 0), .22f, 4.f);
+        // fallen leaves and moss about their feet
+        FRandomStream R(71);
+        for (int32 Q = 0; Q < 9; ++Q)
+        {
+            const float A = R.FRandRange(0.f, 2 * PI), D = R.FRandRange(3.f, 11.f);
+            Blob(S, FVector(FMath::Cos(A) * D, FMath::Sin(A) * D, .15f), FVector(R.FRandRange(1.4f, 2.4f), R.FRandRange(.8f, 1.4f), .18f), 50.f + Q, Q % 3 ? Lc(.2f, .11f, .04f) : Lc(.06f, .16f, .03f), 3, 8, .3f);
+        }
     }
     void MakeLeaf(FMapSurf& S)   // (pivot at its middle; along X)
     {

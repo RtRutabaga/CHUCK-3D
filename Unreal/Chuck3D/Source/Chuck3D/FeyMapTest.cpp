@@ -2049,6 +2049,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         if (Since > 14.f) { Check(false, TEXT("mound_comes")); Next(128); return; }
                         return;
                     }
+                    AFeyFlytrap::bTestHold = true;   // (2026-12-02: the next stretch's sideways flytraps strike on a beat; one catch spat him back into the mound's reach. This is the mound's test)
                     const FVector2D Away(-M->GetHomeFace().Y, M->GetHomeFace().X);   // (along the path)
                     if (Now - R->PkT0 < 30.f && M->GetState() != AFeyMound::EState::Return && M->GetState() != AFeyMound::EState::Settle && M->GetState() != AFeyMound::EState::Lying) { Chuck->SetRunHeld(true); Drive(FVector(Away, 0.f)); return; }
                     Chuck->SetRunHeld(false);
@@ -2056,7 +2057,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOUND_TEST_OUTRUN gave_up=%d engulfs=%d dist=%.0f state=%s"), AFeyMound::GaveUp - int32(R->PkAim.Y), AFeyMound::Engulfs - R->Hits0, FVector::Dist2D(L, M->GetLocal()), M->GetStateName());
                     Check(AFeyMound::GaveUp > int32(R->PkAim.Y) && AFeyMound::Engulfs == R->Hits0, TEXT("mound_outrun_gives_up"));
                     Check(M->GetState() == AFeyMound::EState::Settle || M->GetState() == AFeyMound::EState::Lying || FVector::Dist2D(M->GetLocal(), M->GetHome()) < 200.f, TEXT("mound_goes_back"));
-                    Next(128); return;
+                    AFeyFlytrap::bTestHold = false; Next(128); return;
                 }
 #include "FeyMapTestChwinga.inl"
 

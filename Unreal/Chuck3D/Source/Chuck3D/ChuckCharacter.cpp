@@ -2449,7 +2449,7 @@ void AChuckCharacter::BeginWallSlam(const FHitResult& Wall)
     Sanity = FMath::Max(0, Sanity - 1);
     if (Sanity == 0) { bPendingVanish = true; PendingVanishAt = GetWorld()->GetTimeSeconds() + .7f; }
     ++WallSlams;
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_THROWN_WALL_SLAM speed=%.0f height=%.0f sanity=%d"), ThrowPrevVel.Size2D(), SlamFrom.Z - SlamFloorZ, Sanity);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_THROWN_WALL_SLAM speed=%.0f height=%.0f sanity=%d at=%.0f,%.0f hit=%s"), ThrowPrevVel.Size2D(), SlamFrom.Z - SlamFloorZ, Sanity, SlamFrom.X, SlamFrom.Y, Wall.GetComponent() ? *Wall.GetComponent()->GetName() : TEXT("none"));
 }
 void AChuckCharacter::UpdateHeld(float DeltaSeconds)
 {

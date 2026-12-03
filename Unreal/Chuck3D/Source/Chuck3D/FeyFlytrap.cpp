@@ -182,7 +182,7 @@ void AFeyFlytrap::Build()
     // Its calyx (a fat knob where the vine meets the hinge, toward +Z, the mouth toward -Z) and its collar of leaves.
     {
         FMapSurf C; const FVector2D Prof[] = {{.5f, 40.f}, {16.f, 36.f}, {27.f, 22.f}, {31.f, 8.f}, {26.f, -4.f}, {14.f, -10.f}, {.5f, -12.f}};
-        C.Lathe(FVector::ZeroVector, Prof, 16, Mix(StemDark, StemLight, .6f));
+        C.LatheSmooth(FVector::ZeroVector, Prof, 40, Mix(StemDark, StemLight, .6f));   // (2026-12-02, the user: smooth, not polygonal)
         for (int32 K = 0; K < 7; ++K)
         {
             const float A = 2 * PI * K / 7.f + R.FRandRange(-.2f, .2f); const FVector Dd(FMath::Cos(A), FMath::Sin(A), 0.f);
