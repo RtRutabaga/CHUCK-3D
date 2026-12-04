@@ -359,3 +359,57 @@ advantage of the natural environment", not a contrived course.
 - Oaks outside the Deepwood are sunk in place (`FeyMap.cpp` `OakZ`) so their flares and inner roots meet the ground. The sink is capped at 2 m times scale. No tree is moved or dropped, and the Deepwood is left as it was.
 - The Feywild's ferns no longer fade near the camera (Chult's are unchanged).
 
+
+## Opposing root trees, round logs (2026-12-03, second pass)
+
+The user: logs could be walked into, the spikes round their ends looked weird, their ends had see-through gaps, the swing
+roots were so low his head went into them, and the wanted layout was two trees facing across the path, their high roots
+staggered and almost meeting, swung from one to the next, not bars joining two trees. The side run should look like
+it is on the log itself, not on a flat plane laid against it.
+
+- **Overhead fields:** one dense oak on each side. (Same day, the user: closer trees so the roots are shorter.) These are smaller dense oaks (scale 0.55-0.62) standing at the path's edge, 3.8-4.1 m from its middle line. The rows alternate sides, 1.1 m apart. Each root fans
+  out of its trunk, then bends to cross the path square. It ends in the air 0.7-1.15 m past the middle in a thin,
+  slightly upturned tip, so roots from opposite sides are staggered and never touch. Over the path the root's
+  underside is at `FeyDeep::RootGrip` (106 cm), where his paws hold it, and his head hangs clear below. No higher: his
+  standing jump lifts his paws to 84 cm, and he catches a grip up to 30 cm above them.
+  - Grips are placed every 85 cm along each root, counted from where it crosses the path's middle, out to 10 cm past
+    the path's edge.
+  - That makes a line of grips straight down the middle, from alternating sides, plus diagonals about 1.4 m long.
+  - At the path's edge there is no lane along it: from the side, he swings in toward the middle first.
+  - Nothing hangs from these roots.
+- **Logs:** radius 1.05 m, with the middle line at 80 cm (the middle of a side run) for the root wall and the facing
+  pair, and 1.2 m at 95 cm for the crossings' cheeks.
+  - Collision is a smooth hidden tube just inside the bark, closed at both ends, plus the boughs and butt roots. There
+    is no flat face any more, and the cheeks' hidden slabs are gone.
+  - Both ends are closed by discs built from the bark's own end ring (`FMapSurf::CapRing`). The break shows its rings
+    with no slivers. The butt is a mossy domed root plate with four thick roots bending down into the ground.
+  - The thorn beds stay out of the logs.
+  - Each run log's near flank is placed at the run's chest height, about 40 cm up: its middle line is 0.9 R behind the face. That keeps the root wall within the side run's 50 cm reach. The facing pair keeps its 1.3 m spacing.
+- **Overhead beds** are narrowed to ±1.85 m, which leaves a strip along each edge where he can stand before the first catch.
+- **Third pass (same day).** The user saw the opposing roots still reading as one bar from tree to tree, and asked for:
+  "two or three pairs of close trees per field, staggered"; each root rising "out of its trunk in a real arch, then
+  curves down toward the path, with its tip and grips near the middle"; tips offset sideways and in height; "the first
+  grip at each end low enough to jump to".
+  - A field has its plan size + 2 rows (6-9). The rows go in threes. Each three is a pair of close trees facing across
+    the path at its edge: one tree sends two roots (the three's first and last rows), the other sends one (the middle
+    row). The next three's pair is the other way round. Trees on one side stand about 3.3 m apart (PlaceTree's
+    MinGap 300).
+  - Each root leaves its trunk 1.4-1.75 m up, toward its row, and turns square over its first 2 m. It rises in an arch
+    to a crown 2.25-2.85 m up (underside), about over the path's edge. It falls in a long curve to its last grip, 0-40 cm
+    past the middle, and its thin tip runs on 55 cm, turned up.
+  - Every other root's last grip is high (RootGripHigh, 145 cm ± 6); the rest, and both end rows, are low
+    (RootGrip, 101-108 cm). Each root has one more grip 85 cm back toward its tree, about 30 cm higher. Grips are kept
+    within 48 cm of the root's last grip. The chain check refuses hops rising 60 cm or more.
+  - The trial (step 113) takes the fields from each end and from a corner. The side approach was dropped because the
+    roots arch high over the edges.
+  - The pieces' spacing along the path is now 3.8-6.2 m (from 4.5-7 m), so the longer fields still leave room for the
+    same pieces: Dense Wood 1 has 11 pieces and 7 creature places, Dense Wood 2 has 12 and 8.
+- **Naturalness (same day).** The user: "My biggest concern is wanting to to look not too artificial like a contrived
+  obstacle course", and that the path or thorns may be narrowed if that helps.
+  - The thorn beds are ragged clumps, not rectangles. On open sides they spread up to 55 cm past the bed, with wavering
+  edges and thinner patches. Only the old rectangle pricks.
+  - The rows are unevenly spaced (78-122% of the even gap, the field's length kept). The paired trees are 3.35-3.7 m
+  across and stand slightly off from each other along the path.
+  - The mound's place is kept 15 m (times scale) from any trial tree. A loose piece's big tree had stood 13 m from it,
+  and the mound's spit and roll checks failed.
+  - The root wall's run logs stand 10% of their radius nearer the path, so his side run reaches their round flank.

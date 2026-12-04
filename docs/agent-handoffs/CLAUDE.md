@@ -2,6 +2,39 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 3 (second) — Dense Wood: logs, arching root pairs, ragged thorns (Claude)
+
+- **Asked:**
+  - Fix the logs (walkable into, spike bits, gaps), the brachiation roots (too low), opposing close trees, and the side wall run on round logs.
+  - Then: "Two or three pairs of close trees per field, staggered"; each root rising "out of its trunk in a real arch,
+    then curves down toward the path"; opposing tips offset sideways and in height; "the first grip at each end low
+    enough to jump to".
+  - Then: "My biggest concern is wanting to to look not too artificial like a contrived obstacle course".
+- **Source:** `main` at adca3c41.
+- **Done** (details in `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md`, second and third pass and naturalness):
+  - Log ends are capped from the pipe's own ring (`FMapSurf::CapRing`, `Pipe`/`PipeR` `Ring0`/`Ring1`), so there is no gap
+    between bark and end.
+  - Overhead fields are two or three staggered pairs of close trees (3.35-3.7 m across). Each root arches out of its
+    trunk to a crown 2.25-2.85 m up and then curves down to its tip near the middle. Last grips alternate low
+    (101-108 cm) and high (139-151 cm), with the end rows low.
+  - Rows are unevenly spaced, and thorn beds are ragged clumps spreading past the bed (only the old rectangle pricks).
+  - The root wall's run logs stand nearer the path, so his side run reaches their round flank.
+  - The mound's place is kept 15 m (× scale) from trial trees.
+  - The pieces are 3.8-6.2 m apart: Dense Wood 1 has 11 pieces and 7 creature places, Dense Wood 2 has 12 and 8.
+- **Contract:** no rig, scale, asset-path or control changes.
+- **Tests actually run:**
+  - Editor life run from step 109 through the mound (127): 82 ok, 0 failures. Step 113 crosses each field from both ends and a corner.
+  - Package `Builds\RootPairsCandidate`: 50 steps, 182 passes, none retried
+    (`Local/verify-package-20261203-223820.log`). Promoted as RootPairs (receipt adca3c41); the launcher check passed.
+- **Evidence:** stills in `Local/shots/feywild-dense-logs/` (shot list `Tools/shots/feywild-dense-logs.txt`).
+- **Not tested, and known flaws:**
+  - Not played by hand. Whether it reads as natural, and not as an obstacle course, is the user's call.
+  - The thin up-turned tips may still look combed in a line from some angles.
+- **Not in this commit:** the menu, settings and title work (`ChuckSettings.*`, `DockMenu.cpp`, `DockGameMode.*`,
+  `DockTutorial.cpp`, `ShipEnding.cpp`) is uncompiled work in progress and follows in its own entry.
+- **Heavy tools running:** none.
+- **Next owner:** Claude, here (the menu and title screen are in progress).
+
 ## December 3 — Tree rings, chwinga toadstools, grounded oaks, solid Feywild ferns (Claude)
 
 - **Asked:** "implement free resource to give tree trunks proper tree rings, make the chwinga mushrooms look better, then

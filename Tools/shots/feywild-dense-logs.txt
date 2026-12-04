@@ -1,0 +1,18 @@
+# Dense Wood 1 after the 2026-12-03 passes: round-collision logs with closed ends; overhead fields of close tree pairs, arched roots, ragged thorns.
+at FeyDenseWood1
+origin feywild
+wait 12
+fov 70
+# the first overhead field (centre -73380,-20070, along -0.55,-0.83)
+shot ovh_in -72984 -19472 120   -73380 -20070 125
+shot ovh_low -73243 -19863 40   -73435 -20153 150
+shot ovh_diag -72944 -19809 200   -73380 -20070 110
+shot ovh_side -72633 -20565 170   -73380 -20070 150
+shot ovh_under -73273 -19962 70   -73479 -20184 170
+shot ovh_far -72665 -18991 150   -73380 -20070 120
+# the root wall (centre -71632,-22753, along 1,-0.07; log on the +perp side)
+shot wall_in -72232 -22711 110   -71624 -22633 80
+shot wall_end1 -70838 -22889 140   -71186 -22558 80
+shot wall_end0 -72443 -22777 140   -72126 -22492 80
+# the root crossing's log ends (centre -74292,-22553, along 1,-.07)
+shot roots_end -73294 -22623 160   -73644 -22598 90

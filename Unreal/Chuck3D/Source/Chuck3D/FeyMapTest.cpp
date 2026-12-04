@@ -1600,26 +1600,33 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 auto G3 = [&](const FVector2D& P) { float Z = 0; GroundAt(P.X, P.Y, Z); return FVector(P.X, P.Y, Z); };
                 switch (Step)
                 {
-                case 113:   // (2026-11-29) every field of overhead roots, taken in turn from its end, from the side and from a corner
+                case 113:   // (2026-11-29) every field of overhead roots, taken in turn from its end, from its other end (2026-12-03, third pass: no longer from the side, where the roots arch high over the edge) and from a corner
                 {
                     const FeyDeep::FCrossing& C = *Pc;
-                    const int32 Mode = R->CheckSub % 3; const float Mid = C.RowS[C.RowS.Num() / 2];
+                    const int32 Mode = R->CheckSub % 3;
                     const float S = C.S(FVector2D(L)), X = C.X(FVector2D(L));
-                    const FVector2D Way = Mode == 0 ? -C.Along : Mode == 1 ? C.Along : (C.Along + C.Perp() * .55f).GetSafeNormal();
+                    // (a corner: in from behind and out to the side of the grip he aims for, toward it)
+                    const float AimOut = R->bPlaced && C.X(FVector2D(R->PkAim)) >= 0.f ? 1.f : -1.f;
+                    const FVector2D Way = Mode == 0 ? -C.Along : Mode == 1 ? C.Along : (C.Along - C.Perp() * (AimOut * .55f)).GetSafeNormal();
                     if (!R->bPlaced)
                     {
                         if (Chuck->IsJellyHanging() || Since < .5f) return;
-                        // (the side: under the outermost grip near the middle; a corner: the grip furthest back and out)
+                        // (a corner: the grip furthest back and out that is caught from the ground)
                         float Bs = -1e9f; R->PkAim = FVector::ZeroVector;
                         for (const FVector& Gp : C.GripPts)
                         {
                             const float Gs = C.S(FVector2D(Gp)), Gx = C.X(FVector2D(Gp));
-                            const float Score = Mode == 1 ? Gx - FMath::Abs(Gs - Mid) * .5f : -Gs - Gx;
+                            // (2026-12-03: its trees stand at the path's edge; come in from the side between their trunks)
+                            if (Gp.Z - G3(FVector2D(Gp)).Z > FeyDeep::RootGrip + 8.f) continue;
+                            const float Score = -Gs - Gx;
                             if (Score > Bs) { Bs = Score; R->PkAim = Gp; }
                         }
                         const FVector2D Gp2(R->PkAim);
-                        const FVector2D From = Mode == 0 ? C.At(C.RowS.Last() + 20.f, 0.f) : Mode == 1 ? Gp2 + C.Perp() * 110.f : Gp2 - Way * 130.f;
-                        const FVector2D Face = Mode == 1 ? -C.Perp() : Way;
+                        // (2026-12-03: the trees stand at the path's edge now; he starts on the clear strip by the bed, 45 cm out from the grip
+                        // at the side, behind and out from it at a corner)
+                        const float Out = C.X(Gp2) >= 0.f ? 1.f : -1.f;
+                        const FVector2D From = Mode == 0 ? C.At(C.RowS.Last() + 20.f, 0.f) : Mode == 1 ? C.At(C.RowS[0] - 20.f, 0.f) : Gp2 - C.Along * 90.f + C.Perp() * (Out * 55.f);
+                        const FVector2D Face = Way;
                         Put(G3(From), FVector(Face, 0.f)); R->Hits0 = AFeyDeepCrossings::Pricks; R->Hits1 = Chuck->GetSwingCatches();
                         R->PkGrip = -1; R->PkLastJump = 0.; R->bJumped = false; R->bShort = false; R->OrchidSub = 0; R->bPlaced = true; R->PhaseStart = Now; return;
                     }
@@ -1628,10 +1635,13 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     // Mode 1 runs in from the side first, jumps as he reaches the field's edge, then swings along it.
                     if (bGoing)
                     {
-                        if (Mode != 0 && !R->bJumped && Since > .5f) Drive(FVector(Mode == 1 ? -C.Perp() : Way, 0.f));
-                        else if (R->bJumped) Drive(FVector(Way, 0.f));
+                        if (Mode == 2 && !R->bJumped && Since > .5f) Drive(FVector(Way, 0.f));
+                        // (2026-12-03: the roots from each side end past the middle, so at the path's edge there is no lane along it:
+                        // from the side or a corner he swings in toward the path's middle, where the roots alternate RowGap apart,
+                        // and on along it)
+                        else if (R->bJumped) Drive(FVector(Mode < 2 ? Way : (C.Along - C.Perp() * FMath::Clamp(X / 60.f, -1.4f, 1.4f)).GetSafeNormal(), 0.f));
                     }
-                    const bool bAtEdge = Mode == 0 ? Since > .8f : FVector2D::Distance(FVector2D(L), FVector2D(R->PkAim)) < 30.f;
+                    const bool bAtEdge = Mode < 2 ? Since > .8f : FVector2D::Distance(FVector2D(L), FVector2D(R->PkAim)) < 30.f;
                     if (!R->bJumped && bAtEdge && Chuck->GetCharacterMovement()->IsMovingOnGround()) { Chuck->JumpPressed(); R->bJumped = true; R->PkLastJump = Now; }
                     else if (Chuck->IsSwinging() && Chuck->GetSwingGrip() != R->PkGrip && Now - R->PkLastJump > .55f) { R->PkGrip = Chuck->GetSwingGrip(); Chuck->JumpPressed(); R->PkLastJump = Now; }
                     if (Chuck->IsSwinging() && Chuck->GetSwingCatches() - R->Hits1 >= 2 && !R->bShort) { Cam(G3(C.At(C.Bed1 + 260.f, -C.HalfWidth - 60.f)) + FVector(0, 0, 160.f), L); Shot(*FString::Printf(TEXT("DenseRootField%d"), R->CheckSub)); R->bShort = true; }
@@ -1639,8 +1649,8 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (bGoing || (Since < 12.f + 1.5f * C.Grips && !Chuck->GetCharacterMovement()->IsMovingOnGround())) return;
                     const int32 Catches = Chuck->GetSwingCatches() - R->Hits1;
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_FIELD_END field=%d mode=%d district=%s rows=%d grips=%d s=%.0f x=%.0f catches=%d pricks=%d"), R->CheckSub, Mode, District(C.D).Name, C.Grips, C.GripPts.Num(), S, X, Catches, AFeyDeepCrossings::Pricks - R->Hits0);
-                    const TCHAR* Nm = Mode == 0 ? TEXT("dense_field_end") : Mode == 1 ? TEXT("dense_field_side") : TEXT("dense_field_corner");
-                    Check(Catches >= (Mode == 0 ? C.Grips - 1 : 2), *FString::Printf(TEXT("%s_move"), Nm));
+                    const TCHAR* Nm = Mode == 0 ? TEXT("dense_field_end") : Mode == 1 ? TEXT("dense_field_start") : TEXT("dense_field_corner");
+                    Check(Catches >= (Mode < 2 ? C.Grips - 1 : 2), *FString::Printf(TEXT("%s_move"), Nm));
                     Check(AFeyDeepCrossings::Pricks == R->Hits0, *FString::Printf(TEXT("%s_clear_thorns"), Nm));
                     Check(bOut, *FString::Printf(TEXT("%s_past_thorns"), Nm));
                     if (Fields.IsValidIndex(R->CheckSub + 1)) { NextSub(); return; }
@@ -1777,7 +1787,16 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     }
                     const bool bGoing = Since < 6.f && S < C.Bed1 + 140.f;
                     if (bGoing) Drive(FVector(C.Along, 0.f) + FVector(C.Perp(), 0.f) * FMath::Clamp((Lane - X) / 60.f, -.5f, .5f));
-                    if (!R->bJumped && S > C.Bed0 - 50.f) { Chuck->JumpPressed(); R->bJumped = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL_JUMP s=%.0f x=%.0f gait=%s"), S, X, Chuck->GetGaitName()); }
+                    if (!R->bJumped && S > C.Bed0 - 50.f)
+                    {
+                        // (2026-12-03) what is beside him at his chest, toward the log, and ahead
+                        FHitResult Hs, Ha; FCollisionQueryParams Qw(SCENE_QUERY_STAT(DenseWallProbe), false, Chuck);
+                        const FVector Ch = Chuck->GetActorLocation() + FVector(0, 0, 5), Sd3 = FVector(C.Perp() * (Step == 114 ? C.Side : 1.f), 0.f);
+                        const bool bS = Chuck->GetWorld()->SweepSingleByChannel(Hs, Ch, Ch + Sd3 * 80.f, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(4.f), Qw);
+                        const bool bA = Chuck->GetWorld()->SweepSingleByChannel(Ha, Ch, Ch + FVector(C.Along, 0.f) * 75.f, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(6.f), Qw);
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL_PROBE side=%d dist=%.0f nz=%.2f by=%s ahead=%d adist=%.0f an=%s by=%s"), bS ? 1 : 0, bS ? Hs.Distance : -1.f, bS ? Hs.ImpactNormal.Z : 0.f, *GetNameSafe(Hs.GetComponent()), bA ? 1 : 0, bA ? Ha.Distance : -1.f, *Ha.ImpactNormal.ToCompactString(), *GetNameSafe(Ha.GetComponent()));
+                        Chuck->JumpPressed(); R->bJumped = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL_JUMP s=%.0f x=%.0f gait=%s"), S, X, Chuck->GetGaitName());
+                    }
                     if (Step == 115 && R->OrchidSub == 0 && Chuck->IsWallSideRunning() && S > C.Bed0 + 60.f) { Chuck->JumpPressed(); R->OrchidSub = 1; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_KICK s=%.0f x=%.0f"), S, X); }
                     if (!R->bShort && Chuck->IsWallSideRunning() && (Step == 114 || R->OrchidSub == 1)) { Cam(G3(C.At(C.Bed1 + 300.f, -Lane * .3f)) + FVector(0, 0, 120.f), L); Shot(Step == 114 ? TEXT("DenseRootWall") : TEXT("DenseWallPair")); R->bShort = true; }
                     if (R->Frame % 10 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL s=%.0f x=%.0f gait=%s"), S, X, Chuck->GetGaitName());

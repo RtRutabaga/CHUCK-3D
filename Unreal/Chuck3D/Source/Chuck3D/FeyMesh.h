@@ -152,7 +152,8 @@ struct FMapSurf
         }
     }
     // A pipe through points (a Catmull-Rom curve, Steps a span), its radius along it from Radii (start to end); lumpy bark.
-    void Pipe(TArrayView<const FVector> Pts, float R0, float R1, int32 Sides, int32 Steps, const FColor& Col, float Seed)
+    // (2026-12-03) Ring0/Ring1: given, they receive its first and last rings of points (for CapRing).
+    void Pipe(TArrayView<const FVector> Pts, float R0, float R1, int32 Sides, int32 Steps, const FColor& Col, float Seed, TArray<FVector>* Ring0 = nullptr, TArray<FVector>* Ring1 = nullptr, float LumpK = .18f)
     {
         TArray<FVector> Path;
         for (int32 I = 0; I + 1 < Pts.Num(); ++I)
@@ -172,15 +173,46 @@ struct FMapSurf
             for (int32 J = 0; J < Sides; ++J)
             {
                 const float A = 2 * PI * J / Sides; const FVector D = Ax * FMath::Cos(A) + Ay * FMath::Sin(A);
-                const float Lump = 1.f + .18f * FMath::PerlinNoise3D(FVector(U * 7.f + Seed, FMath::Cos(A) * 1.3f, FMath::Sin(A) * 1.3f));
+                const float Lump = 1.f + LumpK * FMath::PerlinNoise3D(FVector(U * 7.f + Seed, FMath::Cos(A) * 1.3f, FMath::Sin(A) * 1.3f));
                 P.Add(Path[I] + D * R * Lump); Out.Add(D); Cs.Add(Col);
                 if (I + 1 < Path.Num()) { const int32 A0 = I * Sides + J, A1 = I * Sides + (J + 1) % Sides; Tri.Append({A0, A1, A1 + Sides, A0, A1 + Sides, A0 + Sides}); }
             }
         }
+        if (Ring0) *Ring0 = TArray<FVector>(P.GetData(), Sides);
+        if (Ring1) *Ring1 = TArray<FVector>(P.GetData() + P.Num() - Sides, Sides);
         Closed(P, Out, Tri, Cs);
     }
+    // (2026-12-03, the user: invisible gaps between the log ends and the logs) A pipe's end closed by a disc made from that end's
+    // own ring of points (Pipe/PipeR Ring0/Ring1), so it meets the bark exactly. Domed out along Outward by Bulge; inside the
+    // rim it is roughened by Rough (a torn end). UVs lay the tree-end photo's disc on it (centre .483,.522; M_FeyTreeEnd).
+    void CapRing(const TArray<FVector>& Ring, const FVector& Centre, const FVector& Outward, float Bulge, float Rough, const FColor& Col, float Seed)
+    {
+        const int32 Ns = Ring.Num(); constexpr int32 Nr = 4;
+        if (Ns < 3) return;
+        TArray<FVector> P, Out; TArray<FColor> Cs; TArray<int32> Tri; TArray<FVector2D> Uv;
+        for (int32 I = 0; I <= Nr; ++I)   // rings from the rim (I = 0) in; the last is the middle, one point
+        {
+            const float F = 1.f - float(I) / Nr;
+            for (int32 J = 0; J < (I == Nr ? 1 : Ns); ++J)
+            {
+                const float A = 2 * PI * J / Ns;
+                const float Nz = I == 0 ? 0.f : Rough * FMath::PerlinNoise2D(FVector2D(FMath::Cos(A) * F * 2.2f + Seed, FMath::Sin(A) * F * 2.2f - Seed * .7f));
+                P.Add(Centre + (Ring[J] - Centre) * F + Outward * (Bulge * (1.f - F * F) + Nz)); Out.Add(Outward); Cs.Add(Col);
+                Uv.Add(FVector2D(.483f + .45f * F * FMath::Cos(A), .522f - .45f * F * FMath::Sin(A)));
+            }
+        }
+        for (int32 I = 0; I + 1 < Nr; ++I)
+            for (int32 J = 0; J < Ns; ++J)
+            {
+                const int32 A0 = I * Ns + J, A1 = I * Ns + (J + 1) % Ns;
+                if (I + 1 < Nr) Tri.Append({A0, A1, A1 + Ns, A0, A1 + Ns, A0 + Ns});
+            }
+        const int32 Mid = Nr * Ns, Last = (Nr - 1) * Ns;
+        for (int32 J = 0; J < Ns; ++J) Tri.Append({Last + J, Last + (J + 1) % Ns, Mid});
+        Closed(P, Out, Tri, Cs, &Uv);
+    }
     // (2026-12-02) A pipe through points with a radius at each point (no curve between them: give them close together).
-    void PipeR(TArrayView<const FVector> Path, TArrayView<const float> Radii, int32 Sides, const FColor& Col, float Seed, float LumpK = .18f)
+    void PipeR(TArrayView<const FVector> Path, TArrayView<const float> Radii, int32 Sides, const FColor& Col, float Seed, float LumpK = .18f, TArray<FVector>* Ring0 = nullptr, TArray<FVector>* Ring1 = nullptr)
     {
         TArray<FVector> P, Out; TArray<FColor> Cs; TArray<int32> Tri; FVector Ref = FVector::UpVector;
         FVector Ax0 = FVector::ZeroVector;
@@ -200,6 +232,8 @@ struct FMapSurf
                 if (I + 1 < Path.Num()) { const int32 A0 = I * Sides + J, A1 = I * Sides + (J + 1) % Sides; Tri.Append({A0, A1, A1 + Sides, A0, A1 + Sides, A0 + Sides}); }
             }
         }
+        if (Ring0) *Ring0 = TArray<FVector>(P.GetData(), Sides);
+        if (Ring1) *Ring1 = TArray<FVector>(P.GetData() + P.Num() - Sides, Sides);
         Closed(P, Out, Tri, Cs);
     }
     // A closed smooth-shaded mesh: Out is roughly outward at each point (it only picks each triangle's facing).

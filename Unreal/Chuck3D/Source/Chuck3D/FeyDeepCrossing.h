@@ -18,6 +18,9 @@ struct FMapSurf;
 //    from either end, a corner or the side, and swung through any way;
 //  - RootWall: a great root lying along one side of the path, its face flat for the side wall run, over a bed of thorns;
 //  - WallPair: two such roots facing each other over a longer bed, kicked across (the chained wall run);
+//    (2026-12-02: fallen logs; 2026-12-03: run along on their own round flanks, no flat hidden face)
+//  - (2026-12-03, the user) Overhead: two trees facing across the path, their high roots reaching out between each other's and
+//    ending in the air past the middle, swung from one to the next.
 //  - Loose: low roots across the path, for the speed vault in stride or a jump.
 // Thorns prick and slow him on the ground as the maze's do, but never take his last Sanity point; above them nothing
 // happens. Every bed can still be walked through on the ground at a Sanity cost. (2026-11-29, the user) No invisible walls:
@@ -46,7 +49,12 @@ namespace FeyDeep
         // straight roots bent down at two corners) Each great root, out of a trial tree's trunk and across the path: its middle
         // line (local, its height in Z) and its radius at each point. An overhead field's are its rows; loose roots' and the
         // root crossing's vaults are low ones.
-        struct FArc { TArray<FVector> Pts; TArray<float> R; bool bLow = false; };
+        // (2026-12-03, the user: opposing trees close by, their high roots staggered and nearly meeting, not one tree's roots
+        // reaching the other) An overhead field's roots end in the air past the path's middle (bTip).
+        // (2026-12-03, third pass, the user: several close pairs, each root arching up out of its trunk and curving down to its tip
+        // near the middle, the tips apart in height too) A high root's last grip: its length along the root (LGrip) and its height
+        // over the ground (GripZ); the root's other grips go back from it toward its tree, rising.
+        struct FArc { TArray<FVector> Pts; TArray<float> R; bool bLow = false, bTip = false; float LGrip = -1.f, GripZ = 0.f; };
         TArray<FArc> Arcs;
         TArray<FVector> GripPts;
         TArray<FVector2D> GripAlong;
@@ -77,6 +85,14 @@ namespace FeyDeep
     constexpr float VaultAt = 420.f, VaultR = 23.f, StripHalf = 80.f, BedHalf = 240.f, WallTall = 290.f,   /* (2026-11-29: no higher than the roots it stands in, 4.3 m before) */ WallHalf = 60.f;
     constexpr float CorridorHalf = 230.f;          // the dense woods' path's half width (its beds span it)
     constexpr float GripGap = 85.f, RowGap = 110.f;   /* (every neighbour within an easy swing, 1.65 m) */ // (an overhead field: grips along a crest, ribs along the path)
+    // (2026-12-03, the user: the swing roots too low, his head went into them) An overhead field's grips: his paws this high over
+    // the ground, round the root's underside (FeyMap::GripUp, 98 cm, is the maze's and the hoops' bars). No higher: his standing
+    // jump lifts his paws about 18 cm, from 66 to 84 cm, and he catches a grip up to 30 cm above them.
+    // (Third pass: the lowest grips, at a field's two ends and every other root's tip; the others' tips are higher, RootGripHigh.)
+    constexpr float RootGrip = 106.f, RootGripHigh = 145.f;
+    // (2026-12-03) The fallen logs: a side run's (a root wall, a facing pair) radius and middle line's height, the run's middle
+    // (his chest goes from 38 to about 110 cm), and the corridor's cheeks' (bigger; not run along).
+    constexpr float RunLogR = 105.f, RunLogZ = 80.f, CheekLogR = 120.f, CheekLogZ = 95.f;
     constexpr float WallFace = 120.f, PairFace = 65.f, LooseR = 20.f;   // (the pair 1.3 m apart: his kick across lands short of 1.8 m on flat ground)
     constexpr int32 Hoops = 5;
     /** Among thorns, on the ground (local feet). */
