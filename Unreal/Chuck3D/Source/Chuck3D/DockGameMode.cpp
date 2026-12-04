@@ -37,6 +37,7 @@
 #include "DockNPC.h"
 #include "GroomComponent.h"
 #include "DockSubtitles.h"
+#include "ChuckSettings.h"
 #include "NPCVoiceData.h"
 #include "Components/SkinnedMeshComponent.h"
 #include "FeyDelights.h"
@@ -4654,6 +4655,7 @@ void ADockHUD::DrawHUD()
     Super::DrawHUD();
     auto* Chuck = Cast<AChuckCharacter>(GetOwningPawn());
     if(!Chuck || !Canvas) return;
+    if(bTitleScene) return;   // (2026-12-03: the title shows the docks alone, no play HUD)
     if(Chuck->IsInFallCutscene() || AShipEscape::IsLetterboxed(GetWorld()))
     {
         // Letterboxed, as the 2D cutscene: no HUD, bars to about 2.2:1.
@@ -4776,7 +4778,8 @@ void ADockHUD::DrawHUD()
             UE_LOG(LogTemp,Display,TEXT("CHUCK_SUBTITLE_CUE t=%.2f speaker=%s rows=%d fits=%d text=%s"),GetWorld()->GetTimeSeconds(),*Speaker,Rows.Num(),Fits,*Line);
         }
         // (the Pit Fiend speaks Infernal: its lines in the user's Infernal script, 2026-11-18)
-        if(Speaker!=TEXT("Pit Fiend") || !DrawInfernalLine(Line,UiScale,Bottom))
+        // (the Options page can turn the subtitles off, 2026-12-03: the voices go on, the F to close a talk stays)
+        if(ChuckSettings::Subtitles() && (Speaker!=TEXT("Pit Fiend") || !DrawInfernalLine(Line,UiScale,Bottom)))
             for(int32 I=0;I<Rows.Num();++I) Centre(Rows[I],Top+I*RowH,Font,FLinearColor(.97f,.95f,.90f));
         // Only the spoken sentence and the small close control are displayed.
         const FSlateFontInfo Small=FCoreStyle::GetDefaultFontStyle("Regular",FMath::RoundToInt(16.f*UiScale));

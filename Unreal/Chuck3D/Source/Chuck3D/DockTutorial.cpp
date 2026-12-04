@@ -1,5 +1,6 @@
 #include "DockTutorial.h"
 #include "DockGameMode.h"
+#include "ChuckSettings.h"
 #include "ChuckCharacter.h"
 #include "DockSewer.h"
 #include "SewerLife.h"
@@ -92,7 +93,7 @@ void ADockHUD::UpdateTutorial()
 }
 void ADockHUD::DrawTutorial()
 {
-    if(TutorialLine.IsEmpty() || MenuWidget.IsValid()) return;
+    if(TutorialLine.IsEmpty() || MenuWidget.IsValid() || !ChuckSettings::Tutorial()) return;   // (the Options page can turn it off, 2026-12-03)
     const float UiScale=FMath::Clamp(Canvas->SizeY/1080.f,.5f,2.f);
     if(!SubtitleFont) {SubtitleFont=NewObject<UFont>(this);SubtitleFont->FontCacheType=EFontCacheType::Runtime;}
     const FSlateFontInfo Font=FCoreStyle::GetDefaultFontStyle("Regular",FMath::RoundToInt(30.f*UiScale));

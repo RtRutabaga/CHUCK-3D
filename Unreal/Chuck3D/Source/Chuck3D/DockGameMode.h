@@ -251,11 +251,40 @@ private:
     int32 MenuTestFalls = 0, MenuTestRespawns = 0;
     double MenuTestNext = 0;
     bool bMenuShot = false;
+    int32 MenuShotPage = 0;
     TWeakObjectPtr<UWorld> MenuTestWorld;
     void ShowTitleMenu();
+    /** The title (Checkpoints false), or the dev checkpoints' first page. */
     void ShowMenu(bool Checkpoints);
+    /** (2026-12-03, the user: "make dev checkpoints able to show full titles of load points, have multiple screens") The dev
+     *  checkpoints by region, a page at a time, in columns wide enough for their whole names; the pages' names across the top. */
+    void ShowCheckpoints(int32 Page);
+    /** (2026-12-03, the user) The Options page, from the title or the pause menu: the tutorial text, the subtitles and the
+     *  gold guide lights on or off, the music's and the game's volume (ChuckSettings). */
+    void ShowOptions(bool bFromPause);
+    /** The menu's frame: Rows filled by the caller; Shade dark behind it (the title: a fall-off from the left only). */
+    TSharedRef<class SVerticalBox> BeginMenu(bool bTitleLayout, float Width, float Shade);
+    void EndMenu(bool bUIOnly);
+    /** A menu entry (its key in MenuButtons; Label may change, e.g. a setting's On/Off). */
+    TSharedRef<class SButton> MenuEntry(const FString& Key, TAttribute<FText> Label, TFunction<FReply()> Action, int32 Size, bool bLeft);
+    /** (2026-12-03) The title screen's scene: a slow camera over the docks at the start, the world held still behind it,
+     *  and the title music (SW_Title, when the user's track is in). Left by any start. */
+    void BeginTitleScene();
+    void LeaveTitle();
+    void TickTitleScene(float DeltaSeconds);
+    TWeakObjectPtr<class ACameraActor> TitleCamera;
+    float TitleClock = 0.f;
+    bool bTitleScene = false;
+    FVector TitleHome = FVector::ZeroVector;   // where he stood before the title set him on the pier, and his facing
+    FRotator TitleHomeFacing = FRotator::ZeroRotator;
+    UPROPERTY() class UAudioComponent* TitleMusic = nullptr;
+    UPROPERTY() class UTexture2D* TitleShade = nullptr;
+    TSharedPtr<struct FSlateBrush> TitleShadeBrush;
+    TSharedPtr<class SVerticalBox> MenuRows;
+    TWeakPtr<class SButton> MenuFirst;
+    int32 CheckpointPage = 0;
     /** The pause menu (user 2026-11-13): Esc or the gamepad's Start, outside cutscenes. Resume, Save Game,
-     *  Quit Game; later options (tutorial text, the golden guide lights) go here too. */
+     *  Options (2026-12-03), Quit Game. */
     void ShowPause();
     void ClosePause();
     bool CanPause() const;

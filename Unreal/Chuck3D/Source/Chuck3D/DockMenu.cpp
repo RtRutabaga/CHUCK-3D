@@ -40,6 +40,15 @@
 #include "FeyMap.h"
 #include "EngineUtils.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "ChuckSettings.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
+#include "Engine/Texture2D.h"
+#include "Sound/SoundBase.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SSlider.h"
 
 namespace
 {
@@ -87,6 +96,60 @@ namespace
         {TEXT("FeyRiver"),TEXT("Feywild River (dev)")},{TEXT("FeyLook"),TEXT("Feywild Look (dev)")}};
     // (2026-11-21) The spots within the districts, in a tenth column (FeyMap::Spot from Districts on).
     constexpr int32 FeyExtraFirst=FeyMap::Districts;
+    // (2026-12-03, the user: "make dev checkpoints able to show full titles of load points, have multiple screens if you need to
+    // fit it all") The checkpoints by region, a page each, in columns of at most CheckColumn; until then all ten columns stood
+    // on one screen and the longer names were cut.
+    struct FCheckEntry {FString Label;FString Point;};
+    struct FCheckPage {FString Name;TArray<TArray<FCheckEntry>> Columns;};
+    constexpr int32 CheckColumn=12;
+    TArray<FCheckPage> CheckpointPages()
+    {
+        TArray<FCheckPage> Pages;
+        auto Page=[&](const TCHAR* Name)->FCheckPage&{FCheckPage& P=Pages.AddDefaulted_GetRef();P.Name=Name;return P;};
+        auto Column=[](FCheckPage& P)->TArray<FCheckEntry>&{return P.Columns.AddDefaulted_GetRef();};
+        auto Fill=[&](FCheckPage& P,const FChultPoint* Points,int32 From,int32 To){TArray<FCheckEntry>& C=Column(P);for(int32 I=From;I<To;++I)C.Add({Points[I].Label,Points[I].Point});};
+        {
+            FCheckPage& P=Page(TEXT("Waterdeep and Chult"));
+            Column(P)={{TEXT("Waterdeep"),TEXT("Waterdeep")},{TEXT("Sewer"),TEXT("Sewer")},{TEXT("Sewer Jump"),TEXT("SewerJump")},
+                {TEXT("Sewer Long Jump"),TEXT("SewerLongJump")},{TEXT("Waterdeep Night"),TEXT("Night")},{TEXT("Tavern Pantry"),TEXT("Pantry")}};
+            Fill(P,ChultPoints,0,UE_ARRAY_COUNT(ChultPoints));
+        }
+        {
+            FCheckPage& P=Page(TEXT("Temple"));
+            Fill(P,TemplePoints,0,TempleColumn); Fill(P,TemplePoints,TempleColumn,WindColumn); Fill(P,TemplePoints,WindColumn,UE_ARRAY_COUNT(TemplePoints));
+        }
+        {
+            FCheckPage& P=Page(TEXT("Ship and Phlegethos"));
+            Fill(P,ShipPoints,0,UE_ARRAY_COUNT(ShipPoints)); Fill(P,PhlegPoints,0,PhlegColumn); Fill(P,PhlegPoints,PhlegColumn,UE_ARRAY_COUNT(PhlegPoints));
+        }
+        {
+            FCheckPage* P=&Page(TEXT("Feywild"));
+            Fill(*P,FeyPoints,0,UE_ARRAY_COUNT(FeyPoints));
+            // the spots within its districts, in columns of CheckColumn, four columns to a page
+            TArray<FCheckEntry>* C=nullptr; int32 Pg=1;
+            for(int32 I=FeyExtraFirst;I<FeyMap::SpotCount();++I)
+            {
+                if(!C || C->Num()>=CheckColumn)
+                {
+                    if(P->Columns.Num()>=4) { ++Pg; P=&Page(*FString::Printf(TEXT("Feywild %d"),Pg)); }
+                    C=&Column(*P);
+                }
+                C->Add({FeyMap::Spot(I).Label,FeyMap::Spot(I).Point});
+            }
+        }
+        return Pages;
+    }
+    int32 CheckpointCount(){int32 N=0;for(const FCheckPage& P:CheckpointPages())for(const auto& C:P.Columns)N+=C.Num();return N;}
+    // (2026-12-03) The title's camera over the docks (BeginTitleScene): from A to B and back over TitleDrift seconds, looking
+    // from AimA to AimB.
+    // (2026-12-04, chosen from Tools/shots/title-candidates.txt t2) From behind the pier's foot, high over the boards: Chuck
+    // small at the pier's end, his back to us, the harbour and the city across the water; the left third (the shed) dark
+    // under the words.
+    constexpr float TitleFov=52.f,TitleDrift=80.f;
+    const FVector TitleA(-120.f,140.f,170.f),TitleB(-50.f,105.f,150.f),TitleAimA(900.f,-250.f,60.f),TitleAimB(900.f,-215.f,68.f);
+    const FVector TitleChuckAt(740.f,30.f,40.f); constexpr float TitleChuckYaw=-14.f;
+    FVector TitleCameraAt(float U){return FMath::Lerp(TitleA,TitleB,U);}
+    FRotator TitleCameraAim(float U){return (FMath::Lerp(TitleAimA,TitleAimB,U)-TitleCameraAt(U)).Rotation();}
     bool PhlegPoint(const FString& Point,FVector& Location,float& Yaw)
     {
         for(int32 I=0;I<UE_ARRAY_COUNT(PhlegPoints);++I)
@@ -311,6 +374,10 @@ void ADockHUD::ShowTitleMenu() { ShowMenu(FParse::Param(FCommandLine::Get(),TEXT
 void ADockHUD::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    TickTitleScene(DeltaSeconds);
+    // (2026-12-03) the sounds loaded since given their class (music or game), twice a second
+    static double NextSoundClasses=0.;
+    if(FPlatformTime::Seconds()>=NextSoundClasses) { NextSoundClasses=FPlatformTime::Seconds()+.5; ChuckSettings::Apply(); }
     if(auto* PC=GetOwningPlayerController())
     {
         const bool bPausePressed=PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right);
@@ -338,22 +405,35 @@ void ADockHUD::Tick(float DeltaSeconds)
     auto* PC=GetOwningPlayerController();
     if(MenuTestStage==0)
     {
-        Check(MenuWidget.IsValid() && PC && PC->IsPaused() && MenuButtons.Num()==(ChuckSave::Load()?3:2),TEXT("title pauses the fresh world"));
+        // (2026-12-03: Continue, New Game, Options, Dev Checkpoints, Quit Game; the docks behind, the title's own camera)
+        Check(MenuWidget.IsValid() && PC && PC->IsPaused() && MenuButtons.Num()==(ChuckSave::Load()?5:4),TEXT("title pauses the fresh world"));
+        Check(bTitleScene && TitleCamera.IsValid() && PC && PC->GetViewTarget()==TitleCamera.Get(),TEXT("title shows the docks through its own camera"));
+        if(FParse::Param(FCommandLine::Get(),TEXT("MenuTestShot")) && !bMenuShot)
+        {
+            bMenuShot=true;FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir()/TEXT("Menu_Title.png"),true,false);MenuTestNext=FPlatformTime::Seconds()+1.5;return;
+        }
+        bMenuShot=false;
         Click(TEXT("Dev Checkpoints"));
     }
     else if(MenuTestStage==1)
     {
-        Check(MenuWidget.IsValid() && MenuButtons.Num()==7+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst) && PC && PC->IsPaused(),TEXT("checkpoint page keeps the world paused"));
-        // -MenuTestShot: a picture of the page (its five columns), held a moment before Back.
-        if(FParse::Param(FCommandLine::Get(),TEXT("MenuTestShot")) && !bMenuShot)
+        // (2026-12-03) a page at a time: the first page's places, every page's tab and Back; every place on some page
+        const TArray<FCheckPage> Pages=CheckpointPages();
+        int32 Here=0; for(const auto& C:Pages[CheckpointPage].Columns) Here+=C.Num();
+        Check(MenuWidget.IsValid() && MenuButtons.Num()==Here+Pages.Num()+1 && PC && PC->IsPaused(),TEXT("checkpoint page keeps the world paused"));
+        Check(CheckpointCount()==6+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst),TEXT("every checkpoint is on a page"));
+        // -MenuTestShot: a picture of each page, held a moment each, before Back.
+        if(FParse::Param(FCommandLine::Get(),TEXT("MenuTestShot")) && MenuShotPage<Pages.Num())
         {
-            bMenuShot=true;FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir()/TEXT("Menu_Checkpoints.png"),true,false);MenuTestNext=FPlatformTime::Seconds()+1.5;return;
+            if(MenuShotPage!=CheckpointPage) ShowCheckpoints(MenuShotPage);
+            FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir()/FString::Printf(TEXT("Menu_Checkpoints%d.png"),MenuShotPage),true,false);
+            ++MenuShotPage; MenuTestNext=FPlatformTime::Seconds()+1.5; return;
         }
         Click(TEXT("Back"));
     }
     else if(MenuTestStage==2)
     {
-        Check(MenuButtons.Num()==(ChuckSave::Load()?3:2),TEXT("Back returns to title"));
+        Check(MenuButtons.Num()==(ChuckSave::Load()?5:4),TEXT("Back returns to title"));
         if(MenuTestPoint==TEXT("NewGame")) { Click(TEXT("New Game")); ++MenuTestStage; }
         else Click(TEXT("Dev Checkpoints"));
     }
@@ -370,12 +450,16 @@ void ADockHUD::Tick(float DeltaSeconds)
         for(const FChultPoint& Point:PhlegPoints) if(MenuTestPoint==Point.Point) Label=Point.Label;
         for(const FChultPoint& Point:FeyPoints) if(MenuTestPoint==Point.Point) Label=Point.Label;
         for(int32 I=0;I<FeyMap::SpotCount();++I) if(MenuTestPoint==FeyMap::Spot(I).Point) Label=FeyMap::Spot(I).Label;
+        // (2026-12-03) its page first
+        const TArray<FCheckPage> Pages=CheckpointPages();
+        for(int32 P=0;P<Pages.Num();++P) for(const auto& C:Pages[P].Columns) for(const FCheckEntry& E:C) if(E.Label==Label && P!=CheckpointPage) ShowCheckpoints(P);
         Click(Label);
     }
     else if(MenuTestStage==4)
     {
         Check(MenuTestWorld.Get()==GetWorld(),TEXT("selection retains the loaded world"));
         Check(!MenuWidget.IsValid() && PC && !PC->IsPaused() && !PC->bShowMouseCursor && !PC->IsMoveInputIgnored(),TEXT("selection closes menu and resumes gameplay input"));
+        Check(!bTitleScene && !TitleCamera.IsValid() && PC && PC->GetViewTarget()==GetOwningPawn(),TEXT("the title's camera gives way to Chuck's"));
         MenuTestNext=FPlatformTime::Seconds()+7.;
     }
     else if(MenuTestStage==5)
@@ -444,113 +528,281 @@ void ADockHUD::Tick(float DeltaSeconds)
 #endif
 }
 
-void ADockHUD::ShowMenu(bool Checkpoints)
+TSharedRef<SVerticalBox> ADockHUD::BeginMenu(bool bTitleLayout,float Width,float Shade)
+{
+    if(MenuWidget.IsValid() && GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+    MenuButtons.Reset(); MenuFirst.Reset();
+    TSharedRef<SVerticalBox> Rows=SNew(SVerticalBox);
+    MenuRows=Rows;
+    if(bTitleLayout)
+    {
+        // (2026-12-03) The title: the docks behind, held still, darkened from the left where the words stand (a shade
+        // falling off to clear by the middle of the screen), the words left of centre and low, nothing in a box.
+        if(!TitleShade)
+        {
+            constexpr int32 W=256;
+            TitleShade=UTexture2D::CreateTransient(W,1,PF_B8G8R8A8);
+            TitleShade->SRGB=false;
+            FColor* Px=static_cast<FColor*>(TitleShade->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+            for(int32 X=0;X<W;++X) { const float T=X/float(W-1); Px[X]=FColor(4,3,7,uint8(255.f*FMath::Clamp(Shade*FMath::Pow(1.f-FMath::SmoothStep(.08f,.62f,T),1.3f),0.f,1.f))); }
+            TitleShade->GetPlatformData()->Mips[0].BulkData.Unlock();
+            TitleShade->UpdateResource();
+            TitleShadeBrush=MakeShared<FSlateBrush>();
+            TitleShadeBrush->SetResourceObject(TitleShade); TitleShadeBrush->ImageSize=FVector2D(W,1); TitleShadeBrush->DrawAs=ESlateBrushDrawType::Image;
+        }
+        MenuWidget=SNew(SOverlay)
+            +SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)[SNew(SImage).Image(TitleShadeBrush.Get())]
+            +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(150.f,40.f,0.f,0.f))[SNew(SBox).WidthOverride(Width)[Rows]];
+    }
+    else
+        MenuWidget=SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(.018f,.014f,.027f,Shade))
+            .HAlign(HAlign_Center).VAlign(VAlign_Center)
+            [SNew(SBox).WidthOverride(Width)[Rows]];
+    return Rows;
+}
+
+void ADockHUD::EndMenu(bool bUIOnly)
 {
     auto* PC=GetOwningPlayerController();
+    if(!PC || !GEngine || !GEngine->GameViewport || !MenuWidget.IsValid()) return;
+    GEngine->GameViewport->AddViewportWidgetContent(MenuWidget.ToSharedRef(),100);
+    PC->SetPause(true); PC->bShowMouseCursor=true;
+    const TSharedPtr<SButton> First=MenuFirst.Pin();
+    if(bUIOnly) { FInputModeUIOnly Input; if(First.IsValid()) Input.SetWidgetToFocus(First); PC->SetInputMode(Input); }
+    // (the pause menu: game and UI, so Esc / Start still reach this HUD to close it)
+    else { FInputModeGameAndUI Input; if(First.IsValid()) Input.SetWidgetToFocus(First); Input.SetHideCursorDuringCapture(false); PC->SetInputMode(Input); }
+    if(First.IsValid()) { FSlateApplication::Get().SetKeyboardFocus(First); FSlateApplication::Get().SetUserFocus(0,First); }
+}
+
+TSharedRef<SButton> ADockHUD::MenuEntry(const FString& Key,TAttribute<FText> Label,TFunction<FReply()> Action,int32 Size,bool bLeft)
+{
+    // Words only, no button frames: dim, and warm when pointed at or chosen by keys or a pad.
+    TSharedRef<TWeakPtr<SButton>> Self=MakeShared<TWeakPtr<SButton>>();
+    TSharedRef<SButton> Button=SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder"))
+        .HAlign(bLeft?HAlign_Left:HAlign_Center).ContentPadding(FMargin(bLeft?2.f:16.f,7.f))
+        .OnClicked_Lambda(MoveTemp(Action))
+        [SNew(STextBlock).Text(MoveTemp(Label)).Font(FCoreStyle::GetDefaultFontStyle("Regular",Size))
+            .ShadowOffset(FVector2D(1.f,1.f)).ShadowColorAndOpacity(FLinearColor(0.f,0.f,0.f,.6f))
+            .ColorAndOpacity_Lambda([Self]()
+            {
+                const TSharedPtr<SButton> B=Self->Pin();
+                const bool bLit=B.IsValid() && (B->IsHovered() || B->HasKeyboardFocus() || B->HasUserFocus(0).IsSet());
+                return FSlateColor(bLit?FLinearColor(1.f,.83f,.52f):FLinearColor(.82f,.8f,.76f,.86f));
+            })];
+    *Self=Button;
+    MenuButtons.Add(Key,Button);
+    if(!MenuFirst.IsValid()) MenuFirst=Button;
+    return Button;
+}
+
+void ADockHUD::ShowMenu(bool Checkpoints)
+{
+    if(Checkpoints) { ShowCheckpoints(0); return; }
+    auto* PC=GetOwningPlayerController();
     if(!PC || !GEngine || !GEngine->GameViewport) return;
-    if(MenuWidget.IsValid()) GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
-    MenuButtons.Reset();
-    TSharedPtr<SVerticalBox> Rows;
-    MenuWidget=SNew(SBorder).BorderBackgroundColor(FLinearColor(.018f,.014f,.027f,1.f))
-        .HAlign(HAlign_Center).VAlign(VAlign_Center)
-        [SNew(SBox).WidthOverride(Checkpoints?1910.f:360.f)   // six columns of checkpoints since 2026-11-01
-            [SAssignNew(Rows,SVerticalBox)]];
-    Rows->AddSlot().AutoHeight().Padding(0,0,0,32)
-        [SNew(STextBlock).Text(FText::FromString(TEXT("CHUCK 3D")))
-        .Font(FCoreStyle::GetDefaultFontStyle("Bold",40)).Justification(ETextJustify::Center)];
-    if(Checkpoints) Rows->AddSlot().AutoHeight().Padding(0,0,0,20)
-        [SNew(STextBlock).Text(FText::FromString(TEXT("Dev Checkpoints"))).Justification(ETextJustify::Center)];
-    TSharedPtr<SButton> First;
-    // The checkpoint page has five columns: Waterdeep, Chult, the temple interior, its trap run, the Astral wind.
-    TSharedPtr<SVerticalBox> Target=Rows,Left,Right,Third,Fourth,Fifth,Sixth,Seventh,Eighth,Ninth,Tenth;
-    if(Checkpoints) Rows->AddSlot().AutoHeight()
-        [SNew(SHorizontalBox)
-        +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,12,0)[SAssignNew(Left,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,12,0)[SAssignNew(Right,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,12,0)[SAssignNew(Third,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,12,0)[SAssignNew(Fourth,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,12,0)[SAssignNew(Fifth,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,12,0)[SAssignNew(Sixth,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,12,0)[SAssignNew(Seventh,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,12,0)[SAssignNew(Eighth,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,12,0)[SAssignNew(Ninth,SVerticalBox)]
-        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,0,0)[SAssignNew(Tenth,SVerticalBox)]];
-    auto Add=[&](const TCHAR* Label,TFunction<FReply()> Action)
-    {
-        TSharedPtr<SButton> Button;
-        Target->AddSlot().AutoHeight().Padding(0,6)
-            [SAssignNew(Button,SButton).HAlign(HAlign_Center).ContentPadding(FMargin(20,14))
-            .OnClicked_Lambda(MoveTemp(Action))
-            [SNew(STextBlock).Text(FText::FromString(Label)).Font(FCoreStyle::GetDefaultFontStyle("Regular",Checkpoints?16:20))]];
-        if(!First.IsValid()) First=Button;
-        MenuButtons.Add(Label,Button);
-    };
+    if(!bTitleScene) BeginTitleScene();
+    TSharedRef<SVerticalBox> Rows=BeginMenu(true,760.f,.86f);
+    // The name, large and thin, spaced wide; a hairline under it; the choices under that, smaller, in a column.
+    Rows->AddSlot().AutoHeight().Padding(0,0,0,6)
+        [SNew(STextBlock).Text(FText::FromString(TEXT("CHUCK"))).Font([](){FSlateFontInfo F=FCoreStyle::GetDefaultFontStyle("Light",112);F.LetterSpacing=300;return F;}())
+        .ColorAndOpacity(FLinearColor(.94f,.91f,.85f)).ShadowOffset(FVector2D(2.f,3.f)).ShadowColorAndOpacity(FLinearColor(0.f,0.f,0.f,.55f))];
+    Rows->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(6,0,0,46)
+        [SNew(SBox).WidthOverride(340.f).HeightOverride(1.f)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(.94f,.82f,.6f,.45f))]];
+    auto Add=[&](const TCHAR* Label,TFunction<FReply()> Action){Rows->AddSlot().AutoHeight().Padding(0,1)[MenuEntry(Label,FText::FromString(Label),MoveTemp(Action),22,true)];};
     auto Start=[this](const TCHAR* Point)
     {
         // This world is fresh and paused. Reloading it destroys actors while the
         // prototype's shared timer manager still has callbacks for the old world.
         auto* Mode=GetWorld()->GetAuthGameMode<ADockGameMode>();
         if(!Mode || !Mode->StartFromMenu(Point)) return FReply::Handled();
-        GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
-        MenuWidget.Reset();
-        auto* Controller=GetOwningPlayerController();
-        Controller->SetPause(false); Controller->bShowMouseCursor=false;
-        Controller->SetInputMode(FInputModeGameOnly());
+        LeaveTitle();
         return FReply::Handled();
     };
-    if(!Checkpoints)
+    if(ChuckSave::Load())
+        Add(TEXT("Continue"),[this]()
+        {
+            auto* Mode=GetWorld()->GetAuthGameMode<ADockGameMode>();
+            if(!Mode || !Mode->ContinueFromSave()) return FReply::Handled();
+            LeaveTitle();
+            return FReply::Handled();
+        });
+    Add(TEXT("New Game"),[Start](){return Start(TEXT("Waterdeep"));});
+    Add(TEXT("Options"),[this](){ShowOptions(false);return FReply::Handled();});
+    Add(TEXT("Dev Checkpoints"),[this](){ShowCheckpoints(CheckpointPage);return FReply::Handled();});
+    Add(TEXT("Quit Game"),[this](){UKismetSystemLibrary::QuitGame(this,GetOwningPlayerController(),EQuitPreference::Quit,false);return FReply::Handled();});
+    EndMenu(true);
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=title"));
+}
+
+void ADockHUD::ShowCheckpoints(int32 Page)
+{
+    auto* PC=GetOwningPlayerController();
+    if(!PC || !GEngine || !GEngine->GameViewport) return;
+    const TArray<FCheckPage> Pages=CheckpointPages();
+    CheckpointPage=FMath::Clamp(Page,0,Pages.Num()-1);
+    const FCheckPage& P=Pages[CheckpointPage];
+    // As wide as its columns need (each 430 px: the longest names whole at this size), within the screen.
+    TSharedRef<SVerticalBox> Rows=BeginMenu(false,FMath::Max(1100.f,430.f*P.Columns.Num()),.9f);
+    Rows->AddSlot().AutoHeight().Padding(0,0,0,8)
+        [SNew(STextBlock).Text(FText::FromString(TEXT("Dev Checkpoints"))).Font(FCoreStyle::GetDefaultFontStyle("Light",34)).Justification(ETextJustify::Center)
+        .ColorAndOpacity(FLinearColor(.94f,.91f,.85f))];
+    // the pages, across the top: this one lit
+    TSharedRef<SHorizontalBox> Tabs=SNew(SHorizontalBox);
+    Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,0,0,18)[Tabs];
+    TSharedPtr<SButton> Here;
+    for(int32 I=0;I<Pages.Num();++I)
     {
-        if(ChuckSave::Load())
-            Add(TEXT("Continue"),[this]()
+        const FString Name=Pages[I].Name; const bool bHere=I==CheckpointPage;
+        TSharedRef<SButton> Tab=MenuEntry(Name,FText::FromString(bHere?FString::Printf(TEXT("[ %s ]"),*Name):Name),[this,I](){ShowCheckpoints(I);return FReply::Handled();},17,false);
+        Tabs->AddSlot().AutoWidth().Padding(6,0)[Tab];
+        if(bHere) Here=Tab;
+    }
+    TSharedRef<SHorizontalBox> Columns=SNew(SHorizontalBox);
+    Rows->AddSlot().AutoHeight()[Columns];
+    TSharedPtr<SButton> FirstEntry;
+    for(const TArray<FCheckEntry>& Col : P.Columns)
+    {
+        TSharedRef<SVerticalBox> Box=SNew(SVerticalBox);
+        Columns->AddSlot().FillWidth(1.f).Padding(14,0)[Box];
+        for(const FCheckEntry& E : Col)
+        {
+            const FString Point=E.Point;
+            TSharedRef<SButton> B=MenuEntry(E.Label,FText::FromString(E.Label),[this,Point]()
             {
                 auto* Mode=GetWorld()->GetAuthGameMode<ADockGameMode>();
-                if(!Mode || !Mode->ContinueFromSave()) return FReply::Handled();
-                GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
-                MenuWidget.Reset();
-                auto* Controller=GetOwningPlayerController();
-                Controller->SetPause(false); Controller->bShowMouseCursor=false;
-                Controller->SetInputMode(FInputModeGameOnly());
+                if(!Mode || !Mode->StartFromMenu(Point)) return FReply::Handled();
+                LeaveTitle();
                 return FReply::Handled();
-            });
-        Add(TEXT("New Game"),[Start](){return Start(TEXT("Waterdeep"));});
-        Add(TEXT("Dev Checkpoints"),[this](){ShowMenu(true);return FReply::Handled();});
+            },16,true);
+            Box->AddSlot().AutoHeight().Padding(0,0)[B];
+            if(!FirstEntry.IsValid()) FirstEntry=B;
+        }
     }
-    else
+    Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,22,0,0)[MenuEntry(TEXT("Back"),FText::FromString(TEXT("Back")),[this](){ShowMenu(false);return FReply::Handled();},20,false)];
+    // (keys and a pad start on this page's first place, the page's own tab just above it)
+    MenuFirst=FirstEntry.IsValid()?FirstEntry:Here;
+    EndMenu(true);
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=checkpoints index=%d name=%s"),CheckpointPage,*P.Name);
+}
+
+void ADockHUD::ShowOptions(bool bFromPause)
+{
+    auto* PC=GetOwningPlayerController();
+    if(!PC || !GEngine || !GEngine->GameViewport) return;
+    TSharedRef<SVerticalBox> Rows=bFromPause?BeginMenu(false,560.f,.82f):BeginMenu(true,620.f,.86f);
+    Rows->AddSlot().AutoHeight().Padding(0,0,0,26)
+        [SNew(STextBlock).Text(FText::FromString(TEXT("Options"))).Font(FCoreStyle::GetDefaultFontStyle("Light",bFromPause?34:48))
+        .Justification(bFromPause?ETextJustify::Center:ETextJustify::Left).ColorAndOpacity(FLinearColor(.94f,.91f,.85f))];
+    const bool bLeft=!bFromPause;
+    auto Toggle=[&](const TCHAR* Key,bool(*Get)(),void(*Set)(bool))
     {
-        Target=Left;
-        Add(TEXT("Waterdeep"),[Start](){return Start(TEXT("Waterdeep"));});
-        Add(TEXT("Sewer"),[Start](){return Start(TEXT("Sewer"));});
-        Add(TEXT("Sewer Jump"),[Start](){return Start(TEXT("SewerJump"));});
-        Add(TEXT("Sewer Long Jump"),[Start](){return Start(TEXT("SewerLongJump"));});
-        Add(TEXT("Waterdeep Night"),[Start](){return Start(TEXT("Night"));});
-        Add(TEXT("Tavern Pantry"),[Start](){return Start(TEXT("Pantry"));});
-        Target=Right;
-        for(const FChultPoint& Point:ChultPoints) {const TCHAR* Name=Point.Point;Add(Point.Label,[Start,Name](){return Start(Name);});}
-        for(int32 I=0;I<UE_ARRAY_COUNT(TemplePoints);++I)
+        const FString Name=Key;
+        Rows->AddSlot().AutoHeight().Padding(0,1)[MenuEntry(Name,TAttribute<FText>::CreateLambda([Name,Get](){return FText::FromString(FString::Printf(TEXT("%s:  %s"),*Name,Get()?TEXT("On"):TEXT("Off")));}),
+            [Get,Set,Name]()
+            {
+                Set(!Get());
+                UE_LOG(LogTemp,Display,TEXT("CHUCK_OPTIONS %s=%d"),*Name,Get()?1:0);
+                return FReply::Handled();
+            },20,bLeft)];
+    };
+    Toggle(TEXT("Tutorial Text"),&ChuckSettings::Tutorial,&ChuckSettings::SetTutorial);
+    Toggle(TEXT("Subtitles"),&ChuckSettings::Subtitles,&ChuckSettings::SetSubtitles);
+    Toggle(TEXT("Guide Lights"),&ChuckSettings::GuideLights,&ChuckSettings::SetGuideLights);
+    auto Volume=[&](const TCHAR* Key,float(*Get)(),void(*Set)(float,bool))
+    {
+        const FString Name=Key;
+        Rows->AddSlot().AutoHeight().Padding(bLeft?2.f:16.f,12,0,0)
+            [SNew(STextBlock).Text_Lambda([Name,Get](){return FText::FromString(FString::Printf(TEXT("%s:  %d%%"),*Name,FMath::RoundToInt(Get()*100.f)));})
+            .Font(FCoreStyle::GetDefaultFontStyle("Regular",20)).ColorAndOpacity(FLinearColor(.82f,.8f,.76f,.86f))
+            .Justification(bLeft?ETextJustify::Left:ETextJustify::Center)];
+        Rows->AddSlot().AutoHeight().Padding(bLeft?0.f:40.f,4,bLeft?180.f:40.f,6)
+            [SNew(SSlider).Value_Lambda([Get](){return Get();}).StepSize(.05f).RequiresControllerLock(false).IsFocusable(true)
+            .SliderBarColor(FLinearColor(.5f,.47f,.42f,.8f)).SliderHandleColor(FLinearColor(1.f,.83f,.52f))
+            .OnValueChanged_Lambda([Set](float V){Set(V,false);})
+            .OnMouseCaptureEnd_Lambda([](){ChuckSettings::Save();})
+            .OnControllerCaptureEnd_Lambda([](){ChuckSettings::Save();})];
+    };
+    Volume(TEXT("Music Volume"),&ChuckSettings::MusicVolume,&ChuckSettings::SetMusicVolume);
+    Volume(TEXT("Game Volume"),&ChuckSettings::GameVolume,&ChuckSettings::SetGameVolume);
+    Rows->AddSlot().AutoHeight().Padding(0,24,0,0)[MenuEntry(TEXT("Back"),FText::FromString(TEXT("Back")),[this,bFromPause]()
+    {
+        ChuckSettings::Save();   // (a volume changed with the keys or a pad: kept on leaving)
+        if(bFromPause) ShowPause(); else ShowMenu(false);
+        return FReply::Handled();
+    },20,bLeft)];
+    EndMenu(!bFromPause);
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=options from=%s"),bFromPause?TEXT("pause"):TEXT("title"));
+}
+
+void ADockHUD::BeginTitleScene()
+{
+    // (2026-12-03, Claude's direction for the title; the user may change it) The docks at the start, at the hour the game
+    // opens, held still as if the moment were paused: Chuck small on the planks among the crates and the water, the camera
+    // low and far, drifting a little along the pier over a minute and back. No words but the name. The title track is the
+    // user's to give (/Game/Art/Audio/SW_Title): until it is in, the title is quiet.
+    bTitleScene=true; TitleClock=0.f;
+    SetTickableWhenPaused(true);
+    if(auto* PC=GetOwningPlayerController())
+    {
+        // him at the pier's end, looking out over the water (put back where he stood if the start leaves him there)
+        if(auto* C=Cast<AChuckCharacter>(PC->GetPawn()))
         {
-            Target=I<TempleColumn?Third:I<WindColumn?Fourth:Fifth;
-            const TCHAR* Name=TemplePoints[I].Point;Add(TemplePoints[I].Label,[Start,Name](){return Start(Name);});
+            TitleHome=C->GetActorLocation(); TitleHomeFacing=C->GetActorRotation();
+            C->ResetAtLocation(TitleChuckAt); C->SetActorRotation(FRotator(0.f,TitleChuckYaw,0.f));
         }
-        Target=Sixth;
-        for(const FChultPoint& Point:ShipPoints) {const TCHAR* Name=Point.Point;Add(Point.Label,[Start,Name](){return Start(Name);});}
-        for(int32 I=0;I<UE_ARRAY_COUNT(PhlegPoints);++I)
+        FActorSpawnParameters Params; Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        ACameraActor* Cam=GetWorld()->SpawnActor<ACameraActor>(TitleCameraAt(0.f),TitleCameraAim(0.f),Params);
+        if(Cam)
         {
-            Target=I<PhlegColumn?Seventh:Eighth;
-            const TCHAR* Name=PhlegPoints[I].Point;Add(PhlegPoints[I].Label,[Start,Name](){return Start(Name);});
+            Cam->GetCameraComponent()->SetFieldOfView(TitleFov);
+            Cam->GetCameraComponent()->bConstrainAspectRatio=false;
+            TitleCamera=Cam;
+            PC->SetViewTarget(Cam);
         }
-        Target=Ninth;
-        for(const FChultPoint& Point:FeyPoints) {const TCHAR* Name=Point.Point;Add(Point.Label,[Start,Name](){return Start(Name);});}
-        Target=Tenth;
-        for(int32 I=FeyExtraFirst;I<FeyMap::SpotCount();++I) {const TCHAR* Name=FeyMap::Spot(I).Point;Add(FeyMap::Spot(I).Label,[Start,Name](){return Start(Name);});}
-        Target=Rows;
-        Add(TEXT("Back"),[this](){ShowMenu(false);return FReply::Handled();});
     }
-    GEngine->GameViewport->AddViewportWidgetContent(MenuWidget.ToSharedRef(),100);
-    PC->SetPause(true); PC->bShowMouseCursor=true;
-    FInputModeUIOnly Input; Input.SetWidgetToFocus(First); PC->SetInputMode(Input);
-    FSlateApplication::Get().SetKeyboardFocus(First);
-    FSlateApplication::Get().SetUserFocus(0,First);
-    UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=%s"),Checkpoints?TEXT("checkpoints"):TEXT("title"));
+    if(USoundBase* Track=Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(),nullptr,TEXT("/Game/Art/Audio/SW_Title.SW_Title"),nullptr,LOAD_NoWarn|LOAD_Quiet)))
+    {
+        TitleMusic=UGameplayStatics::CreateSound2D(this,Track,1.f,1.f,0.f,nullptr,false,false);
+        if(TitleMusic) { TitleMusic->bIsUISound=true; TitleMusic->FadeIn(2.5f); }   // (a UI sound: it plays on while the world is held)
+    }
+    ChuckSettings::Apply();
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_SCENE camera=%d music=%d"),TitleCamera.IsValid()?1:0,TitleMusic?1:0);
+}
+
+void ADockHUD::TickTitleScene(float DeltaSeconds)
+{
+    if(!bTitleScene) return;
+    TitleClock+=FMath::Min(DeltaSeconds,.1f);
+    if(ACameraActor* Cam=TitleCamera.Get())
+    {
+        // there and back over TitleDrift seconds, easing at each end
+        const float U=.5f-.5f*FMath::Cos(2.f*PI*TitleClock/TitleDrift);
+        Cam->SetActorLocationAndRotation(TitleCameraAt(U),TitleCameraAim(U));
+    }
+}
+
+void ADockHUD::LeaveTitle()
+{
+    if(MenuWidget.IsValid() && GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+    MenuWidget.Reset(); MenuButtons.Reset(); MenuRows.Reset(); MenuFirst.Reset();
+    auto* PC=GetOwningPlayerController();
+    if(bTitleScene)
+    {
+        bTitleScene=false;
+        if(TitleMusic) { TitleMusic->FadeOut(1.2f,0.f); TitleMusic=nullptr; }
+        if(auto* C=PC?Cast<AChuckCharacter>(PC->GetPawn()):nullptr)
+        {
+            // (a start that did not move him, e.g. Continue's own placement aside: back where the title found him)
+            if(FVector::Dist2D(C->GetActorLocation(),TitleChuckAt)<120.f) C->ResetAtLocation(TitleHome);
+            if(FVector::Dist2D(C->GetActorLocation(),TitleHome)<60.f) { C->SetActorRotation(TitleHomeFacing); C->Recenter(); }
+            PC->SetViewTarget(C);
+        }
+        if(ACameraActor* Cam=TitleCamera.Get()) Cam->Destroy();
+        TitleCamera.Reset();
+        if(PauseTestPoint.IsEmpty() && MenuTestPoint.IsEmpty()) SetTickableWhenPaused(false);
+    }
+    if(PC) { PC->SetPause(false); PC->bShowMouseCursor=false; PC->SetInputMode(FInputModeGameOnly()); }
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=closed from=title"));
 }
 
 bool ADockHUD::CanPause() const
@@ -570,25 +822,11 @@ void ADockHUD::ShowPause()
 {
     auto* PC=GetOwningPlayerController();
     if(!PC || !GEngine || !GEngine->GameViewport) return;
-    MenuButtons.Reset();
-    TSharedPtr<SVerticalBox> Rows;
-    TSharedPtr<SButton> First;
-    MenuWidget=SNew(SBorder).BorderBackgroundColor(FLinearColor(.018f,.014f,.027f,.82f))
-        .HAlign(HAlign_Center).VAlign(VAlign_Center)
-        [SNew(SBox).WidthOverride(360.f)[SAssignNew(Rows,SVerticalBox)]];
-    Rows->AddSlot().AutoHeight().Padding(0,0,0,28)
-        [SNew(STextBlock).Text(FText::FromString(TEXT("Paused")))
-        .Font(FCoreStyle::GetDefaultFontStyle("Bold",34)).Justification(ETextJustify::Center)];
-    auto Add=[&](const TCHAR* Label,TFunction<FReply()> Action)
-    {
-        TSharedPtr<SButton> Button;
-        Rows->AddSlot().AutoHeight().Padding(0,6)
-            [SAssignNew(Button,SButton).HAlign(HAlign_Center).ContentPadding(FMargin(20,14))
-            .OnClicked_Lambda(MoveTemp(Action))
-            [SNew(STextBlock).Text(FText::FromString(Label)).Font(FCoreStyle::GetDefaultFontStyle("Regular",20))]];
-        if(!First.IsValid()) First=Button;
-        MenuButtons.Add(Label,Button);
-    };
+    TSharedRef<SVerticalBox> Rows=BeginMenu(false,420.f,.82f);
+    Rows->AddSlot().AutoHeight().Padding(0,0,0,26)
+        [SNew(STextBlock).Text(FText::FromString(TEXT("Paused"))).Font(FCoreStyle::GetDefaultFontStyle("Light",40)).Justification(ETextJustify::Center)
+        .ColorAndOpacity(FLinearColor(.94f,.91f,.85f))];
+    auto Add=[&](const TCHAR* Label,TFunction<FReply()> Action){Rows->AddSlot().AutoHeight().Padding(0,1)[MenuEntry(Label,FText::FromString(Label),MoveTemp(Action),22,false)];};
     Add(TEXT("Resume"),[this](){ClosePause();return FReply::Handled();});
     Add(TEXT("Save Game"),[this]()
     {
@@ -598,21 +836,16 @@ void ADockHUD::ShowPause()
         if(PauseStatus.IsValid()) PauseStatus->SetText(FText::FromString(bSaved ? FString::Printf(TEXT("Saved: %s"),*Label) : FString(TEXT("Could not save"))));
         return FReply::Handled();
     });
-    // Later options (the tutorial text, the golden guide lights) go here, above Quit.
+    Add(TEXT("Options"),[this](){ShowOptions(true);return FReply::Handled();});
     Add(TEXT("Quit Game"),[this](){UKismetSystemLibrary::QuitGame(this,GetOwningPlayerController(),EQuitPreference::Quit,false);return FReply::Handled();});
     FString Last;
     if(const UChuckSaveGame* Save=ChuckSave::Load()) Last=FString::Printf(TEXT("Last save: %s"),*Save->Label);
     Rows->AddSlot().AutoHeight().Padding(0,18,0,0)
         [SAssignNew(PauseStatus,STextBlock).Text(FText::FromString(Last)).Justification(ETextJustify::Center)
         .Font(FCoreStyle::GetDefaultFontStyle("Regular",15)).ColorAndOpacity(FLinearColor(.8f,.78f,.84f))];
-    GEngine->GameViewport->AddViewportWidgetContent(MenuWidget.ToSharedRef(),100);
     bPauseOpen=true;
     SetTickableWhenPaused(true);
-    PC->SetPause(true); PC->bShowMouseCursor=true;
-    // Game and UI, so Esc / Start still reach this HUD to close it.
-    FInputModeGameAndUI Input; Input.SetWidgetToFocus(First); Input.SetHideCursorDuringCapture(false); PC->SetInputMode(Input);
-    FSlateApplication::Get().SetKeyboardFocus(First);
-    FSlateApplication::Get().SetUserFocus(0,First);
+    EndMenu(false);
     UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=pause"));
 }
 
@@ -620,8 +853,9 @@ void ADockHUD::ClosePause()
 {
     auto* PC=GetOwningPlayerController();
     if(MenuWidget.IsValid() && GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
-    MenuWidget.Reset(); MenuButtons.Reset(); PauseStatus.Reset();
+    MenuWidget.Reset(); MenuButtons.Reset(); PauseStatus.Reset(); MenuRows.Reset(); MenuFirst.Reset();
     bPauseOpen=false;
+    ChuckSettings::Save();
     if(PauseTestPoint.IsEmpty()) SetTickableWhenPaused(false);
     if(PC) { PC->SetPause(false); PC->bShowMouseCursor=false; PC->SetInputMode(FInputModeGameOnly()); }
     UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=closed"));
@@ -656,7 +890,7 @@ void ADockHUD::TickPauseTest()
         break;
     case 1: Press(); break;
     case 2:
-        Check(bPauseOpen && PC && PC->IsPaused() && MenuButtons.Num()==3,TEXT("Esc opens the pause menu and pauses the world"));
+        Check(bPauseOpen && PC && PC->IsPaused() && MenuButtons.Num()==4,TEXT("Esc opens the pause menu and pauses the world"));
         Click(TEXT("Save Game"));
         break;
     case 3:
@@ -671,23 +905,46 @@ void ADockHUD::TickPauseTest()
         FScreenshotRequest::RequestScreenshot(Folder/PauseTestPoint+TEXT("_menu.png"),true,false);
         break;
     }
-    case 4: Click(TEXT("Resume")); break;
+    // (2026-12-03) the Options page: a setting turned off and on, the music's volume set and back, Back to the pause menu
+    case 4: Click(TEXT("Options")); break;
     case 5:
+        Check(bPauseOpen && PC && PC->IsPaused() && MenuButtons.Num()==4 && MenuButtons.Contains(TEXT("Tutorial Text")) && MenuButtons.Contains(TEXT("Subtitles")) && MenuButtons.Contains(TEXT("Guide Lights")),TEXT("Options shows the settings, the world still paused"));
+        Click(TEXT("Subtitles"));
+        break;
+    case 6:
+        Check(!ChuckSettings::Subtitles() && ChuckSettings::Tutorial() && ChuckSettings::GuideLights(),TEXT("Subtitles turns the subtitles off, and only them"));
+        Click(TEXT("Subtitles"));
+        ChuckSettings::SetMusicVolume(.4f,false); ChuckSettings::SetGameVolume(.7f,false); ChuckSettings::Apply();
+        break;
+    case 7:
+    {
+        Check(ChuckSettings::Subtitles(),TEXT("and on again"));
+        UE_LOG(LogTemp,Display,TEXT("CHUCK_PAUSE_TEST volumes music=%.2f game=%.2f music_sounds=%d game_sounds=%d"),ChuckSettings::MusicClassVolume(),ChuckSettings::GameClassVolume(),ChuckSettings::MusicSounds(),ChuckSettings::GameSounds());
+        Check(FMath::IsNearlyEqual(ChuckSettings::MusicClassVolume(),.4f) && FMath::IsNearlyEqual(ChuckSettings::GameClassVolume(),.7f) && ChuckSettings::MusicSounds()>0 && ChuckSettings::GameSounds()>0,TEXT("the music and game volumes reach their own sound classes"));
+        ChuckSettings::SetMusicVolume(1.f,false); ChuckSettings::SetGameVolume(1.f,false);
+        const FString Folder=FPaths::ScreenShotDir()/TEXT("Pause");
+        IFileManager::Get().MakeDirectory(*Folder,true);
+        FScreenshotRequest::RequestScreenshot(Folder/PauseTestPoint+TEXT("_options.png"),true,false);
+        break;
+    }
+    case 8: Click(TEXT("Back")); break;
+    case 9: Check(bPauseOpen && MenuButtons.Contains(TEXT("Resume")),TEXT("Back returns to the pause menu")); Click(TEXT("Resume")); break;
+    case 10:
         Check(!bPauseOpen && PC && !PC->IsPaused() && !PC->bShowMouseCursor,TEXT("Resume closes the menu and resumes play"));
         Press();
         break;
-    case 6: Check(bPauseOpen,TEXT("Esc opens it again")); Press(); break;
-    case 7:
+    case 11: Check(bPauseOpen,TEXT("Esc opens it again")); Press(); break;
+    case 12:
         Check(!bPauseOpen && PC && !PC->IsPaused(),TEXT("Esc closes it"));
         ShowMenu(false);   // the title, as on a fresh start
         break;
-    case 8:
+    case 13:
         Check(MenuButtons.Contains(TEXT("Continue")),TEXT("the title offers Continue"));
         if(C) C->SetCigarettes(0);   // a fresh start's count, which Continue restores
         Click(TEXT("Continue"));
         PauseTestNext=FPlatformTime::Seconds()+5.;
         break;
-    case 9:
+    case 14:
     {
         FString Point,Label;
         const bool bHere=Mode && Mode->CurrentSavePoint(Point,Label);

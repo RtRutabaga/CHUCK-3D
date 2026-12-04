@@ -2,6 +2,61 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 4 — Options page, title screen, paged dev checkpoints (Claude)
+
+- **Asked:** "add to the pause menu the options to turn the tutorial text on and off, to turn the subtitles on and off, to
+  turn the guiding golden lights on and off, and to adjust the music and game volume. Then create a title screen fitting
+  for the game ... I'll provide music for it later, also make dev checkpoints able to show full titles of load points,
+  have multiple screens if you need to fit it all".
+- **Source:** `main` at 92910952.
+- **Done:**
+  - **Settings** (`ChuckSettings.h/.cpp`, new):
+    - Tutorial text, subtitles, guide lights, music volume and game volume. They are kept in GameUserSettings.ini,
+      section `ChuckSettings`.
+    - Scripted runs (any `-Chuck` argument) use the defaults and never write the file. The launcher passes only `-fullscreen`.
+    - The volumes work through two runtime sound classes. Every loaded sound is classed twice a second: waves under
+      `/Game/Art/Audio/SW_*` are music, everything else is game sound.
+    - The gates: `DrawTutorial` (`DockTutorial.cpp`), the subtitle rows (`DockGameMode.cpp`; the Infernal script and the
+      F prompt are unchanged when subtitles are on), and the ship ending's guide lights (`ShipEnding.cpp` `SetGuides`, kept
+      in step each tick).
+  - **Pause menu:** Resume, Save Game, Options, Quit Game. Options has three On/Off entries and two sliders, and Back
+    returns to the pause menu. The title has its own Options page.
+  - **Title screen** (Claude's direction; the user may change it):
+    - The fresh world holds still behind it, seen through its own camera (`BeginTitleScene`/`TickTitleScene`/`LeaveTitle`).
+    - The camera is high behind the pier's foot. Chuck stands small at the pier's end, his back to us, with the harbour
+      and the city across the water. The camera drifts slightly over 80 s and back.
+    - The left side is shaded. "CHUCK" is set large, thin and widely spaced over a hairline, with the choices under it
+      as plain words that warm to gold when chosen: Continue, New Game, Options, Dev Checkpoints, Quit Game.
+    - The play HUD is hidden. Chuck is put back where he stood (and as he faced) when a start leaves him there.
+    - The shot was chosen from `Tools/shots/title-candidates.txt` (t2).
+    - **Music:** none yet. It plays `/Game/Art/Audio/SW_Title` as a UI sound with a 2.5 s fade-in once the user's
+      track is imported there, and fades out on leaving.
+  - **Dev checkpoints:** in pages with tabs: Waterdeep and Chult, Temple, Ship and Phlegethos, Feywild. Each page has
+    columns of at most 12 at full width, so every name shows whole. A further "Feywild 2" page appears if the spots
+    pass four columns.
+- **Contract:** no rig, scale, asset-path or control changes. Esc still opens and closes the pause menu.
+- **Tests actually run:**
+  - Editor menu test (`-MenuTest=Waterdeep -MenuTestShot`): 0 failures. Every checkpoint is on a page; each page was shot.
+  - Editor pause test (`-ChuckPauseTest`): 0 failures. It covers Options, Subtitles off and on, and the music and game
+    class volumes (22 music and 112 game sounds classed); Back, Resume and Continue still work.
+  - Package `Builds\TitleMenuCandidate`: 50 steps, 182 passes, none retried (`Local/verify-package-20261204-010416.log`).
+  - `Tools/Verify-Menu.ps1` on the candidate: 53 of 54 points passed. PhlegGorge failed "chosen spawn settles on its
+    floor" (74 cm; the limit is 45). This is **pre-existing**: the previous launcher build (RootPairs) drifts 25-74 cm there
+    too, failing 3 of 5 runs, so he slides off that spawn. It is not fixed. The three points after it were run on their
+    own and passed.
+  - Promoted as TitleMenu; the launcher check passed.
+- **Evidence:**
+  - `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/Menu_Title.png` and `Menu_Checkpoints0-3.png`.
+  - `Pause/Waterdeep_options.png`.
+  - `Local/shots/title-candidates/`.
+- **Not tested, and known flaws:**
+  - The Tutorial Text and Guide Lights toggles were not driven in a test: only their gates were checked by reading.
+  - The volumes were not heard by ear.
+  - The title's water is still, because the world is paused behind it.
+  - The orange edge of a dock rat may show at the frame's right.
+- **Heavy tools running:** none.
+- **Next owner:** Next part of the work can be done here (Claude) or by Codex; prefer Claude for title changes or when the user's title music arrives.
+
 ## December 3 (second) — Dense Wood: logs, arching root pairs, ragged thorns (Claude)
 
 - **Asked:**

@@ -1,0 +1,10 @@
+# Title screen candidates (2026-12-04): Chuck on the short pier, the harbour beyond. Tools/Take-Shots.ps1 Tools/shots/title-candidates.txt
+at Waterdeep
+fov 52
+wait 6
+chuck t1_behind_low 120 -230 55  740 30 40
+shot t2_behind_high -120 140 170  900 -250 60
+shot t3_over_water 1150 -620 110  520 40 50
+shot t4_side_pier 560 -520 45  700 40 50
+shot t5_long_out -260 -40 60  1500 -300 90
+shot t6_water_wide 1500 -900 160  300 150 120

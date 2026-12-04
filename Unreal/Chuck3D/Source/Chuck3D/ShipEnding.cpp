@@ -1,4 +1,5 @@
 #include "ShipEnding.h"
+#include "ChuckSettings.h"
 #include "ShipSetting.h"
 #include "ShipStorm.h"
 #include "ShipCrew.h"
@@ -570,7 +571,8 @@ void AShipEnding::SetGuides(const TArray<FVector>& At)
     for (int32 I = 0; I < GuideHalo.Num(); ++I)
     {
         const bool bOn = At.IsValidIndex(I);
-        GuideHalo[I]->SetVisibility(bOn); GuideLamp[I]->SetVisibility(bOn);
+        const bool bShow = bOn && ChuckSettings::GuideLights();   // (the Options page can turn them off, 2026-12-03: still placed, unseen)
+        GuideHalo[I]->SetVisibility(bShow); GuideLamp[I]->SetVisibility(bShow);
         if (bOn) { GuideHalo[I]->SetWorldLocation(At[I]); GuideLamp[I]->SetWorldLocation(At[I] + FVector(0, 0, 20)); }
     }
 }
@@ -607,6 +609,12 @@ void AShipEnding::TickGuideLights(float Dt)
     default: break;
     }
     if (At.Num() != GuideAt.Num() || (At.Num() && !At[0].Equals(GuideAt[0], 1.f))) { SetGuides(At); ++GuidesShown; }
+    // (turned on or off from the Options page while they stand)
+    for (int32 I = 0; I < GuideHalo.Num(); ++I)
+    {
+        const bool bShow = GuideAt.IsValidIndex(I) && ChuckSettings::GuideLights();
+        if (GuideHalo[I]->IsVisible() != bShow) { GuideHalo[I]->SetVisibility(bShow); GuideLamp[I]->SetVisibility(bShow); }
+    }
     GuidePhase += Dt;
     // Soft (user 2026-11-09): a gentle gold glow that breathes a little, slowly, and bobs only slightly.
     const float Breath = .5f + .5f * FMath::Sin(GuidePhase * 1.4f);
