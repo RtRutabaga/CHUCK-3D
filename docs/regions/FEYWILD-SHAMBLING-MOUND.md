@@ -49,3 +49,20 @@ Built procedurally in C++ (`FeyMound.h/.cpp`): body, head, legs, hands and toads
 vine tubes rebuilt each frame along their curves (as the flytraps' vines); its sounds synthesised (`Tools/build_fey_mound_sfx.py`). Its place
 is kept in Dense Wood 2's layout (FeyDeep::Crossings, a mound place). Checks: life steps for it rising, lashing, engulfing
 (2 Sanity, never the last) and being outrun, a roll under its lash, and the route walk past it calmed.
+
+## A second mound, in the maze (2026-12-05)
+
+The user: "add another of our shambling mound to a suitable spot in the maze".
+
+- **Its place** (`FeyMap::MazeMound`): the first cell of a side branch off the way through (three cells or more, none on
+  the way), lying in it and facing out to the way, so it rises as he passes the branch's mouth. The branch nearest 40% of
+  the way through is taken, clear of the parkour beds and flytraps (7 m), the marks (4.5 m), the squeezes (6 m), the frowning
+  satyrs and the shortcut plants (4 m). With the current seed it lies at (-130745, 13208).
+- **In the hedges' corridors** it never goes through a hedge: each step is swept with its body. Met at an angle it edges
+  round, taking the nearest clear heading up to 80 degrees either side. It goes straight for him only while it can see
+  him with a probe as broad as its body; out of sight it follows his scent, the places he went, round the corners. It
+  keeps its own trail and goes back along it to lie down at its place.
+- The rest is as in Dense Wood 2 (wake 5 m, 1.4 m/s, lash, engulf, spit, gives up at 14 m).
+- Checks (life step 65): `maze_mound` (there, and its place clear of hedges), `maze_mound_follows` (he walks on along the
+  way and it follows him more than 6 m out of its branch; 10 m in the test), `maze_mound_no_hedge` (never overlapping a
+  hedge while it moves), `maze_mound_returns` (lying again within 80 cm of its place). A still: `Life_MazeMound.png`.

@@ -142,6 +142,8 @@ namespace FeyMap
     /** (for stills) The dead ends' frowning statues (X, Y, facing X, Y) and the decor (X, Y, angle in, kind: 0 lantern, 4 low fog). */
     const TArray<FVector4>& MazeFrowns();
     const TArray<FVector4>& MazeDecor();
+    /** (2026-12-05) The maze's shambling mound: where it lies (X, Y) and faces (X, Y), in a side branch at its mouth; all zero: none. */
+    FVector4 MazeMound();
     constexpr float SqueezeGap = 90.f, SqueezeLen = 360.f;   // (its flat faces 2 cm inside the leaves: 80 cm between)
     /** A point S along the way of parkour P, Across cm out from the middle of the corridor (toward the outer hedge). */
     FVector2D MazeParkourAt(const FMazeParkour& P, float S, float Across = 0.f);

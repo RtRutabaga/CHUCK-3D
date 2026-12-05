@@ -413,3 +413,22 @@ it is on the log itself, not on a flat plane laid against it.
   - The mound's place is kept 15 m (times scale) from any trial tree. A loose piece's big tree had stood 13 m from it,
   and the mound's spit and roll checks failed.
   - The root wall's run logs stand 10% of their radius nearer the path, so his side run reaches their round flank.
+
+## Swing launch, lower high grips, solid logs, the facing pair (2026-12-05)
+
+The user: once, swinging up to a higher root, Chuck "run super super fast into the sky"; the high holds lift him higher
+than looks natural; the run logs need not turn see-through; on the back-and-forth logs he always falls on the jump to
+the second log.
+
+- **The launch into the sky.** A moth's bite landing mid-leap between roots set his gait back to walking while his
+  movement stayed in the swing's flying mode, so he ran on air. A bite now never changes his gait while he swings, leaps
+  between grips or hangs from a jellyfish (it only shows the hurt), the moths count a leap between grips as swinging,
+  and any bite that does end a hold drops a flying or frozen movement back to falling.
+- **High grips.** `FeyDeep::RootGripHigh` is 128 cm (was 145), and a root's other grips are kept within 30 cm of its
+  last grip (was 48), so the swing between them stays lower. The low grips (106 cm) are unchanged.
+- **Logs.** The root wall's run logs and the facing pair use the plain root material, not the fading one, so they stay
+  solid when the camera is close.
+- **The facing pair.** On the jump to the second log his chest-height probe met the round log's facet at too steep an
+  angle and the catch was refused. The side run's catch now also tries 20 cm lower, and 35 cm lower in the air, and the
+  check ahead along the wall uses the same height. The trial (step 115) kicks off the first log at 0.35, 0.55 and
+  0.7 s, steering to the far log (`CHUCK_PAIR_KICK`, `CHUCK_PAIR_STEER`); all caught.

@@ -374,7 +374,7 @@ namespace
     constexpr float MazeR0 = 1800.f, MazePitch = 380.f, MazeRmax = 13000.f, HedgeHalf = 60.f, HedgeTall = 840.f, MazeGap = 300.f;
     struct FMazeData { TArray<FHedge> Hedges; TArray<FVector2D> Route; TArray<FVector2D> DeadEnds; int32 Cells = 0; float Gate = 0, HeartA = 0;
                        TArray<FeyMap::FMazeShortcut> Shortcuts; TArray<FVector> Lanes; TArray<FeyMap::FMazeParkour> Parkour; TArray<FeyMap::FMazeGap> Gaps;
-                       TArray<FeyMap::FMazeMark> Marks, Squeezes; TArray<FVector4> Decor; TArray<FVector4> Frowns; TArray<FVector4> Traps; };   // (Frowns: dead-end statues X, Y, facing X, Y)   // (2026-11-23: Decor X, Y, the angle toward the corridor's middle, its kind)   // (2026-11-22) Lanes: straight runs (X, Y of its start; Z its angle) for orchids
+                       TArray<FeyMap::FMazeMark> Marks, Squeezes; TArray<FVector4> Decor; TArray<FVector4> Frowns; TArray<FVector4> Traps; TArray<FVector4> MoundSpots; };   // (Frowns: dead-end statues X, Y, facing X, Y)   // (2026-11-23: Decor X, Y, the angle toward the corridor's middle, its kind)   // (2026-11-22) Lanes: straight runs (X, Y of its start; Z its angle) for orchids
     const FMazeData& MazeData()
     {
         static FMazeData S = []()
@@ -685,6 +685,38 @@ namespace
                 Out.Hedges.Add({FVector(C.X, C.Y, 990.f), FVector(70.f, 270.f, 60.f), D, 1});
             }
             for (int32 C = 0; C < Total; ++C) { int32 Exits = 0; for (int32 B : Adj[C]) Exits += Links.Contains(Key(C, B)); if (Exits == 1 && C != Gate && C != Heart) Out.DeadEnds.Add(Mid(C)); }
+            // (2026-12-05, the user: "add another of our shambling mound to a suitable spot in the maze") Where it may lie: the
+            // first cell of a side branch off the way through (three cells or more, none of them on the way), facing out to the
+            // way, so it rises as he passes the branch's mouth; best where the way is about 40% through (X, Y, facing X, Y).
+            // MazeMound takes the first clear of the parkour, the flytraps, the marks and the statues.
+            {
+                TSet<int32> OnWay(Way);
+                auto Size = [&](int32 Root, int32 Into)
+                {
+                    int32 Count = 0; TArray<TPair<int32, int32>> Stack; Stack.Add({Into, Root});
+                    while (Stack.Num())
+                    {
+                        const TPair<int32, int32> Pr = Stack.Pop();
+                        if (OnWay.Contains(Pr.Key) || ++Count > 80) return -1;
+                        for (const int32 O : Adj[Pr.Key]) if (O != Pr.Value && Links.Contains(Key(Pr.Key, O))) Stack.Add({O, Pr.Key});
+                    }
+                    return Count;
+                };
+                TArray<TPair<float, FVector4>> Cand;
+                for (int32 Wi = 1; Wi + 1 < Way.Num(); ++Wi)
+                    for (const int32 B : Adj[Way[Wi]])
+                    {
+                        const int32 C = Way[Wi];
+                        if (OnWay.Contains(B) || !Links.Contains(Key(C, B)) || Size(C, B) < 3) continue;
+                        const int32 I = Ring(B), Ic = Ring(C); FVector2D Wy;
+                        if (Ic == I) Wy = MazeAt(MazeR0 + (I + .5f) * MazePitch, FMath::Abs(FMath::FindDeltaAngleRadians(A1(B), A0(C))) < .01f ? A1(B) : A0(B));
+                        else { const float Lo = FMath::Max(A0(C), A0(B)), Hi = FMath::Min(A1(C), A1(B)); Wy = MazeAt(MazeR0 + FMath::Max(I, Ic) * MazePitch, (Lo + Hi) * .5f); }
+                        const FVector2D M = Mid(B), Face = (Wy - M).GetSafeNormal();
+                        Cand.Add({FMath::Abs(float(Wi) / Way.Num() - .4f), FVector4(M.X, M.Y, Face.X, Face.Y)});
+                    }
+                Cand.StableSort([](const TPair<float, FVector4>& X, const TPair<float, FVector4>& Y) { return X.Key < Y.Key; });
+                for (const TPair<float, FVector4>& Cd : Cand) Out.MoundSpots.Add(Cd.Value);
+            }
             // (2026-11-23, the user: frowning statues in dead ends, smiling ones on the way) About twenty dead ends, spread over
             // the maze, each with a frowning stone head set back from its one way in and facing it.
             {
@@ -1468,6 +1500,26 @@ const TArray<FeyMap::FMazeMark>& FeyMap::MazeSqueezes() { return MazeData().Sque
 const TArray<FVector4>& FeyMap::MazeFlytraps() { return MazeData().Traps; }
 const TArray<FVector4>& FeyMap::MazeFrowns() { return MazeData().Frowns; }
 const TArray<FVector4>& FeyMap::MazeDecor() { return MazeData().Decor; }
+FVector4 FeyMap::MazeMound()
+{
+    static const FVector4 Spot = []()
+    {
+        const FMazeData& Md = MazeData();
+        for (const FVector4& M : Md.MoundSpots)
+        {
+            const FVector2D P(M.X, M.Y); bool bBad = false;
+            for (const FMazeParkour& Pk : Md.Parkour) for (const float S : {Pk.Bed0, 0.f, Pk.Bed1}) bBad |= FVector2D::Distance(MazeParkourAt(Pk, S), P) < 700.f;
+            for (const FVector4& T : Md.Traps) bBad |= FVector2D::Distance(FVector2D(T.X, T.Y), P) < 700.f;
+            for (const FMazeMark& Mk : Md.Marks) bBad |= FVector2D::Distance(Mk.P, P) < 450.f;
+            for (const FMazeMark& Mk : Md.Squeezes) bBad |= FVector2D::Distance(Mk.P, P) < 600.f;
+            for (const FVector4& F : Md.Frowns) bBad |= FVector2D::Distance(FVector2D(F.X, F.Y), P) < 400.f;
+            for (const FMazeShortcut& Sc : Md.Shortcuts) bBad |= FVector2D::Distance(Sc.Plant, P) < 400.f;
+            if (!bBad) return M;
+        }
+        return FVector4(0.f, 0.f, 0.f, 0.f);
+    }();
+    return Spot;
+}
 FVector2D FeyMap::MazeParkourAt(const FMazeParkour& P, float S, float Across) { return MazeAt(P.R + Across, P.Ac + P.Dir * S / P.R); }
 namespace
 {

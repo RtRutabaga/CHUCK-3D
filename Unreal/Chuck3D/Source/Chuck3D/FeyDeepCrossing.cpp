@@ -302,7 +302,7 @@ const TArray<FeyDeep::FCrossing>& FeyDeep::Crossings()
                                 const FVector Pa = FMath::Lerp(A.Pts[I], A.Pts[I + 1], T); const float Ra = FMath::Lerp(A.R[I], A.R[I + 1], T);
                                 const FVector2D Q(Pa); const FVector Gp = Pa - FVector(0, 0, .75f * Ra);
                                 const float H = static_cast<float>(Gp.Z) - Ground(Q);
-                                if (FMath::Abs(C.X(Q)) > CorridorHalf + 10.f || H < RootGrip - 8.f || H > A.GripZ + 48.f || Ra < 7.f) continue;   // (none against the trunks at its edge)
+                                if (FMath::Abs(C.X(Q)) > CorridorHalf + 10.f || H < RootGrip - 8.f || H > A.GripZ + 30.f || Ra < 7.f) continue;   // (none against the trunks at its edge)
                                 bool bNear = false; for (const FVector& P : C.GripPts) bNear |= FVector2D::Distance(FVector2D(P), Q) < 55.f;
                                 if (bNear) continue;
                                 const FVector2D Tn = FVector2D(A.Pts[I + 1] - A.Pts[I]).GetSafeNormal();
@@ -736,7 +736,8 @@ void AFeyDeepCrossings::Build()
     if (!MFade) MFade = MRoot;
     UMaterialInterface* MPlank = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyPlank.M_FeyPlank"));
     Emit(Roots, MFade, false, true, true, false);
-    Emit(Logs, MFade, false, true, true, true);
+    // (2026-12-05, the user: "no need for the wall run logs to turn transparent") The logs block the camera, so they stay solid.
+    Emit(Logs, MRoot, false, true, true, true);
     Emit(Wood, MPlank ? MPlank : MRoot, false, true, true, true);
     UMaterialInterface* MEnd = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyTreeEnd.M_FeyTreeEnd"));
     Emit(Ends, MEnd ? MEnd : MPlank ? MPlank : MRoot, false, true, true, true);

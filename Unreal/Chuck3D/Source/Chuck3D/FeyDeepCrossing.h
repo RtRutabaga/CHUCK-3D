@@ -89,7 +89,7 @@ namespace FeyDeep
     // the ground, round the root's underside (FeyMap::GripUp, 98 cm, is the maze's and the hoops' bars). No higher: his standing
     // jump lifts his paws about 18 cm, from 66 to 84 cm, and he catches a grip up to 30 cm above them.
     // (Third pass: the lowest grips, at a field's two ends and every other root's tip; the others' tips are higher, RootGripHigh.)
-    constexpr float RootGrip = 106.f, RootGripHigh = 145.f;
+    constexpr float RootGrip = 106.f, RootGripHigh = 128.f;   // (12-05, the user: "avoid him going as high": was 145)
     // (2026-12-03) The fallen logs: a side run's (a root wall, a facing pair) radius and middle line's height, the run's middle
     // (his chest goes from 38 to about 110 cm), and the corridor's cheeks' (bigger; not run along).
     constexpr float RunLogR = 105.f, RunLogZ = 80.f, CheekLogR = 120.f, CheekLogZ = 95.f;

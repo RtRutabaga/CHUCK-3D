@@ -858,6 +858,21 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 // (2026-12-01) an urn of foxgloves (its outside was culled), and a flytrap over the way, from along the corridor
                 for (const FVector4& Dc : MazeDecor()) if (int32(Dc.W) == 2) { Views.Add({TEXT("MazeUrn"), FVector2D(Dc.X, Dc.Y), FVector2D(FMath::Cos(Dc.Z), FMath::Sin(Dc.Z)), 230.f, 70.f, 210.f, 45.f}); break; }
                 if (MazeFlytraps().Num()) { const FVector4& Tp = MazeFlytraps()[0]; Views.Add({TEXT("MazeFlytrap"), FVector2D(Tp.X, Tp.Y), FVector2D::ZeroVector, 0.f, 700.f, 160.f, 380.f}); }
+                // (2026-12-05) the maze's shambling mound, lying in its side branch, seen from the way through at the branch's mouth
+                const FVector4 Mm = MazeMound();
+                if (Mm.Z != 0.f || Mm.W != 0.f) Views.Add({TEXT("MazeMound"), FVector2D(Mm.X, Mm.Y), FVector2D(Mm.Z, Mm.W), 520.f, 0.f, 190.f, 70.f});
+                if (Since < .05f)
+                {
+                    const AFeyMound* Mz = nullptr; for (const TWeakObjectPtr<AFeyMound>& P : AFeyMound::All()) if (P.IsValid() && P->GetDistrict() == Maze) Mz = P.Get();
+                    bool bClear = false;
+                    if (Mz)
+                    {
+                        FCollisionQueryParams Q(SCENE_QUERY_STAT(MazeMoundClear), false, Mz);
+                        bClear = !Chuck->GetWorld()->OverlapAnyTestByChannel(FeyWorld(Mz->GetHome()) + FVector(0, 0, 110.f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(75.f), Q);
+                    }
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_MAZE_MOUND spot=%.0f,%.0f spawned=%d clear=%d"), Mm.X, Mm.Y, Mz ? 1 : 0, bClear ? 1 : 0);
+                    Check(Mz && bClear, TEXT("maze_mound"));
+                }
                 if (Since < .05f)
                 {
                     FVector2D Hb; float Ra, Pa, Rx, Ta; MazeRings(Hb, Ra, Pa, Rx, Ta);
@@ -866,7 +881,61 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     Check(MazeFlytraps().Num() >= 3 && Traps == MazeFlytraps().Num(), TEXT("maze_flytraps"));
                 }
                 const int32 Vi = int32(Since / 1.6f);
-                if (Vi >= Views.Num()) { Uncam(); R->CrackStep = 66; R->PhaseStart = Now; return; }
+                if (Vi >= Views.Num())
+                {
+                    // (2026-12-05) The maze's mound: it rises as he comes to its branch's mouth, follows him round toward the way
+                    // through without going into a hedge, and when he is far, goes back the way it came and lies down at its place.
+                    AFeyMound* Mz = nullptr; for (const TWeakObjectPtr<AFeyMound>& P : AFeyMound::All()) if (P.IsValid() && P->GetDistrict() == Maze) Mz = P.Get();
+                    auto MzDone = [&]() { Uncam(); R->bPlaced = false; R->CrackStep = 66; R->PhaseStart = Now; };
+                    if (!Mz) { MzDone(); return; }
+                    const FVector Hm = Mz->GetHome(); const FVector2D Fc = Mz->GetHomeFace();
+                                        if (!R->bPlaced) { Uncam(); R->bPlaced = true; R->OrchidSub = 0; R->PkT0 = Now; R->Hits1 = 0; R->MinDist = 0.f; Put(FVector(FVector2D(Hm) + Fc * 470.f, Hm.Z), FVector(Fc, 0.f)); return; }
+                    const double T = Now - R->PkT0;
+                    if (R->OrchidSub >= 2)
+                    {
+                        FCollisionQueryParams Q(SCENE_QUERY_STAT(MazeMoundHedge), false, Mz); Q.AddIgnoredActor(Chuck);
+                        R->Hits1 += Chuck->GetWorld()->OverlapAnyTestByChannel(FeyWorld(Mz->GetLocal()) + FVector(0, 0, 110.f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(65.f), Q) ? 1 : 0;
+                        R->MinDist = FMath::Max(R->MinDist, static_cast<float>(FVector::Dist2D(Mz->GetLocal(), Hm)));
+                    }
+                    if (R->OrchidSub == 0)   // at the branch's mouth: it rises
+                    {
+                        if (Mz->GetState() != AFeyMound::EState::Lying) { R->OrchidSub = 1; R->PkT0 = Now; return; }
+                        if (T > 8.) { Check(false, TEXT("maze_mound_rises")); MzDone(); }
+                        return;
+                    }
+                    const TArray<FVector2D>& MzWay = MazeRoute();
+                    if (R->OrchidSub == 1)   // risen: he walks on along the way through, round its corners
+                    {
+                        if (T < .1) return;
+                        const FVector2D Mouth = FVector2D(Hm) + Fc * 300.f; float Bd = 1e9f;
+                        for (int32 K = 0; K < MzWay.Num(); ++K) { const float D = FVector2D::Distance(MzWay[K], Mouth); if (D < Bd) { Bd = D; R->Aimed0 = K + 1; } }
+                        R->OrchidSub = 2; R->PkT0 = Now; return;
+                    }
+                    const float Gap = static_cast<float>(FVector::Dist2D(Mz->GetLocal(), FeyLocal(Chuck->GetActorLocation())));
+                    if (R->OrchidSub == 2)   // it follows him (he waits when it falls behind); then he is far away
+                    {
+                        const AFeyMound::EState Sm = Mz->GetState();
+                        if (T < 25. && R->MinDist < 1000.f && (Sm == AFeyMound::EState::Chase || Sm == AFeyMound::EState::Rise || Sm == AFeyMound::EState::Tell || Sm == AFeyMound::EState::Lash || Sm == AFeyMound::EState::Recover) && MzWay.IsValidIndex(R->Aimed0))
+                        {
+                            const FVector L = FeyLocal(Chuck->GetActorLocation());
+                            if (FVector::Dist2D(L, FVector(MzWay[R->Aimed0], 0.f)) < 90.f) ++R->Aimed0;
+                            if (Gap > 650.f || !MzWay.IsValidIndex(R->Aimed0)) { Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector); return; }
+                            Drive(FVector(MzWay[R->Aimed0], 0.f) - L); Chuck->SetRunHeld(Gap < 520.f); return;
+                        }
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_MAZE_MOUND_FOLLOW out=%.0f state=%s seconds=%.1f route_index=%d"), R->MinDist, Mz->GetStateName(), T, R->Aimed0);
+                        Chuck->SetTestStickWorld(FVector::ZeroVector);
+                        FVector2D Far = FVector2D(Hm); float Fd = 0.f;
+                        for (const FVector2D& Q : MzWay) { const float D = FVector2D::Distance(Q, FVector2D(Mz->GetLocal())); if (D > Fd && D < 4000.f) { Fd = D; Far = Q; } }
+                        Put(FVector(Far, Hm.Z), FVector(Fc, 0.f)); R->OrchidSub = 3; R->PkT0 = Now; return;
+                    }
+                    if (Mz->GetState() != AFeyMound::EState::Lying && T < 60.) return;
+                    const float Back = static_cast<float>(FVector::Dist2D(Mz->GetLocal(), Hm));
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_MAZE_MOUND_CHASE out=%.0f hedge_frames=%d state=%s back=%.0f seconds=%.1f"), R->MinDist, R->Hits1, Mz->GetStateName(), Back, T);
+                    Check(R->MinDist > 600.f, TEXT("maze_mound_follows"));
+                    Check(R->Hits1 == 0, TEXT("maze_mound_no_hedge"));
+                    Check(Mz->GetState() == AFeyMound::EState::Lying && Back < 80.f, TEXT("maze_mound_returns"));
+                    MzDone(); return;
+                }
                 FVector2D Hub; float R0, Pitch, Rmax, Tall; MazeRings(Hub, R0, Pitch, Rmax, Tall);
                 const FView& V = Views[Vi]; const float Z = LandZ(Maze, V.P.X, V.P.Y);
                 const FVector2D Rad = (V.P - Hub).GetSafeNormal(), Tn(-Rad.Y, Rad.X);
@@ -1783,7 +1852,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     {
                         if (Since < .5f) return;
                         Put(G3(C.At(C.Bed0 - 320.f, Lane)), FVector(C.Along, 0.f));
-                        R->Hits0 = AFeyDeepCrossings::Pricks; R->Hits1 = Chuck->GetWallSideRuns(); R->Aimed0 = Chuck->GetWallChains(); R->bJumped = false; R->OrchidSub = 0; R->bShort = false; R->bPlaced = true; R->PhaseStart = Now; return;
+                        R->Hits0 = AFeyDeepCrossings::Pricks; R->Hits1 = Chuck->GetWallSideRuns(); R->Aimed0 = Chuck->GetWallChains(); R->bJumped = false; R->OrchidSub = 0; R->bShort = false; R->PkT0 = -1.; R->bPlaced = true; R->PhaseStart = Now; return;
                     }
                     const bool bGoing = Since < 6.f && S < C.Bed1 + 140.f;
                     if (bGoing) Drive(FVector(C.Along, 0.f) + FVector(C.Perp(), 0.f) * FMath::Clamp((Lane - X) / 60.f, -.5f, .5f));
@@ -1797,7 +1866,14 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL_PROBE side=%d dist=%.0f nz=%.2f by=%s ahead=%d adist=%.0f an=%s by=%s"), bS ? 1 : 0, bS ? Hs.Distance : -1.f, bS ? Hs.ImpactNormal.Z : 0.f, *GetNameSafe(Hs.GetComponent()), bA ? 1 : 0, bA ? Ha.Distance : -1.f, *Ha.ImpactNormal.ToCompactString(), *GetNameSafe(Ha.GetComponent()));
                         Chuck->JumpPressed(); R->bJumped = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL_JUMP s=%.0f x=%.0f gait=%s"), S, X, Chuck->GetGaitName());
                     }
-                    if (Step == 115 && R->OrchidSub == 0 && Chuck->IsWallSideRunning() && S > C.Bed0 + 60.f) { Chuck->JumpPressed(); R->OrchidSub = 1; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_KICK s=%.0f x=%.0f"), S, X); }
+                    // (2026-12-05, the user: "i always fall when jumping to the other log for the 2nd run") Kicked across late in
+                    // the first run (CHUCK_PAIR_KICK seconds into it), the stick held over toward the far log (CHUCK_PAIR_STEER),
+                    // as a player does; by default early, the stick along the path.
+                    const float PairKick = FCString::Atof(*FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_PAIR_KICK")));
+                    const float PairSteer = FCString::Atof(*FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_PAIR_STEER")));
+                    if (Step == 115 && R->OrchidSub == 0 && Chuck->IsWallSideRunning() && R->PkT0 < 0.) R->PkT0 = Now;
+                    if (Step == 115 && R->OrchidSub == 0 && Chuck->IsWallSideRunning() && (PairKick > 0.f ? Now - R->PkT0 >= PairKick : S > C.Bed0 + 60.f)) { Chuck->JumpPressed(); R->OrchidSub = 1; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_KICK s=%.0f x=%.0f z=%.0f"), S, X, Chuck->GetActorLocation().Z); }
+                    if (Step == 115 && R->OrchidSub == 1 && PairSteer > 0.f && !Chuck->IsWallSideRunning() && bGoing) Drive(FVector(C.Along, 0.f) - FVector(C.Perp(), 0.f) * FMath::Sign(X) * PairSteer);
                     if (!R->bShort && Chuck->IsWallSideRunning() && (Step == 114 || R->OrchidSub == 1)) { Cam(G3(C.At(C.Bed1 + 300.f, -Lane * .3f)) + FVector(0, 0, 120.f), L); Shot(Step == 114 ? TEXT("DenseRootWall") : TEXT("DenseWallPair")); R->bShort = true; }
                     if (R->Frame % 10 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TRIAL_WALL s=%.0f x=%.0f gait=%s"), S, X, Chuck->GetGaitName());
                     if (bGoing || (Since < 8.f && !Chuck->GetCharacterMovement()->IsMovingOnGround())) return;
@@ -2005,7 +2081,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 case 126:   // rolling as it lashes: past its tendril
                 case 127:   // running away: it gives up and goes back to its place
                 {
-                    AFeyMound* M = nullptr; for (const TWeakObjectPtr<AFeyMound>& P : AFeyMound::All()) if (P.IsValid() && !M) M = P.Get();
+                    AFeyMound* M = nullptr; for (const TWeakObjectPtr<AFeyMound>& P : AFeyMound::All()) if (P.IsValid() && !M && P->GetDistrict() == Want) M = P.Get();
                     if (!M) { if (Since < 6.f) return; Check(false, TEXT("mound_built")); Next(Step == 130 ? 99 : Step + 1); return; }
                     const FVector Mp = M->GetLocal(); const FVector2D ToPath = (FVector2D(M->GetHome()) - FVector2D(Mp)).IsNearlyZero() ? FVector2D(FRotator(0.f, M->GetActorRotation().Yaw, 0.f).Vector()) : FVector2D(FRotator(0.f, M->GetActorRotation().Yaw, 0.f).Vector());
                     if (!R->bPlaced)

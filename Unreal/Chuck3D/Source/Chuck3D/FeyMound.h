@@ -36,6 +36,7 @@ public:
     EState GetState() const { return State; }
     const TCHAR* GetStateName() const;
     FVector GetHome() const { return Home; }
+    int32 GetDistrict() const { return District; }
     FVector2D GetHomeFace() const { return FVector2D(FRotator(0.f, HomeYaw, 0.f).Vector()); }   // (toward the path)
     FVector GetLocal() const { return Pos; }      // where it stands (local, on the ground)
     static const TArray<TWeakObjectPtr<AFeyMound>>& All();
@@ -82,6 +83,8 @@ private:
     FVector Hand[2] = {FVector::ZeroVector, FVector::ZeroVector}, LashTo = FVector::ZeroVector, LashFrom = FVector::ZeroVector;
     float Yaw = 0.f, HomeYaw = 0.f, Up = 0.f, Clock = 0.f, StateT = 0.f, Gait = 0.f, Moved = 0.f, NextBreath = 3.f, Phase = 0.f, Squeeze = 0.f;
     int32 LashArm = 0, StepCount = 0;
+    TArray<FVector> Scent;   // (the maze: where he went while out of its sight, followed round the hedges' corners)
+    TArray<FVector> Trail;   // (the maze: where it went chasing him, retraced back home so it never walks into a hedge)
     EState State = EState::Lying;
     TArray<FVector> AV, AN; TArray<FVector2D> AUV; TArray<FColor> AC; TArray<FProcMeshTangent> AT;
 };

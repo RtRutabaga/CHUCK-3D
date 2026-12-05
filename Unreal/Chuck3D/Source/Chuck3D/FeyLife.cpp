@@ -704,6 +704,10 @@ void AFeyLife::Build(int32 D)
     // strikes when he comes near, the rest on their own beat.
     if (District == FeyMap::Maze)
     {
+        // (2026-12-05, the user) A second shambling mound, lying in a side branch at its mouth off the way through (FeyMap::MazeMound).
+        const FVector4 Mm = FeyMap::MazeMound();
+        if (Mm.Z != 0.f || Mm.W != 0.f)
+            if (AFeyMound* M = AFeyMound::Spawn(GetWorld(), District, FVector2D(Mm.X, Mm.Y), FVector2D(Mm.Z, Mm.W))) { Spawned.Add(M); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAZE_MOUND at=%.0f,%.0f face=%.2f,%.2f"), Mm.X, Mm.Y, Mm.Z, Mm.W); }
         int32 K = 0;
         for (const FVector4& Tp : FeyMap::MazeFlytraps())
             if (AFeyFlytrap* T = AFeyFlytrap::Spawn(GetWorld(), District, FVector2D(Tp.X, Tp.Y), FVector2D(Tp.Z, Tp.W), K > 0, (K % 3) * 1.3f)) { Spawned.Add(T); ++K; }
@@ -1096,7 +1100,7 @@ void AFeyLife::Tick(float DeltaSeconds)
             // (2026-11-29) In the dense woods, as with their thorns and flytraps, never his last point (a touch under a field of
             // roots over a thorn bed killed him there).
             if (FeyMap::IsDenseWood(District) && Chuck->GetSanity() <= 1) {}
-            else if (Chuck->IsSwinging() && Chuck->GetSanity() > 1) { Chuck->SetSanity(Chuck->GetSanity() - 1); ++MothTouches; ++MothSwingTouches; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOTH_TOUCH sanity=%d swinging=1"), Chuck->GetSanity()); }
+            else if ((Chuck->IsSwinging() || Chuck->IsSwingLeaping()) && Chuck->GetSanity() > 1) { Chuck->SetSanity(Chuck->GetSanity() - 1); ++MothTouches; ++MothSwingTouches; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOTH_TOUCH sanity=%d swinging=1"), Chuck->GetSanity()); }
             else if (Chuck->TakeBite(FeyWorld(P), 1, true, false)) { ++MothTouches; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOTH_TOUCH sanity=%d"), Chuck->GetSanity()); }
         }
     }

@@ -1769,14 +1769,21 @@ bool AChuckCharacter::TryWallSideRun(bool bInAir)
         {
             const FVector Dir = (Right * S + Ahead * Lead).GetSafeNormal2D();
             FVector N, P, NAhead, PAhead;
-            if (!ProbeSideWall(Chest, Dir, (Radius + WallSideReach) * FMath::Sqrt(1.f + Lead * Lead), N, P)) continue;
+            // (2026-12-05, the user: the back-and-forth logs, "i always fall when jumping to the other log") Found at his chest or
+            // lower, as the run itself follows a wall (the WallSide tick): kicked across, his chest rose past a round log's
+            // widest, where its side faces up too much to count, and only a late catch on the way down took it. (The lowest,
+            // near his feet, only in the air: on the ground a kerb beside him is no wall.)
+            float Hz = 0.f; bool bFound = false;
+            for (const float Try : { 0.f, -20.f, -35.f })
+                if ((Try > -30.f || bInAir) && ProbeSideWall(Chest + FVector(0, 0, Try), Dir, (Radius + WallSideReach) * FMath::Sqrt(1.f + Lead * Lead), N, P)) { Hz = Try; bFound = true; break; }
+            if (!bFound) continue;
             if (FVector::DotProduct(N, Right * S) > -.3f) continue;               // on that side, facing him
             const float Into = static_cast<float>(-FVector::DotProduct(N, Ahead));
             if (Into > MaxInto || Into < -.35f) continue;                           // along or onto it, not at it, not away from it
             const float D = static_cast<float>(FVector::DotProduct(Location - P, N));
             if (D > Radius + WallSideReach) continue;                               // close enough, measured straight out from it
             const FVector Along = (Ahead - N * FVector::DotProduct(Ahead, N)).GetSafeNormal2D();
-            if (!ProbeSideWall(Chest + Along * 120.f, -N, D + 40.f, NAhead, PAhead)) continue;   // and it carries on
+            if (!ProbeSideWall(Chest + FVector(0, 0, Hz) + Along * 120.f, -N, D + 40.f, NAhead, PAhead)) continue;   // and it carries on
             if (D < Best) { Best = D; Normal = N; Point = P; }
         }
     if (Best > 1e5f) return false;
@@ -2192,6 +2199,10 @@ bool AChuckCharacter::TakeBite(const FVector& From, int32 Amount, bool bZombieHi
     Sanity = FMath::Max(0, Sanity - Amount);
     if (Sanity == 0) { bPendingVanish = true; PendingVanishAt = Now + .35f; }
     if (IsRiding()) { ImpactAt = Now; return true; }   // (on the hare: no stumble; the hare decides whether he stays on)
+    // (2026-12-05, the user: in the Dense Wood he "swinged to a higher point ... and then it made chuck run super super fast
+    // into the sky") Hanging from a grip, in the leap between two, or under the jellyfish: no stumble, he holds on. Before,
+    // a fey moth's touch mid-leap set a walking gait while his movement stayed flying, and the stick flew him up and away.
+    if (Gait == EGait::Swing || Gait == EGait::SwingLeap || Gait == EGait::JellyHang) { ImpactAt = Now; return true; }
     FVector Away = (GetActorLocation() - From).GetSafeNormal2D();
     if (Away.IsNearlyZero()) Away = -GetActorForwardVector().GetSafeNormal2D();
     // A stumble back out of reach: a short hop away, the slash layer dropped.
@@ -2203,6 +2214,9 @@ bool AChuckCharacter::TakeBite(const FVector& From, int32 Amount, bool bZombieHi
         // CharacterMovement sweeps the force against walls and follows the floor;
         // no artificial upward launch. Airborne hits retain gravity/vertical speed.
         ImpactAt = Now;
+        // (a gait that flies him - a ladder, a wall beside him, a vault - ends in the air: never a walking gait left flying)
+        const EMovementMode Mode = GetCharacterMovement()->MovementMode;
+        if ((Mode == MOVE_Flying || Mode == MOVE_None) && Gait != EGait::Held && Gait != EGait::Thrown) GetCharacterMovement()->SetMovementMode(MOVE_Falling);
         Gait = GetCharacterMovement()->IsFalling() ? EGait::Air : EGait::Idle;
         if (!HitForceCurve)
         {

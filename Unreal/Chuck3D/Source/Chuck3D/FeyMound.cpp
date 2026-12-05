@@ -491,6 +491,28 @@ void AFeyMound::Tick(float Dt)
     {
         const FVector Fwd = FRotator(0.f, Yaw, 0.f).Vector(); FVector N = Pos + Fwd * V * Dt;
         if (FeyMap::DistrictAt(N.X, N.Y) != District) return;
+        // (2026-12-05) In the maze, never through its hedges: met head on it stops, met at an angle it slides along it.
+        if (District == FeyMap::Maze)
+        {
+            auto Blocked = [&](const FVector& To, FVector& Normal)
+            {
+                FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(FeyMoundStep), false, this); if (Chuck) Q.AddIgnoredActor(Chuck);
+                if (!GetWorld()->SweepSingleByChannel(H, FeyWorld(Pos) + FVector(0, 0, 110.f), FeyWorld(To) + FVector(0, 0, 110.f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(75.f), Q) || H.bStartPenetrating) return false;
+                Normal = FVector(H.ImpactNormal.X, H.ImpactNormal.Y, 0.f).GetSafeNormal(); return true;
+            };
+            // (met at a hedge's corner, it edges round: the nearest heading either side that is clear, up to 80 degrees off)
+            FVector Nm;
+            if (Blocked(N, Nm))
+            {
+                bool bWay = false;
+                for (const float Off : { 25.f, -25.f, 50.f, -50.f, 80.f, -80.f })
+                {
+                    const FVector D = FRotator(0.f, Yaw + Off, 0.f).Vector(); const FVector T = Pos + D * V * Dt;
+                    if (FeyMap::DistrictAt(T.X, T.Y) == District && !Blocked(Pos + D * 40.f, Nm)) { N = T; bWay = true; break; }
+                }
+                if (!bWay) return;
+            }
+        }
         N.Z = FeyMap::LandZ(District, N.X, N.Y); Moved += V * Dt; Gait += V * Dt / 55.f; Pos = N;
         const int32 S = FMath::FloorToInt(Gait / PI); if (S != StepCount) { StepCount = S; if (Steps.Num()) Sound(Steps[S % Steps.Num()], .8f); }
     };
@@ -513,7 +535,7 @@ void AFeyMound::Tick(float Dt)
         Up = FMath::Max(0.f, Up - Dt); RestHands(4.f);
         if (Clock > NextBreath) { NextBreath = Clock + FMath::FRandRange(5.f, 9.f); Sound(BreathSound, .7f); }
         if (!bCalm && bHere && Dist < Wake && !Chuck->IsLegHeld() && !Chuck->IsJellyHanging())
-        { Go(EState::Rise); ++Rises; Sound(RiseSound, 1.f); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOUND_RISE dist=%.0f"), Dist); }
+        { Trail.Reset(); Scent.Reset(); Go(EState::Rise); ++Rises; Sound(RiseSound, 1.f); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOUND_RISE dist=%.0f"), Dist); }
         break;
     }
     case EState::Rise:   // heaving itself up (1.5 s)
@@ -526,15 +548,32 @@ void AFeyMound::Tick(float Dt)
     {
         Up = 1.f; RestHands(5.f);
         if (bCalm || !bHere || Dist > Leash) { Go(EState::Return); ++GaveUp; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOUND_GAVE_UP dist=%.0f"), Dist); break; }
-        const float Off = Turn(Lc, 110.f);
+        // (2026-12-05) In the maze it goes straight for him only while it can see him; out of its sight it follows his
+        // scent, the way he went, round the hedges' corners, rather than stand pressed against a hedge.
+        FVector Aim = Lc; bool bSees = true;
+        if (District == FeyMap::Maze)
+        {
+            const FVector Him(Lc.X, Lc.Y, Pos.Z);
+            if (Scent.IsEmpty() || FVector::Dist2D(Scent.Last(), Him) > 60.f) Scent.Add(Him);
+            FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(FeyMoundSees), false, this); Q.AddIgnoredActor(Chuck);
+            bSees = !GetWorld()->SweepSingleByChannel(H, FeyWorld(Pos) + FVector(0, 0, 110.f), FeyWorld(Him) + FVector(0, 0, 110.f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(78.f), Q) || H.bStartPenetrating;   // (as broad as it is, so what it sees it can walk to)
+            if (bSees) Scent.Reset();
+            else
+            {
+                while (Scent.Num() > 1 && FVector::Dist2D(Pos, Scent[0]) < 70.f) Scent.RemoveAt(0);
+                if (Scent.Num()) Aim = Scent[0];
+            }
+        }
+        const float Off = Turn(Aim, 110.f);
         const float Feet = Lc.Z - Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Pos.Z;
         if (Dist < Grab + 30.f && Feet < 120.f && !Chuck->IsRolling() && !Chuck->IsLegHeld() && Chuck->BeginLegHeld(this))
         {
             Held = Chuck; SpitDir = FVector(FVector2D(Lc - Pos).GetSafeNormal(), 0.f); if (SpitDir.IsNearlyZero()) SpitDir = -FRotator(0.f, Yaw, 0.f).Vector();
             UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MOUND_GRAB dist=%.0f"), Dist); Go(EState::Engulf); break;
         }
-        if (Dist < Reach && Off < 35.f && StateT > .6f) { LashArm = ToLocal.Y >= 0.f ? 0 : 1; Go(EState::Tell); break; }
+        if (bSees && Dist < Reach && Off < 35.f && StateT > .6f) { LashArm = ToLocal.Y >= 0.f ? 0 : 1; Go(EState::Tell); break; }
         if (Dist > Grab && Off < 70.f) Step(Lc, Speed);
+        if (District == FeyMap::Maze && (Trail.IsEmpty() || FVector::Dist2D(Trail.Last(), Pos) > 80.f)) Trail.Add(Pos);
         break;
     }
     case EState::Tell:   // the arm drawn back and up (0.5 s)
@@ -631,9 +670,12 @@ void AFeyMound::Tick(float Dt)
     {
         Up = 1.f; RestHands(4.f);
         if (!bCalm && bHere && Dist < Wake * .8f) { Go(EState::Chase); break; }
-        const float Off = Turn(Home, 90.f);
-        if (FVector::Dist2D(Pos, Home) < 40.f) { Go(EState::Settle); break; }
-        if (Off < 60.f) Step(Home, 100.f);
+        // (the maze: back the way it came, crumb by crumb, so no hedge stands between it and the next)
+        while (Trail.Num() && FVector::Dist2D(Pos, Trail.Last()) < 50.f) Trail.Pop();
+        const FVector Goal = Trail.Num() ? Trail.Last() : Home;
+        const float Off = Turn(Goal, 90.f);
+        if (Trail.IsEmpty() && FVector::Dist2D(Pos, Home) < 40.f) { Go(EState::Settle); break; }
+        if (Off < 60.f) Step(Goal, 100.f);
         break;
     }
     case EState::Settle:   // lying down again, turned back the way it lay (1.5 s)

@@ -2,6 +2,43 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 5 — Swing launch, high grips, solid logs, facing-pair logs, a mound in the maze (Claude)
+
+- **Asked:** on the Dense Wood brachiation he once "run super super fast into the sky" after swinging to a higher grip;
+  less height on some holds if it looks more natural; no fading on the wall-run logs; the back-and-forth logs "always
+  fall when jumping to the other log for the 2nd run"; "add another of our shambling mound to a suitable spot in the maze".
+- **Source:** `main` at 5de493b1.
+- **Done** (details in `docs/regions/FEYWILD-DEEPWOOD-ROUTE.md` and `docs/regions/FEYWILD-SHAMBLING-MOUND.md`, both 2026-12-05):
+  - **Launch into the sky:** a moth's bite mid-leap between grips set a walking gait while movement stayed in flying mode.
+    `TakeBite` no longer changes the gait during Swing, SwingLeap or JellyHang (`ChuckCharacter.cpp`); moths count
+    SwingLeap as swinging (`FeyLife.cpp`); a bite that ends a hold drops Flying/None movement to Falling.
+  - **Grips:** `RootGripHigh` 128 cm (was 145); a root's grips within 30 cm of its last (was 48) (`FeyDeepCrossing.*`).
+  - **Logs:** the run logs use `MRoot`, not the fading material.
+  - **Facing pair:** the side-run catch also probes 20 cm lower, and 35 cm lower in the air, because the round log's
+    facet at chest height was refused (`TryWallSideRun`).
+  - **Maze mound** (`FeyMap::MazeMound`, `FeyMound.*`, `FeyLife.cpp`): lies in the first cell of a side branch off the
+    way through, about 40% along, facing the way, clear of parkour, flytraps, marks, squeezes, satyrs and shortcut plants.
+    In the maze each step is swept with its body; at a corner it edges round (headings up to 80 degrees off); out of
+    sight it follows his scent; it retraces its own trail home.
+- **Contract:** no rig, scale, asset-path or control changes.
+- **Tests actually run:**
+  - Editor life 109-127 (Dense Wood): 82 ok, 0 fail, including the jelly and moth bite holds.
+  - Pair trial (step 115) with kicks at default, 0.35, 0.55 and 0.7 s and steer: all caught (chains=1).
+  - Editor life 50-65 (maze), twice: 65 ok, 0 fail; the mound followed 10 m out of its branch round corners,
+    0 hedge overlaps, and lay down again 39 cm from its place.
+  - Package `Builds\MazeMoundCandidate`: 50 steps, 182 passes, none retried (`Local/verify-package-20261204-213641.log`).
+  - Promoted as MazeMound; launcher check passed. The receipt names 5de493b because the source was not yet committed;
+    the build contains this entry's changes.
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Life_MazeMound.png`; `Local/shots/feywild-dense-logs/`
+  (logs solid with the camera against them).
+- **Not tested, and known flaws:**
+  - The sky launch was reproduced only as its cause (bite mid-leap); the user's exact moment was not replayed.
+  - Lower high grips were checked by the trials, not judged by eye in motion.
+  - The maze mound was not played by hand; its lash or engulf in a narrow corridor may clip a hedge visually.
+  - The Verify-Menu suite was not run this time.
+- **Heavy tools running:** none.
+- **Next owner:** Next part of the work can be done here (Claude) or by Codex; prefer Claude for further Dense Wood traversal or mound changes.
+
 ## December 4 — Options page, title screen, paged dev checkpoints (Claude)
 
 - **Asked:** "add to the pause menu the options to turn the tutorial text on and off, to turn the subtitles on and off, to
