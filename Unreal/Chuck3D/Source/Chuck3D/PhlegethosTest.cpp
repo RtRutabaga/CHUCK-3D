@@ -838,8 +838,8 @@ void ReviewPhlegethos(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 }
                 break;
             }
-            // (2026-11-17: knocked into the river early by the battle - the lemures, a gust - it is the same sweep)
-            if (Run->Sub >= 2 && Run->Sub <= 4 && Bl->GetStage() == APhlegBleed::EStage::Swept && !Bl->WasSweptBySurge()) { Run->Note += FString::Printf(TEXT("swept_early=%.1f "), Cl); Run->Sub = 5; Run->At = Now; break; }
+            // (2026-12-04: knocked into the river by the battle - the lemures, a gust - he drowns, as walking in does)
+            if (Run->Sub >= 2 && Run->Sub <= 4 && Run->Sub != 3 && Bl->GetDrowns() > 0 && !Run->Note.Contains(TEXT("drowned_early"))) Run->Note += FString::Printf(TEXT("drowned_early=%.1f "), Cl);
             if (Run->Sub == 7)
             {
                 // Back over the edge into the moat: an Astral death; back on the kept ground by the breach, the moat still gone.
@@ -863,6 +863,25 @@ void ReviewPhlegethos(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 Run->Sub = 2; Run->At = Now;
                 break;
             }
+            if (Run->Sub == 8)
+            {
+                if (Bl->GetDrowns() == 0)
+                {
+                    Toward(RiverX0 + 60.f, P.Y);
+                    if (T > 8.f) Next(false, Run->Note + TEXT("no_drown=1"));
+                    break;
+                }
+                if (Bl->IsDrowning() && Once(TEXT("drownshot")) && T > .6f) Shot(TEXT("Bleed_River_Drown"));
+                Stop();
+                if (Bl->IsDrowning() || Chuck->IsAstral() || !Ground || T < 1.f) { if (T > 14.f) Next(false, Run->Note + TEXT("no_drown_return=1")); break; }
+                const FVector R = Bl->GetRespawnLocal();
+                const bool bKept = Bl->GetStage() == APhlegBleed::EStage::Running && Bl->GetSweeps() == 0 && Bl->GetSweepEnds() == 0 && Bl->GetRearms() == 0
+                    && FVector::Dist2D(P, R) < 150.f && Bl->GetDeathsIn() >= 2 && !Chuck->IsInFeyRiver();
+                Run->Note += FString::Printf(TEXT("drown_kept=%d drowns=%d at=%.1f "), bKept ? 1 : 0, Bl->GetDrowns(), Cl);
+                Shot(TEXT("Bleed_River_Respawn"));
+                Run->Sub = 3; Run->At = Now;
+                break;
+            }
             if (Run->Sub == 3)
             {
                 const float Wx = FieldX0 + FieldColW * (RiverCol1 + 1.5f), Wy = static_cast<float>(Run->Hop);
@@ -871,7 +890,14 @@ void ReviewPhlegethos(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (Cl > Bl->GetRiverAt() + 2.2f && Once(TEXT("rivershot0"))) Shot(TEXT("Bleed_River_Open"));
                 if (Cl > Bl->GetRiverAt() + 4.5f && Once(TEXT("faceriver2"))) Face(-60.f, -10.f);
                 if (Cl > Bl->GetRiverAt() + 5.5f && Once(TEXT("rivershot1"))) Shot(TEXT("Bleed_River"));
-                if (Cl > Bl->GetRiverAt() + 2.6f)
+                if (Cl > Bl->GetRiverAt() + 4.6f && Bl->GetDrowns() == 0 && !Run->Note.Contains(TEXT("intoriver ")))
+                {
+                    // (2026-12-04, the user: the first river is a death hazard) Into it from the slab beside it: knocked down,
+                    // pulled under, back by the breach; no sweep, no Feywild.
+                    Run->Note += TEXT("intoriver "); Run->Sub = 8; Run->At = Now;
+                    break;
+                }
+                if (Cl > Bl->GetRiverAt() + 4.6f)
                 {
                     // (2026-11-18) Onto the ground by the breach that holds, its side away from the river (set there: the waves
                     // have opened the way to it, and by the river the battle knocks him in); the surge is to take him even there.
@@ -904,13 +930,21 @@ void ReviewPhlegethos(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (Run->Sub == 5)
             {
                 Stop();
-                for (int32 K = 0; K < 4; ++K) if (T > .7f + K * 2.4f && Once(FString::Printf(TEXT("sweptshot%d"), K))) Shot(FString::Printf(TEXT("Bleed_Swept_%d"), K));
+                // (2026-12-04) The surge's cutscene: the wizard's warning, the wall out of the tear, the battle struck.
+                const float Sg = Cl - Bl->GetSurgeAt();
+                if (Bl->IsInScene() && Sg > -.6f && Once(TEXT("sceneshot0"))) Shot(TEXT("Bleed_Scene_Wizard"));
+                if (Bl->IsInScene() && Sg > 2.4f && Once(TEXT("sceneshot1"))) Shot(TEXT("Bleed_Scene_Wall"));
+                if (Bl->IsInScene() && Sg > 4.6f && Once(TEXT("sceneshot2"))) Shot(TEXT("Bleed_Scene_Battle"));
+                if (Bl->IsInScene() && Bl->WasTaken() && Once(TEXT("takenshot"))) Run->Note += FString::Printf(TEXT("taken_s=%.2f "), Bl->GetTakenAt());
+                const float Tk = Bl->WasTaken() ? Sg - Bl->GetTakenAt() : -1.f;
+                for (int32 K = 0; K < 4; ++K) if (Tk > .5f + K * 1.2f && Once(FString::Printf(TEXT("sweptshot%d"), K))) Shot(FString::Printf(TEXT("Bleed_Swept_%d"), K));
                 if (Bl->GetSweepEnds() > 0)
                 {
                     Run->Sub = 6; Run->At = Now;
-                    Run->Note += FString::Printf(TEXT("sweep_s=%.1f end_clock=%.2f end_at=%.2f music=%d music_loop=%.2f "), T, Bl->GetSweepEndClock(), Bl->GetEndAt(), Bl->IsMusicTimed() ? 1 : 0, Bl->GetSweepEndMusic());
+                    Run->Note += FString::Printf(TEXT("shots=%d struck=%d foes=%d lines=%d worst_over=%.1f "), Bl->GetShotsSeen(), Bl->GetHeroesStruck(), Bl->GetFoesStruck(), B->GetRuptureSpoken(), Bl->GetRideWorstOver());
+                    Run->Note += FString::Printf(TEXT("sweep_s=%.1f end_clock=%.2f end_at=%.2f music=%d music_loop=%.2f clock_jumps=%d "), T, Bl->GetSweepEndClock(), Bl->GetEndAt(), Bl->IsMusicTimed() ? 1 : 0, Bl->GetSweepEndMusic(), Bl->GetClockJumps());
                 }
-                else if (T > 22.f) Next(false, Run->Note + TEXT("sweep_stuck=1"));
+                else if (T > 26.f) Next(false, Run->Note + TEXT("sweep_stuck=1"));
                 break;
             }
             if (Run->Sub == 6)
@@ -932,13 +966,19 @@ void ReviewPhlegethos(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 // (2026-11-18: taken by the surge on the kept ground, after the fiend's line; gone as the track ends - its place
                 // then within .8 s of its end - and on the fitted clock within .6 s of the plan. Knocked into the river early by
                 // the battle, the track is brought to its end with him instead.)
+                // (2026-12-05: where the track's reported place jumped and the clock kept its own time, CHUCK_PHLEG_BLEED_CLOCK_KEPT,
+                // the end can no longer meet the track's; the plan still holds.)
                 const float Ml = Bl->GetSweepEndMusic();
-                const bool bEarly = Run->Note.Contains(TEXT("swept_early"));
-                const bool bTrackEnd = !Bl->IsMusicTimed() || (Ml >= 0.f && (Ml > APhlegBleed::TrackSeconds - .8f || Ml < .8f));
+                const bool bEarly = false;
+                const bool bTrackEnd = !Bl->IsMusicTimed() || Bl->GetClockJumps() > 0 || (Ml >= 0.f && (Ml > APhlegBleed::TrackSeconds - .8f || Ml < .8f));
                 const bool bOnPlan = bEarly || (Bl->WasSweptBySurge() && FMath::Abs(Bl->GetSweepEndClock() - Bl->GetEndAt()) < .6f);
                 const bool bPass = bMoat && LandFallen >= 15 && Bl->GetSweeps() == 1 && Bl->GetSweepEnds() == 1 && Bl->GetRearms() >= 1 && Bl->GetDeathsIn() >= 1   // (its own count: placing him resets the trial's)
                     && Run->Note.Contains(TEXT("death_kept=1")) && bShore && Bl->GetMissing() == 0 && Bl->GetSlabCount() + Bl->GetKeptCells() == FieldCols * FieldRows
-                    && bTrackEnd && bOnPlan;
+                    && bTrackEnd && bOnPlan
+                    // (2026-12-04) the river a drowning, back by the breach; the rupture's five lines; the cutscene's four shots,
+                    // the trio struck; him in the water, never riding over it (his centre at most 2 cm over its surface).
+                    && Run->Note.Contains(TEXT("drown_kept=1")) && B->GetRuptureSpoken() == 5 && Bl->GetShotsSeen() >= 4 && Run->Note.Contains(TEXT("struck=3"))
+                    && Run->Note.Contains(TEXT("taken_s=")) && !Run->Note.Contains(TEXT("worst_over=-1000000000")) && FCString::Atof(*Run->Note.Mid(Run->Note.Find(TEXT("worst_over=")) + 11)) < 2.f;
                 Next(bPass, Run->Note + FString::Printf(TEXT("starts=%d rearms=%d pressed=%d held=%d kept=%d track_end=%d on_plan=%d at_return=%s"), Bl->GetStarts(), Bl->GetRearms(),
                     Bl->GetPressedFalls(), Bl->GetHeldFalls(), Bl->GetKeptCells(), bTrackEnd ? 1 : 0, bOnPlan ? 1 : 0, *P.ToString()));
             }

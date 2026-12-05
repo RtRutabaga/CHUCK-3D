@@ -42,7 +42,7 @@ namespace
     }
 }
 
-int32 AFeyJelly::Holds = 0, AFeyJelly::Releases = 0, AFeyJelly::Shakes = 0, AFeyJelly::Refusals = 0, AFeyJelly::Blocks = 0, AFeyJelly::Dips = 0;
+int32 AFeyJelly::Holds = 0, AFeyJelly::Releases = 0, AFeyJelly::Shakes = 0, AFeyJelly::Refusals = 0, AFeyJelly::Blocks = 0, AFeyJelly::Dips = 0, AFeyJelly::Flees = 0;
 float AFeyJelly::TopSpeed = 0.f;
 FVector AFeyJelly::TestStick = FVector::ZeroVector;
 bool AFeyJelly::bTestStick = false;
@@ -113,7 +113,7 @@ void AFeyJelly::Init(int32 InDistrict, const FVector& HomeWorld, int32 InIndex)
 void AFeyJelly::ResetJelly()
 {
     if (Rider.IsValid()) { Rider->EndJellyHang(false); Rider.Reset(); }
-    Vel = Accel = FVector::ZeroVector; Swing = SwingRate = FVector2D::ZeroVector; SwingQ = FQuat::Identity; Lift = 0; RefuseTime = 0; bRefusing = false;
+    Vel = Accel = FVector::ZeroVector; Swing = SwingRate = FVector2D::ZeroVector; SwingQ = FQuat::Identity; Lift = 0; RefuseTime = 0; bRefusing = false; FleeUntil = -1.f;
     float G = Home.Z, Top = 1e9f; Heights(Home + FVector(0, 0, 300.f), G, Top);
     GroundZ = G;
     SetActorLocation(FVector(Home.X, Home.Y, G + IdleGripUp + ArmDrop), false, nullptr, ETeleportType::TeleportPhysics);
@@ -153,6 +153,8 @@ bool AFeyJelly::Heights(const FVector& At, float& Ground, float& MaxTop) const
     }
     if (!bAny) return false;
     Ground = Best;
+    // (2026-12-04) Over the Deepwood's bog its water is his ground: he is carried over it, not down to its bed.
+    { const FVector L = FeyLocal(At); if (District == FeyMap::Deepwood && FeyMap::BogK(L.X, L.Y) > .05f) Ground = FMath::Max(Ground, static_cast<float>(FeyWorld(FVector(L.X, L.Y, FeyMap::Bog().WaterZ)).Z)); }
     // Overhead: the lowest thing above where he hangs, up to where the bell would ride.
     MaxTop = 1e9f;
     FHitResult H;
@@ -265,6 +267,17 @@ bool AFeyJelly::Hold(AChuckCharacter* Chuck)
     return true;
 }
 
+void AFeyJelly::Flee(const FVector& From)
+{
+    // (the user: "if they catch him the jelly fish flies off")
+    if (Rider.IsValid()) Release(false);
+    FleeDir = (GetActorLocation() - From).GetSafeNormal2D();
+    if (FleeDir.IsNearlyZero()) FleeDir = FRotator(0, FacingYaw, 0).Vector();
+    FleeUntil = Clock + 3.f;
+    ++Flees;
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLY_FLEE jelly=%d at=%s"), Index, *FeyLocal(GetActorLocation()).ToCompactString());
+}
+
 void AFeyJelly::Release(bool bShaken)
 {
     if (AChuckCharacter* C = Rider.Get()) C->EndJellyHang(bShaken);
@@ -283,10 +296,13 @@ void AFeyJelly::Tick(float DeltaSeconds)
     if (Rider.IsValid() && Rider->GetJellyMount() != this) { Rider.Reset(); if (State == EState::Rise || State == EState::Held) SetState(EState::Wait); }
     FVector Want = FVector::ZeroVector;
     if (State == EState::Rise || State == EState::Held) Ride(Dt, Want); else Think(Dt, Want);
+    // (2026-12-04) Torn from him by a bog hand: off and away at speed for a few seconds, then back to drifting home.
+    const bool bFleeing = Clock < FleeUntil;
+    if (bFleeing) { Want = FleeDir; RefuseDir(GetActorLocation(), Want); FacingYaw = FMath::FInterpTo(FacingYaw, FacingYaw + FMath::FindDeltaAngleDegrees(FacingYaw, static_cast<float>(FleeDir.Rotation().Yaw)), Dt, 3.f); }
     Lift = FMath::FInterpTo(Lift, Rider.IsValid() ? 1.f : 0.f, Dt, Rider.IsValid() ? 1.6f : .8f);
     if (State == EState::Rise && Lift > .95f) SetState(EState::Held);
     const bool bHeld = Rider.IsValid();
-    Move(Dt, Want, bHeld ? Speed : DriftSpeed, bHeld ? 650.f : 120.f);
+    Move(Dt, Want, bHeld ? Speed : bFleeing ? Speed * .8f : DriftSpeed, bHeld || bFleeing ? 650.f : 120.f);
     if (bHeld && GetActorLocation() != FVector::ZeroVector) TopSpeed = FMath::Max(TopSpeed, static_cast<float>(Vel.Size2D()));
     UpdateSwing(Dt);
     // The pulse: quicker the faster it goes.

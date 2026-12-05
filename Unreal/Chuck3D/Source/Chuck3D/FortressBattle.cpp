@@ -62,8 +62,17 @@ namespace
         {0, TEXT("HeroFighter"), TEXT("fortress_00"), .45f},   // "The fractures are spreading faster than we can bind them!"
         {1, TEXT("HeroWizard"), TEXT("fortress_00"), .35f},    // "Then we hold this one shut. Keep that thing away from the breach!"
         {2, TEXT("HeroRanger"), TEXT("fortress_00"), .35f},    // "I have the fiend. Finish the repair!"
-        {3, TEXT("PitFiend"), TEXT("fiend_01"), .5f}};         // (Infernal: its answer, the last word)
-    constexpr int32 FortEntranceLines = UE_ARRAY_COUNT(FortLines);
+        {3, TEXT("PitFiend"), TEXT("fiend_01"), .5f},          // (Infernal: its answer, the last word)
+        // (2026-12-04, the user's words; their audio to come) The rupture's turn, before the surge: the wizard finds it is not
+        // anchored to the Prime, the last line his warning as the surge's cutscene takes the view. APhlegBleed plays them, by
+        // SayRuptureLine; Gap is the pause before each, after the one before it ends.
+        {1, TEXT("HeroWizard"), TEXT("fortress_01"), 0.f},     // "Wait... this rupture isn't anchored to the Prime Material Plane!"
+        {0, TEXT("HeroFighter"), TEXT("fortress_01"), .35f},   // "So? What does that mean?"
+        {1, TEXT("HeroWizard"), TEXT("fortress_02"), .3f},     // "My wards are attuned to the wrong plane! I'm not closing the rupture, I'm amplifying it!"
+        {2, TEXT("HeroRanger"), TEXT("fortress_01"), .3f},     // "What do we do?"
+        {1, TEXT("HeroWizard"), TEXT("fortress_03"), .35f}};   // "BRACE YOURSELVES!"
+    constexpr int32 FortEntranceLines = 5;
+    constexpr int32 FortRuptureLines = UE_ARRAY_COUNT(FortLines) - FortEntranceLines;
     const TCHAR* const FortSpeakers[] = {TEXT("Fighter"), TEXT("Wizard"), TEXT("Ranger"), TEXT("Pit Fiend")};
     int32 FortVoice(int32 Line)
     {
@@ -86,7 +95,8 @@ namespace
         const int32 V = FortVoice(Line);
         if (V == INDEX_NONE || T < 0.f) return 0.f;
         const NPCVoiceData::FLine& L = NPCVoiceData::Lines[V];
-        if (L.Frames < 2) return 0.f;
+        // (a line still without its audio: its jaw kept moving to the subtitle's pace)
+        if (L.Frames < 2) return T < L.Seconds ? .3f + .45f * FMath::Abs(FMath::Sin(T * 10.3f)) * (.6f + .4f * FMath::Sin(T * 3.1f)) : 0.f;
         const float F = T * NPCVoiceData::EnvelopeRate;
         const int32 A = FMath::Clamp(FMath::FloorToInt(F), 0, L.Frames - 1), B = FMath::Min(A + 1, L.Frames - 1);
         return FMath::Lerp(static_cast<float>(L.Envelope[A]), static_cast<float>(L.Envelope[B]), F - FMath::FloorToFloat(F)) / 255.f;
@@ -563,6 +573,25 @@ bool ATempleSanctumBattle::GetFortressSubtitle(FString& Speaker, FString& Text) 
     Speaker = FortSpeakers[FortLines[FortLine].Who];
     Text = DockSubtitles::At(FortText(FortLine), Len, FortTalkT);
     return true;
+}
+
+float ATempleSanctumBattle::GetRuptureLineSeconds(int32 K)
+{
+    return K >= 0 && K < FortRuptureLines ? FortSeconds(FortEntranceLines + K) : 0.f;
+}
+
+float ATempleSanctumBattle::GetRuptureLineGap(int32 K)
+{
+    return K >= 0 && K < FortRuptureLines ? FortLines[FortEntranceLines + K].Gap : 0.f;
+}
+
+int32 ATempleSanctumBattle::GetRuptureLineCount() { return FortRuptureLines; }
+
+void ATempleSanctumBattle::SayRuptureLine(int32 K)
+{
+    if (K < 0 || K >= FortRuptureLines || !IsFortress()) return;
+    FortSay(FortEntranceLines + K);
+    ++RuptureSpoken;
 }
 
 bool ATempleSanctumBattle::IsFiendSpeaking() const

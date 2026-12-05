@@ -261,6 +261,22 @@ namespace
     float MazeRadius(float X, float Y) { return FVector2D(X - Table[Maze].Hub.X, Y - Table[Maze].Hub.Y).Size(); }
 
     float MoatK(float X, float Y);
+    // ---------------------------------------------------------------- the bog (the user, 2026-12-04)
+    // "in Feywild Deep Wood, replace the path to Dense Wood 2 with an eerie bog, it's ok if it's technically possible to
+    // scramble around but it should at least discourage walking around it if not outright making it impossible, the goal
+    // is to make it so the player needs to use one of the flying jellyfish mounts": black water in a half ring round Dense
+    // Wood 2's mouth on the Deepwood's north edge, out to the district's west wall, the rims steep where it meets them; the
+    // mouth on a small far bank inside it. Its hands are FeyBog.h's.
+    constexpr float BogIn = 1500.f, BogOut = 4600.f, BogWater = -40.f, BogBed = -110.f;
+    const FVector2D BogC(-86500.f, -15000.f + DeepShift);   // (the Deepwood's mouth on the way to Dense Wood 2)
+    /** Its distance from the mouth, the edge wobbled so it is no circle. */
+    float BogRad(float X, float Y) { const FVector2D D(X - BogC.X, Y - BogC.Y); const float A = FMath::Atan2(D.Y, D.X); return D.Size() / (1.f + .06f * FMath::Sin(3.f * A + 1.f) + .04f * FMath::Sin(7.f * A + 2.f)); }
+    float BogKOf(float X, float Y)
+    {
+        if (Y > BogC.Y + 50.f || X < -92000.f || X > -78000.f) return 0.f;
+        const float R = FVector2D::Distance(FVector2D(X, Y), BogC);
+        return Smooth(BogIn, BogIn + 260.f, R) * Smooth(BogOut + 280.f, BogOut, BogRad(X, Y));
+    }
     // (2026-11-23) The hag's cottage: just off the trail from the Crossroads into the Deepwood, on its outer side (away from the
     // hub), its door facing the trail across a small fenced garden, so he passes close by it. X, Y its middle, Z its yaw.
     const FVector& HagSpot()
@@ -309,6 +325,17 @@ namespace
             H += 80.f * Noise(X, Yn, 1100, 50) + 40.f * Noise(X, Yn, 330, 51);
             const FVector& Hs = HagSpot(); const float Dh = FVector2D::Distance(FVector2D(X, Y), FVector2D(Hs));   // (2026-11-23: the cottage's ground levelled)
             if (Dh < 1300.f) H = FMath::Lerp(H, DeepRaw(Hs.X, Hs.Y), Smooth(1300.f, 800.f, Dh));
+            // (2026-12-04) The bog: the far bank level with the mouth, the bed under the black water, the near shore never
+            // under it (so the water ends at its edge), wet to a few metres back.
+            const float Rb = FVector2D::Distance(FVector2D(X, Y), BogC);
+            if (Rb < BogOut + 2000.f && Y < BogC.Y + 50.f)
+            {
+                const float Rw = BogRad(X, Y), K = BogKOf(X, Y);
+                H = FMath::Lerp(H, 4.f + 5.f * Noise(X, Y, 300, 95), Smooth(BogIn + 250.f, BogIn - 300.f, Rb));
+                H = FMath::Lerp(H, FMath::Max(H, BogWater + 24.f + 10.f * Noise(X, Y, 220, 97)), Smooth(BogOut + 1300.f, BogOut + 300.f, Rw) * (1.f - K));
+                H = FMath::Lerp(H, BogBed + 20.f * Noise(X, Y, 260, 96), K);
+                Wet = FMath::Max(Wet, FMath::Max(K, .7f * Smooth(BogOut + 600.f, BogOut + 100.f, Rw) * Smooth(BogIn - 500.f, BogIn, Rb)));
+            }
             break;
         }
         case Highmeadow:
@@ -340,7 +367,7 @@ namespace
             break;
         default: break;
         }
-        const float Pd = PathDist(D, X, Y);
+        const float Pd = D == Deepwood && BogKOf(X, Y) > 0.f ? 1e9f : PathDist(D, X, Y);   // (2026-12-04: no road through the bog)
         float Pk = Smooth(260.f, 120.f, Pd);
         if (D == Maze) Pk = FMath::Max(Pk, Smooth(13900.f, 13500.f, MazeRadius(X, Y)));
         H -= 7.f * Pk;
@@ -356,7 +383,9 @@ namespace
         if (D == Riverbank) E = FMath::Min(X - Ds.X0, FMath::Min(Y - Ds.Y0, Ds.Y1 - Y));
         float Open = 0;
         if (D == Highmeadow) Open = Smooth(6000.f, 7500.f, Y) * Smooth(18500.f, 17000.f, Y) * Smooth(Ds.X0 + 3500.f, Ds.X0 + 2000.f, X);
-        H += (1250.f + 250.f * Noise(X, Yn, 1300, D + 80)) * Smooth(1900.f, 0.f, E) * (1.f - Notch) * (1.f - Open);
+        // (2026-12-04) Where the Deepwood's bog meets its rims they rise sheer out of the water: no ledge to go round it on.
+        const float Sheer = D == Deepwood && Y < BogC.Y + 50.f ? Smooth(BogOut + 1100.f, BogOut + 200.f, BogRad(X, Y)) : 0.f;
+        H += (1250.f + 250.f * Noise(X, Yn, 1300, D + 80)) * FMath::Lerp(Smooth(1900.f, 0.f, E), Smooth(1900.f, 1150.f, E), Sheer) * (1.f - Notch) * (1.f - Open);
         if (D == Highmeadow) H += Open * (260.f * Smooth(1000.f, 300.f, FVector2D::Distance(FVector2D(X, Y), Overlook)) - 2700.f * Smooth(Ds.X0 + 1000.f, Ds.X0 + 250.f, X));   // (a knoll at the brink, then the drop)   // (2026-11-20: the overlook's edge falls away, so the maze shows below)
         if (D == Riverbank) H = FMath::Lerp(H, Fey::Ground(X, Y), Smooth(-7500.f, -4300.f, X));   // (into the look slice's own land)
         if (D == LilyMere) { const float K = MoatK(X, Y); H = FMath::Lerp(H, -170.f, K); Wet = FMath::Max(Wet, K); }   // (the deep water, through the rim to the edge)
@@ -1403,7 +1432,7 @@ namespace
             break;
         }
         case 4: { const TArray<FVector2D>& R = S.SpurOf[Deepwood]; At = Redcap + (R[R.Num() - 2] - Redcap).GetSafeNormal() * 800.f; Look = Redcap; break; }
-        case 5: { const TArray<FVector2D>& R = S.RoadOf[Deepwood][7]; At = R[2]; Look = R[0]; break; }
+        case 5: { At = FVector2D(FeyMap::Bog().NearBank); Look = BogC; break; }   // (2026-12-04: the bog's near bank, where a death in it returns him)
         case 6: { const TArray<FVector2D>& R = S.RoadOf[Highmeadow][8]; At = R[3]; Look = R[4]; break; }   // (2026-11-28: on the road in from Dense Wood 2, short of the rapids)
         case 7: { const TArray<FVector2D>& R = S.SpurOf[Highmeadow]; At = FMath::Lerp(R[R.Num() - 2], R.Last(), .82f); Look = Table[Maze].Hub; break; }
         case 8: { const TArray<FVector2D>& R = MazeData().Route; const int32 M = R.Num() / 2; At = R[M]; Look = R[M + 1]; break; }
@@ -1477,7 +1506,28 @@ void FeyReachSpots(const FVector& World)
 void FeyForgetSpots() { for (bool& R : Reached) R = false; for (int32& A : ReachedAt) A = 0; }
 
 bool FeyMap::IsPad(float X, float Y) { for (const FVector& P : MoatPads()) if (FVector2D::DistSquared(FVector2D(X, Y), FVector2D(P)) < FMath::Square(P.Z)) return true; return false; }
-bool FeyMap::InDeepWater(float X, float Y) { return MoatK(X, Y) > .5f; }
+bool FeyMap::InDeepWater(float X, float Y) { return MoatK(X, Y) > .5f || BogKOf(X, Y) > .5f; }
+float FeyMap::BogK(float X, float Y) { return BogKOf(X, Y); }
+const FeyMap::FBog& FeyMap::Bog()
+{
+    static const FBog B = []()
+    {
+        // The near bank: on the road in from the ring, the first ground 9 m clear of the water, facing the mouth.
+        const TArray<FVector2D>& R = Data().RoadOf[Deepwood][7];
+        FVector2D At = R.Last();
+        for (int32 I = R.Num() - 1; I > 0; --I)
+            for (int32 K = 0; K <= 40; ++K)
+            {
+                const FVector2D P = FMath::Lerp(R[I], R[I - 1], K / 40.f);
+                if (BogRad(P.X, P.Y) < BogOut + 900.f) { I = 0; break; }
+                At = P;
+            }
+        const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(BogC.Y - At.Y, BogC.X - At.X));
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG near_bank=%.0f,%.0f yaw=%.0f"), At.X, At.Y, Yaw);
+        return FBog{BogC, BogIn, BogOut, BogWater, BogBed, FVector(At.X, At.Y, Yaw)};
+    }();
+    return B;
+}
 const TArray<FVector>& FeyMap::LilyPads() { return MoatPads(); }
 FVector2D FeyMap::OverlookAt() { return Overlook; }
 FVector2D FeyMap::RedcapAt() { return Redcap; }
@@ -1668,6 +1718,22 @@ namespace
                 const int32 Q = Base + A * (N + 1) + B, Rr = Q + N + 1;
                 if (FVector2D::Distance(FVector2D(W.V[Q]), FVector2D(Gl.Spring)) < Sr * 1.25f) W.Quad(Q, Q + 1, Rr + 1, Rr);   // (a round pool; its edge under the bank)
             }
+        }
+        if (D == Deepwood)   // (2026-12-04) the bog's black water: a half ring round the mouth, out under its shores and the rims
+        {
+            FMapSurf& W = Plan.Surfs.AddDefaulted_GetRef(); W.Mat = MWater; W.bSolid = false; W.bShadow = false;
+            constexpr int32 Around = 120, Across = 22;
+            const int32 Base = W.V.Num();
+            for (int32 A = 0; A <= Around; ++A)
+                for (int32 B = 0; B <= Across; ++B)
+                {
+                    const float Ang = -PI * A / Around, Rr = FMath::Lerp(BogIn - 150.f, BogOut * 1.12f + 450.f, float(B) / Across);
+                    FVector2D P = BogC + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang)) * Rr;
+                    P.X = FMath::Clamp(P.X, Ds.X0 + 20.f, Ds.X1 - 20.f); P.Y = FMath::Clamp(P.Y, Ds.Y0 + 20.f, Ds.Y1 - 20.f);
+                    // (black; a little less so in the open middle, so its surface reads)
+                    W.Vert(FVector(P.X, P.Y, BogWater), FVector::UpVector, P / 200.f, FLinearColor(.12f * Smooth(BogIn, BogIn + 1200.f, Rr), 0, 0, 1).ToFColor(false));
+                }
+            for (int32 A = 0; A < Around; ++A) for (int32 B = 0; B < Across; ++B) { const int32 Q = Base + A * (Across + 1) + B, Rr = Q + Across + 1; W.Quad(Q, Q + 1, Rr + 1, Rr); }
         }
         if (D == LilyMere)
         {
@@ -2095,7 +2161,7 @@ namespace
                 for (int32 I = 0; I < Sp.Arrows.Num(); ++I)
                     SignBoard(Sg, FVector(Sp.At.X, Sp.At.Y, Z + SignArrowZ(I)), Sp.Arrows[I].X, Sp.Arrows[I].Y, SignSeed(Sp.At, I));
             }
-            for (int32 I = Plan.Surfs.Num() - 1; I >= 0; --I) if (Plan.Surfs[I].V.IsEmpty()) Plan.Surfs.RemoveAt(I);
+            for (int32 I = Plan.Surfs.Num() - 1; I >= 0; --I) if (Plan.Surfs[I].V.IsEmpty()) Plan.Surfs.RemoveAt(I, 1, EAllowShrinking::No);
         }
         // ------------------------------ the Deepwood: its blue lights low among the roots, its mist
         if (D == Deepwood)
@@ -2111,6 +2177,9 @@ namespace
             // (2026-11-22, the user: the reference's blue lamps, deepwood-lantern-path.png) Crooked wooden posts along the paths,
             // each with a hooked arm and a hanging iron lantern of blue glass that lights the way a deep blue.
             {
+                // (2026-12-05: room for both first, so taking the second never moves the first: the bog's water surface made it
+                // reallocate here, and the posts were written through a dangling reference - a crash on the packaged build's worker)
+                Plan.Surfs.Reserve(Plan.Surfs.Num() + 2);
                 FMapSurf& Posts = Plan.Surfs.AddDefaulted_GetRef(); Posts.Mat = MRoot;
                 FMapSurf& Lamps = Plan.Surfs.AddDefaulted_GetRef(); Lamps.Mat = MPlant; Lamps.bSolid = false; Lamps.bShadow = false;
                 const FColor Wood = FLinearColor(.4f, .75f, 0, 1).ToFColor(false), Iron(30, 30, 36, 0), Glass(70, 150, 255, 225);
@@ -2125,6 +2194,7 @@ namespace
                             ++Count;
                             const FVector B(P.X, P.Y, Land(D, P.X, P.Y) - 20.f), Arm(-Sd.X, -Sd.Y, 0.f), Tw(Tn.X, Tn.Y, 0.f);
                             const float Lean = Rl.FRandRange(-1.f, 1.f), Hgt = Rl.FRandRange(235.f, 270.f);
+                            if (BogRad(P.X, P.Y) < BogOut + 500.f && P.Y < BogC.Y + 50.f) continue;   // (2026-12-04: none in or by the bog; after the draws, so the rest keep theirs)
                             const FVector Pts[] = {B, B + FVector(0, 0, Hgt * .38f) + Tw * 9.f * Lean - Arm * 4.f, B + FVector(0, 0, Hgt * .75f) - Tw * 7.f * Lean - Arm * 6.f,
                                                    B + FVector(0, 0, Hgt) + Arm * 8.f, B + FVector(0, 0, Hgt + 24.f) + Arm * 42.f, B + FVector(0, 0, Hgt + 14.f) + Arm * 78.f, B + FVector(0, 0, Hgt - 4.f) + Arm * 90.f};
                             Posts.Pipe(Pts, 9.f, 3.5f, 8, 5, Wood, float(Count) * 2.7f);
@@ -2206,7 +2276,7 @@ namespace
         auto Free = [&](float X, float Y, float Clear)
         {
             if (Edge(X, Y) < 120.f || PathDist(D, X, Y) < Clear || MouthNear(D, FVector2D(X, Y), 1600.f) >= 0) return false;
-            float Wet; Land(D, X, Y, nullptr, &Wet); if (Wet > .3f) return false;
+            float Wet; Land(D, X, Y, nullptr, &Wet); if (Wet > .3f && D != Deepwood) return false;   // (2026-12-04: the Deepwood's bog is cleared after its planting, so the rest of it keeps its place)
             if (D == Crossroads && FVector2D::Distance(FVector2D(X, Y), Ds.Hub) < 2600.f) return false;
             if (D == Maze && MazeRadius(X, Y) < (Clear > 300.f ? 15200.f : 13700.f)) return false;   // (trees clear of the outer hedge)
             if (D == Highmeadow && FVector2D::Distance(FVector2D(X, Y), Overlook) < 1200.f) return false;
@@ -2672,6 +2742,61 @@ namespace
             const float X = R.FRandRange(Ds.X0, Ds.X1), Y = R.FRandRange(Ds.Y0, Ds.Y1);
             if (Free(X, Y, 950.f)) Put(KRock0 + R.RandRange(0, 5), X, Y, R.FRandRange(.7f, 2.2f), R.FRandRange(0.f, 360.f), 18.f, 10.f);
         }
+        // ------------------------------ the Deepwood's bog (2026-12-04): its water cleared of the planting (after it, so the
+        // rest of the Deepwood keeps every place it had), reeds at its shores, dead snags standing in it, mist low over it.
+        if (D == Deepwood)
+        {
+            int32 Cleared = 0;
+            for (TArray<FTransform>& L : Plan.Inst)
+                Cleared += L.RemoveAll([](const FTransform& Xf) { const FVector P = Xf.GetLocation(); return BogKOf(P.X, P.Y) > .02f || (BogRad(P.X, P.Y) < BogOut + 380.f && P.Y < BogC.Y + 50.f && FVector2D::Distance(FVector2D(P), BogC) > BogIn - 100.f); });
+            Cleared += Plan.Walls.RemoveAll([](const auto& W) { return BogKOf(W.C.X, W.C.Y) > .02f; });
+            FRandomStream Rb(8686);
+            int32 Reeds = 0, Snags = 0;
+            for (int32 I = 0; I < 2600; ++I)
+            {
+                const float Ang = Rb.FRandRange(-PI, 0.f), Rr = Rb.FRandRange(BogIn - 650.f, BogOut * 1.12f + 900.f);
+                const FVector2D P = BogC + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang)) * Rr;
+                const float S = Rb.FRandRange(2.2f, 3.8f), Yaw = Rb.FRandRange(0.f, 360.f), Ch = Rb.FRand();
+                if (P.X < Ds.X0 + 300.f || P.Y > Ds.Y1 - 300.f) continue;
+                const float Rw = BogRad(P.X, P.Y), Rc = FVector2D::Distance(P, BogC);
+                // (in the shallows at its edges and on its shores, thick in clumps)
+                const float Band = FMath::Max(Smooth(BogOut - 450.f, BogOut, Rw) * Smooth(BogOut + 1000.f, BogOut + 400.f, Rw), Smooth(BogIn - 700.f, BogIn - 300.f, Rc) * Smooth(BogIn + 250.f, BogIn, Rc));
+                if (Ch > Band * Smooth(-.25f, .2f, Noise(P.X, P.Y, 700, 98)) || FMath::Abs(Land(D, P.X, P.Y) - Land(D, P.X + 60.f, P.Y)) > 45.f) continue;
+                Plan.Inst[KGrass1].Add(FTransform(FRotator(Rb.FRandRange(-6.f, 6.f), Yaw, Rb.FRandRange(-6.f, 6.f)), FVector(P.X, P.Y, Land(D, P.X, P.Y) - 2.f), FVector(S)));
+                ++Reeds;
+            }
+            // Dead trees standing in the water, crooked, bare, a few broken limbs; clear of the way straight across.
+            FMapSurf& Dead = Plan.Surfs.AddDefaulted_GetRef(); Dead.Mat = MRoot;
+            const FColor Wood = FLinearColor(.25f, .45f, 0, 1).ToFColor(false);
+            const FVector2D Near(Bog().NearBank), Across = (BogC - Near).GetSafeNormal();
+            for (int32 I = 0; I < 40 && Snags < 11; ++I)
+            {
+                const float Ang = Rb.FRandRange(-PI + .15f, -.15f), Rr = Rb.FRandRange(BogIn + 700.f, BogOut - 500.f);
+                const FVector2D P = BogC + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang)) * Rr;
+                const float H0 = Rb.FRandRange(320.f, 680.f), R0 = Rb.FRandRange(14.f, 26.f), Lx = Rb.FRandRange(-1.f, 1.f), Ly = Rb.FRandRange(-1.f, 1.f), Sd = Rb.FRandRange(0.f, 100.f);
+                const FVector2D Q = P - Near; const float Off = FMath::Abs(Q.X * Across.Y - Q.Y * Across.X);
+                if (P.X < Ds.X0 + 400.f || Off < 450.f || BogKOf(P.X, P.Y) < .9f) continue;
+                const FVector B(P.X, P.Y, BogBed - 10.f), Lean(Lx * .16f, Ly * .16f, 1.f);
+                const FVector Trunk[] = {B, B + Lean * H0 * .35f + FVector(Ly * 8.f, -Lx * 8.f, 0.f), B + Lean * H0 * .7f - FVector(Ly * 10.f, -Lx * 6.f, 0.f), B + Lean * H0};
+                Dead.Pipe(Trunk, R0, R0 * .3f, 7, 6, Wood, Sd);
+                for (int32 K = 0; K < 3; ++K)
+                {
+                    const float U = .45f + .17f * K, A = Rb.FRandRange(0.f, 2.f * PI), Ln = Rb.FRandRange(90.f, 200.f) * (1.f - .2f * K);
+                    const FVector From = B + Lean * H0 * U, Out(FMath::Cos(A), FMath::Sin(A), 0.f);
+                    const FVector Limb[] = {From, From + Out * Ln * .5f + FVector(0, 0, Ln * .35f), From + Out * Ln + FVector(0, 0, Ln * .45f + Rb.FRandRange(-30.f, 40.f))};
+                    Dead.Pipe(Limb, R0 * (.45f - .08f * K), 2.f, 5, 4, Wood, Sd + K);
+                }
+                ++Snags;
+            }
+            // Mist lying low on it.
+            for (int32 I = 0; I < 22; ++I)
+            {
+                const float Ang = Rb.FRandRange(-PI + .1f, -.1f), Rr = Rb.FRandRange(BogIn + 300.f, BogOut);
+                const FVector2D P = BogC + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang)) * Rr;
+                Plan.Veils.Add(FVector4(FMath::Max(P.X, Ds.X0 + 500.f), P.Y, BogWater + Rb.FRandRange(40.f, 160.f), Rb.FRandRange(900.f, 1600.f)));
+            }
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_PLAN cleared=%d reeds=%d snags=%d"), Cleared, Reeds, Snags);
+        }
         // ------------------------------ the Deepwood's light from its glowing things (2026-11-21, the user: less from the
         // floor's lights, more from the mushrooms and the trees' glowing bits). Where its glowing caps gather, a soft light of
         // their colour, stronger the more of them there are; its fungi and the veins in its oaks glow brighter (AFeyDistrict).
@@ -2785,19 +2910,20 @@ bool AFeyDistrict::Step(double BudgetMs)
             if (S.bSolid) Mesh->SetCollisionProfileName(TEXT("BlockAll"));
             Mesh->SetCastShadow(S.bShadow); Mesh->SetHiddenInGame(S.bHidden);
             Triangles += S.T.Num() / 3;
-            if ((District == LilyMere || District == DenseWood1) && S.Mat == MWater && !Mirror && Mats.IsValidIndex(MWater) && Mats[MWater])
+            if ((District == LilyMere || District == DenseWood1 || District == Deepwood) && S.Mat == MWater && !Mirror && Mats.IsValidIndex(MWater) && Mats[MWater])
             {
                 // (2026-11-23, the wonder pass: mirror water at the lily-pad crossing) One capture taken from the great pool's
                 // middle once the mere stands (and again when its textures have streamed in), the water reflecting it carried
                 // out to about the trees' distance (M_FeyWater's Probe and Reach). Never drawn again per frame.
-                const FVector At = District == DenseWood1 ? FVector(GladeData().Spring.X, GladeData().Spring.Y, GladeData().WaterZ + 45.f) : FVector(Pools[1].X, Pools[1].Y, 70.f);   // (2026-11-29: and the glade's spring)
+                const FVector BogMid(BogC.X - 500.f, BogC.Y - (BogIn + BogOut) * .5f, BogWater + 60.f);   // (2026-12-04: and the Deepwood's bog)
+                const FVector At = District == DenseWood1 ? FVector(GladeData().Spring.X, GladeData().Spring.Y, GladeData().WaterZ + 45.f) : District == Deepwood ? BogMid : FVector(Pools[1].X, Pools[1].Y, 70.f);   // (2026-11-29: and the glade's spring)
                 MirrorTarget = NewObject<UTextureRenderTargetCube>(this); MirrorTarget->Init(512, PF_FloatRGBA); MirrorTarget->ClearColor = FLinearColor::Black; MirrorTarget->UpdateResourceImmediate(true);
                 Mirror = NewObject<USceneCaptureComponentCube>(this); Mirror->SetupAttachment(RootComponent); Mirror->SetRelativeLocation(At);
                 Mirror->TextureTarget = MirrorTarget; Mirror->CaptureSource = SCS_SceneColorHDR; Mirror->bCaptureEveryFrame = false; Mirror->bCaptureOnMovement = false;
                 Mirror->HideComponent(Mesh); if (AActor* Chuck = UGameplayStatics::GetPlayerPawn(this, 0)) Mirror->HideActorComponents(Chuck);
                 Mirror->RegisterComponent();
                 auto* Mid = UMaterialInstanceDynamic::Create(Mats[MWater], this);
-                Mid->SetTextureParameterValue(TEXT("Reflection"), MirrorTarget); Mid->SetVectorParameterValue(TEXT("Probe"), FLinearColor(At.X, At.Y, At.Z, 0)); Mid->SetVectorParameterValue(TEXT("Reach"), District == DenseWood1 ? FLinearColor(1600.f, 1600.f, 1200.f, 0) : FLinearColor(7000.f, 7000.f, 2600.f, 0));
+                Mid->SetTextureParameterValue(TEXT("Reflection"), MirrorTarget); Mid->SetVectorParameterValue(TEXT("Probe"), FLinearColor(At.X, At.Y, At.Z, 0)); Mid->SetVectorParameterValue(TEXT("Reach"), District == DenseWood1 ? FLinearColor(1600.f, 1600.f, 1200.f, 0) : District == Deepwood ? FLinearColor(3800.f, 3800.f, 1800.f, 0) : FLinearColor(7000.f, 7000.f, 2600.f, 0));
                 Mesh->SetMaterial(0, Mid);
                 for (const float When : {4.f, 12.f})
                 {

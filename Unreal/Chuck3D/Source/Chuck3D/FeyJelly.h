@@ -43,6 +43,9 @@ public:
     bool Hold(AChuckCharacter* Chuck);
     /** He lets go (bShaken: it shook him off, on its way out of the district). */
     void Release(bool bShaken);
+    /** (2026-12-04) A bog hand has him: it lets go and flies off, away from From, for a few seconds (FeyBog.h). */
+    void Flee(const FVector& From);
+    bool IsFleeing() const { return Clock < FleeUntil; }
     /** For him while he hangs: the point between his paws (world), the swing's turn (the arms and he swing as one from
      *  under the bell), the way he faces, and how far forward he has swung (degrees, + feet ahead). */
     FVector GetGrip() const { return Grip; }
@@ -68,6 +71,7 @@ public:
     static int32 Holds;
     static int32 Releases;
     static int32 Shakes;
+    static int32 Flees;
     static int32 Refusals;
     static int32 Blocks;      // stopped by too low a passage ahead
     static int32 Dips;        // sank under something overhead
@@ -108,6 +112,8 @@ private:
     FQuat SwingQ = FQuat::Identity;
     float FacingYaw = 0, StateTime = 0, Clock = 0, Phase = 0, Lift = 0, GroundZ = 0, FeetClear = 0, RefuseTime = 0, LastPulse = 0, NextGoal = 0, Wobble = 0;
     bool bRefusing = false, bMeshBuilt = false;
+    float FleeUntil = -1.f;
+    FVector FleeDir = FVector::ZeroVector;
     FRandomStream Rand;
     struct FStrand { TArray<FVector> X, Prev; float Seg = 10.f, R0 = 1.f, R1 = .3f; FVector RootLocal; bool bArm = false; int32 Held = -1; FColor Color; };
     TArray<FStrand> Strands;

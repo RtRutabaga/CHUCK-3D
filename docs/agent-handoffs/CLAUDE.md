@@ -2,6 +2,47 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 5 (later) — Phlegethos light, drowning river, rupture lines and surge cutscene; the Deepwood bog and its hands (Claude)
+
+- **Asked:** brighter Phlegethos (the battle area especially); the first river a death hazard that does not start the
+  Feywild cutscene; five rupture lines (text now, audio later); the bigger river surge as a cinematic cutscene with water
+  crashing in on the battle and Chuck in the water, not floating; in the Deepwood, a bog on the way to Dense Wood 2 that
+  needs a jellyfish, with dark bog-water hands that catch him (jellyfish flees, dragged under, death, respawn at the bog's start).
+- **Source:** `main` at 120e7564.
+- **Done** (details in `docs/regions/PHLEGETHOS.md` "The rupture's lines, the drowning river and the surge's cutscene" and
+  the new `docs/regions/FEYWILD-BOG.md`):
+  - `PhlegethosSetting.*`: sun 1.32, sky 1.4, exposure floor .42 and bias +.08, `BattleFill` spot over the island.
+  - `PhlegethosBleed.*`: `BeginDrown/TickDrown`; rupture-line schedule; `BeginScene`, `TickSceneCast`, `TickSceneCamera`
+    (4 shots), `TickSweep` (front over 9 s, ride in the water, worst over-surface recorded); clock guard
+    `CHUCK_PHLEG_BLEED_CLOCK_KEPT`; `HeroHitAt` kept through `Rearm`.
+  - `FortressBattle.cpp`/`TempleSanctumBattle.h`: lines 5-9, synthetic jaw for text lines, `SayRuptureLine`;
+    `TempleHeroTalk.cpp`: fortress lines duck the music only while a voice plays (the duck through the track's quiet bar
+    made it restart from 0 in editor and package); `dialogue.json` + regenerated `NPCVoiceData.h`.
+  - `ChuckCharacter.*`: friends `APhlegBleed`, `AFeyBog`; carried clip time advances only for FallFlail.
+  - `FeyMap.*`: the bog (`Bog()`, `BogK`, land, wet, water surf, mirror, dressing, near-bank spot); lantern posts' plan now
+    reserves before taking two surface references (the packaged worker crashed building the Deepwood: dangling `Posts`).
+  - `FeyBog.*` (new), `Tools/create_fey_bog_assets.py` (new, `M_FeyBogHand` built), `FeywildSetting::Ring`,
+    `FeyJelly` `Flee` and over-water heights, `FeyLife` spawns the hands and puts a jellyfish on the near bank.
+  - Tests: `PhlegethosTest.cpp` `bleed` (drowning sub, scene checks); `FeyMapTest.cpp` life steps 160-164 and
+    `jelly_near_entrance` measured to the near bank for the bog's way.
+- **Contract:** no rig, scale, control or asset-path changes; one new material asset `/Game/Art/Feywild/Creatures/Bog/M_FeyBogHand`.
+- **Tests actually run:**
+  - Editor `bleed`: pass (`Local/bleed-rupture-8.log`: drown_kept=1, lines=5, shots=4, struck=3, worst_over=-6.0, clock_jumps=0,
+    music_loop=0.01). Earlier runs 2-7 show the track restart that led to the duck change.
+  - Editor life 160-164 (`Local/bog-life-3.log`): all five bog checks ok; the straight-flying rider is caught by the first
+    hand on his line (after measuring his velocity from his movement).
+  - Package verified (Local/verify-package-20261205-054433.log: 50 steps, 182 passes, phleg retried once — its first run failed only `lake_slabs`, the fall stage's slab hops, untouched by this work and a known flake) and promoted as **RuptureBog** (receipt, launcher check, MazeMound kept, TitleMenu pruned). Editor: bleed run 8 clock_jumps=0, feyLife bog steps 160-164 all ok.
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/Phlegethos/Bleed_Scene_*.png`, `Bleed_Swept_*.png`;
+  `.../FeyMap/Life_Bog_*.png`.
+- **Not tested, and known flaws:**
+  - Nothing played by hand; the bog's fairness and the cutscene's pacing are judged from tests and stills only.
+  - When the rupture lines get audio, ducking will again pass through the track's quiet bar (see PHLEGETHOS.md).
+  - The hands are near black and read mostly by silhouette; no dripping water yet. Sounds not auditioned by ear.
+  - The wall shot is framed past the fiend and fighter, who move: its composition varies run to run.
+  - Verify-Menu was not run.
+- **Heavy tools running:** none.
+- **Next owner:** either agent can take the next part; prefer Claude for the bog, the rupture cutscene and wiring the rupture lines' audio once the user supplies it (Codex for Phlegethos/Deepwood setting art).
+
 ## December 5 — Swing launch, high grips, solid logs, facing-pair logs, a mound in the maze (Claude)
 
 - **Asked:** on the Dense Wood brachiation he once "run super super fast into the sky" after swinging to a higher grip;

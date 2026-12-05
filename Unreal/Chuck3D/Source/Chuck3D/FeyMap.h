@@ -56,6 +56,13 @@ namespace FeyMap
     /** A lily pad he hops across the Lily Mere's deep water (X, Y within one), and whether (X, Y) is over that water. */
     bool IsPad(float X, float Y);
     bool InDeepWater(float X, float Y);
+    /** (2026-12-04, the user) The Deepwood's bog round Dense Wood 2's mouth: its middle (the mouth), its far bank's radius
+     *  and its outer edge's, its water and bed (local Z), the near bank where the road comes to it (X, Y; Z the way it faces
+     *  the mouth, degrees). FeyBog.h's hands are in it; only a jellyfish crosses it. */
+    struct FBog { FVector2D C; float RIn, ROut, WaterZ, BedZ; FVector NearBank; };
+    const FBog& Bog();
+    /** 0..1: how much (X, Y) (local) is the bog's water (InDeepWater over half). */
+    float BogK(float X, float Y);
     /** The maze: its cells and the length of the way through. */
     int32 MazeCells();
     float MazeWay();

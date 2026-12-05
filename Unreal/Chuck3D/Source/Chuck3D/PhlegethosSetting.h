@@ -212,6 +212,7 @@ private:
     UPROPERTY() UMaterialInterface* DarkMat = nullptr;
     UPROPERTY() UPointLightComponent* UnderLight = nullptr;   // the lava's light thrown up round him
     UPROPERTY() UPointLightComponent* AheadLight = nullptr;   // and on what is ahead of him
+    UPROPERTY() class USpotLightComponent* BattleFill = nullptr;   // (2026-12-04) the battle's island, from high over it
     UPROPERTY() UDirectionalLightComponent* Sun = nullptr;
     UPROPERTY() UInstancedStaticMeshComponent* Motes = nullptr;
     UPROPERTY() UAudioComponent* Rumble = nullptr;

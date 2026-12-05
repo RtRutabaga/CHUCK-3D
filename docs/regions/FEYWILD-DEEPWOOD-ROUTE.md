@@ -28,7 +28,7 @@ Made on 2026-11-27 (first version):
 
 1. **The Crossroads' direct road to Highmeadow is removed.**
 2. **Nothing is left where it was.** There is no stub, no arch and no clearing.
-3. **The way on out of the Deepwood is plainly findable.** It was "the hidden way"; it is now the road to Dense Wood 2.
+3. **The way on out of the Deepwood is plainly findable.** It was "the hidden way"; it is now the road to Dense Wood 2. (2026-12-05, the user: that road now ends at a bog crossed only on a jellyfish; see [FEYWILD-BOG.md](FEYWILD-BOG.md).)
 
 Made on 2026-11-28 (this revision):
 

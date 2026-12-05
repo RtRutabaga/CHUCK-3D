@@ -12,6 +12,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "FeyMap.h"
 #include "FeyMound.h"
+#include "FeyBog.h"
 #include "FeyChwinga.h"
 #include "FeyMesh.h"
 #include "FeywildSetting.h"
@@ -739,6 +740,8 @@ void AFeyLife::Build(int32 D)
         for (const TArray<FVector>& Rd : P.MoreRounds) if (AFeyDisplacer* B = GetWorld()->SpawnActor<AFeyDisplacer>(FeyWorld(Rd[0]), FRotator::ZeroRotator, Sp)) { B->Init(Rd, Refuges); MoreBeasts.Add(B); }
         SpawnHares();
         SpawnJellies();
+        // (2026-12-05, the user) The bog's hands (FeyBog.h) over the black water on the way to Dense Wood 2.
+        if (District == Deepwood) if (AFeyBog* Bg = AFeyBog::Spawn(GetWorld(), District)) Spawned.Add(Bg);
     }
     if (auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0))) Respawns = Chuck->GetRespawns();
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_BUILT district=%s flowers=%d vines=%d pollen=%d orchids=%d moths=%d mites=%d redcaps=%d beast=%d refuges=%d pads=%d"), FeyMap::District(D).Name, Flowers.Num(), Vines.Num(), Pollen.Num(), Orchids.Num(), Moths.Num(),
@@ -1602,6 +1605,8 @@ void AFeyLife::SpawnJellies()
         if (W.A != District && W.B != District) continue;
         const bool bA = W.A == District;
         const FVector2D Mouth = bA ? W.PA : W.PB, In = (Mouth - (bA ? W.PB : W.PA)).GetSafeNormal(), Side(-In.Y, In.X);
+        // (2026-12-04) Dense Wood 2's mouth is across the bog: its jellyfish waits on the near bank, the way over.
+        if ((bA ? W.B : W.A) == FeyMap::DenseWood2) { const FVector& Nb = FeyMap::Bog().NearBank; const float Ya = FMath::DegreesToRadians(Nb.Z); Want.Add(FVector2D(Nb) + FVector2D(-FMath::Sin(Ya), FMath::Cos(Ya)) * 450.f + FVector2D(FMath::Cos(Ya), FMath::Sin(Ya)) * 150.f); continue; }
         Want.Add(Mouth + In * 2500.f + Side * 500.f);
     }
     Want.Add(FVector2D(FeyMap::District(District).Hub));
@@ -1618,6 +1623,7 @@ void AFeyLife::SpawnJellies()
             if ((W.A == District && FVector2D::Distance(W.PA, Q) < 1800.f) || (W.B == District && FVector2D::Distance(W.PB, Q) < 1800.f)) { ++Why[1]; return false; }
         }
         if (FVector2D::Distance(FeyMap::RedcapAt(), Q) < AFeyJelly::HollowKeep + 600.f) { ++Why[2]; return false; }
+        if (FeyMap::BogK(Q.X, Q.Y) > 0.f || FeyMap::InDeepWater(Q.X, Q.Y)) { ++Why[0]; return false; }   // (2026-12-04: not in the bog)
         const float Z = LandZ(District, Q.X, Q.Y);
         FHitResult Hit; FCollisionQueryParams Qp(SCENE_QUERY_STAT(FeyJellyHome), false, this);
         if (GetWorld()->LineTraceSingleByChannel(Hit, FeyWorld(FVector(Q.X, Q.Y, Z + 45.f)), FeyWorld(FVector(Q.X, Q.Y, Z + 420.f)), ECC_Visibility, Qp)) { ++Why[3]; return false; }

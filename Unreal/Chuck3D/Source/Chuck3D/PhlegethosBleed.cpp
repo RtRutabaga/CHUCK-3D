@@ -7,6 +7,8 @@
 #include "TempleSkeleton.h"
 #include "ChuckCharacter.h"
 #include "ProceduralMeshComponent.h"
+#include "Animation/AnimSequence.h"
+#include "EngineUtils.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -375,6 +377,11 @@ void APhlegBleed::Rearm()
     }
     RiverOpen = 0.f; RiverFront = 1e9f; bTears = false; bCollapse = false; bMoatHeard = false; WaveDone = 0.f;
     bSurge = false; bSeeked = false; SurgeFront = 1e9f;
+    // (2026-12-04) The rupture's lines and the surge's cutscene from the start again; the trio back to their fight.
+    NextLine = 0; bScene = false; bTaken = false; Shot = -1; TakeClock = -1.f; Struck.Reset();
+    // (HeroHitAt kept for the record until the next scene begins: BeginScene clears it)
+    if (ATempleSanctumBattle* B = ATempleSanctumBattle::GetFortress(GetWorld())) for (int32 R = 0; R < 3; ++R) if (ATempleHero* Hr = B->GetHero(R)) Hr->EndScript();
+    DrownT = -1.f;
     if (Water) Water->SetVisibility(false);
     if (Flood) Flood->SetVisibility(false);
     for (UProceduralMeshComponent* T : {TearIn, TearOut}) if (T) { T->SetVisibility(false); T->SetWorldScale3D(FVector(.01f)); }
@@ -477,7 +484,7 @@ void APhlegBleed::Fall(FSlab& S)
 void APhlegBleed::Start(AChuckCharacter* Chuck)
 {
     using namespace Phleg;
-    Stage = EStage::Running; Clock = 0.f; ++Starts; bCollapse = false; bTears = false; WaveDone = 0.f;
+    Stage = EStage::Running; Clock = 0.f; ClockJumps = 0; ++Starts; bCollapse = false; bTears = false; WaveDone = 0.f;
     const FVector Him = Chuck ? PhlegLocal(Chuck->GetActorLocation()) : FVector((IslandX0 + IslandX1) * .5f, 0, 0);
     // The moat tears outward from where he stands: behind him first, then the sides, then in front.
     for (FSlab& S : Slabs)
@@ -511,15 +518,44 @@ void APhlegBleed::Start(AChuckCharacter* Chuck)
     AtWave[0] = PlanDelay + Wave1At * PlanScale; AtWave[1] = PlanDelay + Wave2At * PlanScale; AtWave[2] = PlanDelay + Wave3At * PlanScale;
     AtRiver = PlanDelay + RiverAt * PlanScale; AtCollapse = PlanDelay + CollapseAt * PlanScale; SpanCollapse = CollapseSpan * PlanScale;
     bSweptBySurge = false; bSeeked = false; SweepEndClock = SweepEndMusic = -1.f;
+    // (2026-12-04) The rupture's lines, back from the warning at BraceAt: each ends its gap before the next starts.
+    {
+        const int32 N = ATempleSanctumBattle::GetRuptureLineCount();
+        LineAt.SetNum(N); NextLine = 0;
+        float At = BraceAt;
+        for (int32 K = N - 1; K >= 0; --K)
+        {
+            LineAt[K] = At;
+            if (K > 0) At -= ATempleSanctumBattle::GetRuptureLineGap(K) + ATempleSanctumBattle::GetRuptureLineSeconds(K - 1);
+        }
+    }
     UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_PLAN music=%d start=%.2f track=%.2f end_in=%.2f scale=%.2f delay=%.2f river=%.1f collapse=%.1f surge=%.2f edge=%.2f"),
         bMusicTimed ? 1 : 0, Now, Len, AtEnd, PlanScale, PlanDelay, AtRiver, AtCollapse, AtSurge, AtEdge);
 }
 
 float APhlegBleed::SurgeFrontAt(float At) const
 {
-    // Out of the widened tear slowly, then quicker and quicker down the island to the far edge at AtEdge.
-    const float U = FMath::Clamp((At - AtSurge) / FMath::Max(1.f, AtEdge - AtSurge), 0.f, 1.f);
-    return FMath::Lerp(Phleg::IslandY1 + 60.f, Phleg::IslandY0 + 40.f, U * (.55f + .45f * U));
+    // Out of the widened tear, then quicker and quicker down the island to the far edge (2026-12-04: in FrontSpan, its
+    // cutscene's pace - the trio, the fiend, then him; it used to take till AtEdge, carrying him on its front).
+    const float U = FMath::Clamp((At - AtSurge) / FMath::Min(FrontSpan, FMath::Max(1.f, AtEdge - AtSurge)), 0.f, 1.f);
+    return FMath::Lerp(Phleg::IslandY1 + 60.f, Phleg::IslandY0 + 40.f, U * (.35f + .65f * U));
+}
+
+float APhlegBleed::FloodZAt(float Y) const
+{
+    // (UpdateFloodMesh's surface, less its ripples)
+    if (!bSurge || Y < SurgeFront) return GetWaterZ();
+    const float D = Y - SurgeFront;
+    return GetWaterZ() + 6.f + (D < 1.f ? 48.f : 66.f * FMath::Exp(-D / 150.f));
+}
+
+void APhlegBleed::PlayOn(AChuckCharacter* Chuck, uint8 ClipIndex, float Rate, float Dt, float Blend)
+{
+    using EClip = AChuckCharacter::EClip;
+    const EClip Clip = static_cast<EClip>(ClipIndex);
+    if (Chuck->Base != Clip) Chuck->SetClip(Clip, 0.f, Blend);
+    const UAnimSequence* Seq = Chuck->Clips[ClipIndex];
+    Chuck->BaseTime = FMath::Fmod(Chuck->BaseTime + Dt * Rate, Seq ? FMath::Max(Seq->GetPlayLength(), .1f) : 1.f);
 }
 
 void APhlegBleed::Tick(float Dt)
@@ -553,7 +589,15 @@ void APhlegBleed::Tick(float Dt)
             if (Step < -TrackLength * .5) Step += TrackLength; else if (Step > TrackLength * .5) Step -= TrackLength;
             MusicRun += Step;
             const float Want = static_cast<float>(MusicRun);
-            Clock = FMath::Abs(Want - Clock) > 1.5f ? Want : Clock + (Want - Clock) * FMath::Min(1.f, Dt * 4.f);
+            // (2026-12-05) A report far off the clock (seen in editor runs: the track's place 20 s ahead of real time in one
+            // frame) is not a hitch: the clock keeps its own time and the track is followed on from where it is now, so the
+            // lines and the surge's cutscene are never skipped.
+            if (FMath::Abs(Want - Clock) > 6.f)
+            {
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_CLOCK_KEPT clock=%.2f want=%.2f music=%.2f step=%.2f"), Clock, Want, M, Step);
+                StartMusic += MusicRun - Clock; MusicRun = Clock; ++ClockJumps;
+            }
+            else Clock = FMath::Abs(Want - Clock) > 1.5f ? Want : Clock + (Want - Clock) * FMath::Min(1.f, Dt * 4.f);
         }
     }
     // A death in it (into the Astral, the fiend's blows): it goes on (2026-11-17, the user; it used to re-arm). He comes
@@ -561,9 +605,18 @@ void APhlegBleed::Tick(float Dt)
     const bool bGoneNow = Stage == EStage::Running && Chuck->IsBodyHidden() && !Chuck->IsCarried();
     if (bGoneNow && !bWasHidden) { ++DeathsIn; UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_DEATH n=%d clock=%.1f"), DeathsIn, Clock); }
     bWasHidden = bGoneNow;
+    // (2026-12-04) The rupture's lines on their schedule (said by the trio wherever he is); the surge's cutscene.
+    if (ATempleSanctumBattle* B = ATempleSanctumBattle::GetFortress(GetWorld()))
+        while (LineAt.IsValidIndex(NextLine) && Clock >= AtSurge + LineAt[NextLine])
+        {
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_LINE %d clock=%.2f surge_in=%.2f"), NextLine, Clock, AtSurge - Clock);
+            B->SayRuptureLine(NextLine++);
+        }
     GatherHolders();
     TickSlabs(Dt, Chuck);
     TickRiver(Dt, Chuck);
+    if (DrownT >= 0.f) TickDrown(Dt, Chuck);
+    if (Stage == EStage::Running && !bScene && Clock >= AtSurge - SceneLead) BeginScene(Chuck);
     TickSurge(Dt, Chuck);
     if (Stage == EStage::Swept) TickSweep(Dt, Chuck);
 }
@@ -704,12 +757,12 @@ void APhlegBleed::TickRiver(float Dt, AChuckCharacter* Chuck)
         RiverSound->SetVolumeMultiplier(1.1f * RiverOpen);
     }
     UpdateRiverMesh();
-    // Into it: swept away.
-    if (Stage == EStage::Running && RiverOpen > .5f && !Chuck->IsAstral())
+    // Into it: (2026-12-04) knocked down and pulled under, a death.
+    if (Stage == EStage::Running && !bScene && DrownT < 0.f && RiverOpen > .5f && !Chuck->IsAstral())
     {
         const FVector F = PhlegLocal(Chuck->GetActorLocation()) - FVector(0, 0, Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
         const bool bIn = F.X > RiverX0 - 12.f && F.X < RiverX1 + 12.f && F.Y < IslandY1 + 40.f && F.Y > RiverFront - 20.f && F.Z < GetWaterZ() + 22.f && F.Z > FortressTop - 120.f;
-        if (bIn) BeginSweep(Chuck, false);
+        if (bIn) BeginDrown(Chuck);
     }
 }
 
@@ -775,37 +828,216 @@ void APhlegBleed::UpdateRiverMesh()
     else Water->UpdateMeshSection(0, M.V, M.N, M.UV, M.C, M.Tan);
 }
 
-void APhlegBleed::BeginSweep(AChuckCharacter* Chuck, bool bBySurge)
+// ---------------------------------------------------------------------------- the first river: drowned (2026-12-04)
+
+void APhlegBleed::BeginDrown(AChuckCharacter* Chuck)
 {
     using namespace Phleg;
-    Stage = EStage::Swept; SweepT = 0.f; FadeAt = -1.f; ++Sweeps; bSweptBySurge = bBySurge;
-    SweepSpeed = FMath::Max(200.f, static_cast<float>(Chuck->GetVelocity().Size2D()) * .5f);
-    SweepAt = PhlegLocal(Chuck->GetActorLocation()); SweepFromY = static_cast<float>(SweepAt.Y);
-    const FVector F = SweepAt - FVector(0, 0, Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-    // (2026-11-18) How long to the far tear's lip: to AtEdge, the track's fall, when that is a fair ride off (the surge
-    // carries him on its front to it); else EarlySweep, and the track brought to its end with him.
-    const float Left = AtEdge - Clock;
-    bSeeked = false;
-    if (!bBySurge && (Left < 3.5f || Left > 13.f))
+    // (the user: "make it so the first river to come through plethegos is a death hazard and does not start the feywild
+    // cut scene") Knocked off his feet, pulled down the current struggling, and under: a death; back by the breach.
+    DrownT = 0.f; ++Drowns;
+    DrownAt = PhlegLocal(Chuck->GetActorLocation());
+    DrownYaw = static_cast<float>(Chuck->GetActorRotation().Yaw);
+    Chuck->BeginCarried();
+    Chuck->SetClip(AChuckCharacter::EClip::Tumble, 0.f, .1f);
+    PlayAt(Sounds[FMath::RandBool() ? SndSplash0 : SndSplash1], DrownAt, 1.f, .85f);
+    // The view held where it was, turning to watch him go (his own would follow a body the water turns and rolls).
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController()); PC && SweepCam && PC->PlayerCameraManager)
     {
-        SweepLen = EarlySweep;
-        if (bMusicTimed)
+        const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+        SweepCam->SetActorLocationAndRotation(Eye, (Chuck->GetActorLocation() - Eye).Rotation());
+        SweepCam->GetCameraComponent()->SetFieldOfView(PC->PlayerCameraManager->GetFOVAngle());
+        PC->SetViewTargetWithBlend(SweepCam, 0.f);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_DROWN_BEGIN at=%s clock=%.1f n=%d"), *DrownAt.ToString(), Clock, Drowns);
+}
+
+void APhlegBleed::TickDrown(float Dt, AChuckCharacter* Chuck)
+{
+    using namespace Phleg;
+    using EClip = AChuckCharacter::EClip;
+    if (!Chuck->IsCarried()) { DrownT = -1.f; return; }   // (put somewhere else meanwhile)
+    DrownT += Dt;
+    const float T = DrownT, Wz = GetWaterZ();
+    const float Half = Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    DrownAt.Y = FMath::Max(static_cast<float>(DrownAt.Y) - FMath::Lerp(150.f, 420.f, BleedEase(T / 1.2f)) * Dt, IslandY0 + 60.f);
+    DrownAt.X = FMath::FInterpTo(DrownAt.X, BleedRiverXc + 25.f * FMath::Sin(T * 1.9f), Dt, 1.6f);
+    const float Bob = 2.4f * FMath::Sin(T * 4.1f) + 1.6f * FMath::Sin(T * 7.3f + .5f);
+    const float Up = 1.f - BleedEase(T / .45f);          // (still at his standing height, knocked down onto the water)
+    const float Under = BleedEase((T - .95f) / .7f);     // (and pulled under)
+    const float Z = FMath::Lerp(Wz - 12.f + Bob, FortressTop + Half, Up) - 62.f * Under;
+    const FRotator R(-14.f * (1.f - Up) + 10.f * FMath::Sin(T * 2.7f), DrownYaw + 40.f * FMath::Sin(T * 1.3f) - 25.f * T, 12.f * FMath::Sin(T * 2.2f + .4f) * (1.f - Up));
+    Chuck->SetCarried(PhlegWorld(FVector(DrownAt.X, DrownAt.Y, Z)), R);
+    if (T < .45f) PlayOn(Chuck, uint8(EClip::Tumble), 1.3f, Dt, .1f);
+    else PlayOn(Chuck, uint8(EClip::RiverStruggle), 1.3f, Dt, .2f);
+    if (SweepCam)
+    {
+        const FVector Him = Chuck->GetActorLocation();
+        FVector Eye = SweepCam->GetActorLocation();
+        const FVector Off = Eye - Him;
+        if (Off.Size() > 420.f) Eye = FMath::VInterpTo(Eye, Him + Off.GetSafeNormal() * 420.f, Dt, 3.f);
+        SweepCam->SetActorLocationAndRotation(Eye, FMath::RInterpTo(SweepCam->GetActorRotation(), (Him - Eye).Rotation(), Dt, 8.f));
+    }
+    if (T >= .95f && T - Dt < .95f)
+    {
+        PlayAt(Sounds[SndSplash1], FVector(DrownAt.X, DrownAt.Y, Wz), .8f, .7f);
+        if (auto* PC = Cast<APlayerController>(Chuck->GetController()); PC && PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, .7f, FLinearColor::Black, false, true);
+    }
+    if (T >= 1.75f)
+    {
+        // Gone under, the view dark: back by the breach as from any death here (EndCarried; ArenaRespawn).
+        DrownT = -1.f;
+        Chuck->EndCarried();
+        if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->SetViewTargetWithBlend(Chuck, 0.f);
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_DROWNED n=%d clock=%.1f at=%s"), Drowns, Clock, *DrownAt.ToString());
+    }
+}
+
+// ---------------------------------------------------------------------------- the surge's cutscene (2026-12-04)
+
+void APhlegBleed::BeginScene(AChuckCharacter* Chuck)
+{
+    using namespace Phleg;
+    using EClip = AChuckCharacter::EClip;
+    // (the user: "the current bigger river part happens only this time it's a cut scene with more animations and a much more
+    // cinematic feel, water crashing in on the battle, then when chuck does get swept away have better animation for this")
+    bScene = true; bTaken = false; TakeClock = -1.f; Shot = -1; ShotsSeen = 0; FoesStruck = 0; Struck.Reset();
+    RideOver = 0.f; RideWorstOver = -1e9f;
+    for (float& H : HeroHitAt) H = -1.f;
+    // Where he stands for it: as he is, on his feet on ground that holds; else (dead, drowning, in the air, hanging from an
+    // edge) back on the ground by the breach.
+    const float Half = Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    bool bAsHe = false;
+    FVector Stand = FVector::ZeroVector;
+    if (!Chuck->IsAstral() && !Chuck->IsBodyHidden())
+    {
+        const FVector W = Chuck->GetActorLocation(), L = PhlegLocal(W);
+        FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(BleedScene), false, Chuck);
+        if (OnIsland(L.X, L.Y) && L.X > RiverX1 + 15.f && !OpenAt(L.X, L.Y)
+            && GetWorld()->LineTraceSingleByChannel(H, W, W - FVector(0, 0, Half + 250.f), ECC_Visibility, Q) && FMath::Abs(PhlegLocal(H.ImpactPoint).Z - FortressTop) < 40.f)
         {
-            bSeeked = true;
-            constexpr float Dip = .5f;
-            ADockGameMode::SeekEncounterMusic(GetWorld(), TrackLength - EdgeToEnd - SweepLen + Dip, Dip);
+            Stand = FVector(L.X, L.Y, PhlegLocal(H.ImpactPoint).Z + Half); bAsHe = true;
         }
     }
-    else SweepLen = FMath::Max(1.f, Left);
-    Chuck->BeginCarried();
-    PlayAt(Sounds[FMath::RandBool() ? SndSplash0 : SndSplash1], F, 1.f, .8f);
-    if (auto* PC = Cast<APlayerController>(Chuck->GetController()); PC && SweepCam)
+    if (!bAsHe)
     {
-        const FVector Eye0 = Chuck->GetActorLocation() + FVector(120, 290, 140);
-        SweepCam->SetActorLocationAndRotation(Eye0, (Chuck->GetActorLocation() - Eye0).Rotation());
-        PC->SetViewTargetWithBlend(SweepCam, .45f);
+        DrownT = -1.f;
+        FVector W;
+        if (!ArenaRespawn(W)) W = PhlegWorld(RespawnLocal + FVector(0, 0, Half + 2.f));
+        Chuck->ResetAtLocation(W);
+        Stand = PhlegLocal(W) - FVector(0, 0, 2.f);
     }
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_SWEPT at=%s clock=%.1f by=%s ride=%.2f seek=%d"), *F.ToString(), Clock, bBySurge ? TEXT("surge") : TEXT("river"), SweepLen, bSeeked ? 1 : 0);
+    HoldAt = Stand; HoldYaw = static_cast<float>(Chuck->GetActorRotation().Yaw);
+    Chuck->BeginCarried();
+    Chuck->SetClip(EClip::Idle, 0.f, .3f);
+    Stage = EStage::Swept; bSweptBySurge = true; SweepT = 0.f; FadeAt = -1.f; ++Sweeps; SweepAt = HoldAt; SweepFromY = static_cast<float>(HoldAt.Y);
+    // The trio braces; the wizard strains at his binding as he warns them.
+    if (ATempleSanctumBattle* B = ATempleSanctumBattle::GetFortress(GetWorld()))
+    {
+        const FVector Tear = PhlegWorld(FVector(BleedRiverXc, BleedTearInY, GetWaterZ() + 150.f));
+        for (int32 R : {0, 2}) if (ATempleHero* Hr = B->GetHero(R)) Hr->Script(TEXT("Guard"), true, .3f, Tear);
+        if (ATempleHero* Wz = B->GetHero(1)) Wz->Script(TEXT("SealStrain"), true, .2f, Wz->GetActorLocation() + Wz->GetActorForwardVector() * 500.f);
+    }
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController()); PC && SweepCam) { TickSceneCamera(0.f, Chuck); PC->SetViewTargetWithBlend(SweepCam, 0.f); }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_SCENE begin clock=%.2f surge=%.2f him=%s as_he=%d"), Clock, AtSurge, *HoldAt.ToString(), bAsHe ? 1 : 0);
+}
+
+void APhlegBleed::TickSceneCast(float Dt)
+{
+    using namespace Phleg;
+    ATempleSanctumBattle* B = ATempleSanctumBattle::GetFortress(GetWorld());
+    if (!B) return;
+    const float S = Clock - AtSurge;
+    const FVector Tear = PhlegWorld(FVector(BleedRiverXc, BleedTearInY, GetWaterZ() + 150.f));
+    // The wizard as he shouts: off his binding, braced.
+    if (S >= 0.f && S - Dt < 0.f && HeroHitAt[1] < 0.f) if (ATempleHero* Wz = B->GetHero(1)) Wz->Script(TEXT("Guard"), true, .25f, Tear);
+    // Each of the trio as the wall reaches them: struck, then braced in the flood.
+    for (int32 R = 0; R < 3; ++R)
+    {
+        ATempleHero* Hr = B->GetHero(R);
+        if (!Hr) continue;
+        const FVector L = PhlegLocal(Hr->GetActorLocation());
+        if (HeroHitAt[R] < 0.f)
+        {
+            if (!bSurge || SurgeFront > L.Y + 40.f) continue;
+            HeroHitAt[R] = Clock;
+            Hr->Script(TEXT("HitHeavy"), false, .08f, Tear);
+            PlayAt(Sounds[R % 2 ? SndSplash0 : SndSplash1], FVector(L.X, L.Y, GetWaterZ()), .9f, .75f + .1f * R);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_STRUCK hero=%d s=%.2f"), R, S);
+        }
+        else if (Clock - HeroHitAt[R] >= .95f && Clock - HeroHitAt[R] - Dt < .95f) Hr->Script(TEXT("Guard"), true, .35f, Tear);
+    }
+    // The fiend and the lemures: struck as it reaches them (the lemures thrown down by it).
+    if (!bSurge) return;
+    for (TActorIterator<ATempleSkeleton> It(GetWorld()); It; ++It)
+    {
+        ATempleSkeleton* Sk = *It;
+        if (!Sk->IsSanctum() || !(Sk->IsFiend() || Sk->IsLemure()) || !Sk->IsUp() || Struck.Contains(TWeakObjectPtr<AActor>(Sk))) continue;
+        const FVector L = PhlegLocal(Sk->GetActorLocation());
+        if (!InSlabField(L.X, L.Y) || SurgeFront > L.Y + 40.f) continue;
+        Struck.Add(Sk); ++FoesStruck;
+        Sk->TakeHeroBlow(Sk->IsFiend() ? ATempleSkeleton::EBlow::Bash : ATempleSkeleton::EBlow::Bolt, PhlegWorld(L + FVector(0, 400.f, 0)), Sk->GetActorLocation());
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_STRUCK foe=%s s=%.2f"), Sk->IsFiend() ? TEXT("fiend") : TEXT("lemure"), S);
+    }
+}
+
+void APhlegBleed::TickSceneCamera(float Dt, AChuckCharacter* Chuck)
+{
+    using namespace Phleg;
+    if (!SweepCam || !Chuck) return;
+    const float S = Clock - AtSurge;
+    // The shots: the wizard's warning; the source tear torn wide and the wall out of it; the battle struck; him (and after
+    // the wall reaches him, on with him down the island). Taken early (he stood near the source tear), the view goes to him then.
+    int32 Want = S < 1.f ? 0 : S < 3.3f ? 1 : S < 5.6f ? 2 : 3;
+    if (bTaken && Want < 3 && S >= FMath::Max(2.f, TakeClock - AtSurge + .15f)) Want = 3;
+    const bool bCut = Want != Shot;
+    if (bCut) { Shot = Want; ++ShotsSeen; ShotStart = S; UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_SHOT %d s=%.2f"), Shot, S); }
+    const float U = S - ShotStart;
+    const ATempleSanctumBattle* B = ATempleSanctumBattle::GetFortress(GetWorld());
+    const ATempleHero* Wz = B ? B->GetHero(1) : nullptr;
+    FVector Eye, At; float Fov = 60.f, Follow = 0.f;
+    if (Shot == 0 && Wz)
+    {
+        const FVector Head = Wz->GetMesh()->GetBoneLocation(TEXT("head"));
+        const FVector F = Wz->GetActorForwardVector(), Rt = Wz->GetActorRightVector();
+        Eye = Head + F * FMath::Lerp(165.f, 125.f, BleedEase(U / 2.3f)) + Rt * 55.f - FVector(0, 0, 12.f);
+        At = Head - FVector(0, 0, 4.f) + Rt * 8.f;
+        Fov = 36.f;
+    }
+    else if (Shot <= 1)
+    {
+        // (2026-12-05: from further off the fight, higher, so the fiend's wings never come into it)
+        Eye = PhlegWorld(FVector(42820.f, 150.f + 110.f * U, FortressTop + 150.f + 12.f * U));
+        At = PhlegWorld(FVector(BleedRiverXc + 250.f, BleedTearInY, GetWaterZ() + 150.f - 25.f * U));
+        Fov = 64.f;
+    }
+    else if (Shot == 2)
+    {
+        Eye = PhlegWorld(FVector(IslandX0 + 140.f, 250.f - 60.f * U, FortressTop + 95.f));
+        At = PhlegWorld(FVector(42650.f, FMath::Clamp(SurgeFront + 200.f, 500.f, 1600.f), FortressTop + 120.f));
+        Fov = 58.f;
+    }
+    else
+    {
+        const FVector Him = bTaken ? SweepAt : HoldAt;
+        const float Side = Him.X > 42700.f ? -1.f : 1.f;   // (on the open side of him, not in the wall)
+        if (!bTaken)
+        {
+            Eye = PhlegWorld(HoldAt + FVector(150.f * Side, -260.f + 40.f * BleedEase(U / 3.f), 40.f));
+            At = PhlegWorld(HoldAt + FVector(0.f, 150.f, 18.f));
+        }
+        else
+        {
+            FVector E = Him + FVector(165.f * Side, -235.f, 75.f);
+            E.Y = FMath::Max(static_cast<float>(E.Y), IslandY0 + 110.f);
+            Eye = PhlegWorld(E); At = PhlegWorld(Him + FVector(0, 0, 8.f));
+            Follow = 5.f;
+        }
+        Fov = 62.f;
+    }
+    if (!bCut && Follow > 0.f) Eye = FMath::VInterpTo(SweepCam->GetActorLocation(), Eye, Dt, Follow);
+    SweepCam->SetActorLocationAndRotation(Eye, (At - Eye).Rotation());
+    SweepCam->GetCameraComponent()->SetFieldOfView(Fov);
 }
 
 void APhlegBleed::TickSurge(float Dt, AChuckCharacter* Chuck)
@@ -845,13 +1077,7 @@ void APhlegBleed::TickSurge(float Dt, AChuckCharacter* Chuck)
         RiverSound->SetVolumeMultiplier(1.6f);
     }
     UpdateFloodMesh();
-    // Behind its front it is everywhere: he is taken wherever he stands (back from a death too, on the kept ground).
-    if (Stage == EStage::Running && !Chuck->IsAstral() && !Chuck->IsBodyHidden())
-    {
-        const FVector F = PhlegLocal(Chuck->GetActorLocation()) - FVector(0, 0, Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-        const bool bIn = F.X > IslandX0 - 30.f && F.X < IslandX1 + 30.f && F.Y > SurgeFront - 30.f && F.Y < IslandY1 + 60.f && F.Z < GetWaterZ() + 60.f && F.Z > FortressTop - 120.f;
-        if (bIn) BeginSweep(Chuck, true);
-    }
+    // (its wall takes him in the cutscene: TickSweep)
 }
 
 void APhlegBleed::UpdateFloodMesh()
@@ -917,27 +1143,54 @@ void APhlegBleed::UpdateFloodMesh()
 void APhlegBleed::TickSweep(float Dt, AChuckCharacter* Chuck)
 {
     using namespace Phleg;
+    using EClip = AChuckCharacter::EClip;
     SweepT += Dt;
-    const float Wz = GetWaterZ();
-    const float Half = Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    // Down the current toward the far tear, drawn to its middle, rolled and turned by it: on the surge's front, or paced to
-    // reach the lip in SweepLen (2026-11-18, the track's fall); past the lip, down into the tear.
+    TickSceneCast(Dt);
     const float Lip = IslandY0 + 40.f;
-    if (SweepAt.Y > Lip)
+    if (!bTaken)
     {
-        if (bSweptBySurge) SweepAt.Y = FMath::Min(static_cast<float>(SweepAt.Y), FMath::Max(SurgeFrontAt(Clock) - 70.f, Lip - 1.f));
-        else { const float U = FMath::Clamp(SweepT / SweepLen, 0.f, 1.f); SweepAt.Y = FMath::Max(FMath::Lerp(SweepFromY, Lip - 1.f, U * (.6f + .4f * U)), Lip - 1.f); }
+        // Held where he stands, turned toward the source tear, till the wall reaches him.
+        const float Want = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(BleedTearInY - HoldAt.Y, BleedRiverXc - HoldAt.X)));
+        HoldYaw = FMath::FixedTurn(HoldYaw, Want, 150.f * Dt);
+        PlayOn(Chuck, uint8(EClip::Idle), 1.f, Dt, .3f);
+        Chuck->SetCarried(PhlegWorld(HoldAt), FRotator(0.f, HoldYaw, 0.f));
+        if (bSurge && (SurgeFront <= HoldAt.Y + 30.f || Clock - AtSurge > FrontSpan))
+        {
+            bTaken = true; TakeClock = Clock; TakeT = 0.f; TakeX = static_cast<float>(HoldAt.X); SweepFromY = static_cast<float>(HoldAt.Y); SweepAt = HoldAt;
+            PlayAt(Sounds[SndSplash0], HoldAt, 1.f, .8f);
+            Chuck->SetClip(EClip::Tumble, 0.f, .08f);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_SWEPT at=%s clock=%.1f by=surge s=%.2f ride=%.2f"), *HoldAt.ToString(), Clock, Clock - AtSurge, AtEdge - Clock);
+        }
+        else { TickSceneCamera(Dt, Chuck); return; }
+    }
+    TakeT += Dt;
+    // Down the island behind the wall and drawn to the far tear, there as the track falls away (AtEdge); past its lip,
+    // down into it.
+    const float U = FMath::Clamp((Clock - TakeClock) / FMath::Max(1.5f, AtEdge - TakeClock), 0.f, 1.f);
+    if (SweepAt.Y > Lip - 1.f)
+    {
+        const float Lurch = 150.f * BleedEase(TakeT / .7f);   // (thrown on by the wall's crest)
+        const float Y = FMath::Min(SweepFromY - Lurch, FMath::Lerp(SweepFromY, Lip - 1.f, U * (.6f + .4f * U)));
+        SweepAt.Y = FMath::Min(static_cast<float>(SweepAt.Y), FMath::Max(Y, FMath::Min(SurgeFront - 60.f, SweepFromY)));
+        if (U >= 1.f) SweepAt.Y = FMath::Min(static_cast<float>(SweepAt.Y), Lip - 1.f);
     }
     else SweepAt.Y -= 260.f * Dt;
-    SweepAt.X = FMath::FInterpTo(SweepAt.X, BleedRiverXc + 60.f * FMath::Sin(SweepT * 1.7f), Dt, 2.2f);
-    float Z = Wz + Half - 30.f + 5.f * FMath::Sin(SweepT * 6.3f);
-    // (on the surge he rides its crest, not under it: UpdateFloodMesh's height where he is)
-    if (bSweptBySurge && bSurge && SweepAt.Y > Lip) Z += 6.f + 66.f * FMath::Exp(-FMath::Max(0.f, static_cast<float>(SweepAt.Y) - SurgeFront) / 150.f);
+    SweepAt.X = FMath::Lerp(TakeX, BleedRiverXc + 50.f * FMath::Sin(SweepT * 1.3f), BleedEase(FMath::Min(1.f, U * 1.15f)));
+    // In the water, not on it: knocked off his feet and under by the wall, then up struggling, his head and shoulders out
+    // (FeyRiverScene's Float), bobbed and now and then dunked.
+    const float T = SweepT;
+    const float Bob = 2.6f * FMath::Sin(T * 4.1f) + 1.8f * FMath::Sin(T * 7.3f + .5f) + 1.2f * FMath::Sin(T * 1.7f);
+    const float Surface = FloodZAt(static_cast<float>(SweepAt.Y));
+    const float K = FMath::Clamp(TakeT / .8f, 0.f, 1.f);
+    float Dunk = 0.f;
+    for (const float D0 : {2.1f, 3.6f}) if (TakeT >= D0 && TakeT < D0 + .3f) Dunk = BleedEase((TakeT - D0) / .2f) * (1.f - BleedEase((TakeT - D0 - .2f) / .1f));
+    float Z = FMath::Lerp(static_cast<float>(HoldAt.Z), Surface - 10.f + Bob, BleedEase(K)) - 38.f * FMath::Sin(PI * K) - 30.f * Dunk;
+    float Over = 0.f;
     if (SweepAt.Y < Lip)
     {
         // Over the edge and down into the tear.
-        const float U = FMath::Clamp((IslandY0 + 40.f - SweepAt.Y) / (IslandY0 + 40.f - BleedTearOutY), 0.f, 1.f);
-        Z -= 150.f * U * U;
+        Over = FMath::Clamp((Lip - static_cast<float>(SweepAt.Y)) / (Lip - BleedTearOutY), 0.f, 1.f);
+        Z -= 150.f * Over * Over;
         if (FadeAt < 0.f)
         {
             FadeAt = SweepT;
@@ -945,17 +1198,19 @@ void APhlegBleed::TickSweep(float Dt, AChuckCharacter* Chuck)
             PlayAt(Sounds[SndVanish], SweepAt, .8f, .7f);
         }
     }
+    else if (K >= 1.f) { RideOver = Z - Surface; RideWorstOver = FMath::Max(RideWorstOver, RideOver); }
     SweepAt.Z = Z;
-    const FRotator Facing(-12.f + 8.f * FMath::Sin(SweepT * 2.6f), -90.f + 45.f * FMath::Sin(SweepT * 1.25f), 14.f * FMath::Sin(SweepT * 2.1f));
-    Chuck->SetCarried(PhlegWorld(SweepAt), Facing);
-    if (SweepCam)
-    {
-        // Upstream of him and above, watching him go; it stops at the island's edge and watches him into the tear.
-        const FVector Him = PhlegWorld(SweepAt);
-        const FVector WantEye = PhlegWorld(FVector(SweepAt.X + 120.f, FMath::Max(static_cast<float>(SweepAt.Y) + 290.f, IslandY0 + 260.f), Wz + (bSweptBySurge ? 230.f : 140.f)));
-        const FVector Eye = FMath::VInterpTo(SweepCam->GetActorLocation(), WantEye, Dt, 9.f);
-        SweepCam->SetActorLocationAndRotation(Eye, (Him - Eye).Rotation());
-    }
+    // Turned from the wall to the way he is carried (facing it, as a swimmer does), rolled and turned by it at no beat.
+    const float Ride = -90.f + 16.f * FMath::Sin(T * .53f) + 8.f * FMath::Sin(T * 1.37f + .8f);
+    const float Yaw = HoldYaw + FMath::FindDeltaAngleDegrees(HoldYaw, Ride) * BleedEase(K);
+    const float Pitch = -70.f * FMath::Sin(PI * K) + (2.5f * FMath::Sin(T * 1.1f) + 2.f * FMath::Sin(T * 2.9f + .6f)) - 60.f * Over;
+    const float Roll = 30.f * FMath::Sin(PI * K) * FMath::Sin(T * 5.f) + 7.f * FMath::Sin(T * .81f + .3f) + 3.5f * FMath::Sin(T * 2.27f + 1.f);
+    Chuck->SetCarried(PhlegWorld(SweepAt), FRotator(Pitch, Yaw, Roll));
+    if (K < 1.f || Over > 0.f) PlayOn(Chuck, uint8(EClip::Tumble), 1.15f, Dt, .12f);
+    else PlayOn(Chuck, uint8(EClip::RiverStruggle), 1.05f, Dt, .25f);
+    // (his paws' splashes now and then)
+    if (K >= 1.f && Over <= 0.f && FMath::Fmod(TakeT, .85f) < Dt) PlayAt(Sounds[FMath::RandBool() ? SndSplash0 : SndSplash1], SweepAt, .45f, 1.15f);
+    TickSceneCamera(Dt, Chuck);
     // (dark from the lip as the track falls away; gone as it ends)
     if (FadeAt >= 0.f && SweepT - FadeAt > EdgeToEnd)
     {
@@ -965,9 +1220,10 @@ void APhlegBleed::TickSweep(float Dt, AChuckCharacter* Chuck)
         SweepEndClock = Clock; SweepEndMusic = -1.f;
         double M = 0; float Len = TrackLength;
         if (ADockGameMode::GetEncounterMusicTime(GetWorld(), M, &Len) && Len > 0.f) SweepEndMusic = static_cast<float>(FMath::Fmod(M, static_cast<double>(Len)));
-        UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_SWEEP_END seconds=%.1f by=%s clock=%.2f end_at=%.2f music_loop=%.2f track=%.2f"), SweepT, bSweptBySurge ? TEXT("surge") : TEXT("river"),
-            Clock, AtEnd, SweepEndMusic, Len);
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BLEED_SWEEP_END seconds=%.1f by=surge clock=%.2f end_at=%.2f music_loop=%.2f track=%.2f worst_over=%.1f shots=%d struck=%d/%d"), SweepT,
+            Clock, AtEnd, SweepEndMusic, Len, RideWorstOver, ShotsSeen, GetHeroesStruck(), FoesStruck);
         Rearm();
         Chuck->BeginFeyRiver();
     }
 }
+

@@ -144,7 +144,9 @@ void ATempleSanctumBattle::TickTalk(float DeltaSeconds, bool bIn, const AChuckCh
 
 bool ATempleSanctumBattle::IsHeroSpeaking() const
 {
-    if (IsFortress()) { FString S, T; return GetFortressSubtitle(S, T); }
+    // (2026-12-05) At the fortress only while a line's voice is heard: the rupture's lines are text until the user records
+    // them, and ducking the track for them through its near-silent bar made it start over there.
+    if (IsFortress()) { FString S, T; return GetFortressSubtitle(S, T) && FortVoiceAudio && FortVoiceAudio->IsPlaying(); }
     return TalkPlaying >= 0;
 }
 

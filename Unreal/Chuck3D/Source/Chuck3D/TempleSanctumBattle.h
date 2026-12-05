@@ -138,6 +138,12 @@ public:
     bool IsFortressFighting() const { return bActive; }
     /** (2026-11-18) The fiend is speaking one of its Infernal lines (the music ducks less under it). */
     bool IsFiendSpeaking() const;
+    // (2026-12-04) The rupture's lines before the surge (FortressBattle.cpp), played by APhlegBleed on its schedule.
+    static int32 GetRuptureLineCount();
+    static float GetRuptureLineSeconds(int32 K);
+    static float GetRuptureLineGap(int32 K);
+    void SayRuptureLine(int32 K);
+    int32 GetRuptureSpoken() const { return RuptureSpoken; }
     /** The encounter's time (s): the encounter track's place over its loops while it plays, else the entrance's clock. */
     double GetEncounterTime() const;
 
@@ -197,7 +203,7 @@ private:
     UPROPERTY() UPointLightComponent* FaceLight = nullptr;
     float FortClock = -1.f, FortDwell = 0.f, FortTalkT = 0.f;
     bool bFortScene = true, bFortReleased = true, bFortSkipping = false;
-    int32 FortEntrances = 0, FortLine = -1, FortSpoken = 0;
+    int32 FortEntrances = 0, FortLine = -1, FortSpoken = 0, RuptureSpoken = 0;
     void TickFortressScene(float DeltaSeconds, AChuckCharacter* Chuck);
     void TickFortressLines(float DeltaSeconds);
     void FortSay(int32 Line);

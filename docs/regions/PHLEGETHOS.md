@@ -356,6 +356,45 @@ Built 2026-11-17 (Claude) on the user's "in the encounter, add the river appeara
 
 **Test**: `bleed`: the entrance plays (or has), he stands on the river's columns while the moat and the waves fall (all 120 moat slabs gone by 5.6 s; 53 of the island's in the waves), steps onto a whole slab before the river comes, and in the collapse, with his slab cracking under him, steps into the river: swept (6 s to the far tear), back at the checkpoint, re-armed, no death. Stills `Bleed_Moat_Back/Front`, `Bleed_Wave1-3`, `Bleed_River_Open`, `Bleed_River`, `Bleed_Collapse`, `Bleed_Swept_0-2`, `Bleed_Returned`. In every other trial it is held off (`APhlegBleed::bHold`).
 
+### The rupture's lines, the drowning river and the surge's cutscene (2026-12-05)
+
+The user (2026-12-05): "slightly increase lighting in the darker parts of plethegos (in particular i want the battle staging
+area less dark). make it so the first river to come through plethegos is a death hazard and does not start the feywild cut
+scene, then add this dialogue (i'll provide audio lines later) [...] As the wizard says this the current bigger river part
+happens only this time it's a cut scene with more animations and a much more cinematic feel, water crashing in on the
+battle, then when chuck does get swept away have better animation for this (currently he floats above the actual water and
+makes an awkward motion)".
+
+- **Light** (`PhlegethosSetting.cpp`): the sun 1.32 (was 1.2), the sky light 1.4 (was 1.15), the exposure's floor 0.42 (was
+  0.3) and its bias +0.08 (was -0.05). A warm shadowed fill spot (420 cd, 70 m reach) hangs 32 m over the battle's island.
+- **The first river is a death** (`APhlegBleed::BeginDrown/TickDrown`): stepping or knocked into it at 31 s, he is knocked
+  down onto the water (`Tumble`), pulled down the current struggling (`RiverStruggle`), and under; the view is held where it
+  was and goes dark; back on the kept ground by the breach as from any death in the encounter. Nothing re-arms; no Feywild.
+- **The rupture's lines** (`FortressBattle.cpp` `FortLines` 5-9, text only for now, subtitled; the user will supply the audio):
+  Wizard "Wait... this rupture isn't anchored to the Prime Material Plane!", Fighter "So? What does that mean?", Wizard "My
+  wards are attuned to the wrong plane! I'm not closing the rupture, I'm amplifying it!", Ranger "What do we do?", Wizard
+  "BRACE YOURSELVES!". They are timed back from the surge so "BRACE YOURSELVES!" ends as the surge breaks (lengths .38 s a word
+  until the recordings come; `Tools/build_npc_voice.py` regenerated `NPCVoiceData.h`). Their jaws move with a synthetic
+  loudness while there is no audio.
+- **The surge is a cutscene** (`BeginScene`, `TickSceneCast`, `TickSceneCamera`, `TickSweep`), from 1.3 s before it: input
+  off, Chuck standing where he is on ground that holds (else on the kept ground). Four shots: the wizard close on "BRACE
+  YOURSELVES!"; the source tear torn wide and the wall coming out of it, past the fighter and the fiend; the battle as the
+  wall crosses it (each hero thrown back, `HitHeavy` then `Guard`; the fiend and the lemures struck); then Chuck, the wall
+  reaching him. The front now crosses the island in 9 s.
+- **The ride**: taken as the front reaches him, he rides **in** the water (his centre about 10 cm under its surface, checked
+  never more than 2 cm over it), tumbling, dunked twice, pitched and rolled by it, struggling (`Tumble`, `RiverStruggle`),
+  with splashes, carried to the far tear's lip by the planned end, and on into the river cutscene as before.
+- **The music** (2026-12-05): ducking the encounter track under the rupture's lines carried it through its near-silent bar
+  at about 66 s, and there the track started over from its beginning (seen in editor and packaged runs; the sweep then ended
+  21 s off the track's end). Fortress lines now duck the music only while a voice is actually playing
+  (`ATempleSanctumBattle::IsHeroSpeaking`), so the text-only lines leave it alone and the sweep ends with the track again
+  (`music_loop=0.01`). **When the user's recordings for these lines arrive, the duck will come back through that bar**: check
+  `clock_jumps` in the `bleed` trial then. As a guard, the bleed's clock ignores a reported track place more than 6 s off
+  (`CHUCK_PHLEG_BLEED_CLOCK_KEPT`), so the lines and the cutscene can never be skipped.
+- **Test** `bleed`: into the river from the slab beside it, a drowning, back by the breach (`drown_kept=1`, stills
+  `Bleed_River_Drown`, `Bleed_River_Respawn`); later the five lines, the four shots (`Bleed_Scene_Wizard/Wall/Battle`,
+  `Bleed_Swept_0-3`), all three heroes struck, `taken_s`, `worst_over` under 2 cm.
+
 ### Known gaps
 
 - The creatures were tested only by the trials, not played by hand: how hard the devils' lanes and the Pit Fiend's round are is untried.

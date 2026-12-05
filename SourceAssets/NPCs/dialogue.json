@@ -156,6 +156,11 @@
      "text": "The fractures are spreading faster than we can bind them!",
      "source": "Voice/HeroFighter/source/ElevenLabs_2026-11-18_Fighter_fortress_00.mp3",
      "start": 0.0
+    },
+    {
+     "id": "fortress_01",
+     "text": "So? What does that mean?",
+     "start": 0.0
     }
    ]
   },
@@ -192,6 +197,21 @@
      "text": "Then we hold this one shut. Keep that thing away from the breach!",
      "source": "Voice/HeroWizard/source/ElevenLabs_2026-11-18_Wizard_fortress_00.mp3",
      "start": 0.0
+    },
+    {
+     "id": "fortress_01",
+     "text": "Wait… this rupture isn't anchored to the Prime Material Plane!",
+     "start": 0.0
+    },
+    {
+     "id": "fortress_02",
+     "text": "My wards are attuned to the wrong plane! I'm not closing the rupture, I'm amplifying it!",
+     "start": 0.0
+    },
+    {
+     "id": "fortress_03",
+     "text": "BRACE YOURSELVES!",
+     "start": 0.0
     }
    ]
   },
@@ -214,6 +234,11 @@
      "id": "fortress_00",
      "text": "I have the fiend. Finish the repair!",
      "source": "Voice/HeroRanger/source/ElevenLabs_2026-11-18_Ranger_fortress_00.mp3",
+     "start": 0.0
+    },
+    {
+     "id": "fortress_01",
+     "text": "What do we do?",
      "start": 0.0
     }
    ]

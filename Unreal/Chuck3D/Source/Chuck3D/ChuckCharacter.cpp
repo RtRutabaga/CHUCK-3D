@@ -2768,8 +2768,12 @@ void AChuckCharacter::UpdateAstral(float DeltaSeconds)
     }
     case EAstral::Carried:
     {
-        const float FlailLength = Clips[static_cast<int32>(EClip::FallFlail)]->GetPlayLength();
-        BaseTime = FMath::Fmod(BaseTime + DeltaSeconds, FMath::Max(FlailLength, .1f));
+        // (2026-12-04: whoever carries him may play its own clip on him and advance it - the river's struggle, a tumble)
+        if (Base == EClip::FallFlail)
+        {
+            const float FlailLength = Clips[static_cast<int32>(EClip::FallFlail)]->GetPlayLength();
+            BaseTime = FMath::Fmod(BaseTime + DeltaSeconds, FMath::Max(FlailLength, .1f));
+        }
         break;
     }
     case EAstral::SlideAway:

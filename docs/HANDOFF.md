@@ -6,6 +6,22 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Phlegethos rupture and the Deepwood bog (December 5, Claude):** the user's list.
+  - **Light:** Phlegethos is a little brighter (sun, sky light, exposure floor), and a warm fill spot lights the battle's island.
+  - **The first river is a death:** knocked down, pulled under struggling, back by the breach. It no longer starts the Feywild.
+  - **The rupture's five lines** (wizard, fighter, wizard, ranger, "BRACE YOURSELVES!"), subtitled, text only until the user
+    supplies the recordings; timed so the last ends as the surge breaks. They no longer duck the music (see the flaw below).
+  - **The surge is a cutscene:** the wizard close, the tear and the wall of water, the battle struck (heroes thrown back,
+    the fiend and lemures hit), then Chuck taken. He rides **in** the water now, tumbling and struggling, not over it.
+  - **The bog:** the Deepwood's road to Dense Wood 2 ends at a black half-ring bog round the mouth; it cannot be walked round.
+    A jellyfish waits on the near bank. Dark hands rise out of the water where he is heading (rings first); one that
+    catches him makes the jellyfish flee and drags him under; wading in brings one at once. He respawns on the near bank.
+  - Also fixed: a crash building the Deepwood on the packaged worker (a dangling reference in the lantern posts' plan code).
+  - **Flaw:** once the rupture lines have audio, the music duck under them will pass through the encounter track's
+    near-silent bar, where ducking made it restart; check `clock_jumps` in the `bleed` trial then.
+  - Package verified (Local/verify-package-20261205-054433.log: 50 steps, 182 passes, phleg retried once — its first run failed only `lake_slabs`, the fall stage's slab hops, untouched by this work and a known flake) and promoted as **RuptureBog** (receipt, launcher check, MazeMound kept, TitleMenu pruned). Editor: bleed run 8 clock_jumps=0, feyLife bog steps 160-164 all ok.
+  - See [regions/PHLEGETHOS.md](regions/PHLEGETHOS.md), [regions/FEYWILD-BOG.md](regions/FEYWILD-BOG.md) and
+    [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Feywild: the river cutscene's swim and sounds (December 1, Claude):** Chuck's struggle in the river into the
   Feywild is a new clip, `RiverStruggle`: an uneven, desperate dog-paddle pitched forward, chin up, with bursts, a lunge
   and slap, and tiring. It replaces the flailing fall clip that looked like dancing. The river tosses him unevenly. Paddle

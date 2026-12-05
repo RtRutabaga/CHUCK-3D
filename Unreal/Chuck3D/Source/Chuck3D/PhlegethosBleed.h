@@ -31,8 +31,14 @@ class APhlegethosSetting;
  *    second tear over the -Y moat, which swallows it.
  *  - the collapse: the rest of the island falls in from its far ends toward him; anything he stands on cracks at once.
  *    The river is all that is left.
- * Into the water (walked, jumped, from anywhere it runs): he is swept away down it and into the far tear, the view going
- * to black, it all re-arms, and the river cutscene carries him on into the Feywild (2026-11-19, FeyRiverScene.h).
+ * Into the water (walked, jumped, from anywhere it runs): (2026-12-04, the user: "make it so the first river ... is a death
+ * hazard and does not start the feywild cut scene") he is knocked off his feet, pulled down the current and under; a
+ * death like the others, back on the ground by the breach, and it goes on. Only the surge takes him to the Feywild:
+ * (2026-12-04, the user) the rupture's lines are spoken in the run-up to it (the wizard: it is not anchored to the Prime,
+ * his wards are amplifying it; "BRACE YOURSELVES!"), and the surge is a cutscene - the wizard's warning, the source tear
+ * torn wide and the wall of water out of it, the trio braced and struck, the fiend and the lemures struck, the wall
+ * reaching him; then he is down in the water, struggling (RiverStruggle), carried to the far tear and over its lip, the
+ * view going to black, it all re-arms, and the river cutscene carries him on into the Feywild (2026-11-19, FeyRiverScene.h).
  * (2026-11-17, the user: "when chuck dies keep going don't reset the astral fall away".) A death in it (a fall into the
  * Astral, the fiend) does not re-arm it: he comes back on the ground by the breach that holds, and it goes on.
  * The slabs under the trio, the fiend and the lemures hold while they stand on them; the river's columns never fall.
@@ -65,6 +71,7 @@ public:
     EStage GetStage() const { return Stage; }
     /** Seconds since it started (the moat), or -1 waiting. */
     float GetClock() const { return Stage == EStage::Waiting ? -1.f : Clock; }
+    int32 GetClockJumps() const { return ClockJumps; }
     /** Whether a local point (X, Y) is open to the Astral: its slab has fallen. */
     bool OpenAt(float X, float Y) const;
     bool IsRiverRunning() const { return RiverOpen > 0.f; }
@@ -103,7 +110,10 @@ public:
     static constexpr float TrackSeconds = 87.28f;
     static constexpr float SurgeToEnd = 14.28f;
     static constexpr float EdgeToEnd = 1.7f;
-    static constexpr float EarlySweep = 7.f;      // s down the river to the lip, taken before the surge (or after it has passed)
+    static constexpr float EarlySweep = 7.f;      // (no longer used: the first river drowns him, 2026-12-04)
+    static constexpr float SceneLead = 1.3f;      // s before the surge its cutscene starts (the wizard's warning)
+    static constexpr float BraceAt = -1.f;        // the warning's start (s from the surge)
+    static constexpr float FrontSpan = 9.f;       // s for the surge's front to come down the whole island
     float GetWaveAt(int32 I) const { return AtWave[FMath::Clamp(I, 0, 2)]; }
     float GetRiverAt() const { return AtRiver; }
     float GetCollapseAt() const { return AtCollapse; }
@@ -116,6 +126,21 @@ public:
     bool WasSweptBySurge() const { return bSweptBySurge; }
     /** The clock when the last sweep ended, and the track's place in its loop then (-1 without it). */
     float GetSweepEndClock() const { return SweepEndClock; }
+    /** Drownings in the first river (each a death: back by the breach). */
+    int32 GetDrowns() const { return Drowns; }
+    bool IsDrowning() const { return DrownT >= 0.f; }
+    /** The surge's cutscene: running; which shot (0 the wizard, 1 the tear, 2 the battle struck, 3 him); the trio struck so far; foes struck. */
+    bool IsInScene() const { return bScene; }
+    int32 GetShot() const { return Shot; }
+    int32 GetShotsSeen() const { return ShotsSeen; }
+    int32 GetHeroesStruck() const { int32 N = 0; for (const float H : HeroHitAt) N += H >= 0.f; return N; }
+    int32 GetFoesStruck() const { return FoesStruck; }
+    bool WasTaken() const { return bTaken; }
+    /** Seconds from the surge when the cutscene's wall reached him (-1 not yet). */
+    float GetTakenAt() const { return bTaken ? TakeClock - AtSurge : -1.f; }
+    /** His centre's height over the water where he is, the deepest it has been under it, while the surge carries him (tests). */
+    float GetRideOverWater() const { return RideOver; }
+    float GetRideWorstOver() const { return RideWorstOver; }
     float GetSweepEndMusic() const { return SweepEndMusic; }
     static constexpr float RiverSpeed = 800.f;   // cm/s, its front down the island
     static constexpr float WaterDepth = 24.f;    // cm over the slabs
@@ -145,7 +170,17 @@ private:
     void TickSweep(float Dt, AChuckCharacter* Chuck);
     void TickSurge(float Dt, AChuckCharacter* Chuck);
     void UpdateFloodMesh();
-    void BeginSweep(AChuckCharacter* Chuck, bool bBySurge);
+    /** The surge's cutscene: he is held where he stands (or back by the breach if he was dead or falling) till its wall
+     *  reaches him. */
+    void BeginScene(AChuckCharacter* Chuck);
+    void TickSceneCast(float Dt);
+    void TickSceneCamera(float Dt, AChuckCharacter* Chuck);
+    void BeginDrown(AChuckCharacter* Chuck);
+    void TickDrown(float Dt, AChuckCharacter* Chuck);
+    /** The surge's surface (local Z) at local Y: its crest at the front, falling back to the sheet behind. */
+    float FloodZAt(float Y) const;
+    /** Play one of his clips on him (carried), advancing it by Dt at Rate. */
+    void PlayOn(AChuckCharacter* Chuck, uint8 Clip, float Rate, float Dt, float Blend);
     /** The surge's front (local Y) at a clock. */
     float SurgeFrontAt(float At) const;
     void PlayAt(USoundBase* Sound, const FVector& Local, float Volume, float Pitch = 1.f);
@@ -170,6 +205,7 @@ private:
     UPROPERTY() USoundAttenuation* Attenuation = nullptr;
     UPROPERTY() TArray<USoundBase*> Sounds;   // see the .cpp
     EStage Stage = EStage::Waiting;
+    int32 ClockJumps = 0;
     float Clock = 0.f, OnFor = 0.f, RiverOpen = 0.f, RiverFront = 1e9f, LastDust = -1.f, WaveDone = 0.f;
     bool bCollapse = false, bTears = false, bMoatHeard = false;
     // The river's centre line (local): the spout out of the source tear, the run down the island, the pour into the far tear.
@@ -186,5 +222,19 @@ private:
     // The sweep.
     float SweepT = 0.f, SweepSpeed = 0.f, FadeAt = -1.f, SweepLen = EarlySweep, SweepFromY = 0.f, SweepEndClock = -1.f, SweepEndMusic = -1.f;
     FVector SweepAt = FVector::ZeroVector;   // local, his capsule's centre
+    // The first river's drowning (2026-12-04).
+    float DrownT = -1.f, DrownYaw = 0.f;
+    FVector DrownAt = FVector::ZeroVector;   // local, his centre
+    int32 Drowns = 0;
+    // The rupture's lines (seconds from the surge for each; the next to say).
+    TArray<float> LineAt;
+    int32 NextLine = 0;
+    // The surge's cutscene.
+    bool bScene = false, bTaken = false;
+    int32 Shot = -1, ShotsSeen = 0, FoesStruck = 0;
+    float HeroHitAt[3] = {-1.f, -1.f, -1.f};
+    float TakeClock = -1.f, TakeT = 0.f, TakeX = 0.f, HoldYaw = 0.f, RideOver = 0.f, RideWorstOver = 0.f, ShotStart = 0.f;
+    FVector HoldAt = FVector::ZeroVector;    // local, his centre standing
+    TArray<TWeakObjectPtr<AActor>> Struck;
     int32 Starts = 0, Sweeps = 0, SweepEnds = 0, Rearms = 0, PressedFalls = 0, Missing = 0, KeptCells = 0, DeathsIn = 0, HeldFalls = 0;
 };

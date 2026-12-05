@@ -9,6 +9,7 @@
 #include "FeyCreatures.h"
 #include "FeyHare.h"
 #include "FeyJelly.h"
+#include "FeyBog.h"
 #include "FeyDeepCrossing.h"
 #include "FeyFlytrap.h"
 #include "FeyMound.h"
@@ -1432,10 +1433,13 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         {
                             const FThreshold& Wy = Threshold(Th);
                             if (Wy.A != Deepwood && Wy.B != Deepwood) continue;
-                            const FVector2D Mouth = Wy.A == Deepwood ? Wy.PA : Wy.PB;
+                            FVector2D Mouth = Wy.A == Deepwood ? Wy.PA : Wy.PB;
+                            // (2026-12-05: the way to Dense Wood 2 is across the bog; its jellyfish waits on the near bank)
+                            const bool bBog = Wy.B == FeyMap::DenseWood2 || Wy.A == FeyMap::DenseWood2;
+                            if (bBog) Mouth = FVector2D(FeyMap::Bog().NearBank.X, FeyMap::Bog().NearBank.Y);
                             float Near = 1e9f; for (AFeyJelly* J : Js) Near = FMath::Min(Near, static_cast<float>(FVector2D::Distance(FVector2D(FeyLocal(J->GetHome())), Mouth)));
-                            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLY_TEST_ENTRANCE mouth=%.0f,%.0f nearest=%.0f"), Mouth.X, Mouth.Y, Near);
-                            Check(Near < 4000.f, TEXT("jelly_near_entrance"));
+                            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLY_TEST_ENTRANCE mouth=%.0f,%.0f nearest=%.0f bog=%d"), Mouth.X, Mouth.Y, Near, bBog ? 1 : 0);
+                            Check(Near < (bBog ? 1200.f : 4000.f), TEXT("jelly_near_entrance"));
                         }
                         R->OrchidSub = 1; R->MinDist = Since;
                     }
@@ -1622,7 +1626,153 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLY_TEST_RESET home=%d of %d hanging=%d"), Home, Js.Num(), Chuck->IsJellyHanging() ? 1 : 0);
                     Check(!Chuck->IsJellyHanging() && Home == Js.Num(), TEXT("jelly_reset"));
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLIES_TEST holds=%d releases=%d shakes=%d refusals=%d blocks=%d dips=%d top=%.0f"), AFeyJelly::Holds, AFeyJelly::Releases, AFeyJelly::Shakes, AFeyJelly::Refusals, AFeyJelly::Blocks, AFeyJelly::Dips, AFeyJelly::TopSpeed);
-                    AFeyJelly::bTestStick = false; R->bPlaced = false; R->CrackStep = 109; R->PhaseStart = Now; return;
+                    AFeyJelly::bTestStick = false; R->bPlaced = false; R->CrackStep = 160; R->PhaseStart = Now; return;
+                }
+                }
+                return;
+            }
+            // ---- (2026-12-05, the user; docs/regions/FEYWILD-BOG.md) the bog on the way to Dense Wood 2 (FeyBog.h): 160 its water
+            // a barrier all round the mouth's bank, a still from the near bank; 161 wading in brings a hand up under him, he is
+            // pulled under and back on the near bank; 162 on a jellyfish over it the hands rise ahead of him; 163 caught on one,
+            // the jellyfish flies off and he is pulled under, back on the near bank; 164 with the hands held, a jellyfish takes
+            // him across to the mouth's bank and he drops onto ground.
+            case 160: case 161: case 162: case 163: case 164:
+            {
+                const FeyMap::FBog& Bg = FeyMap::Bog();
+                const FVector Nb(Bg.NearBank.X, Bg.NearBank.Y, 0.f);
+                const FVector ToBog = (FVector(Bg.C, 0.f) - Nb).GetSafeNormal2D();
+                AFeyBog* Hands = AFeyBog::Get();
+                AFeyLife* Dl = LifeOf(Deepwood);
+                AFeyJelly* J = nullptr;
+                if (Dl) { float Best = 1e18f; for (AFeyJelly* X : Dl->GetJellies()) { const float D = static_cast<float>(FVector::Dist2D(FeyLocal(X->GetHome()), Nb)); if (D < Best) { Best = D; J = X; } } }
+                const FVector C = FeyLocal(Chuck->GetActorLocation());
+                const FVector SpotW = FeySpotWorld(FeyMap::SpotOf(TEXT("FeyDeepwoodNorth")));
+                auto Mount = [&]() -> bool   // (under the bank's jellyfish, the talk key; true once he hangs from it)
+                {
+                    if (Chuck->IsJellyHanging()) return true;
+                    if (!J || J->GetRider() || J->IsFleeing() || FVector::Dist2D(J->GetActorLocation(), J->GetHome()) > 300.f) return false;
+                    if (R->OrchidSub == 0) { const FVector G = FeyLocal(J->GetGrip()); Put(FVector(G.X + 20.f, G.Y, 0.f), FVector(-1, 0, 0)); R->OrchidSub = 1; R->MinDist = Since; return false; }
+                    if (R->OrchidSub == 1 && Since - R->MinDist > .6f) { Chuck->Interact(); R->OrchidSub = 2; R->MinDist = Since; }
+                    if (R->OrchidSub == 2 && Since - R->MinDist > 1.5f && !Chuck->IsJellyHanging()) R->OrchidSub = 0;   // (missed: again)
+                    return false;
+                };
+                if (!Hands || !J) { if (R->OrchidSub != -1) { Map->LoadNow(Deepwood); Chuck->ResetAtLocation(FeyCheckpointWorld(Deepwood)); R->OrchidSub = -1; } if (Since > 15.f) { Check(false, TEXT("bog_spawned")); AFeyBog::bTestHold = false; R->bPlaced = false; R->CrackStep = 109; R->PhaseStart = Now; } return; }
+                switch (Step)
+                {
+                case 160:
+                {
+                    if (!R->bPlaced) { AFeyBog::bTestHold = true; Put(Nb, ToBog); R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now; return; }
+                    const FVector Mid = FVector(Bg.C, 0.f) - ToBog * ((Bg.RIn + Bg.ROut) * .5f) + FVector(0, 0, Bg.WaterZ);
+                    if (Since > .5f) Cam(Nb - ToBog * 350.f + FVector(0, 0, 420.f), Mid);
+                    if (Since > 2.5f && R->OrchidSub == 0) { Shot(TEXT("Bog_Bank")); R->OrchidSub = 1; }
+                    if (Since < 3.f) return;
+                    // Black water all the way round the mouth's bank (south of it, from wall to edge).
+                    int32 Dry = 0;
+                    for (int32 A = 4; A <= 176; A += 4)
+                    {
+                        const float Ang = FMath::DegreesToRadians(-static_cast<float>(A));
+                        const FVector2D P = Bg.C + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang)) * ((Bg.RIn + Bg.ROut) * .5f);
+                        if (FeyMap::DistrictAt(P.X, P.Y) == Deepwood && FeyMap::BogK(P.X, P.Y) < .6f) ++Dry;
+                    }
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_RING dry=%d near_bank=%.0f,%.0f"), Dry, Nb.X, Nb.Y);
+                    Check(Dry == 0, TEXT("bog_ring_closed"));
+                    Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 161; R->PhaseStart = Now; return;
+                }
+                case 161:
+                {
+                    if (!R->bPlaced) { AFeyBog::bTestHold = false; Put(Nb, ToBog); R->Hits0 = AFeyBog::Drowned; R->Hits1 = AFeyBog::WadeCalls; R->Aimed0 = AFeyBog::Catches; R->MinDist = -1.f; R->bPlaced = true; R->PhaseStart = Now; return; }
+                    if (AFeyBog::Catches == R->Aimed0 && !Chuck->IsCarried()) Drive(ToBog);
+                    else if (R->MinDist < 0.f) R->MinDist = Since;
+                    if (R->MinDist >= 0.f && R->OrchidSub == 0 && Since - R->MinDist > .5f) { Shot(TEXT("Bog_WadeGrab")); R->OrchidSub = 1; }
+                    if (R->MinDist >= 0.f && R->OrchidSub == 1 && Since - R->MinDist > 1.6f) { Shot(TEXT("Bog_WadeUnder")); R->OrchidSub = 2; }
+                    const bool bBack = AFeyBog::Drowned > R->Hits0 && !Chuck->IsCarried() && !Chuck->IsAstral() && Chuck->GetCharacterMovement()->IsMovingOnGround();
+                    if (!bBack && Since < 25.f) return;
+                    Chuck->SetRunHeld(false);
+                    const float Back = static_cast<float>(FVector::Dist2D(Chuck->GetActorLocation(), SpotW));
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_WADE wade_calls=%d catches=%d drowned=%d back_from_spot=%.0f t=%.1f"), AFeyBog::WadeCalls - R->Hits1, AFeyBog::Catches - R->Aimed0, AFeyBog::Drowned - R->Hits0, Back, Since);
+                    Check(bBack && AFeyBog::WadeCalls > R->Hits1 && Back < 300.f, TEXT("bog_wade_drowns"));
+                    R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 162; R->PhaseStart = Now; return;
+                }
+                case 162:
+                {
+                    if (!R->bPlaced) { if (Since < 1.f) return; AFeyBog::bTestHold = true; J->ResetJelly(); R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now; R->Hits0 = AFeyBog::Tells; R->Hits1 = AFeyBog::Rises; R->Aimed0 = AFeyBog::Catches; R->SpeedIn = -1.f; return; }
+                    if (R->SpeedIn < 0.f)
+                    {
+                        if (!Mount()) { if (Since > 20.f) { Check(false, TEXT("bog_mount")); R->bPlaced = false; R->CrackStep = 164; R->PhaseStart = Now; } return; }
+                        AFeyBog::bTestHold = false; R->SpeedIn = Since; R->OrchidSub = 10;
+                    }
+                    const float T = Since - R->SpeedIn;
+                    if (Chuck->IsJellyHanging()) { AFeyJelly::bTestStick = true; AFeyJelly::TestStick = (FVector(Bg.C, 0.f) - C).GetSafeNormal2D(); }
+                    if (R->OrchidSub == 10 && AFeyBog::Rises > R->Hits1) { R->OrchidSub = 11; R->MinDist = T; }
+                    if (R->OrchidSub == 11 && T - R->MinDist > .35f) { Shot(TEXT("Bog_HandRise")); R->OrchidSub = 12; }
+                    const bool bCaught = AFeyBog::Catches > R->Aimed0;
+                    const bool bAcross = FVector2D::Distance(FVector2D(C), Bg.C) < Bg.RIn;
+                    if (!bCaught && !bAcross && T < 12.f) return;
+                    AFeyJelly::TestStick = FVector::ZeroVector; AFeyJelly::bTestStick = false;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_RIDE tells=%d rises=%d caught=%d across=%d t=%.1f"), AFeyBog::Tells - R->Hits0, AFeyBog::Rises - R->Hits1, bCaught ? 1 : 0, bAcross ? 1 : 0, T);
+                    Check(AFeyBog::Tells > R->Hits0 && AFeyBog::Rises > R->Hits1, TEXT("bog_hands_rise"));
+                    R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 163; R->PhaseStart = Now; return;
+                }
+                case 163:
+                {
+                    if (!R->bPlaced)
+                    {
+                        AFeyBog::bTestHold = true;
+                        if (Hands->IsDragging() || Chuck->IsCarried() || Chuck->IsAstral()) { R->PhaseStart = Now; return; }
+                        if (Chuck->IsJellyHanging()) { Chuck->DodgeToward(FVector2D::ZeroVector); return; }   // (still on it, across: off, and start again from the bank)
+                        if (Since < 1.f) return;
+                        J->ResetJelly(); R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now; R->SpeedIn = -1.f; R->Hits0 = AFeyBog::Drowned; R->Aimed0 = AFeyBog::Catches; R->Hits1 = AFeyJelly::Flees; return;
+                    }
+                    if (R->SpeedIn < 0.f)
+                    {
+                        if (!Mount()) { if (Since > 25.f) { Check(false, TEXT("bog_mount")); R->bPlaced = false; R->CrackStep = 164; R->PhaseStart = Now; } return; }
+                        R->SpeedIn = Since; R->OrchidSub = 20;
+                    }
+                    const float T = Since - R->SpeedIn;
+                    if (R->OrchidSub == 20)
+                    {
+                        AFeyJelly::bTestStick = true; AFeyJelly::TestStick = (FVector(Bg.C, 0.f) - C).GetSafeNormal2D();
+                        if (FeyMap::BogK(C.X, C.Y) > .8f || T > 8.f) { AFeyJelly::TestStick = FVector::ZeroVector; Hands->ForceHand(FVector2D(C) + FVector2D(Chuck->GetVelocity()) * .5f, .3f); R->OrchidSub = 21; R->MinDist = T; }
+                        return;
+                    }
+                    if (R->OrchidSub == 21 && AFeyBog::Catches > R->Aimed0) { R->OrchidSub = 22; R->MinDist = T; R->Cigs0 = J->IsFleeing() && !Chuck->IsJellyHanging() ? 1 : 0; }
+                    if (R->OrchidSub == 21 && T - R->MinDist > 5.f) { Check(false, TEXT("bog_catch")); R->OrchidSub = 25; }
+                    if (R->OrchidSub == 22 && T - R->MinDist > .3f) { Shot(TEXT("Bog_Caught")); R->OrchidSub = 23; }
+                    if (R->OrchidSub == 23 && T - R->MinDist > 1.3f) { Shot(TEXT("Bog_DraggedUnder")); R->OrchidSub = 24; }
+                    const bool bBack = AFeyBog::Drowned > R->Hits0 && !Chuck->IsCarried() && !Chuck->IsAstral() && Chuck->GetCharacterMovement()->IsMovingOnGround();
+                    if (!bBack && R->OrchidSub != 25 && T < 20.f) return;
+                    AFeyJelly::bTestStick = false; AFeyJelly::TestStick = FVector::ZeroVector;
+                    const float Back = static_cast<float>(FVector::Dist2D(Chuck->GetActorLocation(), SpotW));
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_CATCH catches=%d jelly_fled=%d flees=%d drowned=%d back_from_spot=%.0f hanging=%d"), AFeyBog::Catches - R->Aimed0, R->Cigs0, AFeyJelly::Flees - R->Hits1, AFeyBog::Drowned - R->Hits0, Back, Chuck->IsJellyHanging() ? 1 : 0);
+                    Check(bBack && R->Cigs0 == 1 && Back < 300.f && !Chuck->IsJellyHanging(), TEXT("bog_catch_drowns"));
+                    R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 164; R->PhaseStart = Now; return;
+                }
+                case 164:
+                {
+                    if (!R->bPlaced) { AFeyBog::bTestHold = true; if (Since < 1.f || Chuck->IsCarried() || Chuck->IsAstral()) return; if (Chuck->IsJellyHanging()) { Chuck->DodgeToward(FVector2D::ZeroVector); return; } J->ResetJelly(); R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now; R->SpeedIn = -1.f; return; }
+                    if (R->SpeedIn < 0.f)
+                    {
+                        if (!Mount()) { if (Since > 25.f) { Check(false, TEXT("bog_mount")); AFeyBog::bTestHold = false; R->bPlaced = false; R->CrackStep = 109; R->PhaseStart = Now; } return; }
+                        R->SpeedIn = Since; R->OrchidSub = 30;
+                    }
+                    const float T = Since - R->SpeedIn;
+                    const float Rb = static_cast<float>(FVector2D::Distance(FVector2D(C), Bg.C));
+                    if (R->OrchidSub == 30)
+                    {
+                        AFeyJelly::bTestStick = true; AFeyJelly::TestStick = (FVector(Bg.C, 0.f) - C).GetSafeNormal2D();
+                        if (T > 3.f && T < 3.1f) Shot(TEXT("Bog_Crossing"));
+                        if (Rb < Bg.RIn - 250.f || T > 16.f) { AFeyJelly::TestStick = FVector::ZeroVector; R->Aimed0 = FMath::RoundToInt(Rb); R->OrchidSub = 31; R->MinDist = T; }
+                        return;
+                    }
+                    if (R->OrchidSub == 31 && T - R->MinDist > .8f) { Chuck->DodgeToward(FVector2D::ZeroVector); R->OrchidSub = 32; R->MinDist = T; }
+                    if (R->OrchidSub == 31) return;
+                    if (R->OrchidSub == 32 && T - R->MinDist < 2.f) return;
+                    AFeyJelly::bTestStick = false; AFeyBog::bTestHold = false;
+                    const float Feet = static_cast<float>(C.Z) - Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_CROSS reached_from_mouth=%d now=%.0f ground=%d feet_over_water=%.0f hanging=%d"), R->Aimed0, Rb, Chuck->GetCharacterMovement()->IsMovingOnGround() ? 1 : 0, Feet - Bg.WaterZ, Chuck->IsJellyHanging() ? 1 : 0);
+                    Check(R->Aimed0 < Bg.RIn - 200.f && Chuck->GetCharacterMovement()->IsMovingOnGround() && Feet > Bg.WaterZ + 20.f && !Chuck->IsJellyHanging(), TEXT("bog_jelly_crosses"));
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST tells=%d rises=%d catches=%d drowned=%d wade_calls=%d"), AFeyBog::Tells, AFeyBog::Rises, AFeyBog::Catches, AFeyBog::Drowned, AFeyBog::WadeCalls);
+                    Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 109; R->PhaseStart = Now; return;
                 }
                 }
                 return;

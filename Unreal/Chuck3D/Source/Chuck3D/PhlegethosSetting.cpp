@@ -19,6 +19,7 @@
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/StaticMesh.h"
@@ -52,7 +53,7 @@ namespace
 
     // (The geysers' roar went with them, 2026-11-16; the falls' splash hisses with the fire hiss.)
     enum ESound { RumbleLoop, SplashHiss, Crack0, Crack1, Fall0, Fall1, Thunder0, Thunder1, Thunder2, Slam0, Slam1, SoundCount };
-    constexpr float SunBase = 1.2f;
+    constexpr float SunBase = 1.32f;   // (2026-12-04, the user: "slightly increase lighting in the darker parts": was 1.2)
     const TCHAR* SoundNames[SoundCount] = {TEXT("SFX_ForgeLoop_00"), TEXT("SFX_TempleRunFireHiss_00"), TEXT("SFX_TempleSlabCrack_00"),
         TEXT("SFX_TempleSlabCrack_01"), TEXT("SFX_TempleSlabFall_00"), TEXT("SFX_TempleSlabFall_01"), TEXT("SFX_StormThunderFar_00"), TEXT("SFX_StormThunderFar_03"),
         TEXT("SFX_StormThunderNear_01"), TEXT("SFX_StormSlam_01"), TEXT("SFX_StormSlam_03")};
@@ -1717,7 +1718,9 @@ void APhlegethosSetting::BuildEnvironment()
     SkyLight->SourceType = ESkyLightSourceType::SLS_CapturedScene;
     // (Its lower half a set dull glow: captured, the lake below lit every rock face from under like a lamp.)
     // (Dim: its bright orange horizon band lit every vertical face yellow-white, 2026-11-14.)
-    SkyLight->SetIntensity(1.15f);
+    // (2026-12-04, the user: the darker parts a little lighter: 1.15 to 1.4, the exposure's floor .3 to .42 and its bias
+    // -.05 to .08, the sun 1.2 to 1.32; the battle's island its own fill, BattleFill below.)
+    SkyLight->SetIntensity(1.4f);
     SkyLight->SetLowerHemisphereColor(FLinearColor(.16f, .045f, .015f));
     SkyLight->bLowerHemisphereIsBlack = true;
     Attach(SkyLight);
@@ -1742,9 +1745,9 @@ void APhlegethosSetting::BuildEnvironment()
     P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Histogram;
     // (Not raised far in the dark: adapting down to EV -1, every dark view was lifted till the lava and the sky burned out;
     // the goal art is dark with the lava bright in it.)
-    P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = .3f;
+    P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = .42f;
     P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 2.5f;
-    P.bOverride_AutoExposureBias = true; P.AutoExposureBias = -.05f;
+    P.bOverride_AutoExposureBias = true; P.AutoExposureBias = .08f;
     P.bOverride_BloomIntensity = true; P.BloomIntensity = .85f;
     P.bOverride_BloomThreshold = true; P.BloomThreshold = 1.5f;
     P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .5f;
@@ -1768,6 +1771,19 @@ void APhlegethosSetting::BuildEnvironment()
     AheadLight->SetAttenuationRadius(2400.f); AheadLight->SetCastShadows(true); AheadLight->SetSourceRadius(150.f);
     AheadLight->SetVolumetricScatteringIntensity(0.f);
     Attach(AheadLight, FVector(400, 0, LavaZ + 60));
+    // (2026-12-04, the user: "i want the battle staging area less dark") The fortress forecourt's island, where the trio
+    // fights the fiend and the bleedthrough opens, lit from high over it by a broad warm glow as if from the fires round it.
+    // Shadowed: an unshadowed light near the heroes bleaches their strand hair (2026-11-09).
+    {
+        auto* Fill = NewObject<USpotLightComponent>(this);
+        Fill->SetIntensityUnits(ELightUnits::Candelas);
+        Fill->SetIntensity(420.f); Fill->SetLightColor(FLinearColor(1.f, .62f, .4f));
+        Fill->SetAttenuationRadius(7000.f); Fill->SetInnerConeAngle(30.f); Fill->SetOuterConeAngle(58.f);
+        Fill->SetCastShadows(true); Fill->SetSourceRadius(400.f); Fill->SetVolumetricScatteringIntensity(0.f);
+        Fill->SetLightingChannels(true, false, false);
+        Attach(Fill, FVector((Phleg::IslandX0 + Phleg::IslandX1) * .5f - 400.f, 0.f, Phleg::FortressTop + 3200.f), FRotator(-90.f, 0.f, 0.f));
+        BattleFill = Fill;
+    }
 }
 
 int32 APhlegethosSetting::GetMoverCount(int32 Kind) const { int32 N = 0; for (const FMover& M : Movers) N += M.Kind == Kind; return N; }

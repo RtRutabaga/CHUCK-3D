@@ -1087,6 +1087,11 @@ void AFeywildSetting::Splash(const FVector& World, float Hard)
     }
 }
 
+void AFeywildSetting::Ring(const FVector& World, float Size, float Alpha, float Life)
+{
+    if (Ripples.Num() < 70) { FRing N; N.P = FeyLocal(World); N.Size = Size; N.Alpha = Alpha; N.Life = Life; Ripples.Add(N); }
+}
+
 void AFeywildSetting::PawSplash(const FVector& World)
 {
     if (Ripples.Num() < 70) { FRing N; N.P = FeyLocal(World); N.Size = FMath::FRandRange(34.f, 52.f); N.Alpha = .55f; N.Life = .9f; Ripples.Add(N); }

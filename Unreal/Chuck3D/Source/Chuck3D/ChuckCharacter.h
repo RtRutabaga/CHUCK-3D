@@ -505,6 +505,8 @@ private:
     friend class APhlegethosFall;
     friend class AFeyRiverScene;
     friend class AFeyAscension;
+    friend class APhlegBleed;   // (2026-12-04: his clip in the river's drowning and the surge)
+    friend class AFeyBog;       // (2026-12-04: dragged under by the bog's hands)
     bool bDemoEnded = false;
     bool bCutscene = false;
     bool bSceneHold = false;
