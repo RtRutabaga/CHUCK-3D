@@ -180,6 +180,9 @@ void ADockGameMode::StartPlay()
         // (2026-11-18) The river's surge and the sweep's end are timed to it: its place is followed from its playback
         // percent (bound before it first plays), and it pauses with the game (not a UI sound, as CreateSound2D makes it).
         Phleg3Component->bIsUISound=false;
+        // (2026-12-05) Ducked under the rupture's voiced lines while the surge's many sounds play, it lost its voice to them
+        // and came back 20 s on (CHUCK_PHLEG_BLEED_CLOCK_KEPT in the bleed trial): never the one given up.
+        Phleg3Component->bOverridePriority=true; Phleg3Component->Priority=100.f;
         EncounterTrack=Phleg3Component; EncounterLength=Phleg3Score->Duration;
         Phleg3Component->OnAudioPlaybackPercentNative.AddWeakLambda(this,[this](const UAudioComponent*,const USoundWave* Wave,const float Percent){
             const float Length=Wave ? Wave->Duration : EncounterLength;

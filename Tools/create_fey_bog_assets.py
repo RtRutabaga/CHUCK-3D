@@ -5,7 +5,10 @@ UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" 
   M_FeyBogHand  opaque, lit: the hands and arms that reach out of the bog (procedural meshes built each frame in
                 FeyBog.cpp). Base colour is the vertex colour (stored ten times over, scaled back here so the near-black
                 keeps its precision); low roughness and a high specular so they read as wet, streaming bog water.
-Only this asset is created. To rebuild it, delete the .uasset first (clearing a loaded material's graph crashes UE 5.7).
+  M_FeyBogDrip  opaque, lit: the drops running off them (2026-12-05, the user: "give them a dripping effect"). Base colour
+                the vertex colour as it is, glossy, and a faint emissive of it so the drops catch the eye in the
+                Deepwood's night like the water's own glints.
+Only these assets are created. To rebuild it, delete the .uasset first (clearing a loaded material's graph crashes UE 5.7).
 """
 import unreal
 
@@ -46,4 +49,35 @@ def build():
     print('CHUCK_FEY_BOG_MATERIAL built')
 
 
+def build_drip():
+    path = f'{DEST}/M_FeyBogDrip'
+    if ASSETS.does_asset_exist(path):
+        print('CHUCK_FEY_BOG_DRIP_MATERIAL kept (delete it to rebuild)')
+        return
+    mat = TOOLS.create_asset('M_FeyBogDrip', DEST, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property('blend_mode', unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+
+    def node(cls, **props):
+        e = LIB.create_material_expression(mat, cls)
+        for k, v in props.items(): e.set_editor_property(k, v)
+        return e
+    vc = node(unreal.MaterialExpressionVertexColor)
+    glow = node(unreal.MaterialExpressionConstant, r=0.35)
+    em = node(unreal.MaterialExpressionMultiply)
+    rough = node(unreal.MaterialExpressionConstant, r=0.05)
+    spec = node(unreal.MaterialExpressionConstant, r=1.0)
+    if not LIB.connect_material_expressions(vc, '', em, 'A'): raise RuntimeError('M_FeyBogDrip: vc')
+    if not LIB.connect_material_expressions(glow, '', em, 'B'): raise RuntimeError('M_FeyBogDrip: glow')
+    Pm = unreal.MaterialProperty
+    if not LIB.connect_material_property(vc, '', Pm.MP_BASE_COLOR): raise RuntimeError('M_FeyBogDrip: base')
+    if not LIB.connect_material_property(em, '', Pm.MP_EMISSIVE_COLOR): raise RuntimeError('M_FeyBogDrip: emissive')
+    if not LIB.connect_material_property(rough, '', Pm.MP_ROUGHNESS): raise RuntimeError('M_FeyBogDrip: roughness')
+    if not LIB.connect_material_property(spec, '', Pm.MP_SPECULAR): raise RuntimeError('M_FeyBogDrip: specular')
+    LIB.recompile_material(mat)
+    ASSETS.save_loaded_asset(mat, only_if_is_dirty=False)
+    print('CHUCK_FEY_BOG_DRIP_MATERIAL built')
+
+
 build()
+build_drip()

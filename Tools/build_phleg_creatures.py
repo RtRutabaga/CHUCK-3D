@@ -653,9 +653,14 @@ def mace_look(body, ops, V, N):
     col = col * (1 - tags.get('wrap', 0)[:, None]) + lin(78, 52, 36)[None] * tags.get('wrap', 0)[:, None]
     col = col * (1 - .5 * smooth(.05, .5, convex)[:, None]) + lin(110, 100, 96)[None] * (.5 * smooth(.05, .5, convex)[:, None])
     col = col * (1 - .6 * smooth(-.05, -.5, convex)[:, None]) + lin(10, 9, 9)[None] * (.6 * smooth(-.05, -.5, convex)[:, None])
-    # The head red-hot in its cracks, black-crusted over that.
-    hot = tags.get('head', 0) * smooth(.25, .65, fbm(V / 2.2, 3, 71) * .5 + .5)
-    col = col * (1 - hot[:, None]) + lin(196, 62, 14)[None] * hot[:, None]
+    # The head dark iron (the user, 2026-12-05: "make the fiends mace head dark metal instead of red"; it was red-hot in its
+    # cracks): blackened, a little mottled, worn to a cold steel on its flanges' and spikes' edges.
+    head = tags.get('head', 0)
+    mott = smooth(.2, .8, fbm(V / 2.2, 3, 71) * .5 + .5)
+    iron = lin(30, 30, 33)[None] * (1 - mott[:, None]) + lin(44, 43, 46)[None] * mott[:, None]
+    edge = smooth(.1, .6, convex)
+    iron = iron * (1 - .7 * edge[:, None]) + lin(104, 106, 112)[None] * (.7 * edge[:, None])
+    col = col * (1 - head[:, None]) + iron * head[:, None]
     ao = sdf_ao(V, N, ops, .6)
     col = col * (.35 + .65 * ao)[:, None]
     return col, np.zeros(len(V))   # (no glow: MI_PitFiend's GlowStrength is 30, for the eyes, and under Phlegethos's exposure the head burned pale at every alpha down to .015; the game's fire on it does the burning)

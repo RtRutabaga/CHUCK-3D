@@ -51,6 +51,7 @@ using namespace FeyMap;
 
 namespace
 {
+    int32 BogDrips0 = 0;   // (the bog test 162: drops shed before the ride)
     TWeakObjectPtr<ASkeletalMeshActor> ScaleGuard;   // (2026-11-29: the chwingas' human scale stand-in, FeyMapTestChwinga.inl)
     constexpr float Stand = 34.65f;
     struct FStat { double Ms = 0, Gpu = 0, Worst = 0; int32 Frames = 0; float MemMb = 0; };
@@ -1663,9 +1664,15 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {
                     if (!R->bPlaced) { AFeyBog::bTestHold = true; Put(Nb, ToBog); R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now; return; }
                     const FVector Mid = FVector(Bg.C, 0.f) - ToBog * ((Bg.RIn + Bg.ROut) * .5f) + FVector(0, 0, Bg.WaterZ);
-                    if (Since > .5f) Cam(Nb - ToBog * 350.f + FVector(0, 0, 420.f), Mid);
+                    if (Since > .5f && Since < 3.f) Cam(Nb - ToBog * 350.f + FVector(0, 0, 420.f), Mid);
                     if (Since > 2.5f && R->OrchidSub == 0) { Shot(TEXT("Bog_Bank")); R->OrchidSub = 1; }
-                    if (Since < 3.f) return;
+                    // (2026-12-05) A hand close to, dripping: up out of the water 13 m out from the bank, seen from 3 m.
+                    const FVector HandAt = Nb + ToBog * 1300.f, SideV(-ToBog.Y, ToBog.X, 0.f);
+                    if (Since > 3.f && R->OrchidSub == 1) { Hands->ForceHand(FVector2D(HandAt.X, HandAt.Y)); R->OrchidSub = 2; }
+                    if (Since > 3.f) Cam(HandAt - ToBog * 280.f + SideV * 90.f + FVector(0, 0, Bg.WaterZ + 120.f), HandAt + FVector(0, 0, Bg.WaterZ + 70.f));
+                    if (Since > 5.f && R->OrchidSub == 2) { Shot(TEXT("Bog_HandDrip")); R->OrchidSub = 3; }
+                    if (Since < 5.3f) return;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_DRIP drops=%d shed=%d"), Hands->GetDripCount(), AFeyBog::DripsShed);
                     // Black water all the way round the mouth's bank (south of it, from wall to edge).
                     int32 Dry = 0;
                     for (int32 A = 4; A <= 176; A += 4)
@@ -1699,7 +1706,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (R->SpeedIn < 0.f)
                     {
                         if (!Mount()) { if (Since > 20.f) { Check(false, TEXT("bog_mount")); R->bPlaced = false; R->CrackStep = 164; R->PhaseStart = Now; } return; }
-                        AFeyBog::bTestHold = false; R->SpeedIn = Since; R->OrchidSub = 10;
+                        AFeyBog::bTestHold = false; R->SpeedIn = Since; R->OrchidSub = 10; BogDrips0 = AFeyBog::DripsShed;
                     }
                     const float T = Since - R->SpeedIn;
                     if (Chuck->IsJellyHanging()) { AFeyJelly::bTestStick = true; AFeyJelly::TestStick = (FVector(Bg.C, 0.f) - C).GetSafeNormal2D(); }
@@ -1709,8 +1716,9 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     const bool bAcross = FVector2D::Distance(FVector2D(C), Bg.C) < Bg.RIn;
                     if (!bCaught && !bAcross && T < 12.f) return;
                     AFeyJelly::TestStick = FVector::ZeroVector; AFeyJelly::bTestStick = false;
-                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_RIDE tells=%d rises=%d caught=%d across=%d t=%.1f"), AFeyBog::Tells - R->Hits0, AFeyBog::Rises - R->Hits1, bCaught ? 1 : 0, bAcross ? 1 : 0, T);
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_RIDE tells=%d rises=%d caught=%d across=%d drips=%d t=%.1f"), AFeyBog::Tells - R->Hits0, AFeyBog::Rises - R->Hits1, bCaught ? 1 : 0, bAcross ? 1 : 0, AFeyBog::DripsShed - BogDrips0, T);
                     Check(AFeyBog::Tells > R->Hits0 && AFeyBog::Rises > R->Hits1, TEXT("bog_hands_rise"));
+                    Check(AFeyBog::DripsShed - BogDrips0 > 10, TEXT("bog_hands_drip"));   // (2026-12-05: the user's dripping)
                     R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 163; R->PhaseStart = Now; return;
                 }
                 case 163:

@@ -121,6 +121,14 @@
    "peaks": 13,
    "gain_db": -1.94
   },
+  "HeroFighter/fortress_01": {
+   "wav": "Voice/HeroFighter/fortress_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroFighter/VO_HeroFighter_fortress_01",
+   "seconds": 2.351,
+   "rate": 44100,
+   "peaks": 9,
+   "gain_db": -2.57
+  },
   "HeroWizard/entrance_00": {
    "wav": "Voice/HeroWizard/entrance_00.wav",
    "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_entrance_00",
@@ -161,6 +169,30 @@
    "peaks": 18,
    "gain_db": -3.15
   },
+  "HeroWizard/fortress_01": {
+   "wav": "Voice/HeroWizard/fortress_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_fortress_01",
+   "seconds": 5.068,
+   "rate": 44100,
+   "peaks": 16,
+   "gain_db": -2.07
+  },
+  "HeroWizard/fortress_02": {
+   "wav": "Voice/HeroWizard/fortress_02.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_fortress_02",
+   "seconds": 6.113,
+   "rate": 44100,
+   "peaks": 28,
+   "gain_db": -3.37
+  },
+  "HeroWizard/fortress_03": {
+   "wav": "Voice/HeroWizard/fortress_03.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_fortress_03",
+   "seconds": 1.802,
+   "rate": 44100,
+   "peaks": 8,
+   "gain_db": -3.46
+  },
   "HeroRanger/entrance_00": {
    "wav": "Voice/HeroRanger/entrance_00.wav",
    "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_entrance_00",
@@ -184,6 +216,14 @@
    "rate": 44100,
    "peaks": 9,
    "gain_db": -1.02
+  },
+  "HeroRanger/fortress_01": {
+   "wav": "Voice/HeroRanger/fortress_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_fortress_01",
+   "seconds": 1.489,
+   "rate": 44100,
+   "peaks": 7,
+   "gain_db": -1.54
   },
   "PirateCaptain/CAP_P00": {
    "wav": "Voice/PirateCaptain/CAP_P00.wav",

@@ -160,6 +160,7 @@
     {
      "id": "fortress_01",
      "text": "So? What does that mean?",
+     "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-05_Fighter_fortress_01.mp3",
      "start": 0.0
     }
    ]
@@ -201,16 +202,19 @@
     {
      "id": "fortress_01",
      "text": "Wait… this rupture isn't anchored to the Prime Material Plane!",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-05_Wizard_fortress_01.mp3",
      "start": 0.0
     },
     {
      "id": "fortress_02",
      "text": "My wards are attuned to the wrong plane! I'm not closing the rupture, I'm amplifying it!",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-05_Wizard_fortress_02.mp3",
      "start": 0.0
     },
     {
      "id": "fortress_03",
      "text": "BRACE YOURSELVES!",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-05_Wizard_fortress_03.mp3",
      "start": 0.0
     }
    ]
@@ -239,6 +243,7 @@
     {
      "id": "fortress_01",
      "text": "What do we do?",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-05_Ranger_fortress_01.mp3",
      "start": 0.0
     }
    ]

@@ -21,6 +21,7 @@
 
 int32 AFeyBog::Tells = 0, AFeyBog::Rises = 0, AFeyBog::Catches = 0, AFeyBog::Drowned = 0, AFeyBog::WadeCalls = 0;
 bool AFeyBog::bTestHold = false;
+int32 AFeyBog::DripsShed = 0;
 
 namespace
 {
@@ -29,7 +30,9 @@ namespace
     FColor Lc(float R, float G, float B) { return FLinearColor(R, G, B, 0.f).ToFColor(false); }
     // M_FeyBogHand: RGB albedo (linear) ten times over (the material scales it back: near black needs the bytes), wet. Near
     // black, a little green and brown in the muck.
-    const FColor ArmC = Lc(.16f, .2f, .14f), HandC = Lc(.24f, .26f, .18f), NailC = Lc(.5f, .45f, .3f);
+    const FColor ArmC = Lc(.16f, .2f, .14f), HandC = Lc(.24f, .26f, .18f), NailC = Lc(.5f, .45f, .3f), WaterC = Lc(.62f, .66f, .6f);
+    // M_FeyBogDrip: the vertex colour as it is (not ten times over).
+    const FColor WaterDripC = Lc(.075f, .085f, .072f), MuckDripC = Lc(.022f, .026f, .02f);
     float DistToSegment(const FVector& P, const FVector& A, const FVector& B) { return FVector::Dist(P, FMath::ClosestPointOnSegment(P, A, B)); }
 }
 
@@ -60,6 +63,10 @@ AFeyBog* AFeyBog::Spawn(UWorld* World, int32 InDistrict)
         UE_LOG(LogTemp, Warning, TEXT("CHUCK_FEY_BOG_MATERIAL_MISSING"));
     }
     if (M) G->Mesh->SetMaterial(0, M);
+    // (the drops: glossy and faintly bright, as water; the hands' own if missing)
+    UMaterialInterface* DripM = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/Creatures/Bog/M_FeyBogDrip.M_FeyBogDrip"));
+    G->bDripMaterial = DripM != nullptr;
+    if (DripM || M) G->Mesh->SetMaterial(1, DripM ? DripM : M);
     G->Attenuation = NewObject<USoundAttenuation>(G);
     G->Attenuation->Attenuation.bAttenuate = true; G->Attenuation->Attenuation.bSpatialize = true;
     G->Attenuation->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
@@ -219,18 +226,19 @@ void AFeyBog::Tick(float Dt)
             for (int32 Try = 0; Try < 8; ++Try)
             {
                 // (on his line: up to full height just as he gets there, if he keeps on as he is)
-                const float Lead = TellTime + RiseTime * .7f + FMath::FRandRange(-.05f, .25f), Off = (Shown > 0 && FMath::FRand() < .55f) ? FMath::FRandRange(-35.f, 35.f) : FMath::FRandRange(170.f, 320.f) * (FMath::RandBool() ? 1.f : -1.f);
+                const float Lead = TellTime + RiseTime * .7f + FMath::FRandRange(-.05f, .25f), Off = (Shown > 0 && FMath::FRand() < .72f) ? FMath::FRandRange(-35.f, 35.f) : FMath::FRandRange(170.f, 320.f) * (FMath::RandBool() ? 1.f : -1.f);
                 FVector P = Chuck->GetActorLocation() + (V.Size() > 80.f ? V * Lead : Fwd * FMath::FRandRange(120.f, 300.f)) + Side * Off;
                 const FVector Pl = FeyLocal(P);
                 if (FeyMap::BogK(Pl.X, Pl.Y) < .6f) continue;
                 if (Hands.ContainsByPredicate([&](const FHand& H) { return FVector::Dist2D(H.Base, P) < 150.f; })) continue;
                 NewHand(P, TellTime); ++Shown; break;   // (the first of a crossing to one side of him: a warning)
             }
-            NextHand = FMath::FRandRange(.75f, 1.3f);
+            NextHand = FMath::FRandRange(.6f, 1.05f);   // (.75-1.3 s and 55% on his line until 12-05: the user, "more likely to catch Chuck")
         }
     }
     else { NextHand = FMath::Min(NextHand, .6f); if (!bOver && !Held.IsValid()) Shown = 0; }
     TickHands(Dt, Chuck, bOver);
+    TickDrips(Dt);
     BuildMesh();
 }
 
@@ -263,15 +271,17 @@ void AFeyBog::TickHands(float Dt, AChuckCharacter* Chuck, bool bOver)
             if (Splashes.Num()) Sound(Splashes[FMath::RandRange(0, Splashes.Num() - 1)], H.Base, .7f, .75f);
         }
         if (H.T >= End) { Hands.RemoveAt(I); if (HeldHand > I) --HeldHand; continue; }
+        H.SinceRise += Dt;
         const float U = Ease((H.T - Rise) / RiseTime), S = Ease((H.T - Stay) / SinkTime);
-        // Leaning toward him (no more than 75 cm off its column), swaying.
+        // Leaning toward him (no more than LeanMax off its column), swaying; reaching up or down after him as he passes.
         const FVector To = (Chuck->GetActorLocation() - H.Base) * FVector(1, 1, 0);
-        const FVector Lean = To.GetClampedToMaxSize(75.f) + FVector(FMath::Sin(Clock * 2.1f + H.Seed) * 9.f, FMath::Cos(Clock * 1.7f + H.Seed) * 9.f, 0.f);
+        if (S <= 0.f) H.Height = FMath::FInterpTo(H.Height, FMath::Clamp(static_cast<float>(Chuck->GetActorLocation().Z - H.Base.Z) + 8.f, 70.f, 260.f), Dt, 2.5f);
+        const FVector Lean = To.GetClampedToMaxSize(LeanMax) + FVector(FMath::Sin(Clock * 2.1f + H.Seed) * 9.f, FMath::Cos(Clock * 1.7f + H.Seed) * 9.f, 0.f);
         const FVector Want = H.Base + Lean * U + FVector(0, 0, H.Height * U * (1.f - S) - 45.f * S);
-        H.Wrist = FMath::VInterpTo(H.Wrist, Want, Dt, 12.f);
+        H.Wrist = FMath::VInterpTo(H.Wrist, Want, Dt, 14.f);
         if (!To.IsNearlyZero()) H.Aim = FMath::VInterpNormalRotationTo(H.Aim, To.GetSafeNormal(), Dt, 120.f);
         H.Grip = FMath::FInterpTo(H.Grip, S > 0.f ? .75f : 0.f, Dt, 4.f);
-        if (bOver && U > .55f && S < .3f && !Held.IsValid() && !Chuck->IsCarried() && Touches(H, Chuck)) Catch(H, Chuck);
+        if (bOver && U > .4f && S < .45f && !Held.IsValid() && !Chuck->IsCarried() && Touches(H, Chuck)) Catch(H, Chuck);
     }
 }
 
@@ -334,13 +344,96 @@ void AFeyBog::TickDrag(float Dt, AChuckCharacter* Chuck)
     }
 }
 
+FVector AFeyBog::ArmPoint(const FHand& H, float U) const
+{
+    // (world; AddHand's arm path, without its sway)
+    const FVector Base = H.Base - FVector(0, 0, 40.f), W = H.Wrist;
+    const float Rise = FMath::Max(1.f, static_cast<float>(W.Z - Base.Z));
+    const FVector Mid = Base + FVector(0, 0, Rise * .55f) + (W - Base) * FVector(.25f, .25f, 0.f);
+    return FMath::Lerp(FMath::Lerp(Base, Mid, U), FMath::Lerp(Mid, W, U), U);
+}
+
+void AFeyBog::TickDrips(float Dt)
+{
+    // The user (2026-12-05): "give them a dripping effect". Water and muck run off each arm out of the water: a stream as it
+    // comes up, then a steady dripping from the fingers, the hand and along the forearm, falling back with small rings and
+    // the odd drip heard.
+    const float Wz = WaterZ();
+    AFeywildSetting* Set = AFeywildSetting::Get(GetWorld());
+    for (FHand& H : Hands)
+    {
+        if (!(H.bRisen || H.bHolding)) continue;
+        if (H.Wrist.Z < Wz + 25.f) continue;   // (sunk, or still coming up)
+        const float Rate = (H.bHolding ? 24.f : 20.f) + 80.f * FMath::Exp(-H.SinceRise / .7f);   // drops a second
+        H.DripDue += Rate * Dt;
+        while (H.DripDue >= 1.f && Dripping.Num() < 420)
+        {
+            H.DripDue -= 1.f;
+            FDrip D;
+            const float Pick = FMath::FRand();
+            const FVector Fwd = (H.Wrist - ArmPoint(H, .85f)).GetSafeNormal();
+            if (Pick < .45f) D.P = H.Wrist + Fwd * FMath::FRandRange(8.f, 30.f) + FMath::VRand() * 6.f;           // the fingers and hand
+            else D.P = ArmPoint(H, FMath::FRandRange(.3f, .95f)) + FMath::VRand() * FMath::FRandRange(6.f, 11.f);  // off the forearm
+            if (D.P.Z < Wz + 4.f) continue;
+            D.V = FVector(FMath::FRandRange(-25.f, 25.f), FMath::FRandRange(-25.f, 25.f), FMath::FRandRange(-60.f, 0.f));
+            D.R = FMath::FRandRange(1.1f, 2.f) * (Pick < .2f ? 1.3f : 1.f);
+            Dripping.Add(D); ++DripsShed;
+        }
+        H.DripDue = FMath::Min(H.DripDue, 3.f);
+        // A drop hanging from each fingertip, swelling and drawing out on a thread, then falling (quicker as it first comes up).
+        for (int32 K = 0; K < H.NumTips; ++K)
+        {
+            H.Pend[K] += Dt * (1.1f + .35f * FMath::Sin(H.Seed + K * 2.3f) + 1.2f * FMath::Exp(-H.SinceRise / .8f));
+            if (H.Pend[K] < 1.f) continue;
+            H.Pend[K] = FMath::FRandRange(0.f, .2f);
+            if (Dripping.Num() >= 420) continue;
+            FDrip D; D.P = H.Tips[K] - FVector(0, 0, 9.f); D.V = FVector(0, 0, -40.f); D.R = FMath::FRandRange(1.4f, 1.9f);
+            Dripping.Add(D); ++DripsShed;
+        }
+    }
+    for (int32 I = Dripping.Num() - 1; I >= 0; --I)
+    {
+        FDrip& D = Dripping[I];
+        D.V.Z -= 980.f * Dt; D.P += D.V * Dt;
+        if (D.P.Z > Wz) continue;
+        if (Set && FMath::FRand() < .55f) Set->Ring(FVector(D.P.X, D.P.Y, Wz), FMath::FRandRange(6.f, 11.f) * D.R, .2f, .7f);
+        if (Drips.Num() && Clock >= NextDripSound && FMath::FRand() < .25f) { Sound(Drips[FMath::RandRange(0, Drips.Num() - 1)], D.P, .12f, 1.4f); NextDripSound = Clock + .18f; }
+        Dripping.RemoveAtSwap(I, 1, EAllowShrinking::No);
+    }
+}
+
 void AFeyBog::BuildMesh()
 {
     if (!Mesh) return;
-    FMapSurf S;
+    FMapSurf S, Dr;
     for (const FHand& H : Hands) if (H.T >= H.Tell || H.bHolding) AddHand(S, H);
-    if (S.V.Num() == 0) { if (Mesh->GetNumSections()) Mesh->ClearAllMeshSections(); return; }
-    Mesh->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, false);
+    // The drops: each a small bead, a little drawn out along its fall (section 1, M_FeyBogDrip: wet water, faintly bright;
+    // some darker, the arm's own muck).
+    const FVector O = GetActorLocation();
+    for (const FDrip& D : Dripping)
+    {
+        const FVector Dir = D.V.GetSafeNormal(), P = D.P - O;
+        const float Len = FMath::Clamp(static_cast<float>(D.V.Size()) * .004f, .5f, 2.6f) * D.R;
+        const FVector Pts[] = {P - Dir * (Len + D.R * .6f), P - Dir * Len * .5f, P, P + Dir * D.R * .85f};
+        const float Rr[] = {.3f * D.R, D.R * .75f, D.R, .35f * D.R};
+        const bool bMuck = FMath::Frac(D.R * 7.3f) >= .7f;
+        Dr.PipeR(MakeArrayView(Pts), MakeArrayView(Rr), 8, bMuck ? (bDripMaterial ? MuckDripC : ArmC) : (bDripMaterial ? WaterDripC : WaterC), D.R * 17.f, 0.f);
+    }
+    for (const FHand& H : Hands)
+    {
+        if (!(H.bRisen || H.bHolding) || H.Wrist.Z < WaterZ() + 25.f) continue;
+        for (int32 K = 0; K < H.NumTips; ++K)
+        {
+            // (the hanging drop: a thread from the tip, a bead swelling at its end)
+            const float U = H.Pend[K], Len = .6f + 5.5f * U * U, R = .5f + 1.2f * U;
+            const FVector T = H.Tips[K] - O;
+            const FVector Pts[] = {T + FVector(0, 0, .5f), T - FVector(0, 0, Len * .5f), T - FVector(0, 0, Len), T - FVector(0, 0, Len + R), T - FVector(0, 0, Len + R * 1.9f)};
+            const float Rr[] = {.55f, .3f + .06f * U, R * .8f, R, .3f * R};
+            Dr.PipeR(MakeArrayView(Pts), MakeArrayView(Rr), 8, bDripMaterial ? WaterDripC : WaterC, H.Seed + K, 0.f);
+        }
+    }
+    if (S.V.Num()) Mesh->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, false); else Mesh->ClearMeshSection(0);
+    if (Dr.V.Num()) Mesh->CreateMeshSection(1, Dr.V, Dr.T, Dr.N, Dr.UV, Dr.C, Dr.Tan, false); else Mesh->ClearMeshSection(1);
 }
 
 void AFeyBog::AddHand(FMapSurf& S, const FHand& H) const
@@ -390,6 +483,7 @@ void AFeyBog::AddHand(FMapSurf& S, const FHand& H) const
             Fp.Add(P); Fr.Add(FMath::Lerp(3.f, 1.3f, float(K + 1) / Ns));
         }
         Fp.Add(P + D * 1.5f); Fr.Add(.6f);
+        H.Tips[Fg] = P + D * 1.5f + O; H.NumTips = 5;
         S.PipeR(Fp, Fr, 6, Fg == 4 ? HandC : (Fg % 2 ? HandC : NailC), H.Seed + Fg, .08f);
     }
 }

@@ -2,6 +2,39 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 5 (evening) — Rupture voices, the fiend's mace dark iron, bog hands catch more and drip (Claude)
+
+- **Asked:** wire the user's five recordings for the rupture lines; the Pit Fiend's mace head dark metal instead of red;
+  the Deepwood bog hands more likely to catch Chuck, and dripping.
+- **Source:** `main` at 17aa70ac.
+- **Done** (details in `docs/regions/PHLEGETHOS.md` "The voices"/"The fiend's mace head" and `docs/regions/FEYWILD-BOG.md`):
+  - Voices: the five mp3s copied to `SourceAssets/NPCs/Voice/Hero*/source/ElevenLabs_2026-12-05_*`, `dialogue.json` sources,
+    `Tools/build_npc_voice.py` (wavs, manifest, `NPCVoiceData.h`), imported `VO_Hero*_fortress_0x` with the new
+    `CHUCK_VOICE_KEYS` filter in `Tools/import_npc_voice.py` (only those five assets written).
+  - `DockGameMode.cpp`: the encounter track's priority override (100): ducked under the voiced lines during the surge it was
+    losing its voice and returning 20 s on. `PhlegethosTest.cpp`: `bleed` fails on a clock jump again.
+  - `Tools/build_phleg_creatures.py` `mace_look`: dark iron head; rebuilt `--only fiend` (`creatures.json` unchanged) and
+    re-imported `-ChuckPhlegOnly=SK_PitFiend` (the script also re-saves `M_PhlegCreature` and the `MI_*` from its own values).
+  - `FeyBog.*`: catch tuning (`CatchR` 74, `LeanMax` 115, six hands, 0.6-1.05 s, 72% on his line, height follow, window
+    U>.4/S<.45); drips (`TickDrips`, `ArmPoint`, fingertip pendants, mesh section 1). `Tools/create_fey_bog_assets.py`:
+    `M_FeyBogDrip` (built). `FeyMapTest.cpp`: `Life_Bog_HandDrip` still in 160, `bog_hands_drip` in 162.
+- **Contract:** no rig, scale or control changes; new assets `M_FeyBogDrip`, `VO_HeroWizard_fortress_01-03`,
+  `VO_HeroFighter_fortress_01`, `VO_HeroRanger_fortress_01`; `SK_PitFiend` re-imported (same skeleton and bones).
+- **Tests actually run:**
+  - Editor `bleed` (`Local/bleed-voices-2.log`): pass, all 10 fortress lines with sound=1 playing=1, lines=5,
+    clock_jumps=0, music_loop=0.01. Before the priority fix (`bleed-voices-1.log`): clock_jumps=1 (20.25 s jump in line 7).
+  - Editor life 160-164 (`Local/bog-drip-5.log`): all bog checks ok, `bog_hands_drip` ok (22 drops on the ride).
+  - Package verified and promoted as VoicesDrip (`Local/verify-package-20261205-155309.log`: 50 steps, CHUCK_PACKAGE_VERIFIED_ALL, phleg retried once). The phleg step is flaky under load: the first full run failed it twice on lake_slabs (the slab wall run carried past column B into the lava; the live RuptureBog package also failed it once this morning and passed on baseline; the candidate passed it alone), and the second run's first attempt failed the bleed trial at the river walk (drowned_early, no intoriver), passing on retry. In every run the voices played (lines=5) with clock_jumps=0.
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Life_Bog_HandDrip.png`, `Life_Bog_HandRise.png`;
+  `.../Phlegethos/Bleed_Scene_Battle.png` (the mace, small, under its fire).
+- **Not tested, and known flaws:**
+  - The voices and drips not heard or seen in play by hand; the harder bog not played.
+  - The mace head seen only small in the battle still (no close look); its fire still covers much of it.
+  - From riding distance the drops read as fine specks.
+  - Verify-Menu was not run.
+- **Heavy tools running:** none.
+- **Next owner:** Either agent; Claude preferred for more bog, voice or cutscene work. Worth a look by either: the flaky Phlegethos lake_slabs and bleed river-walk trials (timing under load; try -FixedStep phleg).
+
 ## December 5 (later) — Phlegethos light, drowning river, rupture lines and surge cutscene; the Deepwood bog and its hands (Claude)
 
 - **Asked:** brighter Phlegethos (the battle area especially); the first river a death hazard that does not start the
@@ -36,8 +69,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   `.../FeyMap/Life_Bog_*.png`.
 - **Not tested, and known flaws:**
   - Nothing played by hand; the bog's fairness and the cutscene's pacing are judged from tests and stills only.
-  - When the rupture lines get audio, ducking will again pass through the track's quiet bar (see PHLEGETHOS.md).
-  - The hands are near black and read mostly by silhouette; no dripping water yet. Sounds not auditioned by ear.
+  - When the rupture lines get audio, ducking will again pass through the track's quiet bar (see PHLEGETHOS.md). (Fixed in the evening entry.)
+  - The hands are near black and read mostly by silhouette; no dripping water yet (added in the evening entry). Sounds not auditioned by ear.
   - The wall shot is framed past the fiend and fighter, who move: its composition varies run to run.
   - Verify-Menu was not run.
 - **Heavy tools running:** none.

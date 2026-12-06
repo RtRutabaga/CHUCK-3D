@@ -370,12 +370,11 @@ makes an awkward motion)".
 - **The first river is a death** (`APhlegBleed::BeginDrown/TickDrown`): stepping or knocked into it at 31 s, he is knocked
   down onto the water (`Tumble`), pulled down the current struggling (`RiverStruggle`), and under; the view is held where it
   was and goes dark; back on the kept ground by the breach as from any death in the encounter. Nothing re-arms; no Feywild.
-- **The rupture's lines** (`FortressBattle.cpp` `FortLines` 5-9, text only for now, subtitled; the user will supply the audio):
+- **The rupture's lines** (`FortressBattle.cpp` `FortLines` 5-9, subtitled; voiced since the later 12-05 entry below):
   Wizard "Wait... this rupture isn't anchored to the Prime Material Plane!", Fighter "So? What does that mean?", Wizard "My
   wards are attuned to the wrong plane! I'm not closing the rupture, I'm amplifying it!", Ranger "What do we do?", Wizard
-  "BRACE YOURSELVES!". They are timed back from the surge so "BRACE YOURSELVES!" ends as the surge breaks (lengths .38 s a word
-  until the recordings come; `Tools/build_npc_voice.py` regenerated `NPCVoiceData.h`). Their jaws move with a synthetic
-  loudness while there is no audio.
+  "BRACE YOURSELVES!". They are timed back from the surge so "BRACE YOURSELVES!" ends as the surge breaks (from the lines'
+  own lengths in `NPCVoiceData.h`, `Tools/build_npc_voice.py`).
 - **The surge is a cutscene** (`BeginScene`, `TickSceneCast`, `TickSceneCamera`, `TickSweep`), from 1.3 s before it: input
   off, Chuck standing where he is on ground that holds (else on the kept ground). Four shots: the wizard close on "BRACE
   YOURSELVES!"; the source tear torn wide and the wall coming out of it, past the fighter and the fiend; the battle as the
@@ -391,6 +390,18 @@ makes an awkward motion)".
   (`music_loop=0.01`). **When the user's recordings for these lines arrive, the duck will come back through that bar**: check
   `clock_jumps` in the `bleed` trial then. As a guard, the bleed's clock ignores a reported track place more than 6 s off
   (`CHUCK_PHLEG_BLEED_CLOCK_KEPT`), so the lines and the cutscene can never be skipped.
+- **The voices** (later 2026-12-05, the user's ElevenLabs takes, `SourceAssets/NPCs/Voice/Hero*/source/ElevenLabs_2026-12-05_*`):
+  imported as `VO_HeroWizard_fortress_01-03`, `VO_HeroFighter_fortress_01`, `VO_HeroRanger_fortress_01` (5.07, 6.11, 1.80,
+  2.35 and 1.49 s; the five now take about 17 s before the surge, from about 2 s earlier than the text timings did); the jaws
+  follow their loudness. `Tools/import_npc_voice.py` takes `CHUCK_VOICE_KEYS` (NPC/id keys) to import only those lines.
+  With the duck back, the encounter track jumped 20 s on in the editor's bleed trial (`clock_jumps=1`) during the wizard's
+  long line: it was not the duck itself but the voice limit - ducked to 0.35 while the surge's many sounds played, the
+  track's voice was given up to them and it came back further on. It now keeps top priority (`bOverridePriority`, 100,
+  `DockGameMode.cpp`): `clock_jumps=0`, `music_loop=0.01`. The `bleed` trial fails again on any jump.
+- **The fiend's mace head** is dark iron (the user, 2026-12-05: "make the fiends mace head dark metal instead of red"):
+  blackened, mottled, worn to a cold steel on its flanges' and spikes' edges, no red-hot cracks (`mace_look`,
+  `Tools/build_phleg_creatures.py -- --only fiend`, re-imported with `-ChuckPhlegOnly=SK_PitFiend`). Its fire and the
+  fire's light are unchanged.
 - **Test** `bleed`: into the river from the slab beside it, a drowning, back by the breach (`drown_kept=1`, stills
   `Bleed_River_Drown`, `Bleed_River_Respawn`); later the five lines, the four shots (`Bleed_Scene_Wizard/Wall/Battle`,
   `Bleed_Swept_0-3`), all three heroes struck, `taken_s`, `worst_over` under 2 cm.

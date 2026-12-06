@@ -6,6 +6,16 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Rupture voices, a dark iron mace, bog hands that catch and drip (December 5, later, Claude):** the user's list.
+  - **The five rupture lines are voiced** with the user's recordings (wizard x3, fighter, ranger); the jaws follow them.
+  - **The music under them:** ducked again, the encounter track lost its voice to the surge's sounds and skipped 20 s; it
+    now keeps top priority, and the `bleed` trial fails on any jump (editor: `clock_jumps=0`, ends with the track).
+  - **The fiend's mace head** is dark iron, steel at its edges, not red-hot (its fire unchanged).
+  - **Bog hands:** more of them on his line and more often, reaching further and following his height, catching from
+    nearer and for longer. They **drip**: a stream as one comes up, then drops off the arm and fingers, a swelling drop
+    hanging from each fingertip, small rings where they land.
+  - Package verified and promoted as VoicesDrip (`Local/verify-package-20261205-155309.log`: 50 steps, CHUCK_PACKAGE_VERIFIED_ALL, phleg retried once). The phleg step is flaky under load: the first full run failed it twice on lake_slabs (the slab wall run carried past column B into the lava; the live RuptureBog package also failed it once this morning and passed on baseline; the candidate passed it alone), and the second run's first attempt failed the bleed trial at the river walk (drowned_early, no intoriver), passing on retry. In every run the voices played (lines=5) with clock_jumps=0.
+  - See [regions/PHLEGETHOS.md](regions/PHLEGETHOS.md), [regions/FEYWILD-BOG.md](regions/FEYWILD-BOG.md).
 - **Phlegethos rupture and the Deepwood bog (December 5, Claude):** the user's list.
   - **Light:** Phlegethos is a little brighter (sun, sky light, exposure floor), and a warm fill spot lights the battle's island.
   - **The first river is a death:** knocked down, pulled under struggling, back by the breach. It no longer starts the Feywild.
@@ -17,8 +27,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     A jellyfish waits on the near bank. Dark hands rise out of the water where he is heading (rings first); one that
     catches him makes the jellyfish flee and drags him under; wading in brings one at once. He respawns on the near bank.
   - Also fixed: a crash building the Deepwood on the packaged worker (a dangling reference in the lantern posts' plan code).
-  - **Flaw:** once the rupture lines have audio, the music duck under them will pass through the encounter track's
-    near-silent bar, where ducking made it restart; check `clock_jumps` in the `bleed` trial then.
+  - (The duck flaw noted here was found and fixed in the later entry above: the track's voice priority.)
   - Package verified (Local/verify-package-20261205-054433.log: 50 steps, 182 passes, phleg retried once — its first run failed only `lake_slabs`, the fall stage's slab hops, untouched by this work and a known flake) and promoted as **RuptureBog** (receipt, launcher check, MazeMound kept, TitleMenu pruned). Editor: bleed run 8 clock_jumps=0, feyLife bog steps 160-164 all ok.
   - See [regions/PHLEGETHOS.md](regions/PHLEGETHOS.md), [regions/FEYWILD-BOG.md](regions/FEYWILD-BOG.md) and
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).

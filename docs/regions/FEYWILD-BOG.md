@@ -23,16 +23,25 @@ the start of the bog".
 - One jellyfish lives on the near bank (`AFeyLife::SpawnJellies`). Jellyfish fly over the water at the water's level as
   their ground (`AFeyJelly` heights), so the bog is crossed hanging from one (5 m/s, about 7 s).
 
-## The hands (FeyBog.h/.cpp, `AFeyBog`; `M_FeyBogHand` from `Tools/create_fey_bog_assets.py`)
+## The hands (FeyBog.h/.cpp, `AFeyBog`; `M_FeyBogHand` and `M_FeyBogDrip` from `Tools/create_fey_bog_assets.py`)
 
-- While he is over the water, about one hand a second (never more than five at once) comes up where he is heading: rings and
+- While he is over the water, a hand every 0.6-1.05 s (never more than six at once) comes up where he is heading: rings and
   bubbles on the water first (0.85 s), then a long, dark, wet arm rises out of it in 0.4 s to about his height, fingers
-  spread, leaning toward him (no more than 75 cm off its column). It stays 1.4 s, then sinks. Most hands rise on his line,
-  timed to be fully up as he gets there if he keeps on; the rest rise to one side. The first of each crossing always rises
-  to one side, as a warning.
+  spread, leaning toward him (up to 115 cm off its column) and following his height up or down. It stays 1.4 s, then sinks.
+  About seven in ten rise on his line, timed to be fully up as he gets there if he keeps on; the rest rise to one side. The
+  first of each crossing always rises to one side, as a warning.
+- **More likely to catch** (the user, 2026-12-05: "make the deep wood bog hands more likely to catch Chuck"): until then a
+  hand came every 0.75-1.3 s (five at most), 55% on his line, leaned at most 75 cm, caught within 52 cm, and only in the
+  middle of its rise and stay. Now it reaches further (115 cm), follows his height, catches within 74 cm, and can catch from
+  just under halfway up until it is well into sinking.
+- **Dripping** (the user, 2026-12-05: "give them a dripping effect"): water and muck run off each arm out of the water, a
+  stream as it comes up (about 100 drops a second, easing over 0.7 s) then a steady 20 a second off the fingers, the hand
+  and the forearm; a drop hangs from each fingertip, swells and draws out on a thread, then falls. The drops fall under
+  gravity and leave small rings where they land; the odd one is heard. They are their own mesh section in `M_FeyBogDrip`
+  (glossy, faintly bright, so they read against the night water); a few are the arm's darker muck.
 - He dodges them by steering the jellyfish round the rings.
 - Wading into the water on foot brings one up under him within half a second.
-- **Caught** (its palm or fingers within 52 cm of his body): the jellyfish lets go and flies off for 3 s (`AFeyJelly::Flee`).
+- **Caught** (its palm or fingers within 74 cm of his body): the jellyfish lets go and flies off for 3 s (`AFeyJelly::Flee`).
   The hand closes round him and pulls him across to its column and down. He struggles at the surface (`Tumble`, then the
   river cutscene's `RiverStruggle` clip) and goes under. The view is held from where it was, then goes dark; he respawns on
   the near bank as from any death (`EndCarried`, `FeyRespawn`).
@@ -42,11 +51,11 @@ the start of the bog".
 
 ## Tests (FeyMapTest.cpp, `-ChuckFeyMapTest=life` steps 160-164, after the jellyfish's 101-108)
 
-- 160 `bog_ring_closed` and the still `Life_Bog_Bank`.
+- 160 `bog_ring_closed` and the stills `Life_Bog_Bank` and `Life_Bog_HandDrip` (a hand forced up 13 m out, seen from 3 m).
 - 161 `bog_wade_drowns`: walked in on foot from the near bank; a hand comes, he is pulled under and is back within 3 m of
   the spot (stills `Life_Bog_WadeGrab`, `Life_Bog_WadeUnder`).
 - 162 `bog_hands_rise`: on the near bank's jellyfish, flown straight at the mouth; hands rise (since the measured-velocity
-  fix the first one on his line catches the straight flyer).
+  fix the first one on his line catches the straight flyer). `bog_hands_drip`: more than ten drops shed on the way.
 - 163 `bog_catch_drowns`: a hand forced under him over the water; the jellyfish flees, he is pulled under and is back on the
   near bank, not hanging (stills `Life_Bog_Caught`, `Life_Bog_DraggedUnder`).
 - 164 `bog_jelly_crosses`: with the hands held, the jellyfish takes him across; he lets go over the far bank and lands on
@@ -56,5 +65,7 @@ the start of the bog".
 
 - The hands are near black and read mostly by silhouette and the wet sheen in the Deepwood's night light; not compared with
   any reference (none supplied).
-- The arm is one tapered tube with a lumpy surface; no dripping water or streaming muck yet.
-- Not played by hand: the dodge's fairness (how many hands, how far ahead) is set from the tests only.
+- The arm is one tapered tube with a lumpy surface.
+- The drops are small; from the riding distance they read as fine specks under the hand rather than a stream.
+- Not played by hand: the dodge's fairness (how many hands, how far ahead, now harder) is set from the tests only; the
+  first hand on his line catches a straight flyer, so a crossing needs steering from the start.

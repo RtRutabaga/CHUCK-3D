@@ -966,11 +966,11 @@ void ReviewPhlegethos(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 // (2026-11-18: taken by the surge on the kept ground, after the fiend's line; gone as the track ends - its place
                 // then within .8 s of its end - and on the fitted clock within .6 s of the plan. Knocked into the river early by
                 // the battle, the track is brought to its end with him instead.)
-                // (2026-12-05: where the track's reported place jumped and the clock kept its own time, CHUCK_PHLEG_BLEED_CLOCK_KEPT,
-                // the end can no longer meet the track's; the plan still holds.)
+                // (2026-12-05: a jump in the track's reported place, CHUCK_PHLEG_BLEED_CLOCK_KEPT, fails it: the track lost its voice
+                // under the surge's sounds while ducked under the voiced lines; it now keeps top priority.)
                 const float Ml = Bl->GetSweepEndMusic();
                 const bool bEarly = false;
-                const bool bTrackEnd = !Bl->IsMusicTimed() || Bl->GetClockJumps() > 0 || (Ml >= 0.f && (Ml > APhlegBleed::TrackSeconds - .8f || Ml < .8f));
+                const bool bTrackEnd = !Bl->IsMusicTimed() || (Bl->GetClockJumps() == 0 && Ml >= 0.f && (Ml > APhlegBleed::TrackSeconds - .8f || Ml < .8f));
                 const bool bOnPlan = bEarly || (Bl->WasSweptBySurge() && FMath::Abs(Bl->GetSweepEndClock() - Bl->GetEndAt()) < .6f);
                 const bool bPass = bMoat && LandFallen >= 15 && Bl->GetSweeps() == 1 && Bl->GetSweepEnds() == 1 && Bl->GetRearms() >= 1 && Bl->GetDeathsIn() >= 1   // (its own count: placing him resets the trial's)
                     && Run->Note.Contains(TEXT("death_kept=1")) && bShore && Bl->GetMissing() == 0 && Bl->GetSlabCount() + Bl->GetKeptCells() == FieldCols * FieldRows
