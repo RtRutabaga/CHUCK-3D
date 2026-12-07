@@ -273,6 +273,7 @@ private:
     TArray<FVector> IsleAt;
     UPROPERTY() class UStaticMeshComponent* Jelly = nullptr;
     UPROPERTY() class UPointLightComponent* JellyLight = nullptr;
+    UPROPERTY() class AFeyTowerLife* TowerLife = nullptr;     // (2026-12-06) inside the tower: the vortex, its lights; while he is up there
     UPROPERTY() TArray<UProceduralMeshComponent*> StairParts;   // (2026-11-30) the whole stair, a step a part, each pivoted at its tread's middle
     TArray<float> StairPartFrom, StairPartTo;                    // (the steps each part spans)
     TArray<FVector> StairPivot;                                  // (local: the middle of its tread's top)

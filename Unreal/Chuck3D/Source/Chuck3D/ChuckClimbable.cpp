@@ -16,6 +16,18 @@ const TArray<FChuckClimbable>& GetChuckClimbables() { return Climbables; }
 
 namespace
 {
+    FChuckWindColumn& WindColumn() { static FChuckWindColumn Column; return Column; }
+    bool& HasWindColumn() { static bool bHas = false; return bHas; }
+}
+void SetChuckWindColumn(const FChuckWindColumn* Column)
+{
+    HasWindColumn() = Column != nullptr;
+    if (Column) WindColumn() = *Column;
+}
+const FChuckWindColumn* GetChuckWindColumn() { return HasWindColumn() ? &WindColumn() : nullptr; }
+
+namespace
+{
     // The segment of its line at height Z, and how far up it (0..1).
     int32 ClimbSegment(const FChuckClimbable& C, float Z, float& Alpha)
     {

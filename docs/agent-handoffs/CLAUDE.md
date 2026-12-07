@@ -2,6 +2,50 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 6-7 — Zephyros' tower, slice 2: three floors and the vortex (Claude)
+
+- **Asked:** the user's Tower of Zephyros specification (`docs/regions/ZEPHYROS-TOWER.md` "Slice 2"): an explorable tower
+  joined to the Ascension, three floors to a cloud giant's scale (hall 100 ft, study 80 ft, the Aerie under the hat), an
+  open arch with a curtain to pass under, a vortex as the only way between floors, Zephyros and his griffons. Split so the
+  building and the vortex land first; Zephyros and the griffons follow (below).
+- **Source:** `main` at 00ab3128.
+- **Done:**
+  - `FeyTower.*`: the exterior reshaped round the floors; the arch open, the outer wall cut over it (`GCutA` in `Band`).
+  - `FeyTowerInside.*` (new): the hall, study and Aerie with furniture to 4.1x scale, the curtain, nests, `Layout()`
+    (where everything is), `FloorOf`, `Inside`. The orb's dais moved clear of the bed and ladders.
+  - `FeyTowerLife.*` (new, spawned by `AFeyMap::SetAerial` while Chuck is up there): the wind column
+    (`FChuckWindColumn`, `ChuckClimbable.*`), turning wind ribbons (`M_FeyVortex`), motes, feathers, the orb's rings,
+    20 lights, wind sounds, the ladders and blanket as climbables, cigarette packs.
+  - `ChuckCharacter.*`: `EGait::Vortex`. Jump held rises, Dodge held sinks, the stick drifts him, out of the side he
+    falls; falling into it catches him. `HangFits` refuses rims round the column (he had grabbed the study opening's rim).
+  - `FeyMap.*`: spots FeyTowerHall/Study/Aerie; respawn in the tower uses the floor he is on.
+  - `Tools/create_fey_tower_assets.py` (new): `M_FeyTowerIn`, `M_FeyVortex`, `M_FeyCurtain` in `/Game/Art/Feywild/Tower`.
+  - `FeyMapTest.cpp`: step 57 walks into the hall (`tower_walks_in`); step 166 `TowerVortexStep` (its own function: the
+    life lambda hit MSVC C4883) rides the vortex every way and takes stills. Developer switch `CHUCK_FEY_LIFE_ONLY=1` ends
+    the life trial after it.
+  - The trial's "stops at r 300 short of the vortex" was test timing (a 12 s walk limit at ~72 cm/s) and a stale test stick;
+    not the game.
+- **Contract:** new gait `Vortex` (Names array and static_assert updated); no rig, scale or clip changes. Controls: Jump
+  and Dodge are held to rise and sink inside the column only.
+- **Tests actually run:**
+  - Editor tower trial from 166 (`Local/tower-life.log`): all 11 tower/vortex checks ok (caught on the floor, study in 5.0 s,
+    hover, exit study, fall caught, sink 5.2 s, exit hall, Aerie in 13.1 s, exit Aerie). `creature_ground ok=0` only
+    because the run starts at 166 with no creature samples.
+  - Package verified (`Local/verify-package-20261206-215946.log`: 51 steps, CHUCK_PACKAGE_VERIFIED_ALL, none retried) and
+    promoted as **TowerVortex** (receipt names 00ab312: the package was built from the working tree before this commit).
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Life_Tower_*.png` (Hall, HallUp, Curtain, Study,
+  StudyShelves, Aerie, VortexRise, VortexUp, StudyFromHole, AerieFromHole).
+- **Not tested, and known flaws:**
+  - Nothing played by hand: the vortex's feel, the camera inside the column, the curtain.
+  - The life trial from step 57 to 166 in one run was not repeated after the step-57 change (the package's `fey life`
+    step runs its own subset).
+  - Zephyros and the griffons are not in this commit. Their code (`FeyZephyros.*`, `FeyGriffon.*`, `ChuckBonePose.h`,
+    the spawns in `FeyTowerLife`, the subtitle hook in `DockGameMode.cpp`, trial phases 20-23/30-33) and build scripts
+    (`trio.json` FeyZephyros, `Tools/build_fey_griffon.py`, `Tools/import_fey_griffon.py`) are written but uncompiled, and
+    their meshes are not yet built or imported. They are left uncommitted in the working tree.
+- **Heavy tools running:** none.
+- **Next owner:** Claude (Zephyros and the griffons are mid-work in the working tree).
+
 ## December 6 — Interrupted grabs and throws, a fairer bog, the hag's cottage opened, jump-mounting (Claude)
 
 - **Asked:** a lemure grab + roll left Chuck floating on his side: find every move that can be cut into like that (like

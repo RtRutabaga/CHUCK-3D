@@ -16,6 +16,9 @@
 #include "FeyMound.h"
 #include "FeyChwinga.h"
 #include "FeyAscension.h"
+#include "FeyTower.h"
+#include "FeyTowerInside.h"
+#include "FeyTowerLife.h"
 #include "DockGameMode.h"
 #include "Components/BoxComponent.h"
 #include "CigarettePickup.h"
@@ -136,6 +139,156 @@ namespace
         {TEXT("DeepwoodWayOn"), Deepwood, {-82000.f, -27000.f + DeepShift}, {-87000.f, -21000.f + DeepShift}},
     };
     void In(FRun& R, int32 D, int32 Ta, int32 Tb) { AddLeg(R, FString::Printf(TEXT("%s_%d_%d"), District(D).Name, Ta, Tb), Walk(D, Ta, Tb)); }
+
+    // (2026-12-06, docs/regions/ZEPHYROS-TOWER.md slice 2) Step 166 of the life trial, inside Zephyros' tower: the vortex. Phases
+    // (R->OrchidSub): 0 on the hall's floor (its spot); 1 walked into the column, caught; 2 lifted to the study; 3 hovering there;
+    // 4 out onto the study's floor; 5 walked back into the opening, the fall caught; 6 lowered to the hall; 7 out onto its floor;
+    // 8 up the whole way; 9 out onto the Aerie; 10 stills; then on (109). Its own function: the trial's lambda is at MSVC's limit.
+    void TowerVortexStep(FRun* R, AChuckCharacter* Chuck, AFeyMap* Map, double Now, TFunctionRef<void(bool, const TCHAR*)> Check, TFunctionRef<void(const TCHAR*)> Shot,
+        TFunctionRef<void(const FVector&, const FVector&)> Cam, TFunctionRef<void()> Uncam)
+    {
+        const FeyTowerInside::FLayout& Ly = FeyTowerInside::Layout();
+        const FVector Hub = Ly.Hub, C = FeyLocal(Chuck->GetActorLocation());
+        const float Feet = static_cast<float>(C.Z - Stand - Hub.Z), Ra = static_cast<float>(FVector::Dist2D(C, Hub));
+        AFeyTowerLife* Tl = nullptr; for (TActorIterator<AFeyTowerLife> It(Chuck->GetWorld()); It; ++It) Tl = *It;
+        const double T = Now - R->PkT0;
+        auto Next = [&](int32 Ph) { R->OrchidSub = Ph; R->PkT0 = Now; };
+        auto Leave = [&]() { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetTestVortexLift(0.f, false); Chuck->SetTestStickWorld(FVector::ZeroVector); Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->PhaseStart = Now;
+            // (a developer's switch, not used by Verify-Package) CHUCK_FEY_LIFE_ONLY=1: end the trial here.
+            R->CrackStep = FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_FEY_LIFE_ONLY")).IsEmpty() ? 109 : 999; };
+        auto Hold = [&](const FVector& Dir) { Chuck->SetTestHoldWorld(Dir); if (Dir.IsNearlyZero()) Chuck->SetTestStickWorld(FVector::ZeroVector); };   // (no stale stick left to drift him)
+        auto Report = [&](const TCHAR* What) { UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_TEST %s t=%.1f feet=%.0f r=%.0f vz=%.0f gait=%s ground=%d entries=%d"), What, T, Feet, Ra, Chuck->GetVelocity().Z, Chuck->GetGaitName(), Chuck->GetCharacterMovement()->IsMovingOnGround() ? 1 : 0, Chuck->GetVortexEntries()); };
+        if (!R->bPlaced)
+        {
+            if (Map->GetLoadedCount() == 0 || !Map->IsReady(Maze)) Map->LoadNow(Maze);
+            Chuck->ResetAtLocation(FeySpotWorld(SpotOf(TEXT("FeyTowerHall")))); Chuck->SetActorRotation(FRotator(0, SpotYaw(SpotOf(TEXT("FeyTowerHall"))), 0)); Chuck->Recenter();
+            R->bPlaced = true; R->Hits0 = R->Hits1 = 0; Next(0); return;
+        }
+        const int32 Ph = R->OrchidSub;
+        if (Ph == 0)
+        {
+            if (T < 3.0) return;
+            Report(TEXT("hall_spot"));
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_TEST life=%d hub=%s orb=%s crystals=%d climbs=%d"), Tl ? 1 : 0, *Hub.ToCompactString(), *Ly.Orb.ToCompactString(), Ly.Crystals.Num(), Ly.Climbs.Num());
+            Check(Tl != nullptr, TEXT("tower_life_built"));
+            Check(Chuck->GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Feet) < 30.f, TEXT("tower_hall_floor"));
+            Shot(TEXT("Tower_HallSpot"));
+            Next(1); return;
+        }
+        if (Ph == 1)   // in at the floor: caught and held off it
+        {
+            if (!Chuck->IsInVortex()) { if (T < 30.0) { Hold((Hub - C).GetSafeNormal2D()); if (FMath::Fmod(T, 1.0) < .021) UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_TEST walk r=%.0f at=%s yaw=%.0f v=%s"), Ra, *C.ToCompactString(), Chuck->GetActorRotation().Yaw, *Chuck->GetVelocity().ToCompactString()); return; } Report(TEXT("not_caught"));
+                    {   // (what stops him)
+                        FHitResult Hb; FCollisionQueryParams Qb(TEXT("VortexBlock"), false, Chuck);
+                        const FVector A = Chuck->GetActorLocation(), B = FeyWorld(FVector(Hub.X, Hub.Y, C.Z));
+                        if (Chuck->GetWorld()->SweepSingleByChannel(Hb, A, B, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(15.f, 32.f), Qb))
+                            UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_TEST blocked_by=%s/%s at=%s r=%.0f"), Hb.GetActor() ? *Hb.GetActor()->GetName() : TEXT("-"), Hb.GetComponent() ? *Hb.GetComponent()->GetName() : TEXT("-"), *FeyLocal(Hb.ImpactPoint).ToCompactString(), FVector::Dist2D(FeyLocal(Hb.ImpactPoint), Hub));
+                    }
+                    Check(false, TEXT("vortex_caught_on_floor")); Leave(); return; }
+            Hold(FVector::ZeroVector);
+            if (R->Hits1 == 0) { R->Hits1 = 2; R->PkT0 = Now; return; }   // (timed from the catch)
+            if (T < 2.0) return;   // (in the column a moment)
+            Report(TEXT("caught")); Check(Chuck->IsInVortex() && Feet > 15.f && Feet < 120.f, TEXT("vortex_caught_on_floor"));
+            R->Hits1 = 0; Next(2); return;
+        }
+        if (Ph == 2)   // Jump held: up to the study
+        {
+            Chuck->SetTestVortexLift(1.f);
+            if (Feet < FeyTower::StudyFloor + 60.f) { if (T > 15.0 || !Chuck->IsInVortex()) { Report(TEXT("rise_failed")); Check(false, TEXT("vortex_rises")); Leave(); } return; }
+            Report(TEXT("at_study")); Check(T < 9.0, TEXT("vortex_rises"));   // (31 m in under 9 s)
+            if (R->Hits0 == 0) { Cam(Hub + FVector(-900.f, 500.f, FeyTower::StudyFloor - 600.f), Hub + FVector(0, 0, FeyTower::StudyFloor)); R->Hits0 = 1; }
+            Chuck->SetTestVortexLift(0.f); Next(3); return;
+        }
+        if (Ph == 3)   // let go: he settles and hangs there
+        {
+            if (T < 0.6) return;
+            if (T < 0.7 && R->Hits0 == 1) { Shot(TEXT("Tower_VortexRise")); R->Hits0 = 2; return; }
+            if (T < 2.5) return;
+            Uncam(); R->Hits0 = 0;
+            Report(TEXT("hover")); Check(Chuck->IsInVortex() && FMath::Abs(Chuck->GetVelocity().Z) < 90.f && Feet > FeyTower::StudyFloor - 50.f, TEXT("vortex_hovers"));
+            Next(4); return;
+        }
+        if (Ph == 4)   // the stick out to the study's floor: out of the wind, down onto it
+        {
+            const FVector Out = (Ly.StudySpot - Hub).GetSafeNormal2D();
+            if (T < 1.6) { Hold(Out); return; }
+            Hold(FVector::ZeroVector);
+            if (!Chuck->GetCharacterMovement()->IsMovingOnGround()) { if (T > 8.0) { Report(TEXT("study_exit_failed")); Check(false, TEXT("vortex_exit_study")); Leave(); } return; }
+            if (T < 3.0) return;
+            Report(TEXT("on_study")); Check(!Chuck->IsInVortex() && FMath::Abs(Feet - FeyTower::StudyFloor) < 40.f && Ra > FeyTower::HoleR, TEXT("vortex_exit_study"));
+            Shot(TEXT("Tower_StudyFromHole"));
+            Next(5); return;
+        }
+        if (Ph == 5)   // back into the opening on foot: he drops in and the wind catches the fall
+        {
+            if (!Chuck->IsInVortex()) { if (T < 30.0) { Hold((Hub - C).GetSafeNormal2D()); return; } Report(TEXT("fall_not_caught")); Check(false, TEXT("vortex_catches_fall")); Leave(); return; }
+            Hold(FVector::ZeroVector);
+            if (R->Hits1 == 0) { R->Hits1 = 1; R->PkS0 = Feet; R->PkT0 = Now; return; }
+            if (T < 2.0) return;
+            Report(TEXT("fall_caught")); Check(Feet > R->PkS0 - 600.f && Chuck->GetVelocity().Z > -200.f, TEXT("vortex_catches_fall"));
+            R->Hits1 = 0; Next(6); return;
+        }
+        if (Ph == 6)   // Roll held: down to the hall
+        {
+            Chuck->SetTestVortexLift(-1.f);
+            if (Feet > 160.f) { if (T > 15.0 || !Chuck->IsInVortex()) { Report(TEXT("sink_failed")); Check(false, TEXT("vortex_sinks")); Leave(); } return; }
+            Report(TEXT("at_hall")); Check(T < 9.0, TEXT("vortex_sinks"));
+            Chuck->SetTestVortexLift(0.f); Next(7); return;
+        }
+        if (Ph == 7)
+        {
+            if (T < 1.5) return;   // (settles at the column's foot)
+            const FVector Out = (Ly.HallSpot - Hub).GetSafeNormal2D();
+            if (T < 3.5) { Hold(Out); return; }
+            Hold(FVector::ZeroVector);
+            if (!Chuck->GetCharacterMovement()->IsMovingOnGround()) { if (T > 9.0) { Report(TEXT("hall_exit_failed")); Check(false, TEXT("vortex_exit_hall")); Leave(); } return; }
+            if (T < 4.5) return;
+            Report(TEXT("on_hall")); Check(!Chuck->IsInVortex() && FMath::Abs(Feet) < 30.f, TEXT("vortex_exit_hall"));
+            Next(8); return;
+        }
+        if (Ph == 8)   // back in, and up the whole way to the Aerie
+        {
+            if (!Chuck->IsInVortex()) { if (T < 30.0) { Hold((Hub - C).GetSafeNormal2D()); return; } Report(TEXT("not_caught_again")); Check(false, TEXT("vortex_to_aerie")); Leave(); return; }
+            Hold(FVector::ZeroVector); Chuck->SetTestVortexLift(1.f);
+            if (Feet < FeyTower::AerieFloor + 60.f) { if (T > 25.0) { Report(TEXT("aerie_rise_failed")); Check(false, TEXT("vortex_to_aerie")); Leave(); } return; }
+            Report(TEXT("at_aerie")); Check(T < 16.0, TEXT("vortex_to_aerie"));   // (55 m: not tedious)
+            Chuck->SetTestVortexLift(0.f); Next(9); return;
+        }
+        if (Ph == 9)
+        {
+            if (T < 1.0) return;
+            if (T < 1.1 && Feet > FeyTower::AerieFloor + 400.f) { Report(TEXT("above_top")); Check(false, TEXT("vortex_top_held")); }
+            const FVector Out = (Ly.AerieSpot - Hub).GetSafeNormal2D();
+            if (T < 2.8) { Hold(Out); return; }
+            Hold(FVector::ZeroVector);
+            if (!Chuck->GetCharacterMovement()->IsMovingOnGround()) { if (T > 9.0) { Report(TEXT("aerie_exit_failed")); Check(false, TEXT("vortex_exit_aerie")); Leave(); } return; }
+            if (T < 4.0) return;
+            Report(TEXT("on_aerie")); Check(!Chuck->IsInVortex() && FMath::Abs(Feet - FeyTower::AerieFloor) < 40.f, TEXT("vortex_exit_aerie"));
+            Shot(TEXT("Tower_AerieFromHole"));
+            Next(10); return;
+        }
+        if (Ph == 10)   // stills: the hall, the curtain, the study, the Aerie, the vortex from the hall's floor
+        {
+            static const TCHAR* Names[] = {TEXT("Tower_Hall"), TEXT("Tower_HallUp"), TEXT("Tower_Curtain"), TEXT("Tower_Study"), TEXT("Tower_StudyShelves"), TEXT("Tower_Aerie"), TEXT("Tower_VortexUp")};
+            const int32 I = R->Hits0;
+            if (I >= int32(UE_ARRAY_COUNT(Names))) { Leave(); return; }
+            const FVector Fc = Ly.Face, Sd(-Fc.Y, Fc.X, 0.f);
+            const float S0 = FeyTower::StudyFloor, A0 = FeyTower::AerieFloor;
+            switch (I)
+            {
+            case 0: Cam(Hub + Fc * 1250.f + Sd * 300.f + FVector(0, 0, 160.f), Hub - Fc * 400.f + FVector(0, 0, 700.f)); break;
+            case 1: Cam(Hub + Fc * 1100.f - Sd * 400.f + FVector(0, 0, 90.f), Hub + FVector(0, 0, 2400.f)); break;
+            case 2: Cam(Hub + Fc * (FeyTower::PorchOut + 1100.f) + FVector(0, 0, 260.f), Hub + Fc * FeyTower::HallApothem + FVector(0, 0, 300.f)); break;
+            case 3: Cam(Hub + Fc * 950.f - Sd * 150.f + FVector(0, 0, S0 + 450.f), Hub - Fc * 700.f + Sd * 400.f + FVector(0, 0, S0 + 250.f)); break;
+            case 4: Cam(Hub + Fc * 700.f + FVector(0, 0, S0 + 120.f), Hub - Fc * 1300.f + FVector(0, 0, S0 + 1200.f)); break;
+            case 5: Cam(Hub + Fc * 800.f + Sd * 500.f + FVector(0, 0, A0 + 250.f), Hub - Fc * 800.f + FVector(0, 0, A0 + 500.f)); break;
+            default: Cam(Hub + Fc * 700.f + FVector(0, 0, 60.f), Hub + FVector(0, 0, 4000.f)); break;
+            }
+            if (T < 1.2) return;
+            Shot(Names[I]); ++R->Hits0; R->PkT0 = Now; return;
+        }
+        Leave(); return;
+    }
 }
 
 void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
@@ -682,8 +835,16 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         Check(AFeyMap::bAscended, TEXT("stair_drawn_up"));
                         return;
                     }
-                    if (T < 26.f) { Drive(FVector((Th - FVector2D(L)).GetSafeNormal(), 0.f)); return; }                                   // into the doors: shut
-                    if (T < 26.1f && R->Hits0 != 2) { R->Hits0 = 2; const float Dt = FVector2D::Distance(FVector2D(L), Th); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_DOORS from_axis=%.0f"), Dt); Check(Dt > 1700.f && Dt < 1950.f, TEXT("tower_doors_hold")); return; }
+                    // (2026-12-06, slice 2) in at the open doors, through the vestibule and under the curtain into the hall (short of the
+                    // vortex); then back out on the platform for its edges
+                    if (T < 26.f) { const float Da = FVector2D::Distance(FVector2D(L), Th); Drive(Da > 1000.f ? FVector((Th - FVector2D(L)).GetSafeNormal(), 0.f) : FVector::ZeroVector); return; }
+                    if (T < 26.1f && R->Hits0 != 2)
+                    {
+                        R->Hits0 = 2; const float Dt = FVector2D::Distance(FVector2D(L), Th);
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_DOORS from_axis=%.0f feet=%.0f"), Dt, L.Z - Stand - TowerFoot());
+                        Check(Dt < 1100.f && FMath::Abs(L.Z - Stand - TowerFoot()) < 40.f && !Chuck->IsInVortex(), TEXT("tower_walks_in"));
+                        Chuck->ResetAtLocation(FeyWorld(FVector(Pc + Face * 300.f, TowerFoot() + Stand + 4.f))); Chuck->SetActorRotation(FRotator(0, FVector(Face, 0.f).Rotation().Yaw, 0)); Chuck->Recenter(); return;
+                    }
                     if (T < 48.f) { Drive(FVector(Face, 0.f)); return; }                                     // off the far edge (the stair's mouth)
                     if (T < 48.1f && R->Hits0 != 3) { R->Hits0 = 3; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_EDGE from_platform=%.0f feet=%.0f"), FVector2D::Distance(FVector2D(L), Pc), L.Z - Stand); Check(FVector2D::Distance(FVector2D(L), Pc) > PlatformRadius() - 150.f && FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() + 40.f && L.Z - Stand > TowerFoot() - 30.f, TEXT("tower_edge_holds")); return; }
                     if (T < 56.f) { Drive(FVector(Sd, 0.f)); return; }                                       // and off its side
@@ -1876,10 +2037,15 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     Chuck->SetTestStickWorld(FVector::ZeroVector);
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_TEST at=%.0f,%.0f open=%d lid=%.0f leaf=%d taken=%d cam_outside=%d"), Hl.X, Hl.Y, Chest->IsOpen() ? 1 : 0, Chest->GetLidAngle(), Chest->HasDroppedLeaf() ? 1 : 0, AFeyHagChest::bTaken ? 1 : 0, R->Aimed0);
                     Check(AFeyHagChest::bTaken, TEXT("hag_leaf_taken"));
-                    Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 109; R->PhaseStart = Now;
+                    Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 166; R->PhaseStart = Now;
                 }
                 return;
             }
+            // ---- (2026-12-06, docs/regions/ZEPHYROS-TOWER.md slice 2) inside Zephyros' tower: the vortex. Phases (R->OrchidSub):
+            // 0 on the hall's floor (its spot); 1 walked into the column, caught; 2 lifted to the study; 3 hovering there; 4 out onto
+            // the study's floor; 5 walked back into the opening, the fall caught; 6 lowered to the hall; 7 out onto its floor; 8 up the
+            // whole way; 9 out onto the Aerie; 10 stills; then on.
+            case 166: TowerVortexStep(&R.Get(), Chuck, Map, Now, Check, Shot, Cam, Uncam); return;
             // ---- (2026-11-28, docs/regions/FEYWILD-DEEPWOOD-ROUTE.md) the dense woods' trials (FeyDeepCrossing.h), the Deepwood's two
             // climbs among them: 109 the thorn crossing swung hoop to hoop, 110 the root crossing vaulted and leapt, 111 no mount in
             // a dense wood and no barriers left in the Deepwood, 112 the path's walls hold beside every piece, 113 the overhead

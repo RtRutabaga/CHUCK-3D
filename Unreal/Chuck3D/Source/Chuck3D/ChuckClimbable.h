@@ -65,3 +65,17 @@ struct FChuckSwingGrip
 
 void AddChuckSwingGrip(const FChuckSwingGrip& Grip);
 const TArray<FChuckSwingGrip>& GetChuckSwingGrips();
+
+/**
+ * A column of wind he is carried up and down in (Zephyros' tower's vortex, 2026-12-06; the user's specification): caught
+ * on walking or falling into it, he hovers; Jump held lifts him, Roll held lowers him, the stick drifts him, and out of
+ * its side he falls as ever. Base: its axis at its foot's floor (world). BottomZ / TopZ: the lowest and highest his
+ * centre is held at. One at a time (the tower's life sets it while he is up there).
+ */
+struct FChuckWindColumn
+{
+    FVector Base = FVector::ZeroVector;
+    float Radius = 0.f, BottomZ = 0.f, TopZ = 0.f;
+};
+void SetChuckWindColumn(const FChuckWindColumn* Column);   // null: none
+const FChuckWindColumn* GetChuckWindColumn();

@@ -36,6 +36,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
+#include "GameFramework/PlayerInput.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -272,8 +273,8 @@ UChuckAnimInstance* AChuckCharacter::GetChuckAnim() const { return Cast<UChuckAn
 int32 AChuckCharacter::GetGroomCount() const { return Grooms.Num(); }
 const TCHAR* AChuckCharacter::GetGaitName() const
 {
-    static const TCHAR* Names[] = {TEXT("Idle"), TEXT("Start"), TEXT("Loop"), TEXT("Stop"), TEXT("Turn"), TEXT("Air"), TEXT("Land"), TEXT("Roll"), TEXT("SideJump"), TEXT("Slash"), TEXT("WallRun"), TEXT("Hang"), TEXT("Climb"), TEXT("Strafe"), TEXT("Astral"), TEXT("WallSide"), TEXT("Ladder"), TEXT("Vault"), TEXT("Swing"), TEXT("SwingLeap"), TEXT("Held"), TEXT("Crawl"), TEXT("Thrown"), TEXT("Ride"), TEXT("JellyHang")};
-    static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(EGait::JellyHang) + 1, "a name for every gait");
+    static const TCHAR* Names[] = {TEXT("Idle"), TEXT("Start"), TEXT("Loop"), TEXT("Stop"), TEXT("Turn"), TEXT("Air"), TEXT("Land"), TEXT("Roll"), TEXT("SideJump"), TEXT("Slash"), TEXT("WallRun"), TEXT("Hang"), TEXT("Climb"), TEXT("Strafe"), TEXT("Astral"), TEXT("WallSide"), TEXT("Ladder"), TEXT("Vault"), TEXT("Swing"), TEXT("SwingLeap"), TEXT("Held"), TEXT("Crawl"), TEXT("Thrown"), TEXT("Ride"), TEXT("JellyHang"), TEXT("Vortex")};
+    static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(EGait::Vortex) + 1, "a name for every gait");
     return Names[static_cast<int32>(Gait)];
 }
 void AChuckCharacter::SetupPlayerInputComponent(UInputComponent* Input)
@@ -305,6 +306,7 @@ void AChuckCharacter::Right(float Value) { InputRight = Value; if (!OwnsCapsule(
 void AChuckCharacter::StrafeKeysAxis(float Value) { StrafeKeys = Value; if (!OwnsCapsule() && !IsTalking()) AddMovementInput(FRotationMatrix(FRotator(0,ViewYaw,0)).GetUnitAxis(EAxis::Y),Value); }
 void AChuckCharacter::Dodge()
 {
+    if (Gait == EGait::Vortex) return;   // (held, it lowers him in the wind: UpdateVortex)
     if (IsJellyHanging()) { if (JellyMount.IsValid()) JellyMount->Release(false); return; }   // (Roll: he lets go of the jellyfish)
     if (IsRiding()) { if (!IsRideMounting() && RideMount.IsValid()) RideMount->Dismount(); return; }   // (Roll: he slides off)
     // Action events dispatch before this frame's axis events: read the stick
@@ -794,6 +796,7 @@ void AChuckCharacter::JumpPressed()
     auto* Movement = GetCharacterMovement();
     const float Now = GetWorld()->GetTimeSeconds();
     if (IsRiding()) { if (RideMount.IsValid()) RideMount->Leap(); return; }   // (the hare's long leap)
+    if (Gait == EGait::Vortex) return;   // (held, it lifts him in the wind: UpdateVortex)
     if (IsHelpless()) { AirJumpPressedAt = -1e3f; ++BlockedInputs; return; }   // (a crash landing is on the ground: no jump out of it)
     if (Gait == EGait::Climb || Gait == EGait::Crawl || IsAstral() || IsTalking()) return;
     if (Gait == EGait::Hang)
@@ -1089,6 +1092,9 @@ bool AChuckCharacter::HangFits(const FVector& Normal, const FVector& Edge) const
 {
     // An edge with no room under it to hang (a timber's side on a solid stack, a sill over a hull that bellies in) is no
     // edge: hanging there would leave him inside it (the robot playtester, 2026-11-14).
+    // (2026-12-06) Not the rims of the openings round Zephyros' vortex: off one, he drops into the wind.
+    if (const FChuckWindColumn* W = GetChuckWindColumn())
+        if (FVector2D(Edge.X - W->Base.X, Edge.Y - W->Base.Y).Size() < W->Radius + 60.f && Edge.Z > W->Base.Z - 100.f && Edge.Z < W->TopZ + 400.f) return false;
     float Out = 0, Lower = 0;
     if (FindHangClear(Normal, Edge, 3.f, 16.f, Out, Lower)) return true;
     TArray<FOverlapResult> Hits;
@@ -2097,7 +2103,7 @@ AChuckCharacter::EClip AChuckCharacter::PickPaw(bool bFirst, EClip Previous)
 }
 void AChuckCharacter::Slash()
 {
-    if (IsRiding()) return;
+    if (IsRiding() || Gait == EGait::Vortex) return;
     if (IsHelpless()) { ++BlockedInputs; return; }
     auto* Movement = GetCharacterMovement();
     bSlashHeld = true;
@@ -4198,6 +4204,8 @@ void AChuckCharacter::Tick(float DeltaSeconds)
     GetMesh()->SetVisibility(!bAstralHidden && FVector::Dist(Camera->GetComponentLocation(),GetActorLocation()) > FMath::Lerp(70.f, 30.f, CrawlCam),true);
     if (Gait == EGait::Ride) { UpdateRide(DeltaSeconds); return; }   // (on the great hare: it moves him)
     if (Gait == EGait::JellyHang) { UpdateJellyHang(DeltaSeconds); return; }   // (hanging from a jellyfish: it carries him)
+    if (Gait != EGait::Vortex && CanEnterVortex()) BeginVortex();
+    if (Gait == EGait::Vortex) { UpdateVortex(DeltaSeconds); UpdateExhale(DeltaSeconds); return; }   // (Zephyros' tower: the wind carries him)
     UpdateMotion(DeltaSeconds);
     UpdateExhale(DeltaSeconds);
     // (The temple's sanctum, enlarged on 2026-10-23, has its floor below this line: it is not off the world.)
@@ -4469,5 +4477,90 @@ void AChuckCharacter::UpdateJellyHang(float DeltaSeconds)
     const float Length = Clips[static_cast<int32>(EClip::Swing)] ? Clips[static_cast<int32>(EClip::Swing)]->GetPlayLength() : 1.f;
     BaseTime = (FMath::Clamp(Jelly->GetSwingForwardDeg() / ChuckClipData::SwingMaxAngle, -1.f, 1.f) + 1.f) * .5f * Length;
     RideDraw = FMath::FInterpTo(RideDraw, Jelly->GetSpeedFraction() * .8f, DeltaSeconds, 2.f);
+    UpdateRidePose(DeltaSeconds);
+}
+
+// ------------------------------------------------------------------ carried in Zephyros' vortex (2026-12-06; ChuckClimbable.h)
+bool AChuckCharacter::IsActionHeld(FName Action) const
+{
+    const auto* PC = Cast<APlayerController>(Controller);
+    if (!PC || !PC->PlayerInput) return false;
+    for (const FInputActionKeyMapping& Mapping : PC->PlayerInput->GetKeysForAction(Action))
+        if (PC->IsInputKeyDown(Mapping.Key)) return true;
+    return false;
+}
+bool AChuckCharacter::CanEnterVortex() const
+{
+    const FChuckWindColumn* W = GetChuckWindColumn();
+    if (!W || bCutscene || bSceneHold || bDemoEnded || IsTalking() || IsAstral() || IsHelpless() || bPendingVanish || IsRiding() || RideMount.IsValid() || JellyMount.IsValid()) return false;
+    if (!(Gait == EGait::Idle || Gait == EGait::Start || Gait == EGait::Loop || Gait == EGait::Stop || Gait == EGait::Turn || Gait == EGait::Air || Gait == EGait::Land || Gait == EGait::Strafe)) return false;
+    const FVector At = GetActorLocation();
+    return FVector2D(At.X - W->Base.X, At.Y - W->Base.Y).Size() < W->Radius - 10.f && At.Z > W->Base.Z - 50.f && At.Z < W->TopZ + 400.f;
+}
+void AChuckCharacter::BeginVortex()
+{
+    auto* Movement = GetCharacterMovement();
+    if (IsSprinting()) EndSprint(false);
+    LayerTime = FadingLayerTime = -1; SlashHitAt = -1; bSlashQueued = bSlashHeld = false; RunWeight = SprintWeight = 0;
+    bRunJump = bSprintLeap = false; bWallJumpFlight = false;
+    Movement->SetMovementMode(MOVE_Flying);
+    Gait = EGait::Vortex; VortexClock = 0.f; ++VortexEntries;
+    // Caught: the jump's float, slowed (UpdateVortex keeps it turning over slowly).
+    SetClip(EClip::JumpLoop, 0, .3f);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_IN at=%s vz=%.0f"), *GetActorLocation().ToCompactString(), Movement->Velocity.Z);
+}
+void AChuckCharacter::EndVortex()
+{
+    if (Gait != EGait::Vortex) return;
+    auto* Movement = GetCharacterMovement();
+    Movement->SetMovementMode(MOVE_Falling);
+    Movement->Velocity.Z = FMath::Min(Movement->Velocity.Z, 120.);
+    Gait = EGait::Air;
+    AirApexZ = static_cast<float>(GetActorLocation().Z);
+    PreviousMotionLocation = GetActorLocation();
+    SetClip(EClip::JumpLoop, 0, .2f);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_OUT at=%s"), *GetActorLocation().ToCompactString());
+}
+void AChuckCharacter::UpdateVortex(float DeltaSeconds)
+{
+    const FChuckWindColumn* W = GetChuckWindColumn();
+    auto* Movement = GetCharacterMovement();
+    if (!W || IsHelpless() || bPendingVanish) { EndVortex(); return; }
+    if (Movement->MovementMode != MOVE_Flying) Movement->SetMovementMode(MOVE_Flying);
+    ConsumeMovementInputVector();   // (the wind moves him, not the walk)
+    VortexClock += DeltaSeconds;
+    const FVector At = GetActorLocation();
+    const FVector Off(At.X - W->Base.X, At.Y - W->Base.Y, 0.);
+    const float R = static_cast<float>(Off.Size());
+    // Out of its side: gravity again.
+    if (R > W->Radius + 15.f) { EndVortex(); return; }
+    // The stick (camera-relative) drifts him across; let go, the wind draws him back toward its middle and turns him round it.
+    FVector Want = TestHold;
+    if (Want.IsNearlyZero())
+    {
+        const FRotator View(0, ViewYaw, 0);
+        Want = View.Vector() * InputForward + FRotationMatrix(View).GetUnitAxis(EAxis::Y) * SideInput();
+    }
+    Want = Want.GetClampedToMaxSize(1.);
+    FVector HWant = Want * 300.;
+    if (Want.SizeSquared() < .01) HWant = -Off * .6;
+    HWant += FVector(-Off.Y, Off.X, 0.).GetSafeNormal() * 45. * FMath::Clamp(R / 120.f, 0.f, 1.f);
+    FVector V = Movement->Velocity;
+    const FVector H = FMath::VInterpTo(FVector(V.X, V.Y, 0.), HWant, DeltaSeconds, 4.f);
+    // Up and down: Jump held rises, Roll held sinks; neither, he hangs in it, bobbing. A fall into it is caught.
+    const float Up = bTestVortexLift ? TestVortexLift : (IsActionHeld(TEXT("Jump")) ? 1.f : 0.f) - (IsActionHeld(TEXT("Dodge")) ? 1.f : 0.f);
+    const float VzWant = Up > 0 ? 680.f * Up : Up < 0 ? 620.f * Up : 22.f * FMath::Sin(VortexClock * 1.6f);
+    float Vz = FMath::FInterpTo(static_cast<float>(V.Z), VzWant, DeltaSeconds, Up == 0 ? 2.6f : 3.5f);
+    if (At.Z < W->BottomZ) Vz = FMath::Max(Vz, static_cast<float>(W->BottomZ - At.Z) * 3.f);
+    if (At.Z > W->TopZ) Vz = FMath::Min(Vz, static_cast<float>(W->TopZ - At.Z) * 3.f);
+    Movement->Velocity = FVector(H.X, H.Y, Vz);
+    // He faces the way he drifts (held), else turns slowly with the wind.
+    float Yaw = static_cast<float>(GetActorRotation().Yaw);
+    if (Want.SizeSquared() > .04) Yaw = FMath::FixedTurn(Yaw, static_cast<float>(Want.Rotation().Yaw), 240.f * DeltaSeconds);
+    else Yaw += 25.f * DeltaSeconds;
+    SetActorRotation(FRotator(0, Yaw, 0));
+    // The jump's float, turning over slowly; faster as he rises.
+    if (Base != EClip::JumpLoop) SetClip(EClip::JumpLoop, 0, .25f);
+    BaseTime += DeltaSeconds * (Up > 0 ? .8f : .45f);
     UpdateRidePose(DeltaSeconds);
 }

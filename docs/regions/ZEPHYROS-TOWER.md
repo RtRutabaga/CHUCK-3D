@@ -1,6 +1,9 @@
 # Zephyros' tower (2D phase 10)
 
-**Status:** the user asked on 2026-11-30 to "start building the cloud ascension cut scene and tower, reference our docs
+**Status (2026-12-06):** the user's full specification of the tower's interior (below, "Slice 2") approves and
+replaces the later slices' Aerie, rope and meeting. The throw, the flight and the city stay later slices.
+
+**Earlier status:** the user asked on 2026-11-30 to "start building the cloud ascension cut scene and tower, reference our docs
 for this and also look up Tower of Zephyros in DnD (and in the module storm kings thunder if helpful) to guide dev".
 Slice 1 (the ascension cutscene and the tower's exterior platform) is built under that instruction. **The later slices
 below still need the user's approval,** together with the open questions at the end.
@@ -133,3 +136,86 @@ Cloud giants are about 7.3 m (24 ft) tall, so everything Zephyros uses is built 
 - **Music:** keep the 2D game's three Zephyros pieces (tower, conversation, launch/city), or supply new tracks?
 - **References for the interior** (the Aerie, Zephyros himself), as FEYWILD.md expects from the user.
 - **Griffon:** a hazard as in the 2D game, or only scenery?
+
+## Slice 2: the tower as one explorable building (the user's specification, 2026-12-06)
+
+The user specified the whole tower with six reference images (the Aerie, the study, the curtained vestibule, the arch on
+its cloud, the hall with Chuck, Zephyros). Summarised here with the decisions taken to build it; where it differs from the
+2D phase (a rope down from the Aerie, a cutscene meeting), the user's specification wins.
+
+### Scale (measured in world space, not model scale)
+
+- An average human NPC is 175-183 cm; Zephyros is about 4.1 times that: about 7.4 m from his soles to the top of his head,
+  his whole body in proportion (not stretched). A test measures both in the engine (`zephyros_scale`).
+- His furniture is a human's times 4.1: the table top about 3.1 m up, the chair's seat 1.9 m, the bed 8.2 m long and 2.3 m
+  up, books about 1 m tall and 12-20 cm thick. Chuck (65 cm) walks under the table and between the chair's legs; books are
+  obstacles he jumps or mantles.
+
+### Heights (above the platform's floor)
+
+| | floor | ceiling | notes |
+|---|---|---|---|
+| Hall (level 1) | 0 | 30.5 m (100 ft) | hexagonal, 30 m across |
+| Study (level 2) | 31 m | 54.9 m (80 ft) | round, 27 m across; shelves at 6.1, 12.2 and 18.3 m (20/40/60 ft) |
+| Aerie (level 3) | 55.5 m (about 182 ft) | the hat | eight piers and open arches, under the hat |
+
+- The openings between floors are 6.1 m (20 ft) across, one above the other on the tower's axis.
+- The exterior is reshaped to hold these: the old tall narrow shaft goes. The foot (17 m radius) rises to the hall's roof,
+  a narrower second tier holds the study, the Aerie is a ring of piers and arches, and the starred hat with its bent tip
+  crowns it (about 125 m to the tip, over 400 ft). Same stone, windows and pinnacles.
+
+### The way in
+
+- The great arch's doors are gone: an open arch leads into a short vestibule (about 7 m) through the wall's porch. At its
+  inner end hangs a translucent blue curtain whose hem stops 1.5 m above the floor; Chuck walks under it without touching
+  it (it has no collision; it sways a little).
+- Nothing on any route needs a door to be opened. Every floor stays reachable for the whole visit.
+
+### The vortex (the only way between floors)
+
+- A spiralling column of wind on the tower's axis from the hall's floor to the Aerie, a little narrower than the openings:
+  white wisps, faint ribbons, slowly circling motes, a few feathers, soft light, a rushing wind loop.
+- Chuck gains a new movement state, **Vortex**: inside the column the wind holds him up. The stick moves him across (as on
+  the ground, camera-relative); **Jump held** rises, **Dodge held** sinks, neither hovers him gently where he is. Out of
+  the column he falls normally, so he steps off onto whichever floor he is level with. Falling into it catches him and
+  slows him to a hover. It never runs out and needs nothing. No other flight.
+- Tuned so a floor takes a few seconds (rising up to about 7 m/s, sinking about 6 m/s, easing in and out); the column stops
+  him a few metres over the Aerie's floor and at the hall's floor.
+
+### The hall (level 1)
+
+- Zephyros is not here. An enormous wooden table and a stone chair to his size, six glowing crystal spheres hanging from
+  the ceiling on long iron chains (the hall's lights), giant books, scrolls, parchment, a quill and ink, a rug, scattered
+  magical things (a brass globe, jars, a lantern), banners. The opening in the ceiling's middle; the vortex through it.
+
+### The study (level 2)
+
+- Warmer and cluttered: the bed (blankets falling to the floor), tall narrow stained-glass windows, bookshelves in the
+  wall at 6.1, 12.2 and 18.3 m with hundreds of books, a writing desk with an open spellbook and diagrams, instruments (a
+  telescope, an armillary sphere, potions), the treasure chest, a rug, and the navigation orb hovering 3 m above the floor.
+- Places for Chuck: under the bed and the desk, between stacks of books, along the blankets' fall (he can climb the
+  draping blanket as a climbable face where the existing climbing allows; nothing new).
+- **Zephyros** is here at his desk, at work. Nothing starts when Chuck arrives. When Chuck comes within about 7 m of him,
+  he notices: turns, bends down low toward Chuck with a hand open on the floor near him, and speaks the 2D game's first
+  panels exactly ("Hello little friend!", "...", "Yes... YES!") as subtitles (the user will supply his voice). He stays
+  bent toward Chuck while he is near and goes back to his work when Chuck leaves. Chuck can ignore him, go up first and
+  come back. The full conversation and the throw are the next slice.
+
+### The Aerie (level 3)
+
+- Under the hat (its timber rafters inside), eight great stone piers with broad open arches to the sky; clouds drift
+  through; stronger wind. Four big nests of branches, straw and feathers with hollows Chuck can get into; barrels and
+  crates; feathers and bones scattered.
+- **Griffons** (D&D Large: about 2.5 m long, a cat to Zephyros): one at each nest, resting, watching Chuck (heads turn),
+  grooming, shifting their wings, an occasional cry. Two more circle outside the tower now and then. Too close to one or
+  in its nest: it rises with wings raised and screeches (a warning); staying close, it strikes (a knock back and one
+  Sanity point) and settles again once he is away. Never a chase.
+- Hidden walls in the arches stop him falling off the tower (as the platform's edge); the griffons fly through.
+
+### Built with
+
+- `FeyTower.cpp` (the exterior, reshaped), `FeyTowerInside.cpp` (the floors, walls, furniture, curtain, lights),
+  `FeyTowerLife.*` (the vortex's column, look and sound; the lights, the orb's rings, the ladders and blanket as climbables, the cigarette packs), `ChuckCharacter` (the Vortex gait), `FeyGriffon.*` (Blender build
+  `Tools/build_fey_griffon.py`, posed in code like the hare), `FeyZephyros.*` (the human kit, as the Crossroads trio, scaled
+  4.1 in game), three new spots (Tower Hall, Tower Study, Tower Aerie) for respawn and the dev menu, and life steps for the
+  walk in, the vortex both ways, Zephyros' notice and the griffons' warning.

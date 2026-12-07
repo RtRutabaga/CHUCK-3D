@@ -3,6 +3,8 @@
 #include "Misc/ScopeExit.h"
 #include "FeyMesh.h"
 #include "FeyTower.h"
+#include "FeyTowerInside.h"
+#include "FeyTowerLife.h"
 #include "FeyAscension.h"
 #include "FeyCourtyard.h"
 #include "FeyLife.h"
@@ -1404,6 +1406,9 @@ namespace
         {DenseWood1, TEXT("FeyDenseWood1Middle"), TEXT("Feywild Dense Wood 1 Middle")},   // (2026-11-28) each dense wood's middle
         {DenseWood2, TEXT("FeyDenseWood2Middle"), TEXT("Feywild Dense Wood 2 Middle")},
         {Maze, TEXT("FeyTowerPlatform"), TEXT("Feywild Tower Platform")},          // (2026-11-30) Zephyros' tower, on its platform
+        {Maze, TEXT("FeyTowerHall"), TEXT("Feywild Tower Hall")},                  // (2026-12-06) its three floors (FeyTowerInside.h)
+        {Maze, TEXT("FeyTowerStudy"), TEXT("Feywild Tower Study")},
+        {Maze, TEXT("FeyTowerAerie"), TEXT("Feywild Tower Aerie")},
     };
     constexpr int32 SpotTotal = Districts + UE_ARRAY_COUNT(ExtraSpots);
     bool Reached[SpotTotal] = {};
@@ -1443,6 +1448,13 @@ namespace
             At = Table[D].Hub; Look = Out[Out.Num() - 2]; break;
         }
         case 13: At = PlatformCentre() + TowerFace() * 300.f; Look = TowerHub(); break;   // (2026-11-30) the tower's platform
+        case 14: case 15: case 16:   // (2026-12-06) the tower's hall, study and Aerie
+        {
+            const FeyTowerInside::FLayout& Ly = FeyTowerInside::Layout();
+            const FVector P = E == 14 ? Ly.HallSpot : E == 15 ? Ly.StudySpot : Ly.AerieSpot;
+            const float Y = FMath::DegreesToRadians(E == 14 ? Ly.HallSpotYaw : E == 15 ? Ly.StudySpotYaw : Ly.AerieSpotYaw);
+            At = FVector2D(P); Look = At + FVector2D(FMath::Cos(Y), FMath::Sin(Y)) * 500.f; break;
+        }
         default: { const FStairStep& L = Stair()[StairLanding]; At = MazeAt(L.R, L.A); Look = MazeAt(L.R + 900.f, L.A + .2f); break; }
         }
     }
@@ -1460,6 +1472,11 @@ FVector FeyMap::SpotAt(int32 I)
     FVector2D At, Look; SpotPlace(I - Districts, At, Look);
     if (I - Districts == 10) return FVector(At.X, At.Y, Stair()[StairLanding].Z);   // (the landing, up on the cloud)
     if (I - Districts == 13) return FVector(At.X, At.Y, TowerFoot());                // (2026-11-30: the tower's platform)
+    if (I - Districts >= 14 && I - Districts <= 16)                                  // (2026-12-06: the tower's floors)
+    {
+        const FeyTowerInside::FLayout& Ly = FeyTowerInside::Layout();
+        return FVector(At.X, At.Y, (I - Districts == 14 ? Ly.HallSpot : I - Districts == 15 ? Ly.StudySpot : Ly.AerieSpot).Z);
+    }
     return FVector(At.X, At.Y, Land(ExtraSpots[I - Districts].D, At.X, At.Y));
 }
 float FeyMap::SpotYaw(int32 I)
@@ -1632,7 +1649,18 @@ FVector FeyRespawn(const FVector& World)
     int32 D = DistrictAt(L.X, L.Y);
     if (D < 0) { float T; const int32 Th = ThresholdAt(L, T); if (Th >= 0) D = T < .5f ? Ways[Th].A : Ways[Th].B; }
     if (D < 0) D = Riverbank;
-    if (L.Z > TowerBase - 3000.f) return FeySpotWorld(SpotOf(TEXT("FeyTowerPlatform")));   // (2026-11-30: up at the tower, its platform)
+    if (L.Z > TowerBase - 3000.f)   // (2026-11-30: up at the tower, its platform; 2026-12-06: inside it, the floor he was on)
+    {
+        if (FeyTowerInside::Inside(L))
+            switch (FeyTowerInside::FloorOf(static_cast<float>(L.Z)))
+            {
+            case 0: return FeySpotWorld(SpotOf(TEXT("FeyTowerHall")));
+            case 1: return FeySpotWorld(SpotOf(TEXT("FeyTowerStudy")));
+            case 2: return FeySpotWorld(SpotOf(TEXT("FeyTowerAerie")));
+            default: break;
+            }
+        return FeySpotWorld(SpotOf(TEXT("FeyTowerPlatform")));
+    }
     // (2026-11-21) The nearest of the district's checkpoint and the spots in it he has reached. (2026-11-28) In a dense wood,
     // whose path winds back on itself, the last of them he reached.
     if (IsDenseWood(D))
@@ -3338,6 +3366,15 @@ void AFeyMap::SetAerial(bool bOn)
     if (FarMid) FarMid->SetScalarParameterValue(TEXT("Aerial"), bOn ? 1.f : 0.f);
     if (AerialTrees) AerialTrees->SetVisibility(bOn);
     if (AerialCapMesh) AerialCapMesh->SetVisibility(bOn);
+    // (2026-12-06) The tower's inside comes alive while he is up there (FeyTowerLife.h).
+    if (bOn && !TowerLife)
+    {
+        FActorSpawnParameters Sp; Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        const FVector2D Hub = TowerHub();
+        TowerLife = GetWorld()->SpawnActor<AFeyTowerLife>(FeyWorld(FVector(Hub.X, Hub.Y, TowerFoot())), FRotator::ZeroRotator, Sp);
+        if (TowerLife) TowerLife->Build();
+    }
+    else if (!bOn && TowerLife) { TowerLife->Destroy(); TowerLife = nullptr; }
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_AERIAL on=%d"), bOn ? 1 : 0);
 }
 
@@ -3459,6 +3496,16 @@ void AFeyMap::BuildTower()
     auto* Mesh = Emit(TEXT("FeyTower"), S, TowerMat ? TowerMat : Block, false, true); Mesh->bNeverDistanceCull = true; Mesh->SetBoundsScale(2.f);
     if (UMaterialInstanceDynamic* Md = TowerMat ? Mesh->CreateDynamicMaterialInstance(0, TowerMat) : nullptr) Md->SetScalarParameterValue(TEXT("TowerFoot"), TowerFoot());
     Emit(TEXT("FeyTowerDoors"), Wood, Block, false, true)->bNeverDistanceCull = true;
+    // (2026-12-06, slice 2: the user's specification) The hall, the study and the Aerie inside it (FeyTowerInside.cpp): one
+    // mesh seen (M_FeyTowerIn), one hidden for collision, and the vestibule's curtain (M_FeyCurtain, no collision).
+    {
+        FMapSurf In, InSolid, Curtain;
+        FeyTowerInside::Build(In, InSolid, Curtain, FVector2D(Hub), TowerFoot(), TowerFace());
+        Emit(TEXT("FeyTowerInside"), In, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/Tower/M_FeyTowerIn.M_FeyTowerIn")), false, true)->SetBoundsScale(1.2f);
+        UProceduralMeshComponent* InHold = Emit(TEXT("FeyTowerInsideSolid"), InSolid, Block, true, false); InHold->SetVisibility(false); InHold->SetHiddenInGame(true);
+        Emit(TEXT("FeyTowerCurtain"), Curtain, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/Tower/M_FeyCurtain.M_FeyCurtain")), false, false);
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_INSIDE tris=%d solid=%d curtain=%d books_and_all=%d"), In.T.Num() / 3, InSolid.T.Num() / 3, Curtain.T.Num() / 3, In.V.Num());
+    }
     Emit(TEXT("FeyTowerFloor"), Paving, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyArchStone.M_FeyArchStone")), true, false)->bNeverDistanceCull = true;
     UProceduralMeshComponent* Hold = Emit(TEXT("FeyTowerSolid"), Solid, Block, true, false); Hold->SetVisibility(false); Hold->SetHiddenInGame(true);
     StairParts.Reset(); StairPartFrom = PartFrom; StairPartTo = PartTo; StairPivot = Pivots; StairGone.Init(false, Parts.Num());

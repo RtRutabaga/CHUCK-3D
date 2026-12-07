@@ -483,6 +483,12 @@ public:
     bool BeginJellyHang(AFeyJelly* Jelly);
     void EndJellyHang(bool bShaken);
     bool IsJellyHanging() const { return Gait == EGait::JellyHang; }
+    // (2026-12-06) Zephyros' tower: carried in its column of wind (ChuckClimbable.h, FChuckWindColumn). Jump held rises,
+    // Roll held sinks, neither hovers; the stick drifts him, and out of the column he falls as ever.
+    bool IsInVortex() const { return Gait == EGait::Vortex; }
+    /** Tests: the lift held (1 up, -1 down, 0 hover); clear with bOn false to read the keys again. */
+    void SetTestVortexLift(float Up, bool bOn = true) { TestVortexLift = Up; bTestVortexLift = bOn; }
+    int32 GetVortexEntries() const { return VortexEntries; }
     AFeyJelly* GetJellyMount() const { return IsJellyHanging() ? JellyMount.Get() : nullptr; }
     AFeyJelly* GetJellyPrompt() const;
     bool IsRideMounting() const;
@@ -567,7 +573,7 @@ private:
     // v1 clips (docs/RIG-CONTRACT-V1.md, SourceAssets/Chuck/V1/Animations/manifest.json).
     enum class EClip : uint8 { Idle, WalkStart, WalkLoop, WalkStop, TurnLeft90, TurnRight90, JumpStart, JumpLoop, JumpLand, Roll, SideJumpLeft, SideJumpRight, RunLoop, RunJump, SlashRight, SlashLeft, WallRun, WallKick, Hang, PullUp, Mantle, ShimmyLeft, ShimmyRight, StrafeLeft, StrafeRight, StrafeRunLeft, StrafeRunRight, SlashLowRight, SlashLowLeft, Summon, SpeedVault, SprintLoop, SprintLeap, Swing, SwingLeapLeft, SwingLeapRight, Crawl, SwingSlip, FallFlail, HeldLeg, Tumble, CrashLand, WallSlam, RideSit, RideBound, Mount, RiverStruggle, Num };
     UPROPERTY() TArray<UAnimSequence*> Clips;
-    enum class EGait : uint8 { Idle, Start, Loop, Stop, Turn, Air, Land, Roll, SideJump, Slash, WallRun, Hang, Climb, Strafe, Astral, WallSide, Ladder, Vault, Swing, SwingLeap, Held, Crawl, Thrown, Ride, JellyHang };
+    enum class EGait : uint8 { Idle, Start, Loop, Stop, Turn, Air, Land, Roll, SideJump, Slash, WallRun, Hang, Climb, Strafe, Astral, WallSide, Ladder, Vault, Swing, SwingLeap, Held, Crawl, Thrown, Ride, JellyHang, Vortex };
     EGait Gait = EGait::Idle;
     EClip Base = EClip::Idle;
     float BaseTime = 0;
@@ -699,7 +705,7 @@ private:
     EClip FadingLayerClip = EClip::SlashRight;
     float FadingLayerTime = -1;
     float FadingLayerWeight = 0;
-    bool OwnsCapsule() const { return IsDodging() || Gait == EGait::Astral || Gait == EGait::Slash || Gait == EGait::WallRun || Gait == EGait::WallSide || Gait == EGait::Ladder || Gait == EGait::Vault || Gait == EGait::Hang || Gait == EGait::Climb || Gait == EGait::Swing || Gait == EGait::SwingLeap || Gait == EGait::Held || Gait == EGait::Thrown; }
+    bool OwnsCapsule() const { return IsDodging() || Gait == EGait::Astral || Gait == EGait::Slash || Gait == EGait::WallRun || Gait == EGait::WallSide || Gait == EGait::Ladder || Gait == EGait::Vault || Gait == EGait::Hang || Gait == EGait::Climb || Gait == EGait::Swing || Gait == EGait::SwingLeap || Gait == EGait::Held || Gait == EGait::Thrown || Gait == EGait::Vortex; }
     // Ledge state.
     FVector HangNormal = FVector::ZeroVector;
     FVector HangEdge = FVector::ZeroVector;   // the top edge on the wall face
@@ -896,6 +902,14 @@ private:
     TWeakObjectPtr<AFeyHare> RideMount;
     TWeakObjectPtr<AFeyJelly> JellyMount;
     void UpdateJellyHang(float DeltaSeconds);
+    bool CanEnterVortex() const;
+    void BeginVortex();
+    void EndVortex();
+    void UpdateVortex(float DeltaSeconds);
+    bool IsActionHeld(FName Action) const;
+    float VortexClock = 0.f, TestVortexLift = 0.f;
+    bool bTestVortexLift = false;
+    int32 VortexEntries = 0;
     FVector RideFrom = FVector::ZeroVector;
     float RideClock = 0.f, RideIdle = 0.f, RideDraw = 0.f, RideStartYaw = 0.f;
     bool bRideThrown = false;   // (thrown off it: the throw's crash costs nothing, and no wall slam)

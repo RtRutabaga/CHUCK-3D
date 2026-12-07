@@ -6,6 +6,16 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Zephyros' tower, inside (December 6-7, Claude):** the user's slice 2 specification ([regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)).
+  - **The tower is one building:** the arch stands open to a vestibule and a blue curtain he walks under; inside, the hall
+    (100 ft, crystals on chains, a giant's table and chair), the study (80 ft, bed, shelves at 20/40/60 ft, desk, chest,
+    the navigation orb) and the Aerie under the hat (four nests, open arches), all to a cloud giant's scale.
+  - **The vortex** is the only way between floors: walking in, the wind holds him; Jump held rises, Dodge held sinks, the
+    stick drifts him, and out of its side he drops onto the floor he is level with. Falling into it catches him.
+  - **Zephyros and the griffons are not in yet:** their code and build scripts are written but uncompiled and uncommitted
+    (in the working tree); next.
+  - Package verified (`Local/verify-package-20261206-215946.log`: 51 steps, CHUCK_PACKAGE_VERIFIED_ALL, none retried) and
+    promoted as **TowerVortex**. Not played by hand. See [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Interrupted moves, a fairer bog, the hag's cottage opened, jumping onto mounts (December 6, Claude):** the user's list.
   - **Grabbed or thrown, he can no longer act:** a roll pressed while a lemure held him was kept and fired on the crash
     landing, leaving him floating on his side. Now roll, jump, slash and talk do nothing while held or thrown and leave
