@@ -1494,7 +1494,10 @@ FVector FeyHagCottage() { return HagSpot(); }
 FVector FeyHagPoint(const FVector& Own)
 {
     const FVector& Hs = HagSpot(); const float Ya = FMath::DegreesToRadians(Hs.Z);
-    const FVector2D Fx(FMath::Cos(Ya), FMath::Sin(Ya)), Fy(-Fx.Y, Fx.X), P = FVector2D(Hs) + Fx * Own.X + Fy * Own.Y;
+    // (2026-12-06) Fy is the kit's +Y: the FBX import turns Blender +Y into the mesh's -Y, so every cottage number (taken
+    // from build_feywild_kit.py hag_cottage) lands on the model's own side only with Fy = -(the rotated +Y). Until 12-06
+    // the window lights, lantern, cauldron fire and box, chimney box and smoke all sat mirrored across the house.
+    const FVector2D Fx(FMath::Cos(Ya), FMath::Sin(Ya)), Fy(Fx.Y, -Fx.X), P = FVector2D(Hs) + Fx * Own.X + Fy * Own.Y;
     return FVector(P.X, P.Y, DeepRaw(Hs.X, Hs.Y) + Own.Z);
 }
 
@@ -2711,14 +2714,36 @@ namespace
             // chimney, the cauldron, the fence's posts as a few boxes), the warm light of its windows and lantern. Its fire and
             // smoke are FeyLife's.
             const FVector& Hs = HagSpot(); const float Z = DeepRaw(Hs.X, Hs.Y), Yaw = Hs.Z, Ya = FMath::DegreesToRadians(Yaw);
-            const FVector2D Fx(FMath::Cos(Ya), FMath::Sin(Ya)), Fy(-Fx.Y, Fx.X);
+            const FVector2D Fx(FMath::Cos(Ya), FMath::Sin(Ya)), Fy(Fx.Y, -Fx.X);   // (the kit's +Y: mirrored by the import, see FeyHagPoint)
             auto At = [&](float Ox, float Oy, float Oz) { const FVector2D P = FVector2D(Hs) + Fx * Ox + Fy * Oy; return FVector(P.X, P.Y, Z + Oz); };
             Plan.Inst[KHag].Add(FTransform(FRotator(0, Yaw, 0), FVector(Hs.X, Hs.Y, Z - 4.f)));
-            Plan.Walls.Add({At(0, 0, 230), FVector(222.f, 272.f, 230.f), Yaw});
+            // (2026-12-06, the user: "make the hag's cottage open and explorable") Its walls as four (the front in two either
+            // side of the open doorway, a lintel over it), a ceiling under the thatch (the camera stays in the room), the door
+            // leaf standing open (HAG_DOOR_OPEN in the kit), the hearth and the table's top. Until 12-06 one box filled the house.
+            constexpr float HD = 210.f, HW = 260.f, Dy0 = -HW + 140.f, Dy1 = -HW + 235.f, HagDoorOpen = 112.f;
+            Plan.Walls.Add({At(-HD, 0, 230), FVector(12.f, HW + 12.f, 230.f), Yaw});
+            for (const float S : {-1.f, 1.f}) Plan.Walls.Add({At(0, S * HW, 230), FVector(HD + 12.f, 12.f, 230.f), Yaw});
+            Plan.Walls.Add({At(HD, (-HW - 12.f + Dy0 - 6.f) * .5f, 230), FVector(12.f, (Dy0 - 6.f + HW + 12.f) * .5f, 230.f), Yaw});
+            Plan.Walls.Add({At(HD, (Dy1 + 6.f + HW + 12.f) * .5f, 230), FVector(12.f, (HW + 12.f - Dy1 - 6.f) * .5f, 230.f), Yaw});
+            Plan.Walls.Add({At(HD, (Dy0 + Dy1) * .5f, 336), FVector(12.f, (Dy1 - Dy0) * .5f + 8.f, 124.f), Yaw});
+            Plan.Walls.Add({At(0, 0, 350), FVector(HD, HW, 110.f), Yaw});   // (the ceiling: 240..460)
+            {
+                const float Th = FMath::DegreesToRadians(HagDoorOpen); const FVector2D E(-FMath::Sin(Th), FMath::Cos(Th));
+                const FVector2D Mid = FVector2D(HD - 12.f, Dy0 + 3.f) + E * ((Dy1 - Dy0) * .5f);
+                Plan.Walls.Add({At(Mid.X, Mid.Y, 100), FVector((Dy1 - Dy0) * .5f, 4.f, 95.f), Yaw - float(FMath::RadiansToDegrees(FMath::Atan2(E.Y, E.X)))});
+            }
+            Plan.Walls.Add({At(-20, HW - 40, 64), FVector(84.f, 30.f, 64.f), Yaw});   // the hearth
+            Plan.Walls.Add({At(-40, -30, 78), FVector(62.f, 37.f, 3.f), Yaw});        // the table's top (he can go under it, or up on it)
+            Plan.Walls.Add({At(-186, 128, 100), FVector(14.f, 108.f, 3.f), Yaw});     // the shelves (up on them, among the jars)
+            Plan.Walls.Add({At(-186, 128, 148), FVector(14.f, 108.f, 3.f), Yaw});
             Plan.Walls.Add({At(-14, 308, 300), FVector(40.f, 36.f, 300.f), Yaw});
             Plan.Walls.Add({At(440, -220, 60), FVector(52.f, 52.f, 60.f), Yaw});
             for (const FVector& L : {FVector(250, 105, 135), FVector(28, -300, 135), FVector(244, 9, 172)})   // (in front of each window, and the lantern by the door)
             { Plan.Lights.Add(FVector4(At(L.X, L.Y, L.Z), 12.f)); Plan.LightCols.Add(FLinearColor(1.f, .55f, .22f, 750.f)); }
+            // Inside: the hearth's glow, low; a candlelit middle; enough in the back corner to find the chest by.
+            Plan.Lights.Add(FVector4(At(-20, 190, 45), 16.f)); Plan.LightCols.Add(FLinearColor(1.f, .45f, .15f, 420.f));
+            Plan.Lights.Add(FVector4(At(-10, -30, 150), 7.f)); Plan.LightCols.Add(FLinearColor(1.f, .62f, .3f, 380.f));
+            Plan.Lights.Add(FVector4(At(-120, -160, 110), 4.f)); Plan.LightCols.Add(FLinearColor(1.f, .6f, .3f, 260.f));
             UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_BUILT at=%.0f,%.0f,%.0f yaw=%.0f"), Hs.X, Hs.Y, Z, Yaw);
         }
         if (D == Deepwood) { Scatter(KMoss, 1600.f, .8f, 1.8f, 2.f, 6.f, 160.f, Clumps(400, 5)); Scatter(KBlue, 900.f, .6f, 1.6f, 1.f, 5.f, 140.f, Clumps(300, 6)); }

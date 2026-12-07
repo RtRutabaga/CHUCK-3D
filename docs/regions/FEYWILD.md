@@ -438,6 +438,27 @@ from the user. Free resources could be downloaded.
   - The garden: pumpkins, a stick fence, and an iron cauldron of glowing green brew on three stones over a fire.
   - Warm window and lantern lights; the cauldron's fire light, its crackle and bubbling, and smoke from the chimney
     (`AChuckFlames`); collision on the house, chimney and cauldron.
+  - **Open and explorable** (the user, 2026-12-06: "make the hag's cottage open and explorable with a gold leaf
+    containing chest inside"). The plank door stands open (112 degrees, `HAG_DOOR_OPEN`) over a flush threshold, and the
+    room under the thatch is furnished: plank floor, tie beams hung with drying herbs, a stone hearth with embers, logs and
+    a pot on the chimney's gable (its own flames and crackle), a table with a candle, bowl, book and mortar, a stool, shelves
+    of jars on the back wall, and a rag rug. The walls and gables have inner faces. Collision: the walls round the doorway, a
+    lintel, a ceiling under the thatch that keeps the camera in the room, the open door leaf, the hearth, the table top (he
+    can go under it or up on it) and the two shelves. Three warm lights inside: the hearth low, the middle, and the back
+    corner.
+  - **The hag's chest** (`AFeyHagChest`, `FeyHagChest.h/.cpp`): iron-bound, in the back corner on the door's side. Interact
+    close and facing it (or a slash) opens it: the barrel lid swings back on its hinge with a creak, a warm light comes up
+    from inside, and a golden leaf (`ACigarettePickup::SpawnGolden`, 45 s of stamina) lies before it. Once taken it stays
+    taken for the session; the chest is built open after a reload.
+  - **Mirror fixed** (12-06): the cottage's numbers come from the kit, whose +Y the FBX import turns into the mesh's -Y.
+    `FeyHagPoint` and the cottage block's `At` now use the kit's +Y, so the window and lantern lights, the cauldron's fire
+    and collision, and the chimney's smoke and collision are on the model's own side; until then they were mirrored across
+    the house.
+  - Test: life step 165 (after the bog's 164): in at the door past the table to the chest, `hag_walked_in`,
+    `hag_camera_inside` (no frame with the camera outside and its view of him blocked), `hag_chest_opens`,
+    `hag_chest_leaf`, `hag_leaf_taken`; stills `Life_Hag_Door`, `Life_Hag_Interior`, `Life_Hag_ChestOpen`.
+  - Flaws: the footing's stones show along the inside of the walls; the interior has not been lit or judged by hand, and the
+    room has no hag in it.
 - **The Crossroads trio** (`Tools/build_fey_trio.py`, `Tools/build_fey_trio_anims.py`, `Tools/import_fey_trio.py`,
   `FeyTrio.cpp`).
   - How they are built: on the human kit (MPFB 2.0.17), with MakeHuman's expression units baked into the faces, strand

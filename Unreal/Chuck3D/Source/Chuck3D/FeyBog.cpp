@@ -226,14 +226,14 @@ void AFeyBog::Tick(float Dt)
             for (int32 Try = 0; Try < 8; ++Try)
             {
                 // (on his line: up to full height just as he gets there, if he keeps on as he is)
-                const float Lead = TellTime + RiseTime * .7f + FMath::FRandRange(-.05f, .25f), Off = (Shown > 0 && FMath::FRand() < .72f) ? FMath::FRandRange(-35.f, 35.f) : FMath::FRandRange(170.f, 320.f) * (FMath::RandBool() ? 1.f : -1.f);
+                const float Lead = TellTime + RiseTime * .6f + FMath::FRandRange(-.05f, .15f), Off = (Shown > 0 && FMath::FRand() < .6f) ? FMath::FRandRange(-30.f, 30.f) : FMath::FRandRange(170.f, 320.f) * (FMath::RandBool() ? 1.f : -1.f);
                 FVector P = Chuck->GetActorLocation() + (V.Size() > 80.f ? V * Lead : Fwd * FMath::FRandRange(120.f, 300.f)) + Side * Off;
                 const FVector Pl = FeyLocal(P);
                 if (FeyMap::BogK(Pl.X, Pl.Y) < .6f) continue;
-                if (Hands.ContainsByPredicate([&](const FHand& H) { return FVector::Dist2D(H.Base, P) < 150.f; })) continue;
+                if (Hands.ContainsByPredicate([&](const FHand& H) { return FVector::Dist2D(H.Base, P) < 260.f; })) continue;   // (room to swerve between two)
                 NewHand(P, TellTime); ++Shown; break;   // (the first of a crossing to one side of him: a warning)
             }
-            NextHand = FMath::FRandRange(.6f, 1.05f);   // (.75-1.3 s and 55% on his line until 12-05: the user, "more likely to catch Chuck")
+            NextHand = FMath::FRandRange(1.f, 1.6f);   // (.6-1.05 s and 72% on his line on 12-05: impossible; 12-06 the ripples are fair warning)
         }
     }
     else { NextHand = FMath::Min(NextHand, .6f); if (!bOver && !Held.IsValid()) Shown = 0; }
@@ -254,12 +254,15 @@ void AFeyBog::TickHands(float Dt, AChuckCharacter* Chuck, bool bOver)
         if (H.T < Rise)
         {
             // The tell: rings spreading and bubbles where it will come up.
+            // (12-06: the warning to swerve by, plain from a jellyfish's height: wider, brighter rings, quicker, and a gulp as they begin)
             if (H.T >= H.NextRing && Set)
             {
-                Set->Ring(H.Base + FVector(FMath::FRandRange(-12.f, 12.f), FMath::FRandRange(-12.f, 12.f), 0.f), FMath::Lerp(40.f, 85.f, H.T / Rise), .3f, 1.f);
-                if (FMath::FRand() < .5f) Set->PawSplash(H.Base + FVector(FMath::FRandRange(-25.f, 25.f), FMath::FRandRange(-25.f, 25.f), 0.f));
-                H.NextRing = H.T + .2f;
-                if (Drips.Num() && FMath::FRand() < .4f) Sound(Drips[FMath::RandRange(0, Drips.Num() - 1)], H.Base, .35f, .55f);
+                if (H.NextRing == 0.f && Drips.Num()) Sound(Drips[FMath::RandRange(0, Drips.Num() - 1)], H.Base, .6f, .4f);
+                const float K = H.T / Rise;
+                Set->Ring(H.Base + FVector(FMath::FRandRange(-8.f, 8.f), FMath::FRandRange(-8.f, 8.f), 0.f), FMath::Lerp(55.f, 130.f, K), .5f, 1.1f);
+                if (FMath::FRand() < .7f) Set->PawSplash(H.Base + FVector(FMath::FRandRange(-30.f, 30.f), FMath::FRandRange(-30.f, 30.f), 0.f));
+                H.NextRing = H.T + FMath::Lerp(.22f, .1f, K);
+                if (Drips.Num() && FMath::FRand() < .35f) Sound(Drips[FMath::RandRange(0, Drips.Num() - 1)], H.Base, .35f, .55f);
             }
             H.Wrist = H.Base - FVector(0, 0, 40.f);
             continue;
@@ -275,13 +278,13 @@ void AFeyBog::TickHands(float Dt, AChuckCharacter* Chuck, bool bOver)
         const float U = Ease((H.T - Rise) / RiseTime), S = Ease((H.T - Stay) / SinkTime);
         // Leaning toward him (no more than LeanMax off its column), swaying; reaching up or down after him as he passes.
         const FVector To = (Chuck->GetActorLocation() - H.Base) * FVector(1, 1, 0);
-        if (S <= 0.f) H.Height = FMath::FInterpTo(H.Height, FMath::Clamp(static_cast<float>(Chuck->GetActorLocation().Z - H.Base.Z) + 8.f, 70.f, 260.f), Dt, 2.5f);
+        // (its height is where he was when the ripples began: 12-06; following him up and down made it inescapable)
         const FVector Lean = To.GetClampedToMaxSize(LeanMax) + FVector(FMath::Sin(Clock * 2.1f + H.Seed) * 9.f, FMath::Cos(Clock * 1.7f + H.Seed) * 9.f, 0.f);
         const FVector Want = H.Base + Lean * U + FVector(0, 0, H.Height * U * (1.f - S) - 45.f * S);
         H.Wrist = FMath::VInterpTo(H.Wrist, Want, Dt, 14.f);
         if (!To.IsNearlyZero()) H.Aim = FMath::VInterpNormalRotationTo(H.Aim, To.GetSafeNormal(), Dt, 120.f);
         H.Grip = FMath::FInterpTo(H.Grip, S > 0.f ? .75f : 0.f, Dt, 4.f);
-        if (bOver && U > .4f && S < .45f && !Held.IsValid() && !Chuck->IsCarried() && Touches(H, Chuck)) Catch(H, Chuck);
+        if (bOver && U > .5f && S < .3f && !Held.IsValid() && !Chuck->IsCarried() && Touches(H, Chuck)) Catch(H, Chuck);
     }
 }
 

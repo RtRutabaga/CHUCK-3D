@@ -217,3 +217,10 @@ data the jellyfish read.
 - **The crossings:** the Deepwood's crossings are built ([FEYWILD-DEEPWOOD-CROSSINGS.md](FEYWILD-DEEPWOOD-CROSSINGS.md)).
   - Their barriers are full arcs, and the jellyfish never come within 2.5 m of one.
   - Two jellyfish wait either side of each crossing, twelve in all.
+
+## Jumping up to a jellyfish (2026-12-06)
+
+The user: "make it for our fey wild mounts where jumping at them also lets you mount them". The same jump window as the
+hare's (1.1 s after a jump from the ground, while falling): a hovering jellyfish whose hold prompt is showing and that is
+near him or ahead of him takes his hands as if he had pressed the talk key (`TryJumpMount`, log `CHUCK_JUMP_MOUNT jelly=1`).
+Check: `jelly_jump_hold` (life step 107: faced at the grip, a jump, and he hangs). Not played by hand.

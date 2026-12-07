@@ -1,4 +1,5 @@
 #include "ChuckCharacter.h"
+#include "FeyHagChest.h"
 #include "FeywildSetting.h"
 #include "FeyMap.h"
 #include "FeyLife.h"
@@ -662,6 +663,9 @@ void AChuckCharacter::DodgeToward(FVector2D Stick)
     if (IsJellyHanging()) { if (JellyMount.IsValid()) JellyMount->Release(false); return; }
     if (IsRiding()) { if (!IsRideMounting() && RideMount.IsValid()) RideMount->Dismount(); return; }   // (Roll on the hare: he slides off)
     auto* Movement = GetCharacterMovement();
+    // Held or flung: nothing, and nothing kept for after (before, a press in the flight went off on the crash landing,
+    // turning the roll on its side with the tumble's body turn still on).
+    if (IsHelpless()) { DodgeBufferedAt = -1e3f; ++BlockedInputs; return; }
     if (IsAstral() || IsTalking()) return;
     if (Gait == EGait::Hang) { DropFromHang(); return; }  // dodge while hanging: let go
     if (Gait == EGait::Swing) { LeaveSwing(SwingDir * 30.f, false); return; }
@@ -790,6 +794,7 @@ void AChuckCharacter::JumpPressed()
     auto* Movement = GetCharacterMovement();
     const float Now = GetWorld()->GetTimeSeconds();
     if (IsRiding()) { if (RideMount.IsValid()) RideMount->Leap(); return; }   // (the hare's long leap)
+    if (IsHelpless()) { AirJumpPressedAt = -1e3f; ++BlockedInputs; return; }   // (a crash landing is on the ground: no jump out of it)
     if (Gait == EGait::Climb || Gait == EGait::Crawl || IsAstral() || IsTalking()) return;
     if (Gait == EGait::Hang)
     {
@@ -855,7 +860,23 @@ void AChuckCharacter::JumpPressed()
     // keeping its stamina).
     bSprintLeapPending = IsSprinting() && bGrounded && Gait == EGait::Loop && RunupLength >= SprintLeapRunup;
     if (IsSprinting() && !bSprintLeapPending) EndSprint(true);
+    if (bGrounded) JumpMountUntil = Now + JumpMountWindow;   // (a mount he jumps at: TryJumpMount)
     Jump();
+}
+bool AChuckCharacter::TryJumpMount()
+{
+    // A calm hare or a jellyfish's arms within reach of his jump, and he going at it (or right over it): onto it.
+    if (Gait != EGait::Air || GetWorld()->GetTimeSeconds() >= JumpMountUntil || !CanBeginRide()) return false;
+    auto Toward = [&](const FVector& At)
+    {
+        const FVector To = (At - GetActorLocation()) * FVector(1, 1, 0);
+        if (To.Size() < 55.f) return true;
+        const FVector Way = GetVelocity().Size2D() > 60.f ? GetVelocity().GetSafeNormal2D() : GetActorForwardVector().GetSafeNormal2D();
+        return FVector::DotProduct(To.GetSafeNormal(), Way) > .25f;
+    };
+    if (AFeyHare* Hare = AFeyHare::MountPrompt(this)) if (Toward(Hare->GetActorLocation()) && Hare->Mount(this)) { ++JumpMounts; JumpMountUntil = -1.f; UE_LOG(LogTemp, Display, TEXT("CHUCK_JUMP_MOUNT hare=1")); return true; }
+    if (AFeyJelly* Jelly = AFeyJelly::HoldPrompt(this)) if (Toward(Jelly->GetGrip()) && Jelly->Hold(this)) { ++JumpMounts; JumpMountUntil = -1.f; UE_LOG(LogTemp, Display, TEXT("CHUCK_JUMP_MOUNT jelly=1")); return true; }
+    return false;
 }
 bool AChuckCharacter::TryEnterWallRun()
 {
@@ -2077,6 +2098,7 @@ AChuckCharacter::EClip AChuckCharacter::PickPaw(bool bFirst, EClip Previous)
 void AChuckCharacter::Slash()
 {
     if (IsRiding()) return;
+    if (IsHelpless()) { ++BlockedInputs; return; }
     auto* Movement = GetCharacterMovement();
     bSlashHeld = true;
     const bool bStandingSlash = Gait == EGait::Slash;
@@ -2203,6 +2225,9 @@ bool AChuckCharacter::TakeBite(const FVector& From, int32 Amount, bool bZombieHi
     // into the sky") Hanging from a grip, in the leap between two, or under the jellyfish: no stumble, he holds on. Before,
     // a fey moth's touch mid-leap set a walking gait while his movement stayed flying, and the stick flew him up and away.
     if (Gait == EGait::Swing || Gait == EGait::SwingLeap || Gait == EGait::JellyHang) { ImpactAt = Now; return true; }
+    // Flung, crash-landing or slammed (2026-12-06): the hurt only. A stumble set a walking or falling gait with the
+    // tumble's body turn left on (on his side, floating), or flew him out of the wall slam's slide.
+    if (Gait == EGait::Thrown) { ImpactAt = Now; return true; }
     FVector Away = (GetActorLocation() - From).GetSafeNormal2D();
     if (Away.IsNearlyZero()) Away = -GetActorForwardVector().GetSafeNormal2D();
     // A stumble back out of reach: a short hop away, the slash layer dropped.
@@ -2243,9 +2268,13 @@ bool AChuckCharacter::BeginHeld(AActor* By)
     // What saves him from a bite saves him from the hands.
     const float Now = GetWorld()->GetTimeSeconds();
     if (!By || Now < BiteImmuneUntil || IsAstral() || IsDodging() || Gait == EGait::Hang || Gait == EGait::Climb || Gait == EGait::WallRun) return false;
+    // (2026-12-06) Not out of another's hold, a throw, a mount (the hare or jellyfish keeps him, his collision off) or a
+    // grip overhead; nor squeezed into a crawl (the low capsule would stand up inside the hand).
+    if (IsHelpless() || IsRiding() || Gait == EGait::Swing || Gait == EGait::SwingLeap || Gait == EGait::Crawl || Gait == EGait::Vault || bCutscene || bSceneHold) return false;
     auto* Movement = GetCharacterMovement();
     HeldBy = By; HeldClock = 0; HeldBiteAt = -1; HeldLimp = 0; ++TimesHeld;
     TalkingTo.Reset();
+    DodgeBufferedAt = AirJumpPressedAt = -1e3f; JumpMountUntil = -1.f; LadderIndex = -1; bWallJumpFlight = false; WallCoyoteUntil = -1; BodyPitch = 0; WallSideTilt = 0;
     if (IsSprinting()) EndSprint(false);
     LayerTime = FadingLayerTime = -1; SlashHitAt = -1; bSlashQueued = bSlashHeld = false; RunWeight = SprintWeight = 0;
     Movement->StopMovementImmediately();
@@ -2277,6 +2306,7 @@ void AChuckCharacter::ThrowFromHeld(const FVector& Velocity)
     Movement->SetMovementMode(MOVE_Falling);
     Movement->Velocity = Velocity;
     Gait = EGait::Air; bRunJump = bSprintLeap = false;
+    DodgeBufferedAt = AirJumpPressedAt = -1e3f;
     BiteImmuneUntil = GetWorld()->GetTimeSeconds() + .9f;
     SetClip(EClip::JumpLoop, 0, .1f);
     PreviousMotionLocation = GetActorLocation();
@@ -2316,7 +2346,7 @@ void AChuckCharacter::SetLegHold(const FVector& Hand, float FaceYaw, float Delta
 void AChuckCharacter::ThrowFromLegHold(const FVector& Dir, float MinSpeed, float Up)
 {
     if (Gait != EGait::Held || !bLegHeld || bHeldVanish) return;
-    const FVector Swing = (PendC - PendPrev) / PendDt;
+    const FVector Swing = PendDt > 0.f ? (PendC - PendPrev) / PendDt : FVector::ZeroVector;   // (no swing yet: dropped as he was caught)
     const FVector D = Dir.GetSafeNormal2D();
     const float Along = FMath::Clamp(static_cast<float>(FVector::DotProduct(Swing, D)), MinSpeed, MaxLegThrowSpeed);   // (the hand at the release is ~15 m/s: a rat leaves at under 10)
     const FVector Side = Swing - D * FVector::DotProduct(Swing, D);
@@ -2331,6 +2361,7 @@ void AChuckCharacter::ThrowFromLegHold(const FVector& Dir, float MinSpeed, float
     Movement->SetMovementMode(MOVE_Falling);
     Movement->Velocity = V;
     Gait = EGait::Thrown; ThrownPhase = EThrown::Flight; ThrownClock = 0; ThrowPrevVel = V;
+    DodgeBufferedAt = AirJumpPressedAt = -1e3f;
     BiteImmuneUntil = GetWorld()->GetTimeSeconds() + .6f;
     SetActorRotation(FRotator(0, D.Rotation().Yaw + 180.f, 0));   // (facing back along the throw: he goes feet first, tumbling)
     SetClip(EClip::Tumble, 0, .1f);
@@ -2341,7 +2372,11 @@ void AChuckCharacter::ThrowFromLegHold(const FVector& Dir, float MinSpeed, float
 bool AChuckCharacter::Blasted(const FVector& From, float Speed, float Up)
 {
     auto* Movement = GetCharacterMovement();
-    if (IsAstral() || Gait == EGait::Thrown || !Movement->IsMovingOnGround()) return false;
+    if (IsAstral() || IsHelpless() || IsRiding() || Gait == EGait::Crawl || bCutscene || bSceneHold || !Movement->IsMovingOnGround()) return false;
+    // Whatever he was in the middle of on his feet ends here (a slash's layer, a sprint, a buffered roll or jump).
+    if (IsSprinting()) EndSprint(false);
+    LayerTime = FadingLayerTime = -1; SlashHitAt = -1; bSlashQueued = bSlashHeld = false; RunWeight = SprintWeight = 0;
+    DodgeBufferedAt = AirJumpPressedAt = -1e3f; JumpMountUntil = -1.f; TalkingTo.Reset();
     FVector D = (GetActorLocation() - From).GetSafeNormal2D();
     if (D.IsNearlyZero()) D = -GetActorForwardVector();
     const FVector V = D * Speed + FVector(0, 0, Up);
@@ -2474,6 +2509,8 @@ void AChuckCharacter::UpdateHeld(float DeltaSeconds)
     // Dropped (the zombie gone): back on his feet's way down.
     if (!HeldBy.IsValid())
     {
+        // Dropped by the leg (2026-12-06): he falls tumbling and crash-lands upright, never left upside down in the air.
+        if (bLegHeld && !bHeldVanish) { ThrowFromLegHold(GetActorForwardVector(), 0.f, 0.f); return; }
         Gait = EGait::Air; bRunJump = bSprintLeap = false;
         GetCharacterMovement()->SetMovementMode(MOVE_Falling);
         return;
@@ -2524,6 +2561,7 @@ void AChuckCharacter::Interact()
     // On the great hare: the talk key slides him off (once he is up).
     if (IsJellyHanging()) { if (JellyMount.IsValid()) JellyMount->Release(false); return; }   // (the jellyfish: he lets go)
     if (IsRiding()) { if (!IsRideMounting() && RideMount.IsValid()) RideMount->Dismount(); return; }
+    if (IsHelpless()) { ++BlockedInputs; return; }
     if (IsTalking())
     {
         // Next line, or the conversation's over.
@@ -2544,6 +2582,9 @@ void AChuckCharacter::Interact()
     if (AFeyJelly* Jelly = GetJellyPrompt()) { Jelly->Hold(this); return; }
     // The captain's chest aboard the ship (2026-11-03): interacting opens it, as scratching it does.
     if (AShipChest* Chest = AShipChest::Get(GetWorld()))
+        if (Chest->CanInteract(this)) { Chest->Open(); return; }
+    // The hag's chest in her cottage (2026-12-06): a golden leaf inside.
+    if (AFeyHagChest* Chest = AFeyHagChest::Get(GetWorld()))
         if (Chest->CanInteract(this)) Chest->Open();
 }
 void AChuckCharacter::Exhale()
@@ -2860,7 +2901,7 @@ void AChuckCharacter::UpdateSlashLayer(float DeltaSeconds)
 }
 bool AChuckCharacter::CanDodgeNow() const
 {
-    return !IsAstral() && !IsTalking() && !IsDodging() && !GetCharacterMovement()->IsFalling()
+    return !IsAstral() && !IsTalking() && !IsDodging() && !IsHelpless() && !IsRiding() && !GetCharacterMovement()->IsFalling()
         && Gait != EGait::Hang && Gait != EGait::Swing && Gait != EGait::SwingLeap && Gait != EGait::WallRun && Gait != EGait::Climb
         && Gait != EGait::WallSide && Gait != EGait::Ladder && Gait != EGait::Vault && Gait != EGait::Crawl;
 }
@@ -2903,6 +2944,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
         ++BufferedDodges;
         DodgeToward(Now.SizeSquared() > .04f ? Now : DodgeBufferedStick);
     }
+    if (JumpMountUntil > 0.f && TryJumpMount()) return;
     const EGait GaitBefore = Gait;
     bBodyPitchLive = false;
     // Never left inside anything on his feet (the robot playtester, 2026-11-14): half a second inside solid and he is
@@ -3862,6 +3904,13 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     }
     else BodyPitch = 0;
     // Held by the leg and thrown (2026-11-12): the whole body turned about his centre.
+    // Only ever in a hold or a throw: any other gait with it still on (some move cut in) is set upright at once.
+    if (bBodyQuatLive && Gait != EGait::Held && Gait != EGait::Thrown)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("CHUCK_BODY_TURN_CLEARED gait=%s"), GetGaitName());
+        bBodyQuatLive = false; BodyQuat = FQuat::Identity; ++BodyTurnsCleared;
+        GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - MeshDrop), FRotator::ZeroRotator);
+    }
     if (bBodyQuatLive)
         GetMesh()->SetWorldLocationAndRotation(GetActorLocation() + BodyQuat.RotateVector(FVector(0, 0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - MeshDrop)), BodyQuat * GetActorQuat());
     const FChuckAnimResult Last = Anim->GetResult();
@@ -4206,6 +4255,9 @@ void AChuckCharacter::Tick(float DeltaSeconds)
 bool AChuckCharacter::CanBeginRide() const
 {
     if (bCutscene || bSceneHold || bDemoEnded || IsTalking() || IsAstral() || bPendingVanish || RideMount.IsValid() || JellyMount.IsValid()) return false;
+    // (2026-12-06, the user: "make it for our fey wild mounts where jumping at them also lets you mount them") In the air
+    // from his own jump, for a moment: a calm hare or a jellyfish he jumps at takes him there.
+    if (Gait == EGait::Air && GetCharacterMovement()->IsFalling() && GetWorld() && GetWorld()->GetTimeSeconds() < JumpMountUntil && !bWallJumpFlight) return true;
     if (!GetCharacterMovement()->IsMovingOnGround()) return false;
     return Gait == EGait::Idle || Gait == EGait::Start || Gait == EGait::Loop || Gait == EGait::Stop || Gait == EGait::Turn || Gait == EGait::Land || Gait == EGait::Strafe;
 }

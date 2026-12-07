@@ -1021,6 +1021,14 @@ void ADockGameMode::StartPlay()
         FTimerHandle GrabCheck;
         World->GetTimerManager().SetTimer(GrabCheck,[World](){StartZombieGrabReview(World);},4.f,false);
     }
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckInterruptTest")))
+    {
+        // Claude's interrupted holds and throws (ChuckInterruptTest.cpp, 2026-12-06), on the quiet Chult landing.
+        extern void StartChuckInterruptReview(UWorld*);
+        StartFromMenu(TEXT("Chult"));
+        FTimerHandle InterruptCheck;
+        World->GetTimerManager().SetTimer(InterruptCheck,[World](){StartChuckInterruptReview(World);},4.f,false);
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckTailCapture")))
     {
         extern void StartChuckTailCapture(UWorld*);

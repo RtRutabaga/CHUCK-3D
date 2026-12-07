@@ -14,9 +14,9 @@ class USoundAttenuation;
 // hands to reach out and grab at chuck, as a hazard he needs to jellyfish fly around to dodge, if they catch him the jelly
 // fish flies off and he gets dragged under ... causing a death and respawn at the start of the bog".
 //  - While he is over the black water (FeyMap::Bog) a hand comes up now and then where he is heading: first rings and
-//    bubbles on the water where it will be (the tell, .85 s), then a long dark arm rises out of it in .4 s, reaching about
-//    as high as he hangs from a jellyfish, its fingers spread, leaning toward him; it stays 1.4 s, then sinks. Never more
-//    than five at once. He dodges by steering the jellyfish around the rings.
+//    bubbles on the water where it will be (the tell, 1.25 s), then a long dark arm rises out of it in .45 s, reaching as
+//    high as he hung when the ripples began, its fingers spread, leaning a little toward him; it stays 1.1 s, then sinks.
+//    Never more than four at once. He dodges by steering the jellyfish away from the ripples (12-06).
 //  - Wading in it (on foot in the water) brings one up under him at once.
 //  - Caught (a hand's fingers reach his body): the jellyfish lets go and flies off (AFeyJelly::Flee), the hand closes round
 //    him and pulls him down, he struggles at the surface (Tumble, then RiverStruggle) and goes under; dark; back at the
@@ -42,13 +42,21 @@ public:
     static int32 Drowned;
     static int32 WadeCalls;
     static bool bTestHold;   // (tests: no hands of their own until cleared)
-    static constexpr float TellTime = .85f;
-    static constexpr float RiseTime = .4f;
-    static constexpr float StayTime = 1.4f;
+    // (2026-12-06, the user: "I found it impossible to pass, I want this slightly challenging but not too bad, maybe by
+    //  having ripples appear before hands so as long as you swerve when you see a ripple you can dodge it") The ripples are
+    //  the promise: a hand comes up exactly where they spread, 1.25 s later, timed for him arriving if he keeps on as he
+    //  is; it reaches up to the height it saw him at and leans only a little toward him, so a swerve of a body's length
+    //  clears it. (12-05 had .85 s tells, 115 cm leans, 74 cm catches and the arm following his height: no way past.)
+    static constexpr float TellTime = 1.25f;
+    static constexpr float RiseTime = .45f;
+    static constexpr float StayTime = 1.1f;
     static constexpr float SinkTime = .7f;
-    static constexpr float CatchR = 74.f;   // a fingertip or the palm this near his body's middle line (52 until 12-05: too easy)
-    static constexpr float LeanMax = 115.f;  // how far a hand leans off its column toward him (75 until 12-05)
-    static constexpr int32 MaxHands = 6;
+    static constexpr float CatchR = 50.f;   // a fingertip or the palm this near his body's middle line
+    static constexpr float LeanMax = 50.f;  // how far a hand leans off its column (its ripples) toward him
+    static constexpr int32 MaxHands = 4;
+    /** (tests) Each hand now: where its ripples are (world), how long since they began, and whether it is still to rise. */
+    struct FThreat { FVector Base; float Age; bool bTell; };
+    void GetThreats(TArray<FThreat>& Out) const { for (const FHand& H : Hands) Out.Add({H.Base, H.T, H.T < H.Tell}); }
     int32 GetDripCount() const { return Dripping.Num(); }
     static int32 DripsShed;
 protected:

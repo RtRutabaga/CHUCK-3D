@@ -10,6 +10,7 @@
 #include "FeyHare.h"
 #include "FeyJelly.h"
 #include "FeyBog.h"
+#include "FeyHagChest.h"
 #include "FeyDeepCrossing.h"
 #include "FeyFlytrap.h"
 #include "FeyMound.h"
@@ -1384,11 +1385,13 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         Check(AFeyHare::Dismounts > R->Hits0 && !Chuck->IsRiding() && Chuck->GetCharacterMovement()->IsMovingOnGround(), TEXT("hare_slide_off"));
                         Check(H->GetState() == AFeyHare::EState::Alert || H->GetState() == AFeyHare::EState::Graze, TEXT("hare_stays_calm"));
                         FaceAt(HL(Hares.Num() - 1));
-                        Chuck->Interact(); R->OrchidSub = 3; R->MinDist = Since;
+                        // (2026-12-06, the user: "jumping at them also lets you mount them") back on by jumping at it
+                        R->Aimed0 = Chuck->GetJumpMounts(); Chuck->JumpPressed(); R->OrchidSub = 3; R->MinDist = Since;
                     }
                     if (R->OrchidSub == 3 && Since - R->MinDist > 1.4f)
                     {
                         Check(AFeyHare::Mounts >= R->Hits1 + 2 && Chuck->IsRiding(), TEXT("hare_remount"));
+                        Check(Chuck->GetJumpMounts() > R->Aimed0, TEXT("hare_jump_mount"));
                         R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 90; R->PhaseStart = Now;
                     }
                     return;
@@ -1610,11 +1613,13 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     {
                         if (Chuck->GetJellyPrompt() != J) { if (Since - R->MinDist < 5.f) { Drive(FeyLocal(J->GetGrip()) - FeyLocal(Chuck->GetActorLocation())); return; } }
                         Chuck->SetRunHeld(false); Chuck->SetTestStickWorld(FVector::ZeroVector);
-                        Chuck->Interact(); R->OrchidSub = 5; R->MinDist = Since;
+                        FaceAt(FeyLocal(J->GetGrip()));
+                        R->Aimed0 = Chuck->GetJumpMounts(); Chuck->JumpPressed(); R->OrchidSub = 5; R->MinDist = Since;   // (12-06: by jumping at it)
                     }
                     if (R->OrchidSub == 5 && Since - R->MinDist > 1.f)
                     {
                         Check(AFeyJelly::Holds >= R->Hits1 + 2 && Chuck->IsJellyHanging(), TEXT("jelly_hold_again"));
+                        Check(Chuck->GetJumpMounts() > R->Aimed0, TEXT("jelly_jump_hold"));
                         R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 108; R->PhaseStart = Now;
                     }
                     return;
@@ -1709,16 +1714,37 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         AFeyBog::bTestHold = false; R->SpeedIn = Since; R->OrchidSub = 10; BogDrips0 = AFeyBog::DripsShed;
                     }
                     const float T = Since - R->SpeedIn;
-                    if (Chuck->IsJellyHanging()) { AFeyJelly::bTestStick = true; AFeyJelly::TestStick = (FVector(Bg.C, 0.f) - C).GetSafeNormal2D(); }
+                    if (Chuck->IsJellyHanging())
+                    {
+                        // (2026-12-06, the user: "as long as you swerve when you see a ripple you can dodge it") A player's
+                        // crossing: for the far bank, turning away from any ripples ahead once he has seen them for .35 s.
+                        const FVector Goal = (FVector(Bg.C, 0.f) - C).GetSafeNormal2D();
+                        FVector Steer = Goal;
+                        TArray<AFeyBog::FThreat> Threats; Hands->GetThreats(Threats);
+                        for (const AFeyBog::FThreat& Th : Threats)
+                        {
+                            if (Th.Age < .35f) continue;
+                            const FVector D = (FeyLocal(Th.Base) - C) * FVector(1, 1, 0);
+                            const float Along = static_cast<float>(FVector::DotProduct(D, Goal));
+                            if (D.Size() > 700.f || Along < -60.f) continue;
+                            const FVector Lat = D - Goal * Along;
+                            const float Ld = static_cast<float>(Lat.Size());
+                            if (Ld > 220.f) continue;
+                            const FVector Away = Ld > 1.f ? -Lat / Ld : FVector(-Goal.Y, Goal.X, 0.f);
+                            Steer += Away * 2.5f * (1.f - Ld / 220.f);
+                        }
+                        AFeyJelly::bTestStick = true; AFeyJelly::TestStick = Steer.GetSafeNormal2D();
+                    }
                     if (R->OrchidSub == 10 && AFeyBog::Rises > R->Hits1) { R->OrchidSub = 11; R->MinDist = T; }
                     if (R->OrchidSub == 11 && T - R->MinDist > .35f) { Shot(TEXT("Bog_HandRise")); R->OrchidSub = 12; }
                     const bool bCaught = AFeyBog::Catches > R->Aimed0;
                     const bool bAcross = FVector2D::Distance(FVector2D(C), Bg.C) < Bg.RIn;
-                    if (!bCaught && !bAcross && T < 12.f) return;
+                    if (!bCaught && !bAcross && T < 16.f) return;
                     AFeyJelly::TestStick = FVector::ZeroVector; AFeyJelly::bTestStick = false;
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_RIDE tells=%d rises=%d caught=%d across=%d drips=%d t=%.1f"), AFeyBog::Tells - R->Hits0, AFeyBog::Rises - R->Hits1, bCaught ? 1 : 0, bAcross ? 1 : 0, AFeyBog::DripsShed - BogDrips0, T);
                     Check(AFeyBog::Tells > R->Hits0 && AFeyBog::Rises > R->Hits1, TEXT("bog_hands_rise"));
                     Check(AFeyBog::DripsShed - BogDrips0 > 10, TEXT("bog_hands_drip"));   // (2026-12-05: the user's dripping)
+                    Check(bAcross && !bCaught, TEXT("bog_ripples_dodged"));   // (12-06: swerving from the ripples gets him across)
                     R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 163; R->PhaseStart = Now; return;
                 }
                 case 163:
@@ -1740,9 +1766,11 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (R->OrchidSub == 20)
                     {
                         AFeyJelly::bTestStick = true; AFeyJelly::TestStick = (FVector(Bg.C, 0.f) - C).GetSafeNormal2D();
-                        if (FeyMap::BogK(C.X, C.Y) > .8f || T > 8.f) { AFeyJelly::TestStick = FVector::ZeroVector; Hands->ForceHand(FVector2D(C) + FVector2D(Chuck->GetVelocity()) * .5f, .3f); R->OrchidSub = 21; R->MinDist = T; }
+                        if (FeyMap::BogK(C.X, C.Y) > .8f || T > 8.f) { AFeyJelly::TestStick = FVector::ZeroVector; Hands->ForceHand(FVector2D(C) + FVector2D(Chuck->GetVelocity()) * .15f, .3f); R->OrchidSub = 21; R->MinDist = T; R->Cigs0 = 0; }   // (12-06: the forced hand close under him; the gentler lean and catch no longer reach half a second ahead)
                         return;
                     }
+                    // (12-06) one missed at the packaged frame rate: another straight under him, at most twice more
+                    if (R->OrchidSub == 21 && AFeyBog::Catches <= R->Aimed0 && R->Cigs0 < 2 && T - R->MinDist > 1.5f * (R->Cigs0 + 1)) { ++R->Cigs0; Hands->ForceHand(FVector2D(C), .3f); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_CATCH_RETRY n=%d"), R->Cigs0); }
                     if (R->OrchidSub == 21 && AFeyBog::Catches > R->Aimed0) { R->OrchidSub = 22; R->MinDist = T; R->Cigs0 = J->IsFleeing() && !Chuck->IsJellyHanging() ? 1 : 0; }
                     if (R->OrchidSub == 21 && T - R->MinDist > 5.f) { Check(false, TEXT("bog_catch")); R->OrchidSub = 25; }
                     if (R->OrchidSub == 22 && T - R->MinDist > .3f) { Shot(TEXT("Bog_Caught")); R->OrchidSub = 23; }
@@ -1780,8 +1808,75 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST_CROSS reached_from_mouth=%d now=%.0f ground=%d feet_over_water=%.0f hanging=%d"), R->Aimed0, Rb, Chuck->GetCharacterMovement()->IsMovingOnGround() ? 1 : 0, Feet - Bg.WaterZ, Chuck->IsJellyHanging() ? 1 : 0);
                     Check(R->Aimed0 < Bg.RIn - 200.f && Chuck->GetCharacterMovement()->IsMovingOnGround() && Feet > Bg.WaterZ + 20.f && !Chuck->IsJellyHanging(), TEXT("bog_jelly_crosses"));
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_BOG_TEST tells=%d rises=%d catches=%d drowned=%d wade_calls=%d"), AFeyBog::Tells, AFeyBog::Rises, AFeyBog::Catches, AFeyBog::Drowned, AFeyBog::WadeCalls);
-                    Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 109; R->PhaseStart = Now; return;
+                    Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 165; R->PhaseStart = Now; return;
                 }
+                }
+                return;
+            }
+            // ---- (2026-12-06, the user: "make the hag's cottage open and explorable with a gold leaf containing chest inside")
+            // 165: from the garden in at the open door, across the room past the table to her chest; open it; the golden leaf.
+            case 165:
+            {
+                AFeyHagChest* Chest = AFeyHagChest::Get(Chuck->GetWorld());
+                const FVector Hs = FeyHagCottage(); const float Ya = FMath::DegreesToRadians(Hs.Z);
+                const FVector Fx(FMath::Cos(Ya), FMath::Sin(Ya), 0.f), Fy(Fx.Y, -Fx.X, 0.f);   // (the kit's +Y, as FeyHagPoint)
+                auto HagLocal = [&](const FVector& L) { const FVector D = L - FVector(Hs.X, Hs.Y, 0.f); return FVector(FVector::DotProduct(D, Fx), FVector::DotProduct(D, Fy), 0.f); };
+                auto HagAt = [&](float X, float Y) { const FVector P = FeyHagPoint(FVector(X, Y, 0.f)); return FVector(P.X, P.Y, 0.f); };
+                const FVector C = FeyLocal(Chuck->GetActorLocation()), Hl = HagLocal(C);
+                if (!Chest) { if (R->OrchidSub != -1) { Map->LoadNow(Deepwood); Chuck->ResetAtLocation(FeyCheckpointWorld(Deepwood)); R->OrchidSub = -1; } if (Since > 15.f) { Check(false, TEXT("hag_chest_spawned")); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 109; R->PhaseStart = Now; } return; }
+                if (!R->bPlaced)
+                {
+                    if (Since < 1.f) return;
+                    if (Chest->IsOpen()) { UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_TEST note=chest_already_open taken=%d"), AFeyHagChest::bTaken ? 1 : 0); }
+                    Put(HagAt(330.f, -72.f), -Fx); R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now; R->MinDist = 1e9f; R->Aimed0 = 0; R->Hits0 = 0;
+                    return;
+                }
+                // The way in: the doorway, inside clear of the open door, past the table's corner, before the chest.
+                static const FVector2D Way[] = {FVector2D(150.f, -72.f), FVector2D(40.f, -100.f), FVector2D(-70.f, -170.f), FVector2D(-82.f, -196.f)};
+                if (R->OrchidSub < 4)
+                {
+                    const FVector To = HagAt(Way[R->OrchidSub].X, Way[R->OrchidSub].Y) - C;
+                    if (To.Size2D() < (R->OrchidSub == 3 ? 14.f : 30.f)) { ++R->OrchidSub; if (R->OrchidSub == 4) { Chuck->SetTestStickWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); FaceAt(FeyHagPoint(FVector(-160.f, -196.f, 0.f))); R->MinDist = Since; } }
+                    else { Drive(To); Chuck->SetRunHeld(false); }
+                    if (R->OrchidSub == 1 && R->Hits0 == 0) { Cam(FeyHagPoint(FVector(560.f, 60.f, 150.f)), FeyHagPoint(FVector(150.f, -72.f, 90.f))); Shot(TEXT("Hag_Door")); R->Hits0 = 1; }
+                    if (R->OrchidSub >= 2 && R->Hits0 == 1) { Uncam(); R->Hits0 = 2; }
+                    // the camera never ends up behind the walls or over the ceiling once he is in (the walls and the ceiling keep it there)
+                    if (R->OrchidSub >= 2 && R->Hits0 == 2 && Hl.X < 150.f)
+                        if (APlayerController* Pcl = Chuck->GetWorld()->GetFirstPlayerController()) if (Pcl->PlayerCameraManager)
+                        {
+                            const FVector E = FeyLocal(Pcl->PlayerCameraManager->GetCameraLocation()), El = HagLocal(E);
+                            const float Gz = FeyHagPoint(FVector::ZeroVector).Z;
+                            FHitResult Bl; FCollisionQueryParams Qp(TEXT("HagCam"), false, Chuck);
+                            // outside the room (above the ceiling, or out of the walls) with something between it and him; trailing
+                            // him in through the open doorway, it is outside but sees him
+                            const bool bOut = FMath::Abs(El.X) > 215.f || FMath::Abs(El.Y) > 265.f || E.Z - Gz > 250.f;
+                            if (bOut && Chuck->GetWorld()->LineTraceSingleByChannel(Bl, Pcl->PlayerCameraManager->GetCameraLocation(), Chuck->GetActorLocation(), ECC_Camera, Qp)) { if (R->Aimed0 % 10 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_TEST cam_blocked chuck=%.0f,%.0f cam=%.0f,%.0f,%.0f leg=%d"), Hl.X, Hl.Y, El.X, El.Y, E.Z - Gz, R->OrchidSub); ++R->Aimed0; }
+                        }
+                    if (Since > 30.f) { UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_TEST stuck_at=%.0f,%.0f leg=%d"), Hl.X, Hl.Y, R->OrchidSub); Check(false, TEXT("hag_walk_in")); R->OrchidSub = 4; R->MinDist = Since; }
+                    return;
+                }
+                if (R->OrchidSub == 4 && Since - R->MinDist > .5f)
+                {
+                    Check(Hl.X < 0.f && FMath::Abs(Hl.Y) < 250.f, TEXT("hag_walked_in"));
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_TEST camera_blocked_frames=%d"), R->Aimed0); Check(R->Aimed0 < 5, TEXT("hag_camera_inside"));
+                    Shot(TEXT("Hag_Interior"));
+                    Chuck->Interact(); R->OrchidSub = 5; R->MinDist = Since;
+                }
+                if (R->OrchidSub == 5 && Since - R->MinDist > 2.f)
+                {
+                    Shot(TEXT("Hag_ChestOpen"));
+                    Check(Chest->IsOpen() && Chest->GetLidAngle() > 90.f, TEXT("hag_chest_opens"));
+                    Check(Chest->HasDroppedLeaf(), TEXT("hag_chest_leaf"));
+                    R->OrchidSub = 6; R->MinDist = Since;
+                    Drive(FeyHagPoint(FVector(-106.f, -196.f, 0.f)) - C); Chuck->SetRunHeld(false);
+                }
+                if (R->OrchidSub == 6)
+                {
+                    if (Since - R->MinDist < 1.5f) { Drive(FeyHagPoint(FVector(-106.f, -196.f, 0.f)) - C); Chuck->SetRunHeld(false); return; }
+                    Chuck->SetTestStickWorld(FVector::ZeroVector);
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_TEST at=%.0f,%.0f open=%d lid=%.0f leaf=%d taken=%d cam_outside=%d"), Hl.X, Hl.Y, Chest->IsOpen() ? 1 : 0, Chest->GetLidAngle(), Chest->HasDroppedLeaf() ? 1 : 0, AFeyHagChest::bTaken ? 1 : 0, R->Aimed0);
+                    Check(AFeyHagChest::bTaken, TEXT("hag_leaf_taken"));
+                    Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 109; R->PhaseStart = Now;
                 }
                 return;
             }

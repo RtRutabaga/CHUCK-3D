@@ -2,6 +2,51 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 6 — Interrupted grabs and throws, a fairer bog, the hag's cottage opened, jump-mounting (Claude)
+
+- **Asked:** a lemure grab + roll left Chuck floating on his side: find every move that can be cut into like that (like
+  the moth bite mid-brachiation), check and fix; the bog hands passable (ripples before hands, a swerve dodges); the hag's
+  cottage open and explorable with a golden-leaf chest inside; jumping at the Feywild mounts mounts them.
+- **Source:** `main` at 648a7ce9.
+- **Done:**
+  - `ChuckCharacter.*`: `IsHelpless()` (Held/Thrown/vanished) blocks `DodgeToward`, `CanDodgeNow`, `JumpPressed`, `Slash`,
+    `Interact` and clears buffers (`BlockedInputs` counter); `BeginHeld`/`Blasted` refuse when helpless, riding, swinging,
+    crawling, vaulting or in a scene, and clear dodge/air-jump/jump-mount buffers, ladder, wall-jump flight, pitch and tilt;
+    `TakeBite` mid-throw keeps the throw; `UpdateHeld` throws him if the leg holder is gone; `ThrowFromLegHold` zero-Dt
+    guard; safety net in `UpdateMotion` (`CHUCK_BODY_TURN_CLEARED`, `BodyTurnsCleared`). Cause of the report: a buffered
+    roll fired on the throw's crash landing (Walking) with the body turn on.
+  - `ChuckInterruptTest.cpp` (new), `DockGameMode.cpp` `-ChuckInterruptTest`, `Tools/Verify-Package.ps1` step `interrupt`.
+  - `FeyBog.*`: tell 1.25 s with wide bright rings and a gulp, rise .45, stay 1.1, sink .7, `CatchR`/`LeanMax` 50, four
+    hands, 1-1.6 s, 2.6 m apart, 60% on line, no height follow, catch U>.5/S<.3; `GetThreats` for the test pilot.
+  - Jump-mount: `JumpMountUntil` window (1.1 s) from a ground jump; `TryJumpMount` (hare `MountPrompt`, jelly
+    `HoldPrompt`, near or ahead); `CanBeginRide` allows the falling Air gait in the window.
+  - Cottage: `Tools/build_feywild_kit.py` (`HAG_DOOR_OPEN`, inner wall/gable sheets, `hag_interior`, `Kit.face_toward` so
+    `write()`'s normal recalculation no longer turns one-sided inner sheets outward), rebuilt and re-imported
+    `SM_FeyHagCottage` only; `FeyMap.cpp` walls round the doorway, lintel, ceiling, door leaf, hearth, table, shelves, three
+    inside lights; `FeyHagPoint`/`At` use the kit's +Y (mirror fix for all cottage placements); `FeyHagChest.*` (new,
+    `AFeyHagChest`); `FeyLife.cpp` hearth fire and the chest.
+  - `FeyMapTest.cpp`: 162 swerving pilot + `bog_ripples_dodged`; 163 forced hand close under him with up to two retries;
+    89 `hare_jump_mount`; 107 `jelly_jump_hold`; new 165 (the cottage, five checks, three stills).
+- **Contract:** no rig, scale or clip changes. Controls: jump can now mount a hare/jellyfish; inputs are ignored while held
+  or thrown. Asset changed: `SM_FeyHagCottage` (same path, new interior). New class `AFeyHagChest`.
+- **Tests actually run:**
+  - Editor `-ChuckInterruptTest` (`Local/interrupt-1.log`): 0 failures, safety net never used.
+  - Editor life 80-165 (`Local/life-1206-1.log`): hares and jellyfish incl. `hare_jump_mount`, `jelly_jump_hold` ok; the
+    bog's catch and the cottage camera failed there and were fixed; 160-165 again (`Local/life-1206-5.log`): all ok.
+  - A first package (`Local/verify-fey-life-20261206-154714.log`) failed `bog_catch` (the forced hand missed at the
+    packaged frame rate); fixed with retries; that run was stopped.
+  - Package verified and promoted as HagCottage (`Local/verify-package-20261206-160829.log`: 51 steps,
+    CHUCK_PACKAGE_VERIFIED_ALL, none retried).
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Life_Hag_Door.png`, `Life_Hag_Interior.png`,
+  `Life_Hag_ChestOpen.png`.
+- **Not tested, and known flaws:**
+  - Nothing played by hand: the bog's new fairness, the jump-mount's reach, the cottage's light.
+  - The footing's stones show along the inside of the cottage walls; the room has no hag.
+  - Other interrupt paths covered only by the gating (carry by the bog hand, the hare's throw) rather than their own case.
+  - Verify-Menu was not run.
+- **Heavy tools running:** none.
+- **Next owner:** Either agent; Claude preferred for more traversal, creature or cottage work.
+
 ## December 5 (evening) — Rupture voices, the fiend's mace dark iron, bog hands catch more and drip (Claude)
 
 - **Asked:** wire the user's five recordings for the rupture lines; the Pit Fiend's mace head dark metal instead of red;

@@ -6,6 +6,23 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Interrupted moves, a fairer bog, the hag's cottage opened, jumping onto mounts (December 6, Claude):** the user's list.
+  - **Grabbed or thrown, he can no longer act:** a roll pressed while a lemure held him was kept and fired on the crash
+    landing, leaving him floating on his side. Now roll, jump, slash and talk do nothing while held or thrown and leave
+    nothing queued; a grab is refused while he is thrown, riding, swinging, crawling or in a cutscene; a hit mid-throw keeps
+    the throw; a holder that vanishes drops him into a throw; a safety net clears any body turn left over. New packaged
+    trial `interrupt` (`-ChuckInterruptTest`).
+  - **The bog hands:** ripples first (1.25 s of wide rings and a gulp), then the hand; fewer (four at most, 1-1.6 s apart),
+    shorter reach and catch, no following his height. A swerve when a ripple shows gets past it; the test pilot crosses
+    swerving only from ripples it can see, uncaught.
+  - **The hag's cottage is open:** the door stands open, the room is furnished (hearth, table, shelves, herbs, rug) and
+    lit, and an iron-bound chest in the back corner opens to a golden leaf. The cottage's lights, cauldron fire, chimney
+    smoke and collision had been mirrored across the house since 11-23 (the kit's +Y is the mesh's -Y); fixed.
+  - **Jumping onto a hare or a jellyfish** mounts it, as the talk key does.
+  - Package verified (`Local/verify-package-20261206-160829.log`: 51 steps, CHUCK_PACKAGE_VERIFIED_ALL, none retried) and
+    promoted as **HagCottage**. Not played by hand. See [regions/FEYWILD-BOG.md](regions/FEYWILD-BOG.md),
+    [regions/FEYWILD.md](regions/FEYWILD.md) (the hag's cottage), [regions/FEYWILD-HARE.md](regions/FEYWILD-HARE.md),
+    [regions/FEYWILD-JELLYFISH.md](regions/FEYWILD-JELLYFISH.md), [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Rupture voices, a dark iron mace, bog hands that catch and drip (December 5, later, Claude):** the user's list.
   - **The five rupture lines are voiced** with the user's recordings (wizard x3, fighter, ranger); the jaws follow them.
   - **The music under them:** ducked again, the encounter track lost its voice to the surge's sounds and skipped 20 s; it

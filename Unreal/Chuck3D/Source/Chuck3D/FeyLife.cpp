@@ -1,5 +1,6 @@
 // The Feywild's mechanics and small living hazards, stage 5 part one (Claude, 2026-11-21). See FeyLife.h.
 #include "FeyLife.h"
+#include "FeyHagChest.h"
 #include "FeyDelights.h"
 #include "FeyTrio.h"
 #include "FeyHare.h"
@@ -1272,6 +1273,12 @@ void AFeyLife::BuildHag()
     HagLight->SetLightColor(FLinearColor(1.f, .5f, .2f)); HagLight->SetIntensityUnits(ELightUnits::Candelas); HagLight->SetIntensity(38.f);
     HagLight->SetAttenuationRadius(1500.f); HagLight->SetCastShadows(false); HagLight->RegisterComponent();
     Loop(SFire, nullptr, Fire + FVector(0, 0, 20.f), .55f, 1800.f); Loop(SCauldron, nullptr, Fire + FVector(0, 0, 90.f), .6f, 1000.f);
+    // (2026-12-06, the user: "make the hag's cottage open and explorable with a gold leaf containing chest inside") A low fire
+    // on the hearth inside (its light is FeyMap's), and her chest in the back corner on the -Y side, its front to the room.
+    const FVector Hearth = FeyHagPoint(FVector(-20.f, 222.f, 14.f));
+    if (Fl) Fl->Add(this, FeyWorld(Hearth), 20.f, 24.f);
+    Loop(SFire, nullptr, Hearth + FVector(0, 0, 20.f), .35f, 900.f);
+    if (AFeyHagChest* Chest = AFeyHagChest::Spawn(GetWorld(), FeyWorld(FeyHagPoint(FVector(-160.f, -196.f, 2.f))), FeyHagCottage().Z)) Spawned.Add(Chest);
 }
 
 void AFeyLife::BuildCamp()

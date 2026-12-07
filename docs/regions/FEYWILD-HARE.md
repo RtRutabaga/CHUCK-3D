@@ -204,3 +204,12 @@ The user found the forelegs wrong, too few hares where they come in, and many th
 - **No running away (the user, same day).** A hare no longer lollops off when he runs at it: he can run straight up to
   one and ride. The `hare_shies` check is now `hare_stays_when_run_at`: he runs in from 5.5 m along a clear line, and
   the hare does not shy or move away.
+
+## Jumping onto a hare (2026-12-06)
+
+The user: "make it for our fey wild mounts where jumping at them also lets you mount them". A jump taken from the ground
+opens a 1.1 s window (`AChuckCharacter::JumpMountWindow`); while he is falling in it, a calm hare whose mount prompt is
+showing and that is within 55 cm of him, or ahead of him (along his velocity, or his facing when slow), is mounted at once
+with the usual scramble (`TryJumpMount`, log `CHUCK_JUMP_MOUNT hare=1`). The talk key still works. A wall jump's flight, a
+hold or a throw never mount. Check: `hare_jump_mount` (life step 89: slid off, then a jump at the hare remounts him).
+Not played by hand.

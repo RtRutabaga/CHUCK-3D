@@ -39,6 +39,16 @@ the start of the bog".
   and the forearm; a drop hangs from each fingertip, swells and draws out on a thread, then falls. The drops fall under
   gravity and leave small rings where they land; the odd one is heard. They are their own mesh section in `M_FeyBogDrip`
   (glossy, faintly bright, so they read against the night water); a few are the arm's darker muck.
+- **Ripples first, so a swerve dodges** (the user, 2026-12-06: "I found it impossible to pass, I want this slightly
+  challenging but not too bad, maybe by having ripples appear before hands so as long as you swerve when you see a ripple
+  you can dodge it"). The 12-05 numbers above are replaced:
+  - The tell is 1.25 s of wide, bright rings (55 cm growing to 130, a new ring every 0.22 s quickening to 0.1) with a gulp
+    as the first ring opens, then the arm rises in 0.45 s, stays 1.1 s and sinks in 0.7 s.
+  - A hand every 1-1.6 s, never more than four at once, at least 2.6 m apart. Each is placed where he will be when it is
+    part way up, about six in ten on his line (within 30 cm of it) after the first, which always rises to one side.
+  - The hand rises to his height at the time and stays there (it no longer follows him up or down); it leans at most 50 cm
+    toward him and catches within 50 cm, only from halfway up until it begins to sink.
+  - So a ripple ahead is a hand that will be there: a swerve of a body width or two once it shows takes him past it.
 - He dodges them by steering the jellyfish round the rings.
 - Wading into the water on foot brings one up under him within half a second.
 - **Caught** (its palm or fingers within 74 cm of his body): the jellyfish lets go and flies off for 3 s (`AFeyJelly::Flee`).
@@ -54,9 +64,10 @@ the start of the bog".
 - 160 `bog_ring_closed` and the stills `Life_Bog_Bank` and `Life_Bog_HandDrip` (a hand forced up 13 m out, seen from 3 m).
 - 161 `bog_wade_drowns`: walked in on foot from the near bank; a hand comes, he is pulled under and is back within 3 m of
   the spot (stills `Life_Bog_WadeGrab`, `Life_Bog_WadeUnder`).
-- 162 `bog_hands_rise`: on the near bank's jellyfish, flown straight at the mouth; hands rise (since the measured-velocity
-  fix the first one on his line catches the straight flyer). `bog_hands_drip`: more than ten drops shed on the way.
-- 163 `bog_catch_drowns`: a hand forced under him over the water; the jellyfish flees, he is pulled under and is back on the
+- 162 `bog_hands_rise`: on the near bank's jellyfish, flown at the mouth; hands rise. `bog_hands_drip`: more than ten
+  drops shed on the way. (2026-12-06) `bog_ripples_dodged`: the pilot only swerves away from ripples it can see (a tell at
+  least 0.35 s old within 7 m ahead and 2.2 m to the side) and must get across uncaught (5 hands, 0 catches, across).
+- 163 `bog_catch_drowns`: a hand forced close under him over the water (0.15 s ahead since 12-06, and up to two more straight under him 1.5 s apart if it misses: the first one missed in the package); the jellyfish flees, he is pulled under and is back on the
   near bank, not hanging (stills `Life_Bog_Caught`, `Life_Bog_DraggedUnder`).
 - 164 `bog_jelly_crosses`: with the hands held, the jellyfish takes him across; he lets go over the far bank and lands on
   ground (still `Life_Bog_Crossing`).
@@ -67,5 +78,5 @@ the start of the bog".
   any reference (none supplied).
 - The arm is one tapered tube with a lumpy surface.
 - The drops are small; from the riding distance they read as fine specks under the hand rather than a stream.
-- Not played by hand: the dodge's fairness (how many hands, how far ahead, now harder) is set from the tests only; the
-  first hand on his line catches a straight flyer, so a crossing needs steering from the start.
+- Not played by hand: the dodge's fairness after the 12-06 rebalance is set from the swerving test pilot only; a player
+  who flies straight will still be caught, and how late a swerve can be left has not been felt.

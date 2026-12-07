@@ -319,6 +319,14 @@ public:
     bool Blasted(const FVector& From, float Speed, float Up);
     int32 GetBlasts() const { return Blasts; }
     bool IsThrown() const { return Gait == EGait::Thrown; }
+    /** Out of his control (2026-12-06, the user: a roll pressed in a lemure fight left him "floating on my side"): held,
+     *  or flung, tumbling, crash-landing or slammed against a wall. No roll, jump, slash or talk starts, none is
+     *  buffered to go off after, and a hit only costs Sanity (no stumble that would swap the gait from under him). */
+    bool IsHelpless() const { return Gait == EGait::Held || Gait == EGait::Thrown || bHeldVanish; }
+    /** The whole body turned about his centre (a leg hold, a throw): never left on once he is back on his feet. */
+    bool IsBodyTurned() const { return bBodyQuatLive; }
+    int32 GetBlockedInputs() const { return BlockedInputs; }
+    int32 GetBodyTurnsCleared() const { return BodyTurnsCleared; }
     int32 GetCrashLands() const { return CrashLands; }
     int32 GetWallSlams() const { return WallSlams; }
     int32 GetThrows() const { return Throws; }
@@ -463,6 +471,10 @@ public:
     // The Feywild's great hare (2026-11-25; FeyHare.h): the hare's calls. BeginRide puts him on its back (the Mount clip
     // carries him up its side), EndRide off it: slid off beside it, or thrown (Velocity) to tumble and crash-land.
     bool CanBeginRide() const;
+    /** (2026-12-06) In the air from his jump, a calm hare or a jellyfish he is going at: onto it. Called each frame. */
+    bool TryJumpMount();
+    int32 GetJumpMounts() const { return JumpMounts; }
+    static constexpr float JumpMountWindow = 1.1f;   // s after a jump from the ground that a mount can take him
     bool BeginRide(AFeyHare* Hare);
     void EndRide(bool bThrown, const FVector& Velocity);
     /** On a mount: the great hare, or hanging from a Deepwood jellyfish (2026-11-26). */
@@ -634,7 +646,8 @@ private:
     TWeakObjectPtr<AActor> HeldBy;
     float HeldClock = 0, HeldBiteAt = -1, HeldLimp = 0;
     bool bHeldVanish = false;
-    int32 TimesHeld = 0, Throws = 0, CrashLands = 0, WallSlams = 0, Blasts = 0;
+    float JumpMountUntil = -1.f; int32 JumpMounts = 0;
+    int32 TimesHeld = 0, Throws = 0, CrashLands = 0, WallSlams = 0, Blasts = 0, BlockedInputs = 0, BodyTurnsCleared = 0;
     enum class EThrown : uint8 { Flight, Crash, Slam };
     EThrown ThrownPhase = EThrown::Flight;
     bool bLegHeld = false, bBodyQuatLive = false;

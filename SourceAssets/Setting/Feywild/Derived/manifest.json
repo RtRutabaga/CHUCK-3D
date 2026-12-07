@@ -691,11 +691,11 @@
   {
    "file": "SM_FeyHagCottage.fbx",
    "source": "modelled",
-   "triangles": 154875,
+   "triangles": 174847,
    "dimensions_cm": [
-    852.109,
-    948.344,
-    638.623
+    851.094,
+    946.628,
+    638.712
    ],
    "slots": [
     "FeyHagThatch",
@@ -705,7 +705,7 @@
     "FeyPlant",
     "FeyBlade"
    ],
-   "sha256": "4D22CF78438AD7FCC4F8B27FC7D1725630300B3A9EB37380F71DC511941B4E53"
+   "sha256": "D590F17A8F068B113FB91E95BFC8A03CAA7F9668564DEE729DFB1799CDB61A6D"
   }
  ]
 }

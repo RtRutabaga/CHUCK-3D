@@ -42,6 +42,11 @@ class Kit:
     """Vertices with a colour each, faces with a material slot and per-corner UVs."""
     def __init__(self, slots):
         self.slots = list(slots); self.v = []; self.c = []; self.f = []; self.m = []; self.uv = []
+        self.facing = {}   # face index -> the way it must face after write()'s normal recalculation (open sheets seen from one side)
+
+    def face_toward(self, d):
+        """(2026-12-06) The last face must face d (Vector): write() turns it back if the recalculation turned it away."""
+        self.facing[len(self.f) - 1] = Vector(d)
 
     def vert(self, p, col):
         self.v.append(tuple(p)); self.c.append(tuple(col) if len(col) == 4 else (*col, 0.)); return len(self.v) - 1
@@ -489,7 +494,15 @@ def write(k, name, recalc=True):
         for li, u in zip(poly.loop_indices, face_uv): uv.data[li].uv = u
     col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
     for i, c in enumerate(k.c): col.data[i].color = (c[0], c[1], c[2], min(c[3] / 10., 1.) if GLOWS & set(k.slots) else c[3])
-    if recalc: bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()   # (the arches' stones are wound outward already)
+    if recalc:   # (the arches' stones are wound outward already)
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if k.facing:   # (2026-12-06: the cottage's inner wall sheets were turned outward here, so the room showed the forest)
+            bm.faces.ensure_lookup_table(); turned = 0
+            for fi, d in k.facing.items():
+                f = bm.faces[fi]; f.normal_update()
+                if f.normal.dot(d) < 0: f.normal_flip(); turned += 1
+            print(f'CHUCK_KIT_FACING {name} faces={len(k.facing)} turned_back={turned}')
+        bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob); export(ob, name, 'modelled')
 
 
@@ -856,6 +869,77 @@ if wanted('SM_FeyOakPurpleMoss'):
 HAG_W, HAG_D, HAG_H = 260., 210., 225.          # half width (Y), half depth (X), wall height
 HAG_RIDGE, HAG_EAVE = 485., 208.                 # the roof's ridge and eave heights at the walls
 HAG_CHIMNEY = Vector((-20., HAG_W + 48., 0.))    # the chimney stack's foot (outside the +Y gable)
+HAG_DOOR_OPEN = 112.                             # degrees the door stands swung in (2026-12-06; FeyMap.cpp HagDoorOpen)
+
+
+def hag_interior(k, rng, PK, ST, PL, BL, WL, wp, iron):
+    """(2026-12-06, the user: "make the hag's cottage open and explorable with a gold leaf containing chest inside") One
+    room under the thatch: a plank floor, two tie beams hung with drying herbs, a stone hearth on the chimney's gable with
+    embers, a table (candle, bowl, a book, a mortar), a stool, shelves of jars on the back wall and a rag rug. The chest is
+    the game's (AFeyHagChest, in the back corner on the -Y side); FeyMap.cpp gives the room its collision and lights."""
+    # The floor: planks along X, just over the levelled ground (the mesh sits 4 cm low; their tops 2 cm over it).
+    y = -HAG_W + 6
+    while y < HAG_W - 6:
+        w = rng.uniform(20, 26); w = min(w, HAG_W - 6 - y)
+        beam(k, wp(-HAG_D + 6, y + w / 2, 3.5), wp(HAG_D - 4, y + w / 2, 3.5), w - .8, 5, PK, (rng.uniform(.1, .45), 0, 0, 0), seed=y, up=Vector((0, 0, 1)))
+        y += w
+    # Tie beams across, hung with bundles of herbs, garlic and flowers drying.
+    for x in (-75., 70.):
+        beam(k, wp(x, -HAG_W - 4, HAG_H - 8), wp(x, HAG_W + 4, HAG_H - 8), 16, 18, PK, seed=x, sag=3)
+        for i in range(5):
+            yy = -HAG_W + 50 + i * 100 + rng.uniform(-15, 15); top = wp(x, yy, HAG_H - 17); ln = rng.uniform(30, 52)
+            tube(k, [top, top - Vector((0, 0, 9))], [.5, .5], 4, lambda p_, t, a: (.25, .2, .1, 0.), PL, cap=False)
+            hue = rng.choice(((.32, .36, .12), (.42, .3, .1), (.36, .22, .3), (.5, .44, .2), (.55, .5, .42)))
+            for j in range(12):
+                a = rng.uniform(0, 6.28); d = Vector((math.cos(a) * .25, math.sin(a) * .25, -1)).normalized()
+                blade(k, top - Vector((0, 0, 9)), d, ln * rng.uniform(.7, 1.), rng.uniform(4, 7), Vector((-math.sin(a), math.cos(a), 0)), lambda u, j_: (*mix(hue, (hue[0] * .6, hue[1] * .5, hue[2] * .4), u), 0.), droop=-.05, rows=4, slot=BL)
+    # The hearth on the +Y gable (the chimney's foot outside it): a stone slab, jambs, a timber lintel, embers and logs.
+    def M(c, x=Vector((1, 0, 0)), z=Vector((0, 0, 1))):
+        x = x.normalized(); z = z.normalized(); y_ = z.cross(x).normalized(); x = y_.cross(z).normalized(); m = Matrix.Identity(4)
+        for r in range(3): m[r][0], m[r][1], m[r][2], m[r][3] = x[r], y_[r], z[r], c[r]
+        return m
+    hx, hy = -20., HAG_W - 46.
+    stone_block(k, M(wp(hx, hy, 8)), (158, 84, 16), .4, ST, (.3, 0, 0, 0))
+    for sx in (-1, 1):
+        for j in range(3): stone_block(k, M(wp(hx + sx * 62, hy + 18, 24 + j * 34)), (30 + rng.uniform(-3, 3), 42, 34), rng.random(), ST, (rng.random(), 0, 0, 0))
+        stone_block(k, M(wp(hx + sx * 30, hy + 30, 60)), (40, 22, 104), .6, ST, (.12, 0, 0, 0))   # (the back of the fireplace, sooty)
+    beam(k, wp(hx - 84, hy + 18, 128), wp(hx + 84, hy + 18, 128), 40, 16, PK, (.5, 0, 0, 0), seed=5.5, up=Vector((0, 0, 1)))
+    revolve(k, [(.5, 0, (1., .4, .1, 5.)), (26, 0, (1., .35, .08, 4.)), (20, 5, (1., .45, .12, 6.)), (9, 9, (1., .55, .2, 7.)), (.5, 10, (1., .6, .25, 8.))], 14, wp(hx, hy + 8, 16), None, PL)   # embers
+    for j, (a, b) in enumerate(((Vector((-30, -8, 22)), Vector((26, 6, 20))), (Vector((-24, 10, 22)), Vector((30, -4, 24))), (Vector((-6, -16, 26)), Vector((4, 18, 25))))):
+        beam(k, wp(hx, hy + 8, 0) + a, wp(hx, hy + 8, 0) + b, 9, 9, PK, (.95, 0, 0, 0), seed=j * 2.3)   # logs, charred
+    revolve(k, [(.5, 0, iron), (12, 2, iron), (18, 12, iron), (17, 22, iron), (15, 25, iron), (16, 26, iron), (14, 26, iron), (13, 23, (.2, .25, .1, 0.)), (.5, 23, (.2, .25, .1, 0.))], 16, wp(hx + 44, hy - 8, 16), None, PL)   # a pot by the fire
+    # The table, its stool, and what is on it.
+    tx, ty, tz = -40., -30., 78.
+    beam(k, wp(tx - 62, ty, tz), wp(tx + 62, ty, tz), 74, 6, PK, (.25, 0, 0, 0), seed=1.9)
+    for sx in (-1, 1):
+        for sy in (-1, 1): beam(k, wp(tx + sx * 52, ty + sy * 28, 0), wp(tx + sx * 50, ty + sy * 27, tz - 3), 7, 7, PK, (.3, 0, 0, 0), seed=sx * 3 + sy)
+    beam(k, wp(tx - 50, ty, 16), wp(tx + 50, ty, 16), 5, 5, PK, (.3, 0, 0, 0), seed=7.3)
+    cz = tz + 3
+    revolve(k, [(.5, 0, (.62, .58, .5, 0.)), (5, 0, (.62, .58, .5, 0.)), (4.6, 12, (.86, .82, .7, 0.)), (4, 14, (.86, .82, .7, .4)), (.6, 15, (.3, .2, .1, 0.))], 10, wp(tx + 30, ty + 18, cz), None, PL)   # a candle stub
+    revolve(k, [(.2, 15, (1., .7, .3, 9.)), (1.3, 17, (1., .75, .35, 9.)), (.2, 21, (1., .85, .5, 9.))], 8, wp(tx + 30, ty + 18, cz), None, PL)          # its flame
+    revolve(k, [(.5, 0, (.3, .2, .12, 0.)), (9, 0, (.3, .2, .12, 0.)), (15, 7, (.36, .24, .14, 0.)), (14, 8, (.36, .24, .14, 0.)), (8, 2, (.15, .3, .12, 0.)), (.5, 2, (.15, .3, .12, 0.))], 16, wp(tx - 20, ty - 10, cz), None, PK)   # a wooden bowl
+    beam(k, wp(tx + 10, ty - 22, cz + 3), wp(tx + 38, ty - 18, cz + 3), 20, 6, PL, (.24, .07, .06, 0.), seed=2.2, up=Vector((0, 0, 1)))   # a book, red leather
+    revolve(k, [(.5, 0, (.45, .44, .42, 0.)), (7, 0, (.45, .44, .42, 0.)), (8, 8, (.45, .44, .42, 0.)), (6, 9, (.2, .2, .18, 0.)), (.5, 6, (.2, .2, .18, 0.))], 12, wp(tx - 44, ty + 20, cz), None, PL)   # a mortar
+    beam(k, wp(tx - 44, ty + 20, cz + 5), wp(tx - 38, ty + 26, cz + 16), 2.4, 2.4, PL, (.6, .58, .55, 0.), seed=.4)
+    sx_, sy_ = tx + 10, ty + 62
+    revolve(k, [(.5, 44, (.3, 0, 0, 0)), (18, 44, (.3, 0, 0, 0)), (18, 49, (.3, 0, 0, 0)), (.5, 49, (.3, 0, 0, 0))], 14, wp(sx_, sy_, 0), None, PK)   # the stool
+    for j in range(3):
+        a = j * 2.09 + .4; beam(k, wp(sx_ + 16 * math.cos(a), sy_ + 16 * math.sin(a), 0), wp(sx_ + 9 * math.cos(a), sy_ + 9 * math.sin(a), 45), 4.5, 4.5, PK, (.3, 0, 0, 0), seed=a)
+    # Shelves on the back wall (+Y half), jars and bottles on them.
+    for z in (100., 148.):
+        beam(k, wp(-HAG_D + 24, 20, z), wp(-HAG_D + 24, 236, z), 26, 4, PK, (.2, 0, 0, 0), seed=z, up=Vector((0, 0, 1)))
+        for yb in (30., 226.): beam(k, wp(-HAG_D + 16, yb, z - 16), wp(-HAG_D + 30, yb, z - 3), 4, 4, PK, (.2, 0, 0, 0), seed=yb + z)
+        yj = 38.
+        while yj < 220:
+            col = rng.choice(((.18, .35, .2), (.45, .2, .1), (.25, .2, .4), (.6, .55, .3), (.15, .25, .35), (.5, .48, .4)))
+            h = rng.uniform(10, 24); r = rng.uniform(4, 8); glow = .8 if rng.random() < .15 else 0.
+            revolve(k, [(.5, 0, (*col, glow)), (r, 0, (*col, glow)), (r * 1.1, h * .55, (*col, glow)), (r * .5, h * .85, (*col, 0.)), (r * .55, h, (.3, .22, .12, 0.)), (.5, h + 1, (.3, .22, .12, 0.))], 10, wp(-HAG_D + 24 + rng.uniform(-4, 4), yj, z + 2), None, PL)
+            yj += r * 2 + rng.uniform(3, 10)
+    # A rag rug between the hearth and the door.
+    rc = Vector((40., 70., 6.5)); nu, nv = 10, 7; W_, D_ = 170., 120.
+    g = [[k.vert(wp(rc.x - W_ / 2 + W_ * i / nu, rc.y - D_ / 2 + D_ * j / nv, rc.z + .4 * math.sin(i * 1.7 + j)), ((.42, .14, .1) if (i // 2 + j) % 3 == 0 else (.3, .28, .18) if (i // 2 + j) % 3 == 1 else (.2, .22, .3)) + (0.,)) for j in range(nv + 1)] for i in range(nu + 1)]
+    for i in range(nu):
+        for j in range(nv): k.face((g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]), PL); k.face_toward((0, 0, 1))
 
 
 def beam(k, a, b, w, h, slot, col=(0., 0., 0., 0.), seed=0., sag=0., up=None):
@@ -876,8 +960,14 @@ def beam(k, a, b, w, h, slot, col=(0., 0., 0., 0.), seed=0., sag=0., up=None):
         r = rows[end]; k.face(tuple(r) if end else tuple(reversed(r)), slot)
 
 
-def panel(k, p0, along, up, length, height, out, slot, bulge=4., seed=0., holes=()):
-    """A daub panel: a gently bulging, uneven sheet, UV in 1.5 m; holes (u0, v0, u1, v1 in cm) left open for windows/doors."""
+def panel(k, p0, along, up, length, height, out, slot, bulge=4., seed=0., holes=(), inner=0.):
+    """A daub panel: a gently bulging, uneven sheet, UV in 1.5 m; holes (u0, v0, u1, v1 in cm) left open for windows/doors.
+    inner > 0 (2026-12-06, the cottage opened): a second sheet that far inside, facing in, bulging inward."""
+    if inner > 0: _panel(k, p0 - out * inner, along, up, length, height, -out, slot, bulge * .5, seed + .37, holes, flip=True)
+    _panel(k, p0, along, up, length, height, out, slot, bulge, seed, holes)
+
+
+def _panel(k, p0, along, up, length, height, out, slot, bulge=4., seed=0., holes=(), flip=False):
     nu, nv = max(2, int(length / 25)), max(2, int(height / 25)); grid = []
     for i in range(nu + 1):
         row = []
@@ -890,7 +980,9 @@ def panel(k, p0, along, up, length, height, out, slot, bulge=4., seed=0., holes=
         for j in range(nv):
             u0, v0, u1, v1 = length * i / nu, height * j / nv, length * (i + 1) / nu, height * (j + 1) / nv
             if any(h[0] <= (u0 + u1) / 2 <= h[2] and h[1] <= (v0 + v1) / 2 <= h[3] for h in holes): continue
-            k.face((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]), slot, [(u0 / 150, v0 / 150), (u1 / 150, v0 / 150), (u1 / 150, v1 / 150), (u0 / 150, v1 / 150)])
+            q, uv = (grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]), [(u0 / 150, v0 / 150), (u1 / 150, v0 / 150), (u1 / 150, v1 / 150), (u0 / 150, v1 / 150)]
+            k.face(tuple(reversed(q)) if flip else q, slot, list(reversed(uv)) if flip else uv)
+            if flip: k.face_toward(out)
 
 
 def roof_z(x, y):
@@ -913,6 +1005,7 @@ def hag_cottage(k):
         L = (b - a).length; d = (b - a).normalized(); u = 0.
         while u < L:
             s = rng.uniform(32, 48); c = a + d * (u + s / 2) + Vector((0, 0, rng.uniform(10, 16)))
+            if side == 0 and 132. < u + s / 2 < 243.: u += s + 1; continue   # (2026-12-06: the doorway open to the ground)
             stone_block(k, M(c, d, Vector((rng.uniform(-.05, .05), rng.uniform(-.05, .05), 1))), (s, rng.uniform(34, 42), rng.uniform(26, 34)), rng.random(), ST, (rng.random(), 0, 0, 0))
             u += s + 1
     base = 30.
@@ -927,7 +1020,15 @@ def hag_cottage(k):
              (wp(-HAG_D, -HAG_W, base), Vector((1, 0, 0)), 2 * HAG_D, Vector((0, -1, 0)), (win_s,)),
              (wp(HAG_D, HAG_W, base), Vector((-1, 0, 0)), 2 * HAG_D, Vector((0, 1, 0)), ())]
     for p0, along, L, out, holes in walls:
-        panel(k, p0 - out * 3, along, (Vector((0, 0, HAG_H - base)) + lean * ((HAG_H - base) / HAG_H)).normalized(), L, HAG_H - base - 6, out, WL, 4., rng.random(), holes)
+        panel(k, p0 - out * 3, along, (Vector((0, 0, HAG_H - base)) + lean * ((HAG_H - base) / HAG_H)).normalized(), L, HAG_H - base - 6, out, WL, 4., rng.random(), holes, inner=9.)
+    # (2026-12-06) Inside, the daub runs down to the floor behind the footing (the walls' panels begin 30 cm up).
+    for p0, along, L, out, holes in walls:
+        for i in range(int(L / 30)):
+            u0, u1 = L * i / int(L / 30), L * (i + 1) / int(L / 30)
+            if holes and holes[0] is door and u1 > door[0] and u0 < door[2]: continue
+            a0 = Vector((p0.x, p0.y, 0)) - out * 12 + along * u0; a1 = Vector((p0.x, p0.y, 0)) - out * 12 + along * u1
+            k.face((k.vert(a0, (0., 0., 0., 0.)), k.vert(a0 + Vector((0, 0, base + 2)), (0., 0., 0., 0.)), k.vert(a1 + Vector((0, 0, base + 2)), (0., 0., 0., 0.)), k.vert(a1, (0., 0., 0., 0.))), WL,
+                   [(u0 / 150, 0), (u0 / 150, (base + 2) / 150), (u1 / 150, (base + 2) / 150), (u1 / 150, 0)]); k.face_toward(-out)
     # the gable triangles over the side walls (+Y and -Y ends), daub with a timber king post
     for gy, sgn in ((HAG_W, 1.), (-HAG_W, -1.)):
         grid = []; nu, nv = 18, 12
@@ -941,16 +1042,25 @@ def hag_cottage(k):
             for j in range(nv):
                 q = (grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]); x0 = 2 * HAG_D * i / nu
                 k.face(q if sgn > 0 else tuple(reversed(q)), WL, [(x0 / 150, j / nv), ((x0 + 2 * HAG_D / nu) / 150, j / nv), ((x0 + 2 * HAG_D / nu) / 150, (j + 1) / nv), (x0 / 150, (j + 1) / nv)])
+        # (2026-12-06) its inside face, 9 cm in, seen from the room
+        ig = [[k.vert(wp(-HAG_D + 2 * HAG_D * i / nu, gy - sgn * 9, HAG_H + (roof_z(-HAG_D + 2 * HAG_D * i / nu, gy) - 26 - HAG_H) * j / nv), (0., 0., 0., 0.)) for j in range(nv + 1)] for i in range(nu + 1)]
+        for i in range(nu):
+            for j in range(nv):
+                q = (ig[i][j], ig[i + 1][j], ig[i + 1][j + 1], ig[i][j + 1]); x0 = 2 * HAG_D * i / nu
+                k.face(tuple(reversed(q)) if sgn > 0 else q, WL, [(x0 / 150, j / nv), ((x0 + 2 * HAG_D / nu) / 150, j / nv), ((x0 + 2 * HAG_D / nu) / 150, (j + 1) / nv), (x0 / 150, (j + 1) / nv)]); k.face_toward((0, -sgn, 0))
         beam(k, wp(0, gy + sgn * 4, HAG_H), wp(0, gy + sgn * 4, roof_z(0, gy) - 20), 16, 14, PK, seed=gy)
         for sx in (-1, 1): beam(k, wp(sx * HAG_D * .95, gy + sgn * 4, HAG_H + 4), wp(0, gy + sgn * 4, roof_z(0, gy) - 30), 14, 12, PK, seed=sx + gy)
     # the frame: corner and middle posts, sill and top plates, braces
     for x in (-HAG_D, HAG_D):
         for y in (-HAG_W, -HAG_W * .3, HAG_W * .3, HAG_W):
+            if x > 0 and -HAG_W + 130 < y < -HAG_W + 245: continue   # (the doorway, 2026-12-06)
             beam(k, wp(x, y, base - 4), wp(x, y, HAG_H + 6), 20, 20, PK, seed=x + y)
     for y in (-HAG_W, HAG_W):
         beam(k, wp(0, y, base - 4), wp(0, y, HAG_H + 6), 18, 18, PK, seed=y * 2)
     for z in (base + 2, HAG_H - 2):
-        for (a, b) in ((( HAG_D, -HAG_W - 12), (HAG_D, HAG_W + 12)), ((-HAG_D, -HAG_W - 12), (-HAG_D, HAG_W + 12)), ((-HAG_D - 12, -HAG_W), (HAG_D + 12, -HAG_W)), ((-HAG_D - 12, HAG_W), (HAG_D + 12, HAG_W))):
+        runs = [((HAG_D, -HAG_W - 12), (HAG_D, HAG_W + 12)), ((-HAG_D, -HAG_W - 12), (-HAG_D, HAG_W + 12)), ((-HAG_D - 12, -HAG_W), (HAG_D + 12, -HAG_W)), ((-HAG_D - 12, HAG_W), (HAG_D + 12, HAG_W))]
+        if z < HAG_H / 2: runs[0:1] = [((HAG_D, -HAG_W - 12), (HAG_D, -HAG_W + 132)), ((HAG_D, -HAG_W + 243), (HAG_D, HAG_W + 12))]   # (the sill: open across the doorway)
+        for (a, b) in runs:
             beam(k, wp(a[0], a[1], z), wp(b[0], b[1], z), 18, 16, PK, seed=z + a[0], sag=3)
     for x, y0, y1 in ((-HAG_D, -HAG_W * .3, HAG_W * .3), (-HAG_D, HAG_W * .3, HAG_W)):
         beam(k, wp(x - 1, y0, base + 10), wp(x - 1, y1, HAG_H - 12), 12, 10, PK, seed=y0)
@@ -958,20 +1068,24 @@ def hag_cottage(k):
         beam(k, wp(x0, y + (-1 if y < 0 else 1), base + 10), wp(x1, y + (-1 if y < 0 else 1), HAG_H - 12), 12, 10, PK, seed=x0 + 9)
     # The door: arched, of planks, iron straps and a ring; its frame.
     fx = HAG_D + 3; dy0 = -HAG_W + door[0]; dy1 = -HAG_W + door[2]; dz0 = base + door[1]; dw = dy1 - dy0; dh = door[3] - door[1]
+    # (2026-12-06, the user: "make the hag's cottage open and explorable") The door stands open, swung in about its hinge
+    # on the -Y jamb, just inside the wall; its foot down to the floor. HAG_DOOR_OPEN is shared with FeyMap.cpp's collision.
+    th = math.radians(HAG_DOOR_OPEN); e = Vector((-math.sin(th), math.cos(th), 0)); nrm = Vector((math.cos(th), math.sin(th), 0)); hinge = Vector((HAG_D - 12, dy0 + 3, 0))
+    def leaf(s, off, z): q = hinge + e * s + nrm * off; return wp(q.x, q.y, z)
     for i in range(5):
-        y0 = dy0 + dw * i / 5 + 1; y1 = dy0 + dw * (i + 1) / 5 - 1; ym = (y0 + y1) / 2; top = dz0 + dh - 42 + 42 * math.sqrt(max(0., 1 - ((ym - (dy0 + dy1) / 2) / (dw / 2)) ** 2))
-        beam(k, wp(fx, ym, dz0), wp(fx, ym, top), y1 - y0, 5, PK, (rng.uniform(0., .2), 0, 0, 0), seed=i * 3.1)
+        s0 = dw * i / 5 + 1; s1 = dw * (i + 1) / 5 - 1; sm = (s0 + s1) / 2; top = dz0 + dh - 42 + 42 * math.sqrt(max(0., 1 - ((sm - dw / 2) / (dw / 2)) ** 2))
+        beam(k, leaf(sm, 0, 6), leaf(sm, 0, top), s1 - s0, 5, PK, (rng.uniform(0., .2), 0, 0, 0), seed=i * 3.1, up=Vector((e.y, -e.x, 0)))
     iron = (.035, .032, .03, 0.)
-    for z in (dz0 + 35, dz0 + 120):
-        beam(k, wp(fx + 3.5, dy0 + 4, z), wp(fx + 3.5, dy1 - 18, z), 5, 1.2, PL, iron, seed=z)
-    ring = [wp(fx + 5, dy1 - 22 + 6 * math.cos(a), dz0 + 92 - 6 * math.sin(a) - 6) for a in [i * math.pi / 6 for i in range(13)]]
+    for z in (dz0 + 10, dz0 + 120):
+        beam(k, leaf(4, 3.5, z), leaf(dw - 18, 3.5, z), 5, 1.2, PL, iron, seed=z)
+    ring = [leaf(dw - 22 + 6 * math.cos(a), 5, dz0 + 92 - 6 * math.sin(a) - 6) for a in [i * math.pi / 6 for i in range(13)]]
     tube(k, ring, [1.] * 13, 6, lambda p, t, a: iron, PL, cap=False)
     for i in range(13):   # the arch of the frame
         a = math.pi * i / 12; arch = wp(fx + 2, (dy0 + dy1) / 2 - math.cos(a) * (dw / 2 + 6), dz0 + dh - 42 + math.sin(a) * 48)
         if i: beam(k, prev, arch, 12, 10, PK, seed=i)
         prev = arch
-    for y in (dy0 - 6, dy1 + 6): beam(k, wp(fx + 2, y, dz0 - 2), wp(fx + 2, y, dz0 + dh - 42), 12, 10, PK, seed=y)
-    beam(k, wp(fx + 10, dy0 - 15, dz0 - 4), wp(fx + 10, dy1 + 15, dz0 - 4), 22, 8, PK, seed=7.7)   # the step: a slab of timber
+    for y in (dy0 - 6, dy1 + 6): beam(k, wp(fx + 2, y, 0), wp(fx + 2, y, dz0 + dh - 42), 12, 10, PK, seed=y)
+    beam(k, wp(fx + 6, dy0 - 10, 4), wp(fx + 6, dy1 + 10, 4), 30, 5, PK, seed=7.7)   # the threshold: a worn slab of timber, flush (he steps 4 cm)
     # Windows: a frame with a cross, leaded panes glowing amber, a shutter hanging askew.
     def window(c, along, out, w, h, shutter):
         corners = [c - along * w / 2, c + along * w / 2, c + along * w / 2 + Z * h, c - along * w / 2 + Z * h]
@@ -980,6 +1094,9 @@ def hag_cottage(k):
         nu, nv = 6, 6; g = [[k.vert(c - along * w / 2 + along * (w * i / nu) + Z * (h * j / nv) - out * 2, (1., .58, .22, 3.2 + 1.2 * ((i + j) % 2))) for j in range(nv + 1)] for i in range(nu + 1)]
         for i in range(nu):
             for j in range(nv): k.face((g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]), PL)
+        gi = [[k.vert(c - along * w / 2 + along * (w * i / nu) + Z * (h * j / nv) - out * 9, (1., .58, .22, 1.6 + .6 * ((i + j) % 2))) for j in range(nv + 1)] for i in range(nu + 1)]
+        for i in range(nu):   # (2026-12-06) the panes from inside, a softer glow
+            for j in range(nv): k.face((gi[i][j], gi[i][j + 1], gi[i + 1][j + 1], gi[i + 1][j]), PL)
         for i in range(1, nu):   # the leading: thin dark diamonds
             beam(k, c - along * w / 2 + along * (w * i / nu) + out * .5, c - along * w / 2 + along * (w * i / nu) + Z * h + out * .5, 1., 1., PL, iron)
         if shutter:
@@ -1091,6 +1208,7 @@ def hag_cottage(k):
             rows.append(row)
         k.grid(rows, True, PL)
         tube(k, [pc + Vector((0, 0, 29 * s)), pc + Vector((2, 1, 36 * s)), pc + Vector((5, 1, 38 * s))], [2.2, 1.6, 1.], 5, lambda p_, t, a: (.25, .3, .1, 0.), PL)
+    hag_interior(k, rng, PK, ST, PL, BL, WL, wp, iron)
     # The cauldron: iron, on three stones, its brew glowing a sickly green (the fire under it is the game's).
     cc = Vector((HAG_D + 230, -HAG_W + 40, 0))
     for i in range(3):
