@@ -7,6 +7,8 @@
 #include "ChuckClimbable.h"
 #include "ChuckCharacter.h"
 #include "CigarettePickup.h"
+#include "FeyZephyros.h"
+#include "FeyGriffon.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/AudioComponent.h"
@@ -217,6 +219,24 @@ void AFeyTowerLife::Build()
     }
     for (const FVector& C : L.Cigarettes)
         if (ACigarettePickup* Cg = ACigarettePickup::Spawn(GetWorld(), FeyWorld(C + FVector(0, 0, 30.f)), FVector::ZeroVector, static_cast<float>(FeyWorld(C).Z))) Spawned.Add(Cg);
+    // Zephyros at his desk; a griffon in each of the Aerie's nests, and two flying round the tower under the hat.
+    FActorSpawnParameters Sp; Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    if (AFeyZephyros* Z = GetWorld()->SpawnActor<AFeyZephyros>(AFeyZephyros::StaticClass(), FeyWorld(L.Zephyros), FRotator(0.f, L.ZephyrosYaw, 0.f), Sp))
+    {
+        Z->Init(FeyWorld(L.Zephyros), L.ZephyrosYaw, FeyWorld(L.DeskTop)); Zephyros = Z;
+    }
+    for (int32 I = 0; I < L.Nests.Num(); ++I)
+        if (AFeyGriffon* G = GetWorld()->SpawnActor<AFeyGriffon>(AFeyGriffon::StaticClass(), FeyWorld(L.Nests[I].C), FRotator(0.f, L.Nests[I].Yaw, 0.f), Sp))
+        {
+            G->InitNest(FeyWorld(L.Nests[I].C), L.Nests[I].R, L.Nests[I].Yaw + (I % 2 ? 25.f : -25.f), 4100 + I * 37); Griffons.Add(G);
+        }
+    const FVector Aerie = FeyWorld(L.Hub + FVector(0, 0, FeyTower::AerieFloor));
+    const struct { float R, Up, Speed, Start; } Fl[] = {{2700.f, 650.f, 950.f, 0.f}, {3400.f, 1250.f, -780.f, 2.4f}};
+    for (int32 I = 0; I < 2; ++I)
+        if (AFeyGriffon* G = GetWorld()->SpawnActor<AFeyGriffon>(AFeyGriffon::StaticClass(), Aerie + FVector(Fl[I].R, 0, Fl[I].Up), FRotator::ZeroRotator, Sp))
+        {
+            G->InitFlying(Aerie + FVector(0, 0, Fl[I].Up), Fl[I].R, Fl[I].Speed, Fl[I].Start, 5200 + I * 53); Griffons.Add(G);
+        }
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_LIFE lights=%d climbs=%d cigs=%d column=%s r=%.0f bottom=%.0f top=%.0f"), Lights.Num(), L.Climbs.Num(), Spawned.Num(),
         *Column.Base.ToCompactString(), Column.Radius, Column.BottomZ, Column.TopZ);
 }
@@ -226,6 +246,10 @@ void AFeyTowerLife::EndPlay(const EEndPlayReason::Type Reason)
     SetChuckWindColumn(nullptr);
     for (ACigarettePickup* C : Spawned) if (IsValid(C)) C->Destroy();
     Spawned.Reset();
+    if (IsValid(Zephyros)) Zephyros->Destroy();
+    Zephyros = nullptr;
+    for (AFeyGriffon* G : Griffons) if (IsValid(G)) G->Destroy();
+    Griffons.Reset();
     Super::EndPlay(Reason);
 }
 

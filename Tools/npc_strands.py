@@ -268,6 +268,7 @@ class Groomer:
             if p.z < line * (1 - behind) + (info.neck.z + .035) * behind: return False
         if entry.get('below_z') is not None and p.z > info.eye_z + entry['below_z']: return False
         if entry.get('above_z') is not None and p.z < info.eye_z + entry['above_z']: return False   # the upper beard only (cheeks, sideburns)
+        if entry.get('keep') is not None and rnd.random() > entry['keep']: return False   # (2026-12-07) a thin beard: only this share of the roots
         return True
 
     def bone_of(self, root):

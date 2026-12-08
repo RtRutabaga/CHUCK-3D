@@ -890,6 +890,13 @@ void ReviewPhlegethos(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (Cl > Bl->GetRiverAt() + 2.2f && Once(TEXT("rivershot0"))) Shot(TEXT("Bleed_River_Open"));
                 if (Cl > Bl->GetRiverAt() + 4.5f && Once(TEXT("faceriver2"))) Face(-60.f, -10.f);
                 if (Cl > Bl->GetRiverAt() + 5.5f && Once(TEXT("rivershot1"))) Shot(TEXT("Bleed_River"));
+                // (2026-12-07: by the river the battle may knock him in first, as it did at 46.0 s twice on one build; that drowning
+                // is checked the same way as the walk in)
+                if (Bl->GetDrowns() > 0 && !Run->Note.Contains(TEXT("intoriver ")))
+                {
+                    Run->Note += FString::Printf(TEXT("knocked_in=%.1f intoriver "), Cl); Run->Sub = 8; Run->At = Now;
+                    break;
+                }
                 if (Cl > Bl->GetRiverAt() + 4.6f && Bl->GetDrowns() == 0 && !Run->Note.Contains(TEXT("intoriver ")))
                 {
                     // (2026-12-04, the user: the first river is a death hazard) Into it from the slab beside it: knocked down,

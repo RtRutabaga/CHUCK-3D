@@ -19,6 +19,8 @@
 #include "FeyTower.h"
 #include "FeyTowerInside.h"
 #include "FeyTowerLife.h"
+#include "FeyZephyros.h"
+#include "FeyGriffon.h"
 #include "DockGameMode.h"
 #include "Components/BoxComponent.h"
 #include "CigarettePickup.h"
@@ -217,7 +219,7 @@ namespace
             if (T < 3.0) return;
             Report(TEXT("on_study")); Check(!Chuck->IsInVortex() && FMath::Abs(Feet - FeyTower::StudyFloor) < 40.f && Ra > FeyTower::HoleR, TEXT("vortex_exit_study"));
             Shot(TEXT("Tower_StudyFromHole"));
-            Next(5); return;
+            Next(20); return;
         }
         if (Ph == 5)   // back into the opening on foot: he drops in and the wind catches the fall
         {
@@ -233,6 +235,8 @@ namespace
             Chuck->SetTestVortexLift(-1.f);
             if (Feet > 160.f) { if (T > 15.0 || !Chuck->IsInVortex()) { Report(TEXT("sink_failed")); Check(false, TEXT("vortex_sinks")); Leave(); } return; }
             Report(TEXT("at_hall")); Check(T < 9.0, TEXT("vortex_sinks"));
+            if (const AFeyZephyros* Z = Tl ? Tl->GetZephyros() : nullptr)   // (he let Chuck go once he was in the wind)
+            { UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST lets_go state=%s kneel=%.2f"), Z->GetStateName(), Z->GetKneel()); Check(Z->GetState() != AFeyZephyros::EState::Notice, TEXT("zephyros_lets_go")); }
             Chuck->SetTestVortexLift(0.f); Next(7); return;
         }
         if (Ph == 7)
@@ -265,11 +269,171 @@ namespace
             if (T < 4.0) return;
             Report(TEXT("on_aerie")); Check(!Chuck->IsInVortex() && FMath::Abs(Feet - FeyTower::AerieFloor) < 40.f, TEXT("vortex_exit_aerie"));
             Shot(TEXT("Tower_AerieFromHole"));
-            Next(10); return;
+            Next(30); return;
+        }
+        // (2026-12-06) Zephyros: he notices Chuck coming near on the study's floor, turns, bends down with his hand open and
+        // speaks the 2D game's first panels; he lets him go once he has gone (checked after the sink, Ph 6).
+        if (Ph == 20)
+        {
+            AFeyZephyros* Z = Tl ? Tl->GetZephyros() : nullptr;
+            if (!Z || !Z->HasRig()) { Check(false, TEXT("zephyros_built")); Next(5); return; }
+            const FVector Zf = FeyLocal(Z->GetActorLocation());
+            if (R->Hits0 == 0)
+            {
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST built height=%.0f state=%s at=%s"), Z->GetHeight(), Z->GetStateName(), *Zf.ToCompactString());
+                Check(true, TEXT("zephyros_built"));
+                Check(FMath::Abs(Z->GetHeight() - AFeyZephyros::TargetHeight) < 20.f, TEXT("zephyros_24ft"));
+                Check(Z->GetState() == AFeyZephyros::EState::Work, TEXT("zephyros_at_work"));
+                // Set down beside him (out of his reach), on clear floor: of two places either side, the first whose floor is the study's.
+                const FVector U = (Hub - Zf).GetSafeNormal2D(), Tg(-U.Y, U.X, 0.f);
+                for (const float Sg : {-1.f, 1.f})
+                {
+                    const FVector P = Zf + U * 420.f + Tg * (Sg * 600.f);
+                    FHitResult Hf; FCollisionQueryParams Qf(TEXT("ZephSpot"), false, Chuck);
+                    if (Chuck->GetWorld()->LineTraceSingleByChannel(Hf, FeyWorld(P + FVector(0, 0, 300.f)), FeyWorld(P - FVector(0, 0, 100.f)), ECC_Visibility, Qf)
+                        && FMath::Abs(FeyLocal(Hf.ImpactPoint).Z - Zf.Z) < 15.f)
+                    { Chuck->ResetAtLocation(FeyWorld(FVector(P.X, P.Y, Zf.Z + Stand + 4.f))); R->Hits0 = 1; break; }
+                }
+                if (R->Hits0 == 0) { Check(false, TEXT("zephyros_approach_spot")); Next(5); return; }
+                R->PkT0 = Now; return;
+            }
+            if (T < 1.5) return;
+            Check(Chuck->GetCharacterMovement()->IsMovingOnGround(), TEXT("zephyros_approach_spot"));
+            R->Hits0 = 0; R->Hits1 = 0; Next(21); return;
+        }
+        if (Ph == 21)   // walking up to him: noticed
+        {
+            AFeyZephyros* Z = Tl ? Tl->GetZephyros() : nullptr;
+            if (!Z) { Next(5); return; }
+            const FVector Zf = FeyLocal(Z->GetActorLocation());
+            const float D = static_cast<float>(FVector::Dist2D(C, Zf));
+            if (Z->GetState() != AFeyZephyros::EState::Notice)
+            {
+                if (T < 20.0) { Hold(D > 380.f ? (Zf - C).GetSafeNormal2D() : FVector::ZeroVector); return; }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST not_noticed d=%.0f state=%s"), D, Z->GetStateName());
+                Check(false, TEXT("zephyros_notices")); Hold(FVector::ZeroVector); Next(5); return;
+            }
+            Hold(FVector::ZeroVector);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST noticed d=%.0f t=%.1f"), D, T);
+            Check(D < AFeyZephyros::NoticeR + 30.f, TEXT("zephyros_notices"));
+            Cam(Zf + (C - Zf).GetSafeNormal2D() * 900.f + FVector((C - Zf).GetSafeNormal2D().Y, -(C - Zf).GetSafeNormal2D().X, 0.f) * 500.f + FVector(0, 0, 260.f), Zf + (C - Zf) * .5f + FVector(0, 0, 250.f));
+            R->Hits1 = 0; Next(22); return;
+        }
+        if (Ph == 22)   // his lines, bent down to him with his hand open
+        {
+            AFeyZephyros* Z = Tl ? Tl->GetZephyros() : nullptr;
+            if (!Z) { Uncam(); Next(5); return; }
+            Hold(FVector::ZeroVector);
+            FString Who, Tx;
+            if (AFeyZephyros::GetSubtitle(Who, Tx))
+                R->Hits1 |= Tx == TEXT("Hello little friend!") ? 1 : Tx == TEXT("...") ? 2 : Tx == TEXT("Yes... YES!") ? 4 : 0;
+            if (T > 2.4 && T < 2.43) Shot(TEXT("Tower_ZephyrosHello"));
+            if (T > 8.0 && T < 8.03) Shot(TEXT("Tower_ZephyrosYes"));
+            if (T > 8.6 && T < 9.4)   // (2026-12-07) his face close, against the user's reference (References/Feywild/zephyros-face.jpg)
+            {
+                const FVector Hd = FeyLocal(Z->GetHead()), To = (C - Hd).GetSafeNormal2D();
+                Cam(Hd + To * 260.f + FVector(0, 0, -25.f), Hd + FVector(0, 0, -20.f));
+                if (T > 9.2 && T < 9.23) Shot(TEXT("Tower_ZephyrosFace"));
+            }
+            if (T < 10.5) return;
+            const float FloorZ = static_cast<float>(Z->GetActorLocation().Z);
+            const FVector Hd = Z->GetHead(), Hn = Z->GetHand();
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST lines=%d subs=%d kneel=%.2f head=%.0f hand=%.0f hand_to_chuck=%.0f"), Z->GetLinesSpoken(), R->Hits1, Z->GetKneel(),
+                Hd.Z - FloorZ, Hn.Z - FloorZ, FVector::Dist2D(Hn, Chuck->GetActorLocation()));
+            Check(Z->GetLinesSpoken() == 3 && R->Hits1 == 7, TEXT("zephyros_speaks"));
+            Check(Z->GetKneel() > .7f && Hd.Z - FloorZ < Z->GetHeight() - 120.f, TEXT("zephyros_bends_down"));
+            Check(Hn.Z - FloorZ < 330.f && FVector::Dist2D(Hn, Chuck->GetActorLocation()) < FVector::Dist2D(Z->GetActorLocation(), Chuck->GetActorLocation()), TEXT("zephyros_hand_out"));
+            Uncam();
+            // back to the study's own spot, for the walk into the wind (Ph 5)
+            Chuck->ResetAtLocation(FeySpotWorld(SpotOf(TEXT("FeyTowerStudy"))));
+            Next(5); return;
+        }
+        // (2026-12-06) The griffons: four lying in their nests, two flying round outside; one warns, strikes and settles.
+        if (Ph == 30)
+        {
+            if (!Tl) { Next(10); return; }
+            int32 Nested = 0, Flying = 0, Rigged = 0, Lying = 0;
+            AFeyGriffon* G0 = nullptr;
+            for (AFeyGriffon* G : Tl->GetGriffons())
+            {
+                if (!IsValid(G)) continue;
+                Rigged += G->HasRig(); if (G->IsFlying()) ++Flying; else { ++Nested; Lying += G->GetBackHeight() < 115.f; if (!G0) G0 = G; }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_GRIFFON_TEST griffon fly=%d state=%s back=%.0f at=%s"), G->IsFlying() ? 1 : 0, G->GetStateName(), G->GetBackHeight(), *FeyLocal(G->GetActorLocation()).ToCompactString());
+            }
+            Check(Nested == 4 && Flying == 2 && Rigged == 6, TEXT("griffons_built"));
+            Check(Lying == 4, TEXT("griffons_lie_in_nests"));
+            if (!G0) { Next(10); return; }
+            // beside the first nest, outside its warning
+            const FVector Nc = FeyLocal(G0->GetNest()), U = (Nc - Hub).GetSafeNormal2D(), Tg(-U.Y, U.X, 0.f);
+            Chuck->ResetAtLocation(FeyWorld(FVector(Nc.X, Nc.Y, Nc.Z) + Tg * (G0->WarnRadius() + 260.f) + FVector(0, 0, Stand + 4.f)));
+            Chuck->SetSanity(AChuckCharacter::MaxSanity);
+            R->Hits0 = 0; R->Hits1 = 0; Next(31); return;
+        }
+        if (Ph == 31)   // up to the nest: the warning, then the strike
+        {
+            AFeyGriffon* G0 = nullptr; if (Tl) for (AFeyGriffon* G : Tl->GetGriffons()) if (IsValid(G) && !G->IsFlying()) { G0 = G; break; }
+            if (!G0) { Next(10); return; }
+            if (T < 2.0) { Hold(FVector::ZeroVector); return; }
+            if (T < 2.03) { Check(G0->GetState() == AFeyGriffon::EState::Rest, TEXT("griffon_calm_at_distance")); Cam(FeyLocal(G0->GetNest()) + (C - FeyLocal(G0->GetNest())).GetSafeNormal2D() * 700.f + FVector(0, 0, 320.f), FeyLocal(G0->GetNest()) + FVector(0, 0, 120.f)); }
+            const float D = static_cast<float>(FVector::Dist2D(Chuck->GetActorLocation(), G0->GetNest()));
+            if (G0->GetWarnings() > 0 && R->Hits0 == 0) { R->Hits0 = 1; R->PkS0 = D; UE_LOG(LogTemp, Display, TEXT("CHUCK_GRIFFON_TEST warned d=%.0f"), D); Shot(TEXT("Tower_GriffonWarn")); }
+            if (G0->GetHits() == 0)
+            {
+                if (T < 24.0) { Hold(D > 120.f ? FVector((G0->GetNest() - Chuck->GetActorLocation()).GetSafeNormal2D()) : FVector::ZeroVector); return; }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_GRIFFON_TEST no_hit d=%.0f state=%s strikes=%d"), D, G0->GetStateName(), G0->GetStrikes());
+            }
+            Hold(FVector::ZeroVector);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_GRIFFON_TEST struck d=%.0f strikes=%d hits=%d sanity=%d warned_at=%.0f"), D, G0->GetStrikes(), G0->GetHits(), Chuck->GetSanity(), R->PkS0);
+            Check(R->Hits0 == 1 && R->PkS0 <= G0->WarnRadius() + 20.f && R->PkS0 > G0->StrikeRadius(), TEXT("griffon_warns_first"));
+            Check(G0->GetHits() >= 1 && Chuck->GetSanity() <= AChuckCharacter::MaxSanity - 1, TEXT("griffon_strikes"));
+            Next(32); return;
+        }
+        if (Ph == 32)   // away again: it settles back down
+        {
+            AFeyGriffon* G0 = nullptr; if (Tl) for (AFeyGriffon* G : Tl->GetGriffons()) if (IsValid(G) && !G->IsFlying()) { G0 = G; break; }
+            if (!G0) { Uncam(); Next(10); return; }
+            if (T < 0.8) return;   // (the knock back)
+            const float D = static_cast<float>(FVector::Dist2D(Chuck->GetActorLocation(), G0->GetNest()));
+            if (G0->GetState() != AFeyGriffon::EState::Rest || T < 6.0)
+            {
+                if (T < 20.0) { Hold(D < G0->WarnRadius() + 300.f ? FVector((Chuck->GetActorLocation() - G0->GetNest()).GetSafeNormal2D()) : FVector::ZeroVector); return; }
+            }
+            Hold(FVector::ZeroVector);
+            // (2026-12-07) The still a frame after the camera is placed, and the view given back a frame after the still:
+            // taken in the frame the view went back, it showed his own view.
+            const FVector Nl = FeyLocal(G0->GetNest());
+            if (R->Hits0 < 5)
+            {
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_GRIFFON_TEST settles state=%s d=%.0f back=%.0f"), G0->GetStateName(), D, G0->GetBackHeight());
+                Check(G0->GetState() == AFeyGriffon::EState::Rest, TEXT("griffon_settles"));
+                Cam(Nl + (C - Nl).GetSafeNormal2D() * 480.f + FVector(0, 0, 230.f), Nl + FVector(0, 0, 60.f));
+                R->Hits0 = 5; R->PkS0 = static_cast<float>(T); return;
+            }
+            if (R->Hits0 == 5) { if (T < R->PkS0 + .25f) return; Shot(TEXT("Tower_GriffonRest")); R->Hits0 = 6; R->PkS0 = static_cast<float>(T); return; }
+            if (T < R->PkS0 + .3f) return;
+            Uncam(); Chuck->SetSanity(AChuckCharacter::MaxSanity);
+            R->Hits0 = 0; Next(33); return;
+        }
+        if (Ph == 33)   // the flyers: going round outside, under the hat
+        {
+            AFeyGriffon* F = nullptr; if (Tl) for (AFeyGriffon* G : Tl->GetGriffons()) if (IsValid(G) && G->IsFlying()) { F = G; break; }
+            if (!F) { Next(10); return; }
+            const FVector P = FeyLocal(F->GetActorLocation());
+            if (R->Hits0 == 0) { R->Hits0 = 1; R->PkS0 = static_cast<float>(FMath::Atan2(P.Y - Hub.Y, P.X - Hub.X)); return; }
+            if (R->Hits0 == 2) { if (T < 2.9) return; Uncam(); R->Hits0 = 0; Next(10); return; }   // (the view back a frame after the still)
+            if (T < 1.5) return;
+            const float A1 = static_cast<float>(FMath::Atan2(P.Y - Hub.Y, P.X - Hub.X));
+            const float Moved = FMath::Abs(FMath::FindDeltaAngleRadians(R->PkS0, A1)), Rf = static_cast<float>(FVector::Dist2D(P, Hub)), Up = static_cast<float>(P.Z - Hub.Z);
+            const FVector Out = (P - Hub).GetSafeNormal2D();
+            Cam(Hub + Out * (FeyTower::AerieR - 150.f) + FVector(0, 0, FMath::Min(Up - 120.f, FeyTower::HatBase - 150.f)), P);   // (near its height: from the floor it was seen from under)
+            if (T < 2.6) return;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_GRIFFON_TEST flyer r=%.0f up=%.0f moved=%.2frad"), Rf, Up, Moved);
+            Check(Moved > .2f && Rf > FeyTower::AerieEdge + 600.f && Up > FeyTower::AerieFloor && Up < FeyTower::HatBase, TEXT("griffons_fly_round"));
+            Shot(TEXT("Tower_GriffonFly")); R->Hits0 = 2; return;
         }
         if (Ph == 10)   // stills: the hall, the curtain, the study, the Aerie, the vortex from the hall's floor
         {
-            static const TCHAR* Names[] = {TEXT("Tower_Hall"), TEXT("Tower_HallUp"), TEXT("Tower_Curtain"), TEXT("Tower_Study"), TEXT("Tower_StudyShelves"), TEXT("Tower_Aerie"), TEXT("Tower_VortexUp")};
+            static const TCHAR* Names[] = {TEXT("Tower_Hall"), TEXT("Tower_HallUp"), TEXT("Tower_Curtain"), TEXT("Tower_Study"), TEXT("Tower_StudyShelves"), TEXT("Tower_Aerie"), TEXT("Tower_VortexUp"), TEXT("Tower_ZephyrosDesk")};
             const int32 I = R->Hits0;
             if (I >= int32(UE_ARRAY_COUNT(Names))) { Leave(); return; }
             const FVector Fc = Ly.Face, Sd(-Fc.Y, Fc.X, 0.f);
@@ -282,7 +446,8 @@ namespace
             case 3: Cam(Hub + Fc * 950.f - Sd * 150.f + FVector(0, 0, S0 + 450.f), Hub - Fc * 700.f + Sd * 400.f + FVector(0, 0, S0 + 250.f)); break;
             case 4: Cam(Hub + Fc * 700.f + FVector(0, 0, S0 + 120.f), Hub - Fc * 1300.f + FVector(0, 0, S0 + 1200.f)); break;
             case 5: Cam(Hub + Fc * 800.f + Sd * 500.f + FVector(0, 0, A0 + 250.f), Hub - Fc * 800.f + FVector(0, 0, A0 + 500.f)); break;
-            default: Cam(Hub + Fc * 700.f + FVector(0, 0, 60.f), Hub + FVector(0, 0, 4000.f)); break;
+            case 6: Cam(Hub + Fc * 700.f + FVector(0, 0, 60.f), Hub + FVector(0, 0, 4000.f)); break;
+            default: { const FVector Zf = Ly.Zephyros, U = (Hub - Zf).GetSafeNormal2D(); Cam(Zf + U * 1150.f + FVector(-U.Y, U.X, 0.f) * 450.f + FVector(0, 0, 520.f), Zf + FVector(0, 0, 450.f)); break; }
             }
             if (T < 1.2) return;
             Shot(Names[I]); ++R->Hits0; R->PkT0 = Now; return;

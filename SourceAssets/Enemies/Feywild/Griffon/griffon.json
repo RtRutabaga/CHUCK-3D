@@ -1,0 +1,396 @@
+{
+ "uv_cm": 851.12,
+ "bones": {
+  "root": {
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    15
+   ],
+   "parent": null
+  },
+  "spine": {
+   "head": [
+    -25,
+    0,
+    98
+   ],
+   "tail": [
+    25,
+    0,
+    104
+   ],
+   "parent": "root"
+  },
+  "chest": {
+   "head": [
+    25,
+    0,
+    104
+   ],
+   "tail": [
+    55,
+    0,
+    100
+   ],
+   "parent": "spine"
+  },
+  "neck": {
+   "head": [
+    55,
+    0,
+    108
+   ],
+   "tail": [
+    78,
+    0,
+    145
+   ],
+   "parent": "chest"
+  },
+  "head": {
+   "head": [
+    78,
+    0,
+    145
+   ],
+   "tail": [
+    112,
+    0,
+    142
+   ],
+   "parent": "neck"
+  },
+  "hips": {
+   "head": [
+    -25,
+    0,
+    98
+   ],
+   "tail": [
+    -62,
+    0,
+    94
+   ],
+   "parent": "spine"
+  },
+  "tail1": {
+   "head": [
+    -64,
+    0,
+    94
+   ],
+   "tail": [
+    -98,
+    0,
+    78
+   ],
+   "parent": "hips"
+  },
+  "tail2": {
+   "head": [
+    -98,
+    0,
+    78
+   ],
+   "tail": [
+    -130,
+    0,
+    52
+   ],
+   "parent": "tail1"
+  },
+  "tail3": {
+   "head": [
+    -130,
+    0,
+    52
+   ],
+   "tail": [
+    -158,
+    0,
+    40
+   ],
+   "parent": "tail2"
+  },
+  "fupper_l": {
+   "head": [
+    46,
+    19,
+    88
+   ],
+   "tail": [
+    50,
+    19,
+    52
+   ],
+   "parent": "chest"
+  },
+  "flower_l": {
+   "head": [
+    50,
+    19,
+    52
+   ],
+   "tail": [
+    52,
+    19,
+    14
+   ],
+   "parent": "fupper_l"
+  },
+  "ffoot_l": {
+   "head": [
+    52,
+    19,
+    14
+   ],
+   "tail": [
+    66,
+    19,
+    2
+   ],
+   "parent": "flower_l"
+  },
+  "thigh_l": {
+   "head": [
+    -50,
+    21,
+    88
+   ],
+   "tail": [
+    -34,
+    21,
+    52
+   ],
+   "parent": "hips"
+  },
+  "shin_l": {
+   "head": [
+    -34,
+    21,
+    52
+   ],
+   "tail": [
+    -56,
+    21,
+    20
+   ],
+   "parent": "thigh_l"
+  },
+  "hfoot_l": {
+   "head": [
+    -56,
+    21,
+    20
+   ],
+   "tail": [
+    -46,
+    21,
+    4
+   ],
+   "parent": "shin_l"
+  },
+  "htoe_l": {
+   "head": [
+    -46,
+    21,
+    4
+   ],
+   "tail": [
+    -32,
+    21,
+    1.5
+   ],
+   "parent": "hfoot_l"
+  },
+  "wing1_l": {
+   "head": [
+    36,
+    22,
+    118
+   ],
+   "tail": [
+    30,
+    105,
+    128
+   ],
+   "parent": "chest"
+  },
+  "wing2_l": {
+   "head": [
+    30,
+    105,
+    128
+   ],
+   "tail": [
+    18,
+    195,
+    124
+   ],
+   "parent": "wing1_l"
+  },
+  "wing3_l": {
+   "head": [
+    18,
+    195,
+    124
+   ],
+   "tail": [
+    -6,
+    282,
+    114
+   ],
+   "parent": "wing2_l"
+  },
+  "fupper_r": {
+   "head": [
+    46,
+    -19,
+    88
+   ],
+   "tail": [
+    50,
+    -19,
+    52
+   ],
+   "parent": "chest"
+  },
+  "flower_r": {
+   "head": [
+    50,
+    -19,
+    52
+   ],
+   "tail": [
+    52,
+    -19,
+    14
+   ],
+   "parent": "fupper_r"
+  },
+  "ffoot_r": {
+   "head": [
+    52,
+    -19,
+    14
+   ],
+   "tail": [
+    66,
+    -19,
+    2
+   ],
+   "parent": "flower_r"
+  },
+  "thigh_r": {
+   "head": [
+    -50,
+    -21,
+    88
+   ],
+   "tail": [
+    -34,
+    -21,
+    52
+   ],
+   "parent": "hips"
+  },
+  "shin_r": {
+   "head": [
+    -34,
+    -21,
+    52
+   ],
+   "tail": [
+    -56,
+    -21,
+    20
+   ],
+   "parent": "thigh_r"
+  },
+  "hfoot_r": {
+   "head": [
+    -56,
+    -21,
+    20
+   ],
+   "tail": [
+    -46,
+    -21,
+    4
+   ],
+   "parent": "shin_r"
+  },
+  "htoe_r": {
+   "head": [
+    -46,
+    -21,
+    4
+   ],
+   "tail": [
+    -32,
+    -21,
+    1.5
+   ],
+   "parent": "hfoot_r"
+  },
+  "wing1_r": {
+   "head": [
+    36,
+    -22,
+    118
+   ],
+   "tail": [
+    30,
+    -105,
+    128
+   ],
+   "parent": "chest"
+  },
+  "wing2_r": {
+   "head": [
+    30,
+    -105,
+    128
+   ],
+   "tail": [
+    18,
+    -195,
+    124
+   ],
+   "parent": "wing1_r"
+  },
+  "wing3_r": {
+   "head": [
+    18,
+    -195,
+    124
+   ],
+   "tail": [
+    -6,
+    -282,
+    114
+   ],
+   "parent": "wing2_r"
+  }
+ },
+ "bounds_cm": [
+  [
+   -171.0,
+   -355.9,
+   -1.2
+  ],
+  [
+   123.7,
+   355.8,
+   162.5
+  ]
+ ],
+ "tris": 211668,
+ "note": "Tools/build_fey_griffon.py; the game poses it in code (FeyGriffon.cpp). Rest: standing, wings spread level."
+}

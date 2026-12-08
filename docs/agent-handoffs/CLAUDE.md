@@ -2,6 +2,57 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 7 — Zephyros and the griffons (Claude)
+
+- **Asked:** the rest of slice 2 (`docs/regions/ZEPHYROS-TOWER.md`): Zephyros at 24 ft in his study, who notices Chuck,
+  bends down with an open hand and speaks the 2D game's lines; griffons in the Aerie's nests (neutral but attentive) and
+  two flying outside. Then the user's look notes with a close reference (`References/Feywild/zephyros-face.jpg`): "grey
+  skin, grey eyes, and a thinner cloud-like beard, and more specific facial features".
+- **Source:** `main` at e0bf3ec9.
+- **Done:**
+  - `FeyZephyros.*` (new): a kit human posed in code (`ChuckBonePose.h`, new, shared with the griffon). He studies at
+    the desk; within 650 of him on the study floor he turns, kneels and bends with his right hand open, palm up, and
+    speaks "Hello little friend!", "...", "Yes... YES!" (CHUCK-game `data/dialogue/zephyros.json`; subtitles only, no
+    recording; once a visit), and straightens back to work past 1100. Strand beard via `ChuckGroom` (rigid to the head).
+    Subtitle hook in `DockGameMode.cpp`.
+  - `FeyGriffon.*` (new): four nest griffons lie like resting cats (wings folded, head turns, grooming, cries); too
+    close they rise and screech, then strike with the beak (knockback, one Sanity), and settle once he has gone. Two
+    circle outside under the hat. Spawned by `FeyTowerLife`.
+  - Meshes: `Tools/build_fey_griffon.py` and `import_fey_griffon.py` (new; `SourceAssets/Enemies/Feywild/Griffon`,
+    `/Game/Art/Feywild/Creatures/Griffon`). Zephyros is `trio.json` `FeyZephyros` (built by `build_fey_trio.py`,
+    imported by `import_fey_trio.py` and `import_npc_grooms.py` with `CHUCK_GROOMS_SET=fey`).
+  - Look pass from the reference: grey wrinkled skin (`Tools/build_zephyros_textures.py`, new: MPFB's CC0
+    old_caucasian_male drained to luminance, lines deepened, cool grey), pale grey eyes (`zephyros_eye.png`), faint grey
+    brows, a taller dome, broad nose, heavy lids and eye bags, laugh lines, big ears with gold lobe plugs, and a long thin
+    see-through strand beard. Kit tools gained: `natural` with a `skin_texture`, earring `plug`, strand `keep` fraction,
+    and the skin material's `SubsurfaceColor` (the master's red had made grey skin read peach).
+  - `PhlegethosTest.cpp`: the bleed trial failed twice on this build because the battle knocked Chuck into the first
+    river at 46.0 s, 0.7 s before the trial walks him in, so the walk-in check never ran. A drowning that starts first is
+    now checked the same way (`knocked_in=`). Test only; the game is unchanged.
+  - `FeyMapTest.cpp`: life trial phases 20-23 (Zephyros) and 30-33 (griffons) in step 166, with stills.
+- **Contract:** no changes to Chuck's rig, scale, clips or controls. Zephyros uses the kit human skeleton; the griffon has
+  its own skeleton.
+- **Tests actually run:**
+  - Editor tower trial from 166 (`Local/tower-life.log`): every tower, vortex, Zephyros check (built, 24 ft at height
+    732, at work, notices at d=650, speaks lines=3, bends, hand out, lets go) and griffon check (built, lie, calm, warns
+    first at 438, strikes, sanity 4, settles, flyers circle) ok. `creature_ground ok=0` only because the run starts at
+    166.
+  - First package failed `phleg` (bleed, the race above) twice; after the test fix, package verified
+    (`Local/verify-package-20261207-150728.log`: 51 steps, CHUCK_PACKAGE_VERIFIED_ALL, none retried; bleed took
+    `knocked_in=46.0`, `drown_kept=1`) and promoted as **ZephyrosGriffons** (receipt names e0bf3ec: built from the working
+    tree before this commit).
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Life_Tower_Zephyros{Desk,Hello,Yes,Face}.png`,
+  `Life_Tower_Griffon{Warn,Rest,Fly}.png`.
+- **Not tested, and known flaws:**
+  - Nothing played by hand.
+  - The reference's high purple collar with gold stars and moons is not made (not asked for).
+  - The beard is rigid to the head: it does not hang by gravity when he bends; still fairly wide, one stray strand by
+    the right ear. The skin reads a little blue-white in the study's blue light.
+  - The griffon's talons are sausage-like. The Blender review renders show no grooms or textures.
+  - Zephyros' later panels (the quest) and recorded voices are not built.
+- **Heavy tools running:** none.
+- **Next owner:** either (Claude preferred: the user's feedback on Zephyros' look, then slice 3 once approved).
+
 ## December 6-7 — Zephyros' tower, slice 2: three floors and the vortex (Claude)
 
 - **Asked:** the user's Tower of Zephyros specification (`docs/regions/ZEPHYROS-TOWER.md` "Slice 2"): an explorable tower

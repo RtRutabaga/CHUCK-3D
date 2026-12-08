@@ -9,6 +9,8 @@ class UAudioComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class ACigarettePickup;
+class AFeyZephyros;
+class AFeyGriffon;
 
 /**
  * What lives inside Zephyros' tower (Claude, 2026-12-06; docs/regions/ZEPHYROS-TOWER.md slice 2, the user's specification),
@@ -34,6 +36,8 @@ public:
     static constexpr float ColumnR = 290.f;
     /** How strongly the wind sounds where he is (0..1), for tests. */
     float GetWindLevel() const { return WindLevel; }
+    AFeyZephyros* GetZephyros() const { return Zephyros; }
+    const TArray<AFeyGriffon*>& GetGriffons() const { return Griffons; }
 
 private:
     UPROPERTY() UProceduralMeshComponent* Ribbons = nullptr;      // the turning wind
@@ -48,6 +52,8 @@ private:
     UPROPERTY() UAudioComponent* AerieWind = nullptr;
     UPROPERTY() UMaterialInstanceDynamic* RibbonMid = nullptr;
     UPROPERTY() TArray<ACigarettePickup*> Spawned;
+    UPROPERTY() AFeyZephyros* Zephyros = nullptr;
+    UPROPERTY() TArray<AFeyGriffon*> Griffons;
 
     struct FMote { FVector P; float A = 0, R = 0, Vz = 0, Age = 0, Life = 1, Size = 2; };
     TArray<FMote> MoteState;

@@ -1287,6 +1287,283 @@
     "h_fr_cannon",
     "h_fr_pastern"
    ]
+  },
+  "FeyZephyros": {
+   "fbx": "FeyZephyros/SK_FeyZephyros.fbx",
+   "height_cm": 180,
+   "tris": 54575,
+   "slots": {
+    "Robe": {
+     "type": "fabric",
+     "fabric": "velour_velvet",
+     "tint": [
+      0.09,
+      0.025,
+      0.16
+     ],
+     "tile_cm": 27.9,
+     "gain": 8.846,
+     "folder": "SourceAssets/Surfaces/Heroes"
+    },
+    "Trim": {
+     "type": "fabric",
+     "fabric": "metal_plate_02",
+     "tint": [
+      0.85,
+      0.6,
+      0.22
+     ],
+     "tile_cm": 200.0,
+     "gain": 14.226
+    },
+    "Skirt": {
+     "type": "fabric",
+     "fabric": "velour_velvet",
+     "tint": [
+      0.08,
+      0.022,
+      0.145
+     ],
+     "tile_cm": 27.9,
+     "gain": 8.846,
+     "folder": "SourceAssets/Surfaces/Heroes"
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "metal_plate_02",
+     "tint": [
+      0.85,
+      0.6,
+      0.22
+     ],
+     "tile_cm": 200.0,
+     "gain": 14.226
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.05,
+      0.03,
+      0.06
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Earring": {
+     "type": "fabric",
+     "fabric": "metal_plate_02",
+     "tint": [
+      1.0,
+      0.72,
+      0.3
+     ],
+     "tile_cm": 200.0,
+     "gain": 14.226
+    },
+    "BeardShade": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.666,
+      0.657,
+      0.6930000000000001
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/zephyros_skin_diffuse.png",
+     "tint": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "subsurface": [
+      0.28,
+      0.28,
+      0.32
+     ]
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/zephyros_eye.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010_grey.png",
+     "tint": [
+      1.1,
+      1.1,
+      1.12
+     ]
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes01_fine.png",
+     "tint": [
+      0.333,
+      0.3285,
+      0.34650000000000003
+     ]
+    }
+   },
+   "mouth_cm": [
+    14.5,
+    0.0,
+    159.9
+   ],
+   "grooms": {
+    "Beard": {
+     "abc": "FeyZephyros/GR_FeyZephyros_Beard.abc",
+     "bone": "head",
+     "strands": 419,
+     "colour": [
+      0.74,
+      0.73,
+      0.77
+     ],
+     "root": 0.0,
+     "grey": 0.5,
+     "grey_colour": [
+      0.86,
+      0.85,
+      0.89
+     ],
+     "roughness": 0.6,
+     "specular": 0.25,
+     "roots_cm": {
+      "mean": [
+       8.29,
+       0.96,
+       160.87
+      ],
+      "min": [
+       6.24,
+       -7.35,
+       156.56
+      ],
+      "max": [
+       10.62,
+       6.89,
+       165.62
+      ]
+     }
+    },
+    "BeardJaw": {
+     "abc": "FeyZephyros/GR_FeyZephyros_BeardJaw.abc",
+     "bone": "jaw",
+     "strands": 1717,
+     "colour": [
+      0.74,
+      0.73,
+      0.77
+     ],
+     "root": 0.0,
+     "grey": 0.5,
+     "grey_colour": [
+      0.86,
+      0.85,
+      0.89
+     ],
+     "roughness": 0.6,
+     "specular": 0.25,
+     "roots_cm": {
+      "mean": [
+       11.55,
+       -0.09,
+       156.47
+      ],
+      "min": [
+       6.53,
+       -5.84,
+       154.24
+      ],
+      "max": [
+       14.17,
+       6.11,
+       159.88
+      ]
+     }
+    }
+   },
+   "bones": [
+    "Root",
+    "pelvis",
+    "spine_01",
+    "spine_02",
+    "spine_03",
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "neck_01",
+    "head",
+    "jaw",
+    "lid_upper_l",
+    "brow_l",
+    "lid_upper_r",
+    "brow_r",
+    "thigh_l",
+    "calf_l",
+    "foot_l",
+    "ball_l",
+    "thigh_r",
+    "calf_r",
+    "foot_r",
+    "ball_r"
+   ]
   }
  },
  "generator": "Tools/build_fey_trio.py",

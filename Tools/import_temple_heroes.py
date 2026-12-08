@@ -325,7 +325,9 @@ def slot_material(hero, folder, slot, info):
     if info['type'] == 'skin':
         tex = texture(SOURCE / info['texture'], f'{DEST}/Textures')
         parent = master('M_HeroSkin', lambda m: build_skin(m, tex), shading_model=unreal.MaterialShadingModel.MSM_SUBSURFACE)
-        return mi(f'MI_{hero}_{slot}', folder, parent, {'Diffuse': tex}, {'Tint': info.get('tint', (1, 1, 1))})
+        vectors = {'Tint': info.get('tint', (1, 1, 1))}
+        if info.get('subsurface'): vectors['SubsurfaceColor'] = info['subsurface']   # (2026-12-07: Zephyros' grey skin read peach through the master's red)
+        return mi(f'MI_{hero}_{slot}', folder, parent, {'Diffuse': tex}, vectors)
     # the kit's own generated textures (beard locks, strands) stay in the humans' folder
     kit.SOURCE = SOURCE if 'texture' not in info or (SOURCE / info['texture']).exists() else ROOT / 'SourceAssets/NPCs/Humans'
     try: return kit.slot_material(hero, folder, slot, info)

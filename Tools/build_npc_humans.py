@@ -2093,6 +2093,8 @@ def make_earring(info, spec, slots):
     lobe = min(ears[int(sx)], key=lambda c: c.z)
     R, r = spec.get('radius', .016), spec.get('wire', .0022)
     centre = lobe + Vector((sx * .002, 0., -R * .8))
+    if spec.get('plug'):   # (2026-12-07, Zephyros) a thick gold ring set in the stretched lobe, not hanging below it
+        centre = lobe + Vector((sx * .001, 0., R + r * .6))
     bm = bmesh.new()
     ring, sides = 24, 8
     loops = []
@@ -2216,7 +2218,8 @@ def build(name, spec, extra=None):
     if spec.get('ponytail'):
         meshes += make_ponytail(info, spec['ponytail'], slots)
     if spec.get('fringe'): meshes += make_fringe(info, spec['fringe'], slots)     # Bobert's wisps round a bald head
-    if spec.get('earring'): meshes += make_earring(info, spec['earring'], slots)
+    if spec.get('earring'):   # (2026-12-06: a list for one in each ear, Zephyros)
+        for e in (spec['earring'] if isinstance(spec['earring'], list) else [spec['earring']]): meshes += make_earring(info, e, slots)
     if spec.get('hardware'):   # the captain's brass: buckles and buttons
         hw = spec['hardware']
         slots['Brass'] = {'type': 'fabric', 'fabric': hw.get('fabric', 'metal_plate_02'), 'tint': hw['tint'],
@@ -2282,7 +2285,7 @@ def build(name, spec, extra=None):
     if spec.get('skin_tint'): slots['Skin']['tint'] = spec['skin_tint']   # the zombie's dead grey
     if spec.get('skin_subsurface'): slots['Skin']['subsurface'] = spec['skin_subsurface']   # the zombie's dead flesh: no warm glow through it
     # The zombie keeps the old eyes and lashes (user 2026-10-29: "aside from zombies they're fine as is").
-    natural = not spec.get('skin_texture')
+    natural = not spec.get('skin_texture') or spec.get('natural', False)   # (Zephyros' grey skin keeps the soft eyes and fine lashes)
     if spec.get('eye_texture'): eye_png = ROOT / spec['eye_texture']   # Bobert's closed eyes, the zombie's clouded ones
     elif natural: eye_png = soft_eye_texture(DATA / f"eyes/materials/{spec['eyes']}_eye.png")
     else: eye_png = DATA / f"eyes/materials/{spec['eyes']}_eye.png"

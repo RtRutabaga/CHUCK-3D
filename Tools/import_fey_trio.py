@@ -3,7 +3,7 @@
 UnrealEditor-Cmd <uproject> -ExecutePythonScript=Tools/import_fey_trio.py -unattended -nosplash -NoLiveCoding
 (then Tools/import_npc_grooms.py with CHUCK_GROOMS_SET=fey for their strand hair and beards).
 
-Each of the three (FeyCentaur, FeySatyr, FeyGnome) has its own skeleton (SKEL_<Name>), generated LODs and one clip,
+Each of the three (FeyCentaur, FeySatyr, FeyGnome; and since 2026-12-06 FeyZephyros, with no clip) has its own skeleton (SKEL_<Name>), generated LODs and one clip,
 AS_<Name>_Mill: the loop they play together (no root motion extraction: the centaur's Root bone carries all three round
 their circle, so the game leaves the actor still; the meshes' bounds are widened to cover it). Materials as the temple
 heroes' (Tools/import_temple_heroes.py, whose functions this uses, with its masters in /Game/Characters/Heroes): the
@@ -70,6 +70,11 @@ def import_one(name, info):
         unreal.log_warning(f'CHUCK_TRIO_LOD_FAILED {name} {e}')
     ASSETS.save_loaded_asset(mesh, only_if_is_dirty=False)
     skeleton = mesh.get_editor_property('skeleton'); ASSETS.save_loaded_asset(skeleton, only_if_is_dirty=False)
+    clip = SOURCE / name / 'Anim' / f'AS_{name}_Mill.fbx'
+    if not clip.exists():   # (2026-12-06: FeyZephyros is posed in code, AFeyZephyros; no clip)
+        box = mesh.get_bounds().box_extent
+        unreal.log(f'CHUCK_TRIO_IMPORTED {name} slots={len(materials)} extent=({box.x:.0f},{box.y:.0f},{box.z:.0f}) lod_ok={lod_ok} clip=none')
+        return
     a = unreal.FbxImportUI()
     a.import_mesh = False; a.import_as_skeletal = True; a.import_animations = True; a.mesh_type_to_import = unreal.FBXImportType.FBXIT_ANIMATION
     a.automated_import_should_detect_type = False; a.skeleton = skeleton; a.import_materials = a.import_textures = False

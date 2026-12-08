@@ -37,6 +37,7 @@
 #include "DockNPC.h"
 #include "GroomComponent.h"
 #include "DockSubtitles.h"
+#include "FeyZephyros.h"
 #include "ChuckSettings.h"
 #include "NPCVoiceData.h"
 #include "Components/SkinnedMeshComponent.h"
@@ -4733,7 +4734,7 @@ void ADockHUD::DrawHUD()
     const bool bTalk=Chuck->GetDialogue(Speaker,Line);
     const ATempleSanctumBattle* SanctumBattle=ATempleSanctumBattle::Get(GetWorld());
     const AShipEnding* ShipEnd=AShipEnding::Get(GetWorld());
-    if(bTalk || ADockNPC::GetAmbientSubtitle(Chuck->GetActorLocation(),Speaker,Line) || (SanctumBattle && SanctumBattle->GetHeroSubtitle(Speaker,Line)) || (FortBattle && FortBattle->GetHeroSubtitle(Speaker,Line)) || (ShipEnd && ShipEnd->GetSubtitle(Speaker,Line)))
+    if(bTalk || ADockNPC::GetAmbientSubtitle(Chuck->GetActorLocation(),Speaker,Line) || (SanctumBattle && SanctumBattle->GetHeroSubtitle(Speaker,Line)) || (FortBattle && FortBattle->GetHeroSubtitle(Speaker,Line)) || (ShipEnd && ShipEnd->GetSubtitle(Speaker,Line)) || AFeyZephyros::GetSubtitle(Speaker,Line))
     {
         const float UiScale=FMath::Clamp(Canvas->SizeY/1080.f,.5f,2.f);
         // Canvas requires a UFont even when the glyph face comes from Slate.
