@@ -1291,7 +1291,7 @@
   "FeyZephyros": {
    "fbx": "FeyZephyros/SK_FeyZephyros.fbx",
    "height_cm": 180,
-   "tris": 54575,
+   "tris": 54649,
    "slots": {
     "Robe": {
      "type": "fabric",
@@ -1374,9 +1374,9 @@
      "type": "skin",
      "texture": "Textures/zephyros_skin_diffuse.png",
      "tint": [
-      0.6,
-      0.6,
-      0.6
+      0.46,
+      0.46,
+      0.47
      ],
      "subsurface": [
       0.28,
@@ -1431,46 +1431,10 @@
     159.9
    ],
    "grooms": {
-    "Beard": {
-     "abc": "FeyZephyros/GR_FeyZephyros_Beard.abc",
-     "bone": "head",
-     "strands": 419,
-     "colour": [
-      0.74,
-      0.73,
-      0.77
-     ],
-     "root": 0.0,
-     "grey": 0.5,
-     "grey_colour": [
-      0.86,
-      0.85,
-      0.89
-     ],
-     "roughness": 0.6,
-     "specular": 0.25,
-     "roots_cm": {
-      "mean": [
-       8.29,
-       0.96,
-       160.87
-      ],
-      "min": [
-       6.24,
-       -7.35,
-       156.56
-      ],
-      "max": [
-       10.62,
-       6.89,
-       165.62
-      ]
-     }
-    },
     "BeardJaw": {
      "abc": "FeyZephyros/GR_FeyZephyros_BeardJaw.abc",
      "bone": "jaw",
-     "strands": 1717,
+     "strands": 1165,
      "colour": [
       0.74,
       0.73,
@@ -1487,19 +1451,19 @@
      "specular": 0.25,
      "roots_cm": {
       "mean": [
-       11.55,
-       -0.09,
-       156.47
+       12.6,
+       -0.2,
+       155.82
       ],
       "min": [
-       6.53,
-       -5.84,
-       154.24
+       9.14,
+       -3.45,
+       154.23
       ],
       "max": [
-       14.17,
-       6.11,
-       159.88
+       14.19,
+       3.33,
+       158.43
       ]
      }
     }

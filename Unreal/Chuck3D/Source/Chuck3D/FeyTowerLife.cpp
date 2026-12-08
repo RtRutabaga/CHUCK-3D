@@ -183,7 +183,10 @@ void AFeyTowerLife::Build()
     for (const FVector& C : L.Crystals) Light(C, FLinearColor(.45f, .75f, 1.f), 260.f, 1900.f, false);
     Light(L.Orb, FLinearColor(.65f, .45f, 1.f), 160.f, 1300.f, false);
     for (const FVector& C : L.HallLamps) Light(C, FLinearColor(1.f, .66f, .35f), 60.f, 900.f, true);
-    for (const FVector& C : L.StudyLamps) Light(C, FLinearColor(1.f, .66f, .35f), 45.f, 800.f, true);
+    // (2026-12-07) The desk candle is dimmer: Zephyros bends over it to greet Chuck, and at 45 cd a metre from his face it bleached his
+    // grey skin white.
+    for (const FVector& C : L.StudyLamps)
+        Light(C, FLinearColor(1.f, .66f, .35f), FVector::Dist2D(C, L.DeskC) < 450.f ? 8.f : 45.f, 800.f, true);
     for (const FVector& C : L.AerieLamps) Light(C, FLinearColor(1.f, .7f, .4f), 50.f, 900.f, true);
     for (int32 I = 0; I < L.StudyWindows.Num(); ++I)
         Light(L.StudyWindows[I], I % 2 ? FLinearColor(.5f, .35f, 1.f) : FLinearColor(1.f, .55f, .3f), 70.f, 1100.f, false);

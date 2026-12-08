@@ -282,7 +282,7 @@ namespace
             {
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST built height=%.0f state=%s at=%s"), Z->GetHeight(), Z->GetStateName(), *Zf.ToCompactString());
                 Check(true, TEXT("zephyros_built"));
-                Check(FMath::Abs(Z->GetHeight() - AFeyZephyros::TargetHeight) < 20.f, TEXT("zephyros_24ft"));
+                Check(FMath::Abs(Z->GetHeight() - AFeyZephyros::TargetHeight) < 20.f, TEXT("zephyros_30ft"));
                 Check(Z->GetState() == AFeyZephyros::EState::Work, TEXT("zephyros_at_work"));
                 // Set down beside him (out of his reach), on clear floor: of two places either side, the first whose floor is the study's.
                 const FVector U = (Hub - Zf).GetSafeNormal2D(), Tg(-U.Y, U.X, 0.f);
@@ -301,22 +301,91 @@ namespace
             Check(Chuck->GetCharacterMovement()->IsMovingOnGround(), TEXT("zephyros_approach_spot"));
             R->Hits0 = 0; R->Hits1 = 0; Next(21); return;
         }
-        if (Ph == 21)   // walking up to him: noticed
+        if (Ph == 21)   // (2026-12-07, the user) walking right up to him on the floor: he pays no heed
         {
             AFeyZephyros* Z = Tl ? Tl->GetZephyros() : nullptr;
             if (!Z) { Next(5); return; }
             const FVector Zf = FeyLocal(Z->GetActorLocation());
             const float D = static_cast<float>(FVector::Dist2D(C, Zf));
+            if (R->Hits1 == 0)
+            {
+                if (D > 330.f && T < 20.0) { Hold((Zf - C).GetSafeNormal2D()); return; }
+                Hold(FVector::ZeroVector); R->Hits1 = 1; R->PkT0 = Now; return;
+            }
+            if (T < 4.0) return;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST floor d=%.0f state=%s notices=%d"), D, Z->GetStateName(), Z->GetNotices());
+            Check(D < 450.f && Z->GetState() == AFeyZephyros::EState::Work && Z->GetNotices() == 0, TEXT("zephyros_ignores_floor"));
+            R->Hits1 = 0; Next(24); return;
+        }
+        // (2026-12-07, the user: landing on his table from the vortex is how he is met) Into the wind at the study, hovering a little
+        // over the desk's height; Jump held and out toward the desk's corner (clear of him): flung onto it, and he notices.
+        if (Ph == 24 || Ph == 25)
+        {
+            const bool bDesk = Ph == 24;
+            const float S0 = FeyTower::StudyFloor;
+            const FVector Fc = Ly.Face;
+            const FVector DeskY = FQuat(FRotator(0.f, Ly.DeskYaw, 0.f)).RotateVector(FVector(0, 1, 0));
+            // the desk's end clear of him; the first shelf (6.1 m) between two ladders (Th 198)
+            const FVector ShelfDir = FQuat(FVector::UpVector, FMath::DegreesToRadians(198.f)).RotateVector(Fc);
+            const FVector Target = bDesk ? Ly.DeskC + DeskY * (Ly.DeskHalf.Y - 70.f) : Hub + ShelfDir * (FeyTower::StudyR - 140.f) + FVector(0, 0, S0 + 610.f);
+            const float Lev = static_cast<float>(Target.Z - Hub.Z);
+            const TCHAR* Name = bDesk ? TEXT("vortex_fling_to_desk") : TEXT("vortex_fling_to_shelf");
+            if (R->Hits1 == 0)
+            {
+                Chuck->SetTestVortexLift(0.f);
+                Chuck->ResetAtLocation(FeyWorld(FVector(Hub.X, Hub.Y, Hub.Z + Lev + 120.f + Stand)));
+                R->Hits1 = 1; R->PkT0 = Now; return;
+            }
+            if (R->Hits1 == 1)   // caught, hovering
+            {
+                Hold(FVector::ZeroVector);
+                if (T < 1.5) return;
+                if (!Chuck->IsInVortex()) { Report(TEXT("fling_not_caught")); Check(false, Name); R->Hits1 = 9; R->PkT0 = Now; return; }
+                R->PkS0 = static_cast<float>(Chuck->GetVortexFlings()); R->Hits1 = 2; R->PkT0 = Now; return;
+            }
+            if (R->Hits1 == 2)   // out toward it, Jump held at the edge
+            {
+                const FVector Dir = (Target - C).GetSafeNormal2D();
+                if (Chuck->IsInVortex())
+                {
+                    Hold(Dir); Chuck->SetTestVortexLift(Ra > AFeyTowerLife::ColumnR - 40.f ? 1.f : 0.f);
+                    if (T > 6.0) { Report(TEXT("fling_stuck")); Check(false, Name); R->Hits1 = 9; R->PkT0 = Now; }
+                    return;
+                }
+                Hold(FVector::ZeroVector); Chuck->SetTestVortexLift(0.f, false);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_TEST fling_out flings=%d at=%s feet=%.0f lev=%.0f"), Chuck->GetVortexFlings(), *C.ToCompactString(), Feet, Lev);
+                R->Hits1 = 3; R->PkT0 = Now; return;
+            }
+            if (R->Hits1 == 3)   // landed (or caught the shelf's edge and climbed)
+            {
+                const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround();
+                if (!bGround && T < 7.0) return;
+                if (T < 1.0) return;
+                const bool bOn = bDesk ? FeyTowerInside::OnDesk(C - FVector(0, 0, Stand), 10.f) : FMath::Abs(Feet - (S0 + 610.f)) < 40.f && Ra > FeyTower::StudyR - 200.f;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_TEST %s on=%d ground=%d feet=%.0f r=%.0f flings=%d gait=%s at=%s"), Name, bOn ? 1 : 0, bGround ? 1 : 0, Feet, Ra,
+                    Chuck->GetVortexFlings() - FMath::RoundToInt(R->PkS0), Chuck->GetGaitName(), *C.ToCompactString());
+                Check(bOn && bGround && Chuck->GetVortexFlings() > FMath::RoundToInt(R->PkS0), Name);
+                if (!bDesk) Shot(TEXT("Tower_ShelfFromVortex"));
+                R->Hits1 = 9; R->PkT0 = Now; return;
+            }
+            // the desk: set on it if the fling missed, and he notices; the shelf: back to the study's spot, on to the walk-in
+            if (!bDesk) { R->Hits1 = 0; Chuck->ResetAtLocation(FeySpotWorld(SpotOf(TEXT("FeyTowerStudy")))); Next(5); return; }
+            AFeyZephyros* Z = Tl ? Tl->GetZephyros() : nullptr;
+            if (!Z) { R->Hits1 = 0; Next(5); return; }
+            if (R->Hits1 == 9 && !FeyTowerInside::OnDesk(C - FVector(0, 0, Stand), 10.f)) { Chuck->ResetAtLocation(FeyWorld(Target + FVector(0, 0, Stand + 6.f))); R->Hits1 = 10; return; }
             if (Z->GetState() != AFeyZephyros::EState::Notice)
             {
-                if (T < 20.0) { Hold(D > 380.f ? (Zf - C).GetSafeNormal2D() : FVector::ZeroVector); return; }
-                UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST not_noticed d=%.0f state=%s"), D, Z->GetStateName());
-                Check(false, TEXT("zephyros_notices")); Hold(FVector::ZeroVector); Next(5); return;
+                if (T < 6.0) return;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST not_noticed_on_desk state=%s"), Z->GetStateName());
+                Check(false, TEXT("zephyros_notices_on_desk")); R->Hits1 = 0; Next(25); return;
             }
-            Hold(FVector::ZeroVector);
-            UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST noticed d=%.0f t=%.1f"), D, T);
-            Check(D < AFeyZephyros::NoticeR + 30.f, TEXT("zephyros_notices"));
-            Cam(Zf + (C - Zf).GetSafeNormal2D() * 900.f + FVector((C - Zf).GetSafeNormal2D().Y, -(C - Zf).GetSafeNormal2D().X, 0.f) * 500.f + FVector(0, 0, 260.f), Zf + (C - Zf) * .5f + FVector(0, 0, 250.f));
+            const FVector Zf = FeyLocal(Z->GetActorLocation());
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_TEST noticed_on_desk t=%.1f"), T);
+            Check(T < 2.5, TEXT("zephyros_notices_on_desk"));
+            {   // from the room's side, both of them in it
+                const FVector In = (Hub - Zf).GetSafeNormal2D(), Sd(-In.Y, In.X, 0.f);
+                Cam(Zf + In * 900.f + Sd * (FVector::DotProduct(C - Zf, Sd) > 0.f ? 650.f : -650.f) + FVector(0, 0, 520.f), (C + FeyLocal(Z->GetHead())) * .5f);
+            }
             R->Hits1 = 0; Next(22); return;
         }
         if (Ph == 22)   // his lines, bent down to him with his hand open
@@ -332,8 +401,15 @@ namespace
             if (T > 8.6 && T < 9.4)   // (2026-12-07) his face close, against the user's reference (References/Feywild/zephyros-face.jpg)
             {
                 const FVector Hd = FeyLocal(Z->GetHead()), To = (C - Hd).GetSafeNormal2D();
-                Cam(Hd + To * 260.f + FVector(0, 0, -25.f), Hd + FVector(0, 0, -20.f));
+                const FVector Sd(-To.Y, To.X, 0.f);
+                Cam(Hd + To * 330.f + Sd * 110.f + FVector(0, 0, -150.f), Hd + FVector(0, 0, -30.f));   // (below his bowed face, clear of the candle)
                 if (T > 9.2 && T < 9.23) Shot(TEXT("Tower_ZephyrosFace"));
+            }
+            if (T > 9.5 && T < 10.4)   // (2026-12-07) his cloud hair from the side: the receding line (References/Feywild/zephyros-cloud-hair.png)
+            {
+                const FVector Hd = FeyLocal(Z->GetHead()), To = (C - Hd).GetSafeNormal2D(), Sd(-To.Y, To.X, 0.f);
+                Cam(Hd + Sd * 420.f + To * 160.f + FVector(0, 0, 40.f), Hd + FVector(0, 0, 30.f));
+                if (T > 10.2 && T < 10.23) Shot(TEXT("Tower_ZephyrosCloud"));
             }
             if (T < 10.5) return;
             const float FloorZ = static_cast<float>(Z->GetActorLocation().Z);
@@ -342,11 +418,9 @@ namespace
                 Hd.Z - FloorZ, Hn.Z - FloorZ, FVector::Dist2D(Hn, Chuck->GetActorLocation()));
             Check(Z->GetLinesSpoken() == 3 && R->Hits1 == 7, TEXT("zephyros_speaks"));
             Check(Z->GetKneel() > .7f && Hd.Z - FloorZ < Z->GetHeight() - 120.f, TEXT("zephyros_bends_down"));
-            Check(Hn.Z - FloorZ < 330.f && FVector::Dist2D(Hn, Chuck->GetActorLocation()) < FVector::Dist2D(Z->GetActorLocation(), Chuck->GetActorLocation()), TEXT("zephyros_hand_out"));
+            Check(Hn.Z - FloorZ < 480.f && FVector::Dist2D(Hn, Chuck->GetActorLocation()) < 320.f, TEXT("zephyros_hand_out"));
             Uncam();
-            // back to the study's own spot, for the walk into the wind (Ph 5)
-            Chuck->ResetAtLocation(FeySpotWorld(SpotOf(TEXT("FeyTowerStudy"))));
-            Next(5); return;
+            R->Hits1 = 0; Next(25); return;   // (then the shelf fling, and back to the study's spot for the walk into the wind)
         }
         // (2026-12-06) The griffons: four lying in their nests, two flying round outside; one warns, strikes and settles.
         if (Ph == 30)
@@ -945,6 +1019,9 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (!FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_FEY_NO_ASCEND")).IsEmpty()) { Leave57(); return; }   // (a developer's switch: the steps after it without the Ascension)
                 if (Ph == 0 || Ph == 3)
                 {
+                    // (2026-12-07, the user: on the platform after it he could not move) Play's input on as he steps up, to check it
+                    // comes back with control (the trial otherwise runs with input off).
+                    if (Ph == 0 && !Chuck->IsInFeyAscension()) if (auto* Pcon = Cast<APlayerController>(Chuck->GetController())) Chuck->EnableInput(Pcon);
                     if (!Chuck->IsInFeyAscension())
                     {
                         if (Since < 9.f) { const FVector2D Rd = (FVector2D(L) - Hub).GetSafeNormal(); Drive(FVector(-Rd.Y, Rd.X, 0.f)); return; }
@@ -998,6 +1075,8 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_ARRIVED at=%s from_platform=%.0f feet=%.0f foot=%.0f ground=%d drawn=%d"), *L.ToCompactString(), FVector2D::Distance(FVector2D(L), Pc), Fz, TowerFoot(), Chuck->GetCharacterMovement()->IsMovingOnGround(), AFeyMap::bAscended);
                         Check(FVector2D::Distance(FVector2D(L), Pc) < PlatformRadius() && FMath::Abs(Fz - TowerFoot()) < 30.f && Chuck->GetCharacterMovement()->IsMovingOnGround(), TEXT("ascension_on_platform"));
                         Check(AFeyMap::bAscended, TEXT("stair_drawn_up"));
+                        Check(Chuck->InputEnabled() && !Chuck->IsInFallCutscene(), TEXT("ascension_gives_control"));
+                        if (auto* Pcon = Cast<APlayerController>(Chuck->GetController())) Chuck->DisableInput(Pcon);
                         return;
                     }
                     // (2026-12-06, slice 2) in at the open doors, through the vestibule and under the curtain into the hall (short of the

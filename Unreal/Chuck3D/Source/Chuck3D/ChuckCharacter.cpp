@@ -4068,7 +4068,7 @@ void AChuckCharacter::BeginFeyAscension()
     Movement->DisableMovement();
     SetActorEnableCollision(false);
     bAscensionInput=false;
-    if(auto* PC=Cast<APlayerController>(Controller)) { bAscensionInput=InputComponent && PC->IsInputComponentInStack(InputComponent); DisableInput(PC); }
+    if(auto* PC=Cast<APlayerController>(Controller)) { bAscensionInput=InputEnabled(); DisableInput(PC); }   // (2026-12-07: the pawn's input is never in the controller's stack, so the old test was always false and play stayed frozen on the platform)
     TalkingTo.Reset(); TalkLine=0;
     LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
     bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false; LadderIndex=-1;
@@ -4509,12 +4509,20 @@ void AChuckCharacter::BeginVortex()
     SetClip(EClip::JumpLoop, 0, .3f);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_IN at=%s vz=%.0f"), *GetActorLocation().ToCompactString(), Movement->Velocity.Z);
 }
-void AChuckCharacter::EndVortex()
+void AChuckCharacter::EndVortex(const FVector& FlingDir)
 {
     if (Gait != EGait::Vortex) return;
     auto* Movement = GetCharacterMovement();
     Movement->SetMovementMode(MOVE_Falling);
     Movement->Velocity.Z = FMath::Min(Movement->Velocity.Z, 120.);
+    // (2026-12-07, the user: to the bookshelves by jumping out of the vortex) Rising (Jump held) out of its side, the wind flings
+    // him out in a long arc, about 9 m: onto a shelf, the desk, a high top, if he leaves at the right height and place.
+    if (!FlingDir.IsNearlyZero())
+    {
+        Movement->Velocity = FlingDir.GetSafeNormal2D() * VortexFlingSpeed + FVector(0, 0, VortexFlingUp);
+        ++VortexFlings;
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_VORTEX_FLING n=%d at=%s dir=%s"), VortexFlings, *GetActorLocation().ToCompactString(), *FlingDir.GetSafeNormal2D().ToCompactString());
+    }
     Gait = EGait::Air;
     AirApexZ = static_cast<float>(GetActorLocation().Z);
     PreviousMotionLocation = GetActorLocation();
@@ -4532,8 +4540,6 @@ void AChuckCharacter::UpdateVortex(float DeltaSeconds)
     const FVector At = GetActorLocation();
     const FVector Off(At.X - W->Base.X, At.Y - W->Base.Y, 0.);
     const float R = static_cast<float>(Off.Size());
-    // Out of its side: gravity again.
-    if (R > W->Radius + 15.f) { EndVortex(); return; }
     // The stick (camera-relative) drifts him across; let go, the wind draws him back toward its middle and turns him round it.
     FVector Want = TestHold;
     if (Want.IsNearlyZero())
@@ -4542,13 +4548,21 @@ void AChuckCharacter::UpdateVortex(float DeltaSeconds)
         Want = View.Vector() * InputForward + FRotationMatrix(View).GetUnitAxis(EAxis::Y) * SideInput();
     }
     Want = Want.GetClampedToMaxSize(1.);
+    const float Up = bTestVortexLift ? TestVortexLift : (IsActionHeld(TEXT("Jump")) ? 1.f : 0.f) - (IsActionHeld(TEXT("Dodge")) ? 1.f : 0.f);
+    // Out of its side: gravity again; rising and pushing out, flung (EndVortex).
+    if (R > W->Radius + 15.f)
+    {
+        const FVector OutDir = Off / FMath::Max(1., static_cast<double>(R));
+        const bool bFling = Up > 0.f && Want.SizeSquared() > .25 && FVector::DotProduct(Want.GetSafeNormal2D(), OutDir) > .3;
+        EndVortex(bFling ? Want.GetSafeNormal2D() : FVector::ZeroVector);   // (the way he pushes: aimed)
+        return;
+    }
     FVector HWant = Want * 300.;
     if (Want.SizeSquared() < .01) HWant = -Off * .6;
     HWant += FVector(-Off.Y, Off.X, 0.).GetSafeNormal() * 45. * FMath::Clamp(R / 120.f, 0.f, 1.f);
     FVector V = Movement->Velocity;
     const FVector H = FMath::VInterpTo(FVector(V.X, V.Y, 0.), HWant, DeltaSeconds, 4.f);
     // Up and down: Jump held rises, Roll held sinks; neither, he hangs in it, bobbing. A fall into it is caught.
-    const float Up = bTestVortexLift ? TestVortexLift : (IsActionHeld(TEXT("Jump")) ? 1.f : 0.f) - (IsActionHeld(TEXT("Dodge")) ? 1.f : 0.f);
     const float VzWant = Up > 0 ? 680.f * Up : Up < 0 ? 620.f * Up : 22.f * FMath::Sin(VortexClock * 1.6f);
     float Vz = FMath::FInterpTo(static_cast<float>(V.Z), VzWant, DeltaSeconds, Up == 0 ? 2.6f : 3.5f);
     if (At.Z < W->BottomZ) Vz = FMath::Max(Vz, static_cast<float>(W->BottomZ - At.Z) * 3.f);

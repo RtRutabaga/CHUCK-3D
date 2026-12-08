@@ -8,6 +8,12 @@
 #include "GroomComponent.h"
 #include "NPCGroom.h"
 #include "Kismet/GameplayStatics.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
@@ -21,6 +27,17 @@ namespace
     struct FLine { float At, For; const TCHAR* Text; };
     const FLine Lines[] = { {1.2f, 2.8f, TEXT("Hello little friend!")}, {4.4f, 2.0f, TEXT("...")}, {6.8f, 3.0f, TEXT("Yes... YES!")} };
     constexpr int32 NumLines = UE_ARRAY_COUNT(Lines);
+    constexpr int32 MaxPuffs = 220;
+    float Smooth01(float X) { X = FMath::Clamp(X, 0.f, 1.f); return X * X * (3.f - 2.f * X); }
+    // A quad facing the eye (its +Z), turned Spin about that axis, Size cm across (as AFeySpores).
+    FTransform Billboard(const FVector& P, const FVector& Eye, float Spin, float Size)
+    {
+        FVector Z = Eye - P; if (!Z.Normalize()) Z = FVector::UpVector;
+        FVector X0 = FVector::CrossProduct(FMath::Abs(Z.Z) > .98f ? FVector::ForwardVector : FVector::UpVector, Z).GetSafeNormal();
+        const FVector Y0 = FVector::CrossProduct(Z, X0);
+        float S, C; FMath::SinCos(&S, &C, Spin);
+        return FTransform(FMatrix(X0 * C + Y0 * S, Y0 * C - X0 * S, Z, FVector::ZeroVector).ToQuat(), P, FVector(Size / 100.f));
+    }
 }
 
 AFeyZephyros::AFeyZephyros()
@@ -28,6 +45,16 @@ AFeyZephyros::AFeyZephyros()
     PrimaryActorTick.bCanEverTick = true;
     Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     SetRootComponent(Root);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Quad(TEXT("/Engine/BasicShapes/Plane.Plane"));
+    Mist = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Mist"));
+    Mist->SetupAttachment(Root);
+    Mist->SetStaticMesh(Quad.Object);
+    Mist->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Mist->SetCastShadow(false);
+    Mist->SetMobility(EComponentMobility::Movable);
+    Mist->SetUsingAbsoluteLocation(true); Mist->SetUsingAbsoluteRotation(true); Mist->SetUsingAbsoluteScale(true);
+    Mist->NumCustomDataFloats = 6;
+    MistRand.Initialize(1207);
     Body = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Body"));
     Body->SetupAttachment(Root);
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -61,6 +88,11 @@ void AFeyZephyros::Init(const FVector& InFeet, float InYaw, const FVector& DeskT
     USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/FeyTrio/FeyZephyros/SK_FeyZephyros.SK_FeyZephyros"));
     if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("CHUCK_FEY_ZEPHYROS_MISSING mesh")); return; }
     Body->SetSkinnedAssetAndUpdate(Mesh);
+    if (UMaterialInterface* Cloud = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/Spores/M_FeySporeCloud.M_FeySporeCloud"))) Mist->SetMaterial(0, Cloud);
+    {
+        TArray<FTransform> Zero; Zero.Init(FTransform(FQuat::Identity, Feet, FVector::ZeroVector), MaxPuffs);
+        Mist->AddInstances(Zero, false, true);
+    }
     if (!Pose.Init(Mesh)) return;
     bool bAll = true;
     for (int32 I = 0; I < BIndexL; ++I) { Bone[I] = Pose.Find(BoneNames[I]); bAll &= Bone[I] != INDEX_NONE; }
@@ -93,11 +125,12 @@ void AFeyZephyros::Init(const FVector& InFeet, float InYaw, const FVector& DeskT
             Palm[S] = N;
         }
     }
-    // 24 ft: his height measured on the mesh at rest.
+    // 30 ft: his height measured on the mesh at rest.
     const FBoxSphereBounds Bn = Mesh->GetImportedBounds();
     const float RestH = static_cast<float>(Bn.Origin.Z + Bn.BoxExtent.Z);
     Scale = RestH > 10.f ? TargetHeight / RestH : 4.1f;
     Body->SetRelativeScale3D(FVector(Scale));
+    Block->SetCapsuleSize(100.f, TargetHeight * .5f);   // (his legs and robe; the vortex's way to the desk's end passes beside him) Block->SetRelativeLocation(FVector(0.f, 0.f, TargetHeight * .5f));
     Body->SetRelativeRotation(FRotator(0.f, -static_cast<float>(Fw.Rotation().Yaw), 0.f));
     Height = RestH * Scale;
     LookAt = LookGoal = Body->GetComponentTransform().InverseTransformPosition(DeskEdge + Dir * 60.f);
@@ -142,6 +175,7 @@ void AFeyZephyros::Tick(float Dt)
     Clock += Dt; StateClock += Dt;
     Think(Dt);
     Animate(Dt);
+    UpdateMist(Dt);
     if (Grooms.Num()) ChuckGroom::Want(this, GetHead());   // (strands stay white near the study's unshadowed lights)
 }
 
@@ -153,8 +187,11 @@ void AFeyZephyros::Think(float Dt)
     if (Chuck && !Chuck->IsAstral() && !Chuck->IsInVortex())
     {
         At = Chuck->GetActorLocation();
-        bThere = FeyTowerInside::FloorOf(static_cast<float>(FeyLocal(At).Z)) == 1 && At.Z > Feet.Z - 100.f;
-        bNear = bThere && FVector::Dist2D(At, Feet) < NoticeR;
+        // (2026-12-07, the user) Only on his desk: on the floor he pays Chuck no heed.
+        const FVector Lf = FeyLocal(At) - FVector(0, 0, Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        bThere = FeyTowerInside::OnDesk(Lf, DeskMargin);
+        bNear = FeyTowerInside::OnDesk(Lf, 0.f);
+        Low = FMath::Clamp(1.f - static_cast<float>(At.Z - Feet.Z) / (Height * .5f), .15f, 1.f);
     }
     const FTransform C = Body->GetComponentTransform();
     switch (State)
@@ -182,9 +219,9 @@ void AFeyZephyros::Think(float Dt)
             const float Want = static_cast<float>((At - Feet).Rotation().Yaw);
             Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(Yaw, Want), -45.f * Dt, 45.f * Dt);
             LookGoal = C.InverseTransformPosition(At + FVector(0, 0, 30.f));
-            // the hand: just before him, a little over the floor (or what he stands on)
+            // the hand: just before him on the desk, palm up
             const FVector Toward = (Feet - At).GetSafeNormal2D();
-            ReachGoal = C.InverseTransformPosition(At + Toward * 70.f + FVector(0, 0, 10.f));
+            ReachGoal = C.InverseTransformPosition(At + Toward * 80.f - FVector(0, 0, Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 10.f));
         }
         const float Turned = 1.f - FMath::Clamp(FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, static_cast<float>((At - Feet).Rotation().Yaw))) / 60.f, 0.f, 1.f);
         // (2026-12-07) Sooner: at "Hello little friend!" (1.2 s) he had barely begun to bend.
@@ -199,7 +236,7 @@ void AFeyZephyros::Think(float Dt)
             Excite = Yes > 0.f && Yes < 1.6f ? FMath::Sin(PI * Yes / 1.6f) : 0.f;
             if (TalkClock > Lines[NumLines - 1].At + Lines[NumLines - 1].For) { TalkClock = -1.f; bSpoken = true; Excite = 0.f; }
         }
-        const bool bGone = !bThere || FVector::Dist2D(At, Feet) > ReleaseR;
+        const bool bGone = !bThere;
         if (bGone && TalkClock < 0.f) { if ((AwayClock += Dt) > 2.f) { State = EState::Return; StateClock = 0.f; } }
         else AwayClock = 0.f;
         break;
@@ -228,7 +265,7 @@ void AFeyZephyros::Animate(float Dt)
     const float AtDesk = (1.f - Kneel) * (State == EState::Work || State == EState::Return ? 1.f : FMath::Max(0.f, 1.f - Reach * 1.5f));
     const float Lean = FMath::Lerp(FMath::Lerp(36.f, 14.f, Think_), 64.f, Kneel) + 1.2f * Breath - 6.f * Excite;
     const float LegLen = Pose.Len[Bone[BThighL]] + Pose.Len[Bone[BCalfL]];
-    const float Drop = Kneel * .38f * LegLen;   // (2026-12-07: lower; he crouches to the little one)
+    const float Drop = Kneel * .38f * LegLen * Low;   // (2026-12-07: he crouches to the little one, as low as he is)
     auto Bend = [&](float Deg) { const float A = FMath::DegreesToRadians(Deg); return FQuat::FindBetweenNormals(Up, (Up * FMath::Cos(A) + Fw * FMath::Sin(A)).GetSafeNormal()); };
     auto LookTurn = [&](int32 B, float Weight, float MaxDeg)
     {
@@ -295,4 +332,86 @@ void AFeyZephyros::Animate(float Dt)
         }
     }
     Pose.Apply(Body);
+}
+
+void AFeyZephyros::UpdateMist(float Dt)
+{
+    // (2026-12-07, the user's reference References/Feywild/zephyros-cloud-hair.png) Cloud for hair, in a receding line: off the
+    // sides above the ears and round the back to the crown, none over the brow; and a thin fog drifting down through the beard.
+    if (!Mist || !Pose.bReady) return;
+    const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    if (!PC || !PC->PlayerCameraManager) return;
+    const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+    const FTransform C = Body->GetComponentTransform();
+    const FQuat Hq = Pose.Turned[Bone[BHead]];
+    const FVector Up = C.TransformVectorNoScale(Hq.RotateVector(FVector::UpVector)).GetSafeNormal();
+    FVector Fwd = C.TransformVectorNoScale(Hq.RotateVector(Fw)); Fwd = (Fwd - Up * FVector::DotProduct(Fwd, Up)).GetSafeNormal();
+    const FVector Left = FVector::CrossProduct(Up, Fwd);
+    const float R = Height * .062f;                               // the skull's half height (world cm)
+    const FVector O = GetHead() + Up * (R * .78f) + Fwd * (R * .12f);   // the skull's middle
+    auto World = [&](const FVector& L) { return O + Fwd * (L.X * R) + Left * (L.Y * R) + Up * (L.Z * R); };
+    const bool bNear = FVector::Dist(Eye, O) < 9000.f;
+    // Spawn.
+    if (bNear)
+    {
+        HairCarry += Dt * 22.f; BeardCarry += Dt * 10.f;
+        while (HairCarry >= 1.f && Puffs.Num() < MaxPuffs)
+        {
+            HairCarry -= 1.f;
+            FPuff P;
+            const float Th = FMath::DegreesToRadians(MistRand.FRandRange(78.f, 180.f)) * (MistRand.FRand() < .5f ? -1.f : 1.f);   // from the brow round
+            const float Back = (FMath::Abs(Th) - FMath::DegreesToRadians(78.f)) / FMath::DegreesToRadians(102.f);              // 0 at the temple, 1 behind
+            const float H = MistRand.FRandRange(-.4f, FMath::Lerp(.25f, .72f, Back));                                         // receding: higher behind
+            const float Rh = FMath::Sqrt(FMath::Max(0.f, 1.f - H * H));
+            const FVector Dir(FMath::Cos(Th) * Rh * .95f, FMath::Sin(Th) * Rh * .86f, H);
+            P.L = Dir * 1.06f + Dir.GetSafeNormal() * MistRand.FRandRange(0.f, .12f);
+            P.V = Dir.GetSafeNormal() * MistRand.FRandRange(.06f, .14f) + FVector(-MistRand.FRandRange(.03f, .08f), 0.f, MistRand.FRandRange(.02f, .07f));
+            P.Life = MistRand.FRandRange(3.2f, 5.2f); P.Size0 = MistRand.FRandRange(.75f, 1.05f); P.Size1 = P.Size0 * MistRand.FRandRange(1.35f, 1.7f);
+            P.Frame = MistRand.FRand() * 64.f; P.Rate = MistRand.FRandRange(2.f, 3.5f); P.Spin = MistRand.FRand() * 2.f * PI; P.SpinRate = MistRand.FRandRange(-.25f, .25f);
+            P.Peak = MistRand.FRandRange(.55f, .75f);
+            Puffs.Add(P);
+        }
+        // (the beard: from under the lower lip down its length, in front of the chest)
+        const float BeardLen = 62.f * Scale / R;
+        while (BeardCarry >= 1.f && Puffs.Num() < MaxPuffs)
+        {
+            BeardCarry -= 1.f;
+            FPuff P; P.bBeard = true;
+            const float S = FMath::Pow(MistRand.FRand(), .8f);
+            P.L = FVector(.78f + .25f * S, MistRand.FRandRange(-.28f, .28f) * (1.f - .55f * S), -1.15f - S * BeardLen);
+            P.V = FVector(MistRand.FRandRange(-.01f, .04f), MistRand.FRandRange(-.03f, .03f), -MistRand.FRandRange(.03f, .09f));
+            P.Life = MistRand.FRandRange(2.8f, 4.2f); P.Size0 = MistRand.FRandRange(.4f, .55f); P.Size1 = P.Size0 * MistRand.FRandRange(1.5f, 1.9f);
+            P.Frame = MistRand.FRand() * 64.f; P.Rate = MistRand.FRandRange(2.f, 3.f); P.Spin = MistRand.FRand() * 2.f * PI; P.SpinRate = MistRand.FRandRange(-.2f, .2f);
+            P.Peak = MistRand.FRandRange(.24f, .34f);
+            Puffs.Add(P);
+        }
+    }
+    // Drift, slowed by the air; the hair's lift and lean back, the beard's slow fall and sway.
+    for (int32 I = Puffs.Num() - 1; I >= 0; --I)
+    {
+        FPuff& P = Puffs[I]; P.Age += Dt;
+        if (P.Age >= P.Life || !bNear) { Puffs.RemoveAtSwap(I); continue; }
+        P.V *= FMath::Exp(-.35f * Dt);
+        if (P.bBeard) P.V.Y += FMath::Sin(Clock * .9f + P.Frame) * .02f * Dt;
+        P.L += P.V * Dt; P.Frame += P.Rate * Dt; P.Spin += P.SpinRate * Dt;
+    }
+    // Draw.
+    TArray<FTransform> X; X.Init(FTransform(FQuat::Identity, Eye, FVector::ZeroVector), Mist->GetInstanceCount());
+    int32 N = 0; HairPuffs = BeardPuffs = 0;
+    for (const FPuff& P : Puffs)
+    {
+        if (N >= X.Num()) break;
+        const float A = P.Age / P.Life;
+        X[N] = Billboard(World(P.L), Eye, P.Spin, R * FMath::Lerp(P.Size0, P.Size1, Smooth01(A * 1.2f)));
+        const float Op = P.Peak * Smooth01(A / .2f) * (1.f - Smooth01((A - .45f) / .55f));
+        const float Data[6] = {P.Frame, P.bBeard ? .3f : .6f, Op, .96f, .97f, 1.f};
+        Mist->SetCustomData(N, MakeArrayView(Data, 6), false);
+        (P.bBeard ? BeardPuffs : HairPuffs)++;
+        ++N;
+    }
+    Mist->BatchUpdateInstancesTransforms(0, X, true, false, true);
+    Mist->MarkRenderStateDirty();
+    if (FMath::Fmod(Clock, 4.f) < Dt)
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ZEPHYROS_MIST hair=%d beard=%d skull=%s first=%s eye_d=%.0f r=%.0f mat=%s instances=%d"), HairPuffs, BeardPuffs, *O.ToCompactString(),
+            Puffs.Num() ? *World(Puffs[0].L).ToCompactString() : TEXT("-"), FVector::Dist(Eye, O), R, Mist->GetMaterial(0) ? *Mist->GetMaterial(0)->GetName() : TEXT("none"), Mist->GetInstanceCount());
 }

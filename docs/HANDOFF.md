@@ -12,14 +12,18 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     the navigation orb) and the Aerie under the hat (four nests, open arches), all to a cloud giant's scale.
   - **The vortex** is the only way between floors: walking in, the wind holds him; Jump held rises, Dodge held sinks, the
     stick drifts him, and out of its side he drops onto the floor he is level with. Falling into it catches him.
-  - **Zephyros (December 7):** 24 ft, at his desk; when Chuck comes near he turns, bends down with his hand open and
-    says "Hello little friend!", "...", "Yes... YES!" (2D game lines, subtitles only). Grey wrinkled skin, pale grey eyes,
-    big ears with gold plugs and a thin strand beard, after the user's reference (`References/Feywild/zephyros-face.jpg`;
-    its starred collar not made).
+  - **Zephyros (December 7, evening, after the user's notes):** 30 ft, at his desk. He notices Chuck only when Chuck is
+    on the desk (the future way to advance: a vortex fling onto it; the lore cutscene and a golden-cigarette lure are not
+    built). Then he turns, bends down with his hand open and says "Hello little friend!", "...", "Yes... YES!" (2D game
+    lines, subtitles only). Grey wrinkled skin, pale grey eyes, big ears with gold plugs, a slimmer strand beard with a
+    little fog, receding cloud "hair" (mist, no real hair), gold stars on the purple robe; no collar.
+  - **Getting about:** the Ascension now hands control back on the platform (he had been frozen). Out of the vortex's
+    side while rising, with the stick outward, he is flung (950 cm/s) and can reach the desk or the bookshelf. The
+    ladders are no longer climbable (too big); collision added to the scrolls, books, desk things and the rest.
   - **Griffons:** four rest in the Aerie's nests, warn when he comes close, then strike (knockback, one Sanity) and
     settle; two circle outside.
-  - Package verified (`Local/verify-package-20261207-150728.log`: 51 steps, CHUCK_PACKAGE_VERIFIED_ALL, none retried) and
-    promoted as **ZephyrosGriffons**. Not played by hand. See [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
+  - Package verified (`Local/verify-package-20261207-183216.log`: 51 steps, CHUCK_PACKAGE_VERIFIED_ALL, none retried) and
+    promoted as **ZephyrosCloud**. Not played by hand. See [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Interrupted moves, a fairer bog, the hag's cottage opened, jumping onto mounts (December 6, Claude):** the user's list.
   - **Grabbed or thrown, he can no longer act:** a roll pressed while a lemure held him was kept and fired on the crash
     landing, leaving him floating on his side. Now roll, jump, slash and talk do nothing while held or thrown and leave

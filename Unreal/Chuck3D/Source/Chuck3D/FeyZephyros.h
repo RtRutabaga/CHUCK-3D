@@ -6,15 +6,16 @@
 
 class UPoseableMeshComponent;
 class UCapsuleComponent;
+class UInstancedStaticMeshComponent;
 
 /**
  * Zephyros, the cloud giant, in his study (Claude, 2026-12-06; docs/regions/ZEPHYROS-TOWER.md slice 2, the user's
  * specification): 24 ft tall (measured in world space), a kit human (SourceAssets/NPCs/Fey/trio.json FeyZephyros: bald,
  * a long white beard, purple robes with gold), posed here in code (FChuckBonePose).
  *
- * He stands bent over his desk, hands on it, studying, now and then straightening to think. When Chuck comes near on the
- * study's floor he notices: turns to him, bends down low with his right hand held open, palm up, and speaks the 2D game's
- * first panels (CHUCK-game data/dialogue/zephyros.json; subtitles: no recording yet): "Hello little friend!", "...",
+ * He stands bent over his desk, hands on it, studying, now and then straightening to think. (2026-12-07, the user) He pays
+ * Chuck no heed on the floor; only when Chuck is up on his desk (from the vortex) does he notice: turns to him, bends down over
+ * the desk with his right hand held open, palm up, beside him, and speaks the 2D game's first panels (CHUCK-game data/dialogue/zephyros.json; subtitles: no recording yet): "Hello little friend!", "...",
  * "Yes... YES!". When Chuck goes he straightens and turns back to his work. He speaks once a visit; after that he still
  * bends and offers his hand.
  */
@@ -41,20 +42,32 @@ public:
     float GetKneel() const { return Kneel; }
     int32 GetLinesSpoken() const { return LinesSpoken; }
     int32 GetNotices() const { return Notices; }
+    /** The cloud on his head and in his beard: puffs drawn now (hair, beard). */
+    int32 GetHairPuffs() const { return HairPuffs; }
+    int32 GetBeardPuffs() const { return BeardPuffs; }
     /** His right hand (world), and how far it is from Chuck. */
     FVector GetHand() const;
     /** His head (world). */
     FVector GetHead() const;
-    /** How near Chuck must come on the study's floor (from his feet) to be noticed, and how far to be let go. */
-    static constexpr float NoticeR = 650.f;
-    static constexpr float ReleaseR = 1100.f;
-    static constexpr float TargetHeight = 731.5f;   // 24 ft
+    /** How far off the desk's top (cm) Chuck may be and still be his (a hop, the edge). */
+    static constexpr float DeskMargin = 30.f;
+    static constexpr float TargetHeight = 914.4f;   // 30 ft (2026-12-07, the user: "a bit too small"; was 24 ft)
 
 private:
     UPROPERTY() USceneComponent* Root = nullptr;
     UPROPERTY() UPoseableMeshComponent* Body = nullptr;
     UPROPERTY() UCapsuleComponent* Block = nullptr;
     UPROPERTY() TArray<class UGroomComponent*> Grooms;
+    // (2026-12-07, the user's reference: "fog/cloud making head hair (in a receding hairline position)", and fog with the beard)
+    // Soft billows of the CC0 WispySmoke flipbook (M_FeySporeCloud, as AFeySpores), on camera-facing quads, rising off the back and
+    // sides of his head and drifting down his beard, kept in his head's frame so they follow it.
+    UPROPERTY() UInstancedStaticMeshComponent* Mist = nullptr;
+    struct FPuff { FVector L = FVector::ZeroVector, V = FVector::ZeroVector; float Age = 0, Life = 4, Size0 = .5f, Size1 = 1.f, Frame = 0, Rate = 3, Spin = 0, SpinRate = 0, Peak = .3f; bool bBeard = false; };
+    TArray<FPuff> Puffs;
+    float HairCarry = 0.f, BeardCarry = 0.f;
+    int32 HairPuffs = 0, BeardPuffs = 0;
+    FRandomStream MistRand;
+    void UpdateMist(float Dt);
 
     void Think(float Dt);
     void Animate(float Dt);
@@ -72,6 +85,7 @@ private:
     FVector Feet = FVector::ZeroVector, DeskEdge = FVector::ZeroVector;   // world
     float HomeYaw = 0.f, Yaw = 0.f;
     float Clock = 0.f, StateClock = 0.f, AwayClock = 0.f, TalkClock = -1.f;
+    float Low = 1.f;                           // how low he bends for Chuck (1: to the floor; less: to the desk)
     float Kneel = 0.f, Reach = 0.f, Think_ = 0.f, NextThink = 12.f, ThinkClock = 99.f, Excite = 0.f;
     FVector LookAt = FVector::ZeroVector, LookGoal = FVector::ZeroVector, ReachGoal = FVector::ZeroVector;   // component space
     bool bSpoken = false;

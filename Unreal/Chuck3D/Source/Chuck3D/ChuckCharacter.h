@@ -489,6 +489,11 @@ public:
     /** Tests: the lift held (1 up, -1 down, 0 hover); clear with bOn false to read the keys again. */
     void SetTestVortexLift(float Up, bool bOn = true) { TestVortexLift = Up; bTestVortexLift = bOn; }
     int32 GetVortexEntries() const { return VortexEntries; }
+    /** Times the wind has flung him out of the column's side (Jump held, drifting out). */
+    int32 GetVortexFlings() const { return VortexFlings; }
+    /** The fling's speed out (cm/s) and up. */
+    static constexpr float VortexFlingSpeed = 950.f;
+    static constexpr float VortexFlingUp = 300.f;
     AFeyJelly* GetJellyMount() const { return IsJellyHanging() ? JellyMount.Get() : nullptr; }
     AFeyJelly* GetJellyPrompt() const;
     bool IsRideMounting() const;
@@ -904,12 +909,12 @@ private:
     void UpdateJellyHang(float DeltaSeconds);
     bool CanEnterVortex() const;
     void BeginVortex();
-    void EndVortex();
+    void EndVortex(const FVector& FlingDir = FVector::ZeroVector);
     void UpdateVortex(float DeltaSeconds);
     bool IsActionHeld(FName Action) const;
     float VortexClock = 0.f, TestVortexLift = 0.f;
     bool bTestVortexLift = false;
-    int32 VortexEntries = 0;
+    int32 VortexEntries = 0, VortexFlings = 0;
     FVector RideFrom = FVector::ZeroVector;
     float RideClock = 0.f, RideIdle = 0.f, RideDraw = 0.f, RideStartYaw = 0.f;
     bool bRideThrown = false;   // (thrown off it: the throw's crash costs nothing, and no wall slam)

@@ -29,7 +29,10 @@ namespace FeyTowerInside
         float OrbR = 0;
         FVector Zephyros = FVector::ZeroVector;  // where he stands at his desk (his feet), and the way he faces there (deg)
         float ZephyrosYaw = 0;
-        FVector DeskTop = FVector::ZeroVector;   // the middle of the desk's top
+        FVector DeskTop = FVector::ZeroVector;   // the open spellbook on the desk's top
+        FVector DeskC = FVector::ZeroVector;     // the middle of the desk's top (at the top), its yaw and half size
+        float DeskYaw = 0;
+        FVector2D DeskHalf = FVector2D::ZeroVector;
         TArray<FNest> Nests;
         TArray<FVector> HallLamps, StudyLamps, AerieLamps;   // warm lights (lanterns, candles)
         TArray<FVector> StudyWindows;            // the stained glass' middles (their light falls in)
@@ -47,4 +50,6 @@ namespace FeyTowerInside
     int32 FloorOf(float LocalZ);
     /** Whether a local point is inside the tower's walls (any floor). */
     bool Inside(const FVector& Local);
+    /** Whether a local point (feet or middle) is on Zephyros' desk's top: within it by Margin, up to Above over it. */
+    bool OnDesk(const FVector& Local, float Margin = 0.f, float Above = 160.f);
 }

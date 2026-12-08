@@ -87,7 +87,7 @@
    "macro": {"gender": 1.0, "age": 0.93, "muscle": 0.35, "weight": 0.5, "height": 0.75, "proportions": 0.6, "cupsize": 0.5, "firmness": 0.3, "race": {"african": 0.0, "asian": 0.05, "caucasian": 0.95}},
    "targets": {"head-scale-vert-incr": 0.35, "forehead-scale-vert-incr": 0.5, "head-oval": 0.4, "head-age-incr": 0.6, "nose-hump-incr": 0.0, "nose-point-width-incr": 0.6, "nose-flaring-incr": 0.5, "nose-nostrils-width-incr": 0.5, "nose-volume-incr": 0.35, "nose-scale-vert-incr": 0.15, "nose-width3-incr": 0.3, "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-cheek-volume-decr": 0.3, "r-cheek-volume-decr": 0.3, "l-eye-bag-incr": 0.6, "r-eye-bag-incr": 0.6, "l-eye-eyefold-down": 0.6, "r-eye-eyefold-down": 0.6, "l-eye-height2-decr": 0.35, "r-eye-height2-decr": 0.35, "l-eye-scale-decr": 0.2, "r-eye-scale-decr": 0.2, "mouth-laugh-lines-out": 0.7, "mouth-upperlip-volume-decr": 0.5, "mouth-lowerlip-volume-decr": 0.3, "mouth-scale-horiz-incr": 0.2, "chin-prominent-incr": 0.35, "chin-width-incr": 0.25, "l-ear-scale-incr": 0.6, "r-ear-scale-incr": 0.6, "l-ear-lobe-incr": 1.0, "r-ear-lobe-incr": 1.0, "l-ear-scale-vert-incr": 0.4, "r-ear-scale-vert-incr": 0.4, "l-ear-wing-incr": 0.35, "r-ear-wing-incr": 0.35, "neck-scale-horiz-decr": 0.15, "expr:mouth-corner-puller": 0.5, "expr:eyebrows-left-up": 0.2, "expr:eyebrows-right-up": 0.2},
    "skin": "old_caucasian_male",
-   "skin_tint": [0.6, 0.6, 0.6],
+   "skin_tint": [0.46, 0.46, 0.47],
    "eyes": "grey",
    "eyebrows": "eyebrow010",
    "brow_texture": "SourceAssets/NPCs/Humans/Textures/eyebrow010_grey.png",
@@ -95,15 +95,15 @@
    "eyelashes": "eyelashes01",
    "face": true,
    "hair": null,
-   "beard": {"length": 0.62, "width": 0.05, "clear": 0.04, "braids": false, "cheek": 0.035, "bushy": false, "depth": 0.05, "cards": 24, "lying_cards": 90, "fluff_cards": 70, "sideburn_cards": 20, "sideburn_width": 0.012, "moustache_size": 0.4, "card_scale": 0.6, "tint": [0.82, 0.81, 0.84], "strand_tint": [1.0, 0.99, 1.02]},
+   "beard": {"length": 0.62, "width": 0.022, "clear": 0.04, "braids": false, "cheek": 0.035, "bushy": false, "depth": 0.05, "cards": 24, "lying_cards": 50, "fluff_cards": 40, "sideburn_cards": 0, "sideburn_width": 0.012, "moustache_size": 0.4, "card_scale": 0.6, "tint": [0.82, 0.81, 0.84], "strand_tint": [1.0, 0.99, 1.02], "jaw_x": 0.022, "sideburns": false, "moustache": false, "moustache_cards": 0},
    "earring": [
     {"side": "right", "plug": true, "radius": 0.0085, "wire": 0.0032, "tint": [1.0, 0.72, 0.3]},
     {"side": "left", "plug": true, "radius": 0.0085, "wire": 0.0032, "tint": [1.0, 0.72, 0.3]}
    ],
    "outfit": [
-    {"piece": "robe", "flare": 0.09, "cuff": 0.035, "collar": 0.03, "fabric": "velour_velvet", "folder": "SourceAssets/Surfaces/Heroes", "tint": [0.09, 0.025, 0.16]},
+    {"piece": "robe", "flare": 0.09, "cuff": 0.035, "collar": 0.03, "fabric": "velour_velvet", "folder": "SourceAssets/Surfaces/Heroes", "tint": [0.09, 0.025, 0.16], "stars": {"count": 70, "radius": 0.02, "slot": "Trim", "seed": 11}},
     {"piece": "trim", "of": "robe", "width": 0.025, "fabric": "metal_plate_02", "tint": [0.85, 0.6, 0.22]},
-    {"piece": "skirt", "fabric": "velour_velvet", "folder": "SourceAssets/Surfaces/Heroes", "tint": [0.08, 0.022, 0.145]},
+    {"piece": "skirt", "fabric": "velour_velvet", "folder": "SourceAssets/Surfaces/Heroes", "tint": [0.08, 0.022, 0.145], "stars": {"count": 40, "radius": 0.02, "slot": "Trim", "seed": 12}},
     {"piece": "belt", "z": -0.02, "fabric": "metal_plate_02", "tint": [0.85, 0.6, 0.22]},
     {"piece": "boots", "height": 0.08, "fabric": "brown_leather", "tint": [0.05, 0.03, 0.06]}
    ],
@@ -113,7 +113,7 @@
    "skin_subsurface": [0.28, 0.28, 0.32],
    "lash_colour": [0.35, 0.35, 0.37],
    "groom": [
-    {"style": "wild_thick_beard", "group": "Beard", "fill": "beard", "mass": true, "copies": 1, "spread": 0.3, "low": 0.6, "bow": 0.25, "length": 0.62, "points": 24, "keep": 0.16, "width": 0.6, "colour": [0.74, 0.73, 0.77], "root": 0.0, "grey": 0.5, "grey_colour": [0.86, 0.85, 0.89], "specular": 0.25, "roughness": 0.6, "wave": 0.8, "stray": 0.03}
+    {"style": "wild_thick_beard", "group": "Beard", "fill": "beard", "mass": true, "copies": 1, "spread": 0.08, "low": 0.6, "bow": 0.08, "length": 0.62, "points": 24, "keep": 0.18, "width": 0.4, "colour": [0.74, 0.73, 0.77], "root": 0.0, "grey": 0.5, "grey_colour": [0.86, 0.85, 0.89], "specular": 0.25, "roughness": 0.6, "wave": 0.8, "stray": 0.03}
    ]
   }
  }

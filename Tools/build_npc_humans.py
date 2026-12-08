@@ -727,7 +727,86 @@ def make_piece(body, piece, opts, material):
     if piece == 'boots': boot_feet(body, obj, opts.get('platform', 0.))
     for poly in obj.data.polygons: poly.material_index = 0; poly.use_smooth = True
     box_uv(obj, TILE_CM[opts['fabric']])
+    if opts.get('stars'): obj = add_stars(obj, opts['stars'], opts['_star_material'], body.obj)
     return obj, keep
+
+
+def add_stars(obj, spec, material, body_obj):
+    """(Zephyros, 2026-12-07: "give his purple robe some gold stars") Flat five-pointed gold stars laid on a piece's outer face,
+    scattered evenly by area: each star's points follow the cloth (projected onto it), lifted just proud of it, and skinned as
+    the cloth under it. `count`, `radius` (m), `inner` (the notches' radius over the points'), `seed`; `above`/`below` (m) keep
+    them between two heights. Their material is another slot's (the trim's gold)."""
+    import random
+    rnd = random.Random(spec.get('seed', 11))
+    R, inner, n_want = spec.get('radius', .02), spec.get('inner', .42), spec.get('count', 60)
+    lo, hi = spec.get('below', -1.), spec.get('above', 9.)
+    me = obj.data
+    me.calc_loop_triangles()
+    bvh = BVHTree.FromObject(obj, bpy.context.evaluated_depsgraph_get())
+    skin = BVHTree.FromObject(body_obj, bpy.context.evaluated_depsgraph_get())
+    # the outer face: triangles facing away from the body under them, with no more cloth over them
+    tris, areas = [], []
+    for tri in me.loop_triangles:
+        c = sum((me.vertices[i].co for i in tri.vertices), Vector()) / 3
+        if not lo < c.z < hi: continue
+        nrm = tri.normal
+        under = skin.find_nearest(c)
+        if under[0] is None or (c - under[0]).dot(nrm) <= 0: continue
+        hit = bvh.ray_cast(c + nrm * .0015, nrm, .05)
+        if hit[0] is not None: continue
+        tris.append(tri); areas.append(tri.area)
+    if not tris: return obj
+    kd = kdtree.KDTree(len(me.vertices))
+    for v in me.vertices: kd.insert(v.co, v.index)
+    kd.balance()
+    groups = {g.index: g.name for g in obj.vertex_groups}
+    total, placed, centres = sum(areas), 0, []
+    bm = bmesh.new(); dl = bm.verts.layers.deform.verify()
+    star_groups = {}
+    tries = 0
+    while placed < n_want and tries < n_want * 60:
+        tries += 1
+        x = rnd.uniform(0, total)
+        for tri, a in zip(tris, areas):
+            x -= a
+            if x <= 0: break
+        u, v = rnd.random(), rnd.random()
+        if u + v > 1: u, v = 1 - u, 1 - v
+        P = [me.vertices[i].co for i in tri.vertices]
+        c = P[0] + (P[1] - P[0]) * u + (P[2] - P[0]) * v
+        if any((c - o).length < R * 3.2 for o in centres): continue
+        centres.append(c); placed += 1
+        nrm = tri.normal.normalized()
+        t1 = nrm.cross(Vector((0, 0, 1)))
+        if t1.length < .2: t1 = nrm.cross(Vector((1, 0, 0)))
+        t1.normalize(); t2 = nrm.cross(t1)
+        spin = rnd.uniform(0, 2 * math.pi); r = R * rnd.uniform(.75, 1.15)
+        ring = []
+        for k in range(10):
+            a = spin + k * math.pi / 5
+            q = c + (t1 * math.cos(a) + t2 * math.sin(a)) * (r if k % 2 == 0 else r * inner)
+            hit = bvh.find_nearest(q)
+            if hit[0] is not None: q = hit[0] + hit[1].normalized() * .0012
+            ring.append(q)
+        hit = bvh.find_nearest(c)
+        mid = (hit[0] + hit[1].normalized() * .0016) if hit[0] is not None else c + nrm * .0016
+        vs = [bm.verts.new(q) for q in [mid] + ring]
+        for k in range(10): bm.faces.new((vs[0], vs[1 + k], vs[1 + (k + 1) % 10]))
+        # skinned as the cloth nearest each point
+        for vv in vs:
+            _, idx, _ = kd.find(vv.co)
+            for g in me.vertices[idx].groups:
+                if g.weight > 0: vv[dl][g.group] = g.weight
+    bm.normal_update()
+    stars = bpy.data.meshes.new(obj.name + '_stars'); bm.to_mesh(stars); bm.free()
+    so = bpy.data.objects.new(obj.name + '_stars', stars); bpy.context.collection.objects.link(so)
+    for gi, name in groups.items(): so.vertex_groups.new(name=name)   # (same order: the deform layer's indices are the cloth's)
+    stars.materials.append(material)
+    for poly in stars.polygons: poly.use_smooth = False
+    bpy.ops.object.select_all(action='DESELECT'); so.select_set(True); obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj; bpy.ops.object.join()
+    print(f'CHUCK_NPC_STARS {obj.name} placed={placed} of {n_want} surface_tris={len(tris)}')
+    return obj
 
 
 def soften_skirt(obj, info):
@@ -1266,11 +1345,14 @@ def make_beard(info, spec, slots):
     bm = bmesh.new()
     # 1. The jaw: face below the cheekbones, in front of the ears, clear of the nose: a blob per vertex, united by the remesh.
     cheek_z = info.eye_z - spec.get('cheek', .045)
+    # (`jaw_x`, Zephyros 2026-12-07: only the chin's middle grows it, a long thin wisp of a beard; `moustache` false: none)
+    jaw_x = spec.get('jaw_x', 1.)
     jaw = [c for i, c in enumerate(info.co) if info.bone[i] in (Body.HEAD, Body.NECK) and c.z < cheek_z and c.y < head_y - .005
-           and c.z > chin.z - .05 and not (abs(c.x) < .03 and c.z > nose.z - .016)]
+           and c.z > chin.z - .05 and not (abs(c.x) < .03 and c.z > nose.z - .016) and abs(c.x) < jaw_x]
     # The upper lip's skin, from under the nose down to the lip: the moustache grows there.
-    jaw += [c for i, c in enumerate(info.co) if info.bone[i] == Body.HEAD and abs(c.x) < .03 and mouth.top < c.z < nose.z - .008
-            and c.y < mouth.y + .02 and mouth.gap(c) > 1]
+    if spec.get('moustache', True):
+        jaw += [c for i, c in enumerate(info.co) if info.bone[i] == Body.HEAD and abs(c.x) < .03 and mouth.top < c.z < nose.z - .008
+                and c.y < mouth.y + .02 and mouth.gap(c) > 1]
     for c in jaw:
         n = Vector((c.x, c.y - head_y, 0)).normalized()
         depth = (.011 + .022 * min(1., max(0., (cheek_z - c.z) / .05))) if bushy else (.004 + .019 * min(1., max(0., (cheek_z - c.z) / .06)) ** 1.3)
@@ -1284,7 +1366,7 @@ def make_beard(info, spec, slots):
             depth = min(depth, .005 + .45 * max(0., mouth.bottom - Mouth.DOWN - c.z))
         bmesh.ops.create_icosphere(bm, subdivisions=1, radius=depth, matrix=Matrix.Translation(c + n * depth * (.55 if bushy else .3)))
     # Sideburns: a band in front of each ear from the jaw up under the helmet's rim (or to the temple bare-headed).
-    burns = sideburns(info, cheek_z, spec)
+    burns = sideburns(info, cheek_z, spec) if spec.get('sideburns', True) else []
     for c, depth in burns:
         n = Vector((c.x, (c.y - head_y) * .5, 0)).normalized()
         bmesh.ops.create_icosphere(bm, subdivisions=1, radius=depth, matrix=Matrix.Translation(c + n * depth * (.55 if bushy else .25)))
@@ -1325,7 +1407,7 @@ def make_beard(info, spec, slots):
     big = spec.get('moustache_size', 1.)
     radii = [r * big for r in (.0085, .0095, .009, .007, .0055)]
     droop, out = spec.get('moustache_droop', 0.), spec.get('moustache_out', 0.)
-    for sx in (-1, 1):
+    for sx in ((-1, 1) if spec.get('moustache', True) else ()):
         pts = []
         for x, r in zip((.003, .45 * hx, .78 * hx, .97 * hx, hx + .007), radii):
             z = rim(min(x, .97 * hx)) + r * .9 if x < hx else mouth.mid - .004
@@ -2195,6 +2277,7 @@ def build(name, spec, extra=None):
         if piece == 'bootstrap':
             item = dict(item, boots_opts=next(it for it in spec['outfit'] if it['piece'] == 'boots'))
         skirted = piece in SKIRTED or (piece == 'trim' and item['of_opts']['piece'] in SKIRTED)   # a coat skirt's trim is cut from the same helper
+        if item.get('stars'): item = dict(item, _star_material=slot_material(item['stars'].get('slot', 'Trim')))
         obj, keep = make_piece(skirt if skirted else info, piece, item, slot_material(slot))
         if skirted: (seat_skirt if spec.get('seated') else soften_skirt)(obj, info)
         meshes.append(obj)

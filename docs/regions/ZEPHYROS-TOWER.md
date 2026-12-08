@@ -199,7 +199,7 @@ its cloud, the hall with Chuck, Zephyros). Summarised here with the decisions ta
   he notices: turns, bends down low toward Chuck with a hand open on the floor near him, and speaks the 2D game's first
   panels exactly ("Hello little friend!", "...", "Yes... YES!") as subtitles (the user will supply his voice). He stays
   bent toward Chuck while he is near and goes back to his work when Chuck leaves. Chuck can ignore him, go up first and
-  come back. The full conversation and the throw are the next slice.
+  come back. The full conversation and the throw are the next slice. (2026-12-07: he now notices Chuck only on his desk; see "The user's notes after slice 2".)
 
 ### The Aerie (level 3)
 
@@ -219,3 +219,29 @@ its cloud, the hall with Chuck, Zephyros). Summarised here with the decisions ta
   `Tools/build_fey_griffon.py`, posed in code like the hare), `FeyZephyros.*` (the human kit, as the Crossroads trio, scaled
   4.1 in game), three new spots (Tower Hall, Tower Study, Tower Aerie) for respawn and the dev menu, and life steps for the
   walk in, the vortex both ways, Zephyros' notice and the griffons' warning.
+
+## The user's notes after slice 2 (2026-12-07)
+
+- **The Ascension's end:** play no longer stays frozen on the platform. `BeginFeyAscension` kept whether his input was on by
+  asking whether his InputComponent was in the controller's input stack, which is never true for a pawn's own component, so
+  it was never switched back on; it now keeps `InputEnabled()`. Life step 57 checks `ascension_gives_control`.
+- **Zephyros notices Chuck only on his desk.** On the study floor, however close, he works on (`zephyros_ignores_floor`).
+  When Chuck stands on the desk's top (`FeyTowerInside::OnDesk`) he turns, bends to him with his hand open and speaks the
+  three lines; when Chuck leaves the desk he straightens back to work. This is meant to become the way on: a jump out of the
+  vortex onto the desk (perhaps lured by a golden cigarette there) starts his lore scene, which is not built.
+- **Flinging out of the vortex:** rising (Jump held) and pushing the stick outward as he leaves the column's side throws him
+  out along the stick at 950 cm/s with a 300 cm/s lift (`EndVortex(FlingDir)`, `CHUCK_VORTEX_FLING`). From the study's height
+  this reaches the desk's end and the first bookshelf (6.1 m) at the right bearing (`vortex_fling_to_desk`,
+  `vortex_fling_to_shelf`). Leaving the column without rising, or without the stick outward, drops him as before.
+- **The ladders are no longer climbable** (too big for him); the bed's blanket still is.
+- **Collision on everything he can reach from the vortex:** floor and table scrolls, inkpot, quill, armillary, lantern, the
+  chair's bar and cushion, the crystals' cages and chains, the tent covers, globe, cushions, braces, shelf uprights and the
+  books' rows, ladder rails and rungs, the bed's headboard, finials and pillows, the lanterns, the desk's back, pigeonhole
+  scrolls, drawers and candle, the coins, the orb, potions, telescope and the Aerie's leaning sticks.
+- **Zephyros 30 ft** (914 cm), standing back from the desk.
+- **Look:** no collar. Gold star appliqués on the robe (70) and skirt (40) (`stars` in `trio.json`, `add_stars` in
+  `Tools/build_npc_humans.py`). A slimmer beard: one chin groom (`BeardJaw`, no moustache or sideburns) with a thin fog
+  drifting down through it. His head's "hair" is cloud only, in a receding line: puffs from behind the temples round the back
+  to the crown, none over the brow (`AFeyZephyros::UpdateMist`, the spore cloud flipbook, after
+  `References/Feywild/zephyros-cloud-hair.png`). The desk candle's light is dimmer (8 cd), because it bleached his grey skin
+  white when he bent over it.

@@ -44,6 +44,20 @@ namespace
     }
     // A straight tube from A to B (no lumps), Sides round.
     void Tube(FMapSurf& S, const FVector& A, const FVector& B, float R, int32 Sides, const FColor& Col) { const FVector Pts[] = {A, B}; S.Pipe(Pts, R, R, Sides, 1, Col, 0.f, nullptr, nullptr, 0.f); }
+    // (2026-12-07, the user: everything he can reach from the vortex needs its collision) A tube's collision: short yawed boxes
+    // along it, each as wide as the tube and as tall as its rise over the piece.
+    void SolidTube(FMapSurf& Solid, const FVector& A, const FVector& B, float R)
+    {
+        const FVector D = B - A; const int32 N = FMath::Max(1, FMath::CeilToInt(static_cast<float>(D.Size()) / FMath::Max(3.f * R, 25.f)));
+        const float Yaw = D.SizeSquared2D() > 1.f ? FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) : 0.f;
+        const float Hx = static_cast<float>(D.Size2D()) / N * .5f, Hz = FMath::Abs(static_cast<float>(D.Z)) / N * .5f;
+        for (int32 I = 0; I < N; ++I) Solid.Box(A + D * ((I + .5f) / N), FVector(Hx + R * .6f, R * .85f, Hz + R * .85f), Yaw, FColor::White);
+    }
+    // A round thing's collision (a lathe about a vertical axis): two boxes, square and turned 45, R across, from Z0 to Z1 over C.
+    void SolidRound(FMapSurf& Solid, const FVector& C, float R, float Z0, float Z1)
+    {
+        for (const float Yw : {0.f, 45.f}) Solid.Box(C + FVector(0, 0, (Z0 + Z1) * .5f), FVector(R * .88f, R * .88f, (Z1 - Z0) * .5f), Yw, FColor::White);
+    }
     // A flat ring (annulus) at height Z facing Up (or down), R0 to R1, Segs round, about local C.
     void Annulus(FMapSurf& S, const FVector& C, float R0, float R1, int32 Segs, bool bUp, const FColor& Col)
     {
@@ -107,9 +121,10 @@ namespace
         return Z;
     }
     // A scroll lying at C (its middle, on the floor) along Yaw, Len long; tied with a ribbon.
-    void Scroll(FMapSurf& S, const FVector& C, float Len, float Yaw, float R = 16.f)
+    void Scroll(FMapSurf& S, const FVector& C, float Len, float Yaw, float R = 16.f, FMapSurf* Solid = nullptr)
     {
         const FVector D = FRotator(0.f, Yaw, 0.f).Vector();
+        if (Solid) Solid->Box(C + FVector(0, 0, R), FVector(Len * .5f + 10.f, R, R), Yaw, Parchment);
         Tube(S, C + FVector(0, 0, R) - D * Len * .5f, C + FVector(0, 0, R) + D * Len * .5f, R, 10, Parchment);
         Tube(S, C + FVector(0, 0, R) - D * 6.f, C + FVector(0, 0, R) + D * 6.f, R + 1.5f, 10, K(KCloth, .45f, .03f, .03f));
         for (const float E : {-1.f, 1.f}) Tube(S, C + FVector(0, 0, R) + D * (Len * .5f * E), C + FVector(0, 0, R) + D * (Len * .5f + 10.f) * E, R * .35f, 8, DarkTimber);
@@ -253,6 +268,12 @@ bool FeyTowerInside::Inside(const FVector& L)
     return Z > -100.f && Z < HatBase && R < (Z < HallTop ? HallCorner : Z < StudyTop ? StudyR + 50.f : AerieEdge);
 }
 
+bool FeyTowerInside::OnDesk(const FVector& L, float Margin, float Above)
+{
+    const FVector D = FQuat(FRotator(0.f, -GLayout.DeskYaw, 0.f)).RotateVector(L - GLayout.DeskC);
+    return FMath::Abs(D.X) < GLayout.DeskHalf.X + Margin && FMath::Abs(D.Y) < GLayout.DeskHalf.Y + Margin && D.Z > -40.f && D.Z < Above;
+}
+
 void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, const FVector2D& Hub, float Foot, const FVector2D& Face)
 {
     Rs.Initialize(6123);
@@ -358,12 +379,14 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             const FVector Tt = Tc + FVector(0, 0, TableTop);
             BookPile(S, &Solid, Tt + FVector(F.Fx.X, F.Fx.Y, 0) * 120.f + FVector(F.Fy.X, F.Fy.Y, 0) * -150.f, 3, F.Yaw0 + 20.f);
             BookFlat(S, &Solid, Tt + FVector(F.Fx.X, F.Fx.Y, 0) * -180.f + FVector(F.Fy.X, F.Fy.Y, 0) * 90.f, 150.f, 230.f, 10.f, F.Yaw0 - 30.f, Parchment);   // open
-            Scroll(S, Tt + FVector(F.Fx.X, F.Fx.Y, 0) * -60.f + FVector(F.Fy.X, F.Fy.Y, 0) * -260.f, 190.f, F.Yaw0 + 70.f);
+            Scroll(S, Tt + FVector(F.Fx.X, F.Fx.Y, 0) * -60.f + FVector(F.Fy.X, F.Fy.Y, 0) * -260.f, 190.f, F.Yaw0 + 70.f, 16.f, &Solid);
             Sheet(S, Tt + FVector(F.Fx.X, F.Fx.Y, 0) * 160.f + FVector(F.Fy.X, F.Fy.Y, 0) * 150.f, 110.f, 150.f, F.Yaw0 + 10.f);
             const FVector Ink = Tt + FVector(F.Fx.X, F.Fx.Y, 0) * 40.f + FVector(F.Fy.X, F.Fy.Y, 0) * 230.f;
             const FVector2D Pot[] = {{0.f, 52.f}, {14.f, 52.f}, {16.f, 44.f}, {34.f, 30.f}, {36.f, 8.f}, {30.f, 0.f}};
             S.LatheSmooth(Ink, Pot, 16, K(KMetal, .05f, .05f, .08f), 3);
+            SolidRound(Solid, Ink, 36.f, 0.f, 52.f);
             Tube(S, Ink + FVector(0, 0, 40.f), Ink + FVector(0, 0, 330.f) + FVector(F.Fx.X, F.Fx.Y, 0) * 90.f, 3.f, 6, Bone);   // the quill's shaft
+            SolidTube(Solid, Ink + FVector(0, 0, 60.f), Ink + FVector(0, 0, 330.f) + FVector(F.Fx.X, F.Fx.Y, 0) * 90.f, 14.f);   // (with its vane)
             for (int32 I = 0; I < 6; ++I)
             {
                 const float U = .35f + I * .1f; const FVector Pq = FMath::Lerp(Ink + FVector(0, 0, 40.f), Ink + FVector(0, 0, 330.f) + FVector(F.Fx.X, F.Fx.Y, 0) * 90.f, U);
@@ -374,6 +397,7 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             const FVector Ar = Tt + FVector(F.Fx.X, F.Fx.Y, 0) * -150.f + FVector(F.Fy.X, F.Fy.Y, 0) * -100.f;
             const FVector2D Stand[] = {{0.f, 70.f}, {6.f, 66.f}, {6.f, 20.f}, {30.f, 6.f}, {32.f, 0.f}};
             S.LatheSmooth(Ar, Stand, 12, Brass, 2);
+            SolidRound(Solid, Ar, 32.f, 0.f, 70.f); SolidRound(Solid, Ar, 52.f, 70.f, 170.f);
             for (int32 I = 0; I < 3; ++I)
             {
                 const float Tilt = 25.f + 55.f * I; constexpr int32 N = 24; const FVector Cc = Ar + FVector(0, 0, 120.f);
@@ -392,6 +416,7 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             S.Box(Ln + FVector(0, 0, 4.f), FVector(48.f, 48.f, 4.f), 0.f, Brass);
             S.Box(Ln + FVector(0, 0, 162.f), FVector(50.f, 50.f, 6.f), 0.f, Brass);
             S.Box(Ln + FVector(0, 0, 80.f), FVector(28.f, 28.f, 60.f), 0.f, WarmGlow);
+            Solid.Box(Ln + FVector(0, 0, 84.f), FVector(50.f, 50.f, 84.f), 0.f, Brass);
         }
         // The stone chair, its back to the wall, facing the table: legs Chuck walks between, a seat 1.9 m up, arms, a tall back.
         {
@@ -403,12 +428,12 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             Slab(S, At(0, 0, 175.f), FVector(115.f, 120.f, 16.f), Yc, Cs);
             for (const float Y : {-1.f, 1.f}) SolidBox(S, Solid, At(-10.f, Y * 118.f, 235.f), FVector(100.f, 16.f, 45.f), Yc, Cs);
             SolidBox(S, Solid, At(-105.f, 0, 370.f), FVector(16.f, 125.f, 180.f), Yc, Cs);
-            S.Box(At(-118.f, 0, 560.f), FVector(10.f, 70.f, 20.f), Yc, Cs);
+            SolidBox(S, Solid, At(-118.f, 0, 560.f), FVector(10.f, 70.f, 20.f), Yc, Cs);
             S.Box(At(-88.f, 0, 400.f), FVector(1.f, 34.f, 34.f), Yc + 45.f, Gold);   // a gold star on its back
             S.Box(At(-88.f, 0, 400.f), FVector(1.f, 50.f, 8.f), Yc, Gold);
             S.Box(At(-88.f, 0, 400.f), FVector(1.f, 8.f, 50.f), Yc, Gold);
             // a cushion on the seat (purple, gold tassels)
-            S.Box(At(0, 0, 199.f), FVector(100.f, 105.f, 8.f), Yc, K(KCloth, .16f, .04f, .28f));
+            SolidBox(S, Solid, At(0, 0, 199.f), FVector(100.f, 105.f, 8.f), Yc, K(KCloth, .16f, .04f, .28f));
             // Books stepped up to the seat: one, two and three high, then a book on the seat and two, up to the table's edge.
             const float Yaw = F.Yaw0 + 8.f;
             BookPile(S, &Solid, F.At(-250.f, 980.f, 0.f), 1, Yaw);
@@ -438,6 +463,8 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             S.LatheSmooth(C + FVector(0, 0, L.CrystalR + 6.f), Cap, 14, Gold, 2);
             S.LatheSmooth(C - FVector(0, 0, L.CrystalR + 50.f), TArray<FVector2D>({{14.f, 44.f}, {10.f, 20.f}, {0.f, 0.f}}), 10, Gold, 2);   // a finial below
             Chain(S, C + FVector(0, 0, L.CrystalR + 66.f), FVector(C.X, C.Y, Foot + HallTop - 60.f));
+            SolidRound(Solid, C, L.CrystalR + 20.f, -L.CrystalR - 50.f, L.CrystalR + 66.f);   // the sphere in its cage, cap and finial
+            Solid.Box((C + FVector(0, 0, L.CrystalR + 66.f) + FVector(C.X, C.Y, Foot + HallTop - 60.f)) * .5f, FVector(10.f, 10.f, static_cast<float>(Foot + HallTop - 60.f - C.Z - L.CrystalR - 66.f) * .5f), 0.f, Iron);
             S.Box(FVector(C.X, C.Y, Foot + HallTop - 52.f), FVector(26.f, 26.f, 8.f), 0.f, Iron);
         }
         // Scattered about: a tall leaning stack of books, an open book left lying like a tent (he walks under it), scrolls,
@@ -454,21 +481,23 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
                 for (const float Sd : {-1.f, 1.f})
                 {
                     S.Face(At(-85.f, 0, 82.f), At(85.f, 0, 82.f), At(85.f, Sd * 118.f, 0.f), At(-85.f, Sd * 118.f, 0.f), Q.RotateVector(FVector(0, Sd * .57f, .82f)), Cov);
+                    Solid.Face(At(-85.f, 0, 84.f), At(85.f, 0, 84.f), At(85.f, Sd * 120.f, 0.f), At(-85.f, Sd * 120.f, 0.f), Q.RotateVector(FVector(0, Sd * .57f, .82f)), Cov);
                     S.Face(At(-80.f, 0, 76.f), At(80.f, 0, 76.f), At(80.f, Sd * 104.f, 6.f), At(-80.f, Sd * 104.f, 6.f), Q.RotateVector(FVector(0, -Sd * .57f, -.82f)), Parchment);
                     Solid.Box(At(0, Sd * 112.f, 12.f), FVector(85.f, 6.f, 12.f), Yt, Cov);
                 }
             }
-            Scroll(S, F.Polar(700.f, 160.f, 0.f), 200.f, F.Yaw(160.f) + 60.f);
-            Scroll(S, F.Polar(1000.f, 320.f, 0.f), 170.f, F.Yaw(320.f) - 20.f, 13.f);
-            Scroll(S, F.Polar(1040.f, 325.f, 0.f), 150.f, F.Yaw(325.f) + 70.f, 12.f);
+            Scroll(S, F.Polar(700.f, 160.f, 0.f), 200.f, F.Yaw(160.f) + 60.f, 16.f, &Solid);
+            Scroll(S, F.Polar(1000.f, 320.f, 0.f), 170.f, F.Yaw(320.f) - 20.f, 13.f, &Solid);
+            Scroll(S, F.Polar(1040.f, 325.f, 0.f), 150.f, F.Yaw(325.f) + 70.f, 12.f, &Solid);
             Sheet(S, F.Polar(600.f, 100.f, 0.f), 110.f, 150.f, F.Yaw(100.f) + 30.f);
             Sheet(S, F.Polar(680.f, 70.f, 0.f), 110.f, 150.f, F.Yaw(70.f) - 50.f);
             Sheet(S, F.Polar(560.f, 245.f, 0.f), 110.f, 150.f, F.Yaw(245.f) + 15.f);
             // the globe
             {
                 const FVector G = F.Polar(1050.f, 290.f, 0.f);
-                for (int32 I = 0; I < 3; ++I) { const float A = 2 * PI * I / 3; Tube(S, G + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 120.f, G + FVector(0, 0, 230.f), 10.f, 6, Brass); Solid.Box(G + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 110.f + FVector(0, 0, 40.f), FVector(14.f, 14.f, 40.f), 0.f, Brass); }
+                for (int32 I = 0; I < 3; ++I) { const float A = 2 * PI * I / 3; Tube(S, G + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 120.f, G + FVector(0, 0, 230.f), 10.f, 6, Brass); SolidTube(Solid, G + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 120.f, G + FVector(0, 0, 230.f), 12.f); }
                 const FVector Gc = G + FVector(0, 0, 400.f);
+                SolidRound(Solid, Gc, 150.f, -150.f, 150.f); SolidRound(Solid, Gc, 110.f, -172.f, 172.f);   // the globe and its meridian
                 S.LatheSmooth(Gc - FVector(0, 0, 150.f), TArray<FVector2D>({{0.f, 300.f}, {106.f, 256.f}, {150.f, 150.f}, {106.f, 44.f}, {0.f, 0.f}}), 28, K(KCloth, .08f, .22f, .26f), 3);
                 for (int32 J = 0; J < 32; ++J)
                 {
@@ -491,6 +520,7 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             Crate(S, Solid, F.Polar(1120.f, 255.f, 0.f), 120.f, F.Yaw(255.f) + 10.f);
             Crate(S, Solid, F.Polar(1120.f, 255.f, 240.f) - FVector(0, 0, 0), 80.f, F.Yaw(255.f) - 20.f);
             for (int32 I = 0; I < 2; ++I) S.LatheSmooth(F.Polar(900.f + I * 180.f, 45.f + I * 6.f, 0.f), TArray<FVector2D>({{0.f, 60.f}, {80.f, 52.f}, {115.f, 30.f}, {110.f, 8.f}, {0.f, 0.f}}), 20, I ? K(KCloth, .4f, .05f, .05f) : K(KCloth, .15f, .05f, .3f), 3, .75f);
+            for (int32 I = 0; I < 2; ++I) SolidRound(Solid, F.Polar(900.f + I * 180.f, 45.f + I * 6.f, 0.f), 105.f, 0.f, 45.f);
         }
         L.HallSpot = F.At(HallApothem - 260.f, 0.f, 0.f); L.HallSpotYaw = F.Yaw0 + 180.f;
     }
@@ -511,7 +541,7 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             S.Box(F.Polar(StudyR - 35.f, Th, (S0 + StudyTop) * .5f), FVector(35.f, 45.f, (StudyTop - S0) * .5f), F.Yaw(Th), Timber);
             Solid.Box(F.Polar(StudyR - 35.f, Th, (S0 + StudyTop) * .5f), FVector(35.f, 45.f, (StudyTop - S0) * .5f), F.Yaw(Th), Timber);
             const FVector Pa = F.Polar(StudyR - 60.f, Th, StudyTop - 500.f), Pb = F.Polar(StudyR - 420.f, Th, StudyTop - 60.f);
-            Tube(S, Pa, Pb, 26.f, 6, Timber);
+            Tube(S, Pa, Pb, 26.f, 6, Timber); SolidTube(Solid, Pa, Pb, 26.f);
         }
         {
             constexpr int32 Segs = 48;
@@ -533,12 +563,12 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
                 const float Half = (StudyR - ShelfDeep * .5f) * FMath::DegreesToRadians(Th1 - Th0) * .5f + 4.f;
                 Slab(S, F.Polar(StudyR - ShelfDeep * .5f, Tm, S0 + Zs - 14.f), FVector(ShelfDeep * .5f, Half, 14.f), F.Yaw(Tm), Timber);
                 Solid.Box(F.Polar(StudyR - ShelfDeep * .5f, Tm, S0 + Zs - 14.f), FVector(ShelfDeep * .5f, Half, 14.f), F.Yaw(Tm), Timber);
-                Solid.Box(F.Polar(StudyR - 50.f, Tm, S0 + Zs + 60.f), FVector(50.f, Half, 60.f), F.Yaw(Tm), Timber);   // the books' rows
+                Solid.Box(F.Polar(StudyR - 56.f, Tm, S0 + Zs + 84.f), FVector(56.f, Half, 84.f), F.Yaw(Tm), Timber);   // the books' rows (to their fronts and tallest)
             }
             for (int32 I = 0; I <= 6; ++I)   // uprights
             {
                 const float Th = FMath::Lerp(ShelfFrom, ShelfTo, I / 6.f);
-                S.Box(F.Polar(StudyR - ShelfDeep * .5f, Th, S0 + Zs + 270.f), FVector(ShelfDeep * .5f, 12.f, 284.f), F.Yaw(Th), Timber);
+                SolidBox(S, Solid, F.Polar(StudyR - ShelfDeep * .5f, Th, S0 + Zs + 270.f), FVector(ShelfDeep * .5f, 12.f, 284.f), F.Yaw(Th), Timber);
             }
             // the books, along the shelf, spines out
             float Th = ShelfFrom + .6f;
@@ -552,22 +582,21 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
                 BookStand(S, F.Polar(Rb, Th + Step * .5f, S0 + Zs), Out, Thick, Deep, Tall, 0.f, Rs.FRand() < .12f ? K(KCloth, .55f, .4f, .1f) : Cov);
                 Th += Step;
             }
-            L.Cigarettes.Add(F.Polar(StudyR - ShelfDeep + 40.f, Zs < 700.f ? 140.f : Zs < 1300.f ? 205.f : 175.f, S0 + Zs + 10.f));
+            L.Cigarettes.Add(F.Polar(StudyR - ShelfDeep + 24.f, Zs < 700.f ? 140.f : Zs < 1300.f ? 205.f : 175.f, S0 + Zs + 10.f));
         }
-        // the ladders: floor to the first shelf, floor to the second, floor to the third (a giant's: rails and widely set rungs;
-        // he climbs them as a rope)
+        // the ladders: floor to the first shelf, floor to the second, floor to the third (a giant's: rails and widely set rungs).
+        // (2026-12-07, the user: too big for him to climb) Solid, but not climbable; the shelves are reached from the vortex.
         auto Ladder = [&](float Th, float Zs, float LadderR)
         {
             const FVector2D Rail0 = FVector2D(LadderR, 0), Rail1 = FVector2D(StudyR - ShelfDeep - 6.f, Zs + 120.f);
             const FVector Side = F.Dir(Th + 90.f);
-            for (const float Sd : {-1.f, 1.f}) Tube(S, F.Polar(Rail0.X, Th, S0) + Side * (Sd * 60.f), F.Polar(Rail1.X, Th, S0 + Rail1.Y) + Side * (Sd * 60.f), 9.f, 8, Timber);
+            for (const float Sd : {-1.f, 1.f}) { Tube(S, F.Polar(Rail0.X, Th, S0) + Side * (Sd * 60.f), F.Polar(Rail1.X, Th, S0 + Rail1.Y) + Side * (Sd * 60.f), 9.f, 8, Timber); SolidTube(Solid, F.Polar(Rail0.X, Th, S0) + Side * (Sd * 60.f), F.Polar(Rail1.X, Th, S0 + Rail1.Y) + Side * (Sd * 60.f), 9.f); }
             for (float Z = 120.f; Z < Zs + 80.f; Z += 120.f)
             {
                 const float U = Z / (Zs + 120.f); const float Rr = FMath::Lerp(Rail0.X, Rail1.X, U);
                 Tube(S, F.Polar(Rr, Th, S0 + Z) - Side * 60.f, F.Polar(Rr, Th, S0 + Z) + Side * 60.f, 6.f, 6, Timber);
+                SolidTube(Solid, F.Polar(Rr, Th, S0 + Z) - Side * 60.f, F.Polar(Rr, Th, S0 + Z) + Side * 60.f, 6.f);
             }
-            FClimb C; C.Foot = F.Polar(Rail0.X - 25.f, Th, S0); C.Top = F.Polar(StudyR - ShelfDeep - 26.f, Th, S0 + Zs); C.Lip = F.Polar(StudyR - ShelfDeep, Th, S0 + Zs); C.Out = -F.Dir(Th); C.HalfWidth = 50.f;
-            L.Climbs.Add(C);
         };
         Ladder(150.f, 610.f, StudyR - ShelfDeep - 180.f);
         Ladder(214.f, 1220.f, StudyR - ShelfDeep - 300.f);
@@ -589,10 +618,10 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             Slab(S, At(0, 0, 130.f), FVector(Hx - 10.f, Hy - 10.f, 25.f), Yb, Timber);   // the frame
             Solid.Box(At(0, 0, Top * .5f + 40.f), FVector(Hx - 10.f, Hy - 10.f, Top * .5f - 40.f + 10.f), Yb, Timber);   // (all under the mattress solid: he climbs onto it)
             S.Box(At(0, 0, 190.f), FVector(Hx - 20.f, Hy - 20.f, 40.f), Yb, K(KCloth, .7f, .68f, .62f));   // the mattress
-            S.Box(At(10.f, Hy - 40.f, 470.f), FVector(Hx - 10.f, 18.f, 250.f), Yb, Timber);   // the headboard
-            S.Box(At(10.f, Hy - 40.f, 720.f), FVector(Hx + 20.f, 26.f, 18.f), Yb, DarkTimber);
-            for (const float X : {-1.f, 1.f}) S.LatheSmooth(At(X * (Hx - 25.f), Hy - 25.f, 520.f), TArray<FVector2D>({{0.f, 110.f}, {36.f, 78.f}, {42.f, 40.f}, {26.f, 0.f}}), 14, Brass, 2);
-            for (const float X : {-.45f, .45f}) S.LatheSmooth(At(X * Hx, Hy - 120.f, 228.f), TArray<FVector2D>({{0.f, 70.f}, {100.f, 55.f}, {120.f, 30.f}, {100.f, 6.f}, {0.f, 0.f}}), 20, K(KCloth, .82f, .8f, .76f), 3, .55f);
+            SolidBox(S, Solid, At(10.f, Hy - 40.f, 470.f), FVector(Hx - 10.f, 18.f, 250.f), Yb, Timber);   // the headboard
+            SolidBox(S, Solid, At(10.f, Hy - 40.f, 720.f), FVector(Hx + 20.f, 26.f, 18.f), Yb, DarkTimber);
+            for (const float X : {-1.f, 1.f}) { S.LatheSmooth(At(X * (Hx - 25.f), Hy - 25.f, 520.f), TArray<FVector2D>({{0.f, 110.f}, {36.f, 78.f}, {42.f, 40.f}, {26.f, 0.f}}), 14, Brass, 2); SolidRound(Solid, At(X * (Hx - 25.f), Hy - 25.f, 0.f), 42.f, 520.f, 630.f); }
+            for (const float X : {-.45f, .45f}) { S.LatheSmooth(At(X * Hx, Hy - 120.f, 228.f), TArray<FVector2D>({{0.f, 70.f}, {100.f, 55.f}, {120.f, 30.f}, {100.f, 6.f}, {0.f, 0.f}}), 20, K(KCloth, .82f, .8f, .76f), 3, .55f); SolidRound(Solid, At(X * Hx, Hy - 120.f, 0.f), 100.f, 228.f, 262.f); }
             // the coverlet over the mattress and falling on the room's side (-X) to the floor in folds; a fold back at the top
             const FColor Cover = K(KStars, .03f, .04f, .26f);
             constexpr int32 Ny = 16;
@@ -618,6 +647,7 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             BookFlat(S, &Solid, Bt + FVector(0, 0, 252.f) + In * 30.f, 110.f, 80.f, 22.f, Yb + 15.f, K(KCloth, .3f, .1f, .05f));
             L.StudyLamps.Add(Bt + FVector(0, 0, 340.f) - In * 40.f);
             S.LatheSmooth(Bt + FVector(0, 0, 252.f) - In * 40.f, TArray<FVector2D>({{0.f, 110.f}, {18.f, 104.f}, {30.f, 70.f}, {30.f, 20.f}, {38.f, 0.f}}), 12, Brass, 2);
+            SolidRound(Solid, Bt - In * 40.f, 38.f, 252.f, 346.f);
             S.LatheSmooth(Bt + FVector(0, 0, 282.f) - In * 40.f, TArray<FVector2D>({{0.f, 64.f}, {22.f, 50.f}, {24.f, 10.f}, {0.f, 0.f}}), 12, WarmGlow, 2);
         }
         // The writing desk (5.8 m wide, its top 3.1 m up) under the window at Th -40, an open spellbook with circles drawn on its
@@ -629,10 +659,11 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             for (const float X : {-1.f, 1.f}) for (const float Y : {-1.f, 1.f}) SolidBox(S, Solid, At(X * (Hx - 22.f), Y * (Hy - 22.f), (Top - 30.f) * .5f), FVector(22.f, 22.f, (Top - 30.f) * .5f), Yd, Timber);
             SolidBox(S, Solid, At(0, 0, Top - 15.f), FVector(Hx, Hy, 15.f), Yd, K(KPlank, .8f, .6f, .45f));
             Slab(S, At(0, 0, Top - 15.f), FVector(Hx, Hy, 15.f), Yd, K(KPlank, .8f, .6f, .45f));
-            S.Box(At(Hx - 20.f, 0, Top + 140.f), FVector(20.f, Hy, 140.f), Yd, Timber);   // its back with pigeonholes
+            SolidBox(S, Solid, At(Hx - 20.f, 0, Top + 140.f), FVector(20.f, Hy, 140.f), Yd, Timber);   // its back with pigeonholes
+            Solid.Box(At(Hx - 50.f, 0, Top + 140.f), FVector(30.f, Hy, 140.f), Yd, Timber);   // (and the scrolls in them)
             for (int32 I = 0; I < 6; ++I) S.Box(At(Hx - 45.f, -Hy + 50.f + I * 96.f, Top + 140.f), FVector(6.f, 4.f, 130.f), Yd, DarkTimber);
             for (int32 I = 0; I < 6; ++I) Scroll(S, At(Hx - 60.f, -Hy + 98.f + I * 96.f, Top + 160.f), 70.f, Yd, 10.f);
-            for (const float Y : {-1.f, 1.f}) S.Box(At(0, Y * (Hy - 30.f), 140.f), FVector(Hx - 30.f, 30.f, 110.f), Yd, Timber);   // drawers each side
+            for (const float Y : {-1.f, 1.f}) SolidBox(S, Solid, At(0, Y * (Hy - 30.f), 140.f), FVector(Hx - 30.f, 30.f, 110.f), Yd, Timber);   // drawers each side
             // the open spellbook: two pages tilted up from the spine, diagrams on them
             const FVector Sb = At(-40.f, 40.f, Top);
             const FQuat Qs(FRotator(0.f, Yd + 90.f, 0.f)); auto Bs = [&](float X, float Y, float Z) { return Sb + Qs.RotateVector(FVector(X, Y, Z)); };
@@ -656,9 +687,11 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             S.LatheSmooth(Cd, TArray<FVector2D>({{0.f, 26.f}, {40.f, 20.f}, {44.f, 6.f}, {30.f, 0.f}}), 14, Brass, 2);
             S.LatheSmooth(Cd + FVector(0, 0, 20.f), TArray<FVector2D>({{0.f, 70.f}, {9.f, 64.f}, {10.f, 0.f}}), 10, K(KCloth, .9f, .85f, .7f), 2);
             S.LatheSmooth(Cd + FVector(0, 0, 86.f), TArray<FVector2D>({{0.f, 22.f}, {5.f, 10.f}, {0.f, 0.f}}), 8, WarmGlow, 2);
+            SolidRound(Solid, Cd, 44.f, 0.f, 26.f); SolidRound(Solid, Cd, 12.f, 26.f, 90.f);
             L.StudyLamps.Add(Cd + FVector(0, 0, 120.f));
             L.DeskTop = At(-40.f, 40.f, Top);
-            L.Zephyros = F.Polar(StudyR - 190.f - Hx - 170.f, Th, S0); L.ZephyrosYaw = Yd;   // (before the desk, facing it)
+            L.DeskC = At(0, 0, Top); L.DeskYaw = Yd; L.DeskHalf = FVector2D(Hx, Hy);
+            L.Zephyros = F.Polar(StudyR - 190.f - Hx - 215.f, Th, S0); L.ZephyrosYaw = Yd;   // (before the desk, facing it)
             // his stool, pushed aside: a stout three-legged stool to his size
             const FVector St = F.Polar(StudyR - 560.f, Th - 30.f, S0);
             for (int32 I = 0; I < 3; ++I) { const float A = 2 * PI * I / 3 + .4f; SolidBox(S, Solid, St + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 80.f + FVector(0, 0, 90.f), FVector(16.f, 16.f, 90.f), FMath::RadiansToDegrees(A), Timber); }
@@ -688,6 +721,7 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
                 S.LatheSmooth(P, TArray<FVector2D>({{0.f, 3.5f}, {18.f, 3.f}, {18.f, 0.f}}), 10, Gold, 1);
             }
             S.LatheSmooth(At(-130.f, 40.f, 0.f), TArray<FVector2D>({{0.f, 34.f}, {50.f, 18.f}, {80.f, 0.f}}), 16, Gold, 2);   // a little heap
+            SolidRound(Solid, At(-130.f, 40.f, 0.f), 55.f, 0.f, 26.f);
         }
         // The navigation orb's dais at Th 118, the orb itself hovering 3 m up over it (AFeyTowerLife turns its rings).
         {
@@ -697,6 +731,7 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             Annulus(S, Dc + FVector(0, 0, 36.6f), 170.f, 190.f, 40, true, OrbGlow);
             for (int32 I = 0; I < 6; ++I) Solid.Box(Dc + FVector(0, 0, 18.f), FVector(240.f, 100.f, 18.f), 30.f * I, WallStone);
             L.OrbR = 125.f; L.Orb = Dc + FVector(0, 0, 36.f + 300.f + L.OrbR);
+            SolidRound(Solid, L.Orb, L.OrbR, -L.OrbR, L.OrbR);   // (it bobs 14 cm; its rings turn inside this)
         }
         // An alchemist's bench at Th -120: potions that glow, a brass telescope on its tripod by the window at Th -95.
         {
@@ -710,12 +745,14 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
                 const FVector P = At(Rs.FRandRange(-50.f, 50.f), -200.f + I * 66.f, 302.f); const float Sz = Rs.FRandRange(.5f, .9f);
                 const FColor Gl = I % 3 == 0 ? K(KGlow, .6f, .2f, 1.f) : I % 3 == 1 ? K(KGlow, .15f, .85f, .55f) : K(KGlow, 1.f, .35f, .15f);
                 S.LatheSmooth(P, TArray<FVector2D>({{0.f, 150.f * Sz}, {14.f * Sz, 150.f * Sz}, {12.f * Sz, 110.f * Sz}, {50.f * Sz, 60.f * Sz}, {52.f * Sz, 20.f * Sz}, {40.f * Sz, 0.f}}), 14, Gl, 2);
+                SolidRound(Solid, P, 52.f * Sz, 0.f, 150.f * Sz);
             }
             L.StudyLamps.Add(At(0, 0, 420.f));
             const FVector Tp = F.Polar(StudyR - 330.f, -98.f, S0);
-            for (int32 I = 0; I < 3; ++I) { const float A = 2 * PI * I / 3; Tube(S, Tp + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 140.f, Tp + FVector(0, 0, 420.f), 7.f, 6, DarkTimber); }
+            for (int32 I = 0; I < 3; ++I) { const float A = 2 * PI * I / 3; Tube(S, Tp + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 140.f, Tp + FVector(0, 0, 420.f), 7.f, 6, DarkTimber); SolidTube(Solid, Tp + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 140.f, Tp + FVector(0, 0, 420.f), 9.f); }
             Tube(S, Tp + FVector(0, 0, 420.f) - F.Dir(-98.f) * 140.f - FVector(0, 0, 70.f), Tp + FVector(0, 0, 420.f) + F.Dir(-98.f) * 200.f + FVector(0, 0, 100.f), 26.f, 14, Brass);
             Tube(S, Tp + FVector(0, 0, 420.f) - F.Dir(-98.f) * 200.f - FVector(0, 0, 100.f), Tp + FVector(0, 0, 420.f) - F.Dir(-98.f) * 140.f - FVector(0, 0, 70.f), 14.f, 10, Brass);
+            SolidTube(Solid, Tp + FVector(0, 0, 420.f) - F.Dir(-98.f) * 200.f - FVector(0, 0, 100.f), Tp + FVector(0, 0, 420.f) + F.Dir(-98.f) * 200.f + FVector(0, 0, 100.f), 26.f);
         }
         // The rug: purple with gold stars, between the opening and the bed; books in piles and scrolls about the floor; a lantern
         // on the floor by the shelves; a hanging banner by the bed.
@@ -727,14 +764,15 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
             BookPile(S, &Solid, F.Polar(1000.f, 104.f, S0), 2, F.Yaw(104.f) + 40.f);
             BookPile(S, &Solid, F.Polar(800.f, 250.f, S0), 5, F.Yaw(250.f) + 15.f);
             BookPile(S, &Solid, F.Polar(560.f, 300.f, S0), 1, F.Yaw(300.f));
-            Scroll(S, F.Polar(650.f, 140.f, S0), 180.f, F.Yaw(140.f) + 80.f);
-            Scroll(S, F.Polar(600.f, 330.f, S0), 160.f, F.Yaw(330.f) - 30.f, 13.f);
+            Scroll(S, F.Polar(650.f, 140.f, S0), 180.f, F.Yaw(140.f) + 80.f, 16.f, &Solid);
+            Scroll(S, F.Polar(600.f, 330.f, S0), 160.f, F.Yaw(330.f) - 30.f, 13.f, &Solid);
             Sheet(S, F.Polar(520.f, 200.f, S0), 110.f, 150.f, F.Yaw(200.f));
             Sheet(S, F.Polar(700.f, 345.f, S0), 110.f, 150.f, F.Yaw(345.f) + 50.f);
             const FVector Lf = F.Polar(1000.f, 160.f, S0);
             for (const float Ox : {-1.f, 1.f}) for (const float Oy : {-1.f, 1.f}) S.Box(Lf + FVector(Ox * 40.f, Oy * 40.f, 80.f), FVector(4.f, 4.f, 80.f), 0.f, Brass);
             S.Box(Lf + FVector(0, 0, 4.f), FVector(48.f, 48.f, 4.f), 0.f, Brass); S.Box(Lf + FVector(0, 0, 162.f), FVector(50.f, 50.f, 6.f), 0.f, Brass);
             S.Box(Lf + FVector(0, 0, 80.f), FVector(28.f, 28.f, 60.f), 0.f, WarmGlow);
+            Solid.Box(Lf + FVector(0, 0, 84.f), FVector(50.f, 50.f, 84.f), 0.f, Brass);
             L.StudyLamps.Add(Lf + FVector(0, 0, 110.f));
             Banner(S, F.Polar(StudyR - 4.f, 112.f, S0 + 1700.f), -F.Dir(112.f), 260.f, 1000.f, BlueStars);
         }
@@ -787,6 +825,7 @@ void FeyTowerInside::Build(FMapSurf& S, FMapSurf& Solid, FMapSurf& Curtain, cons
                 const float A = 2 * PI * (J + .5f) / 5 + Th * .01f; const FVector D(FMath::Cos(A), FMath::Sin(A), 0.f);
                 const FVector Pts[] = {C + D * 230.f + FVector(0, 0, 70.f), C + D * 400.f + FVector(0, 0, 88.f), C + D * 530.f + FVector(0, 0, 0.f)};
                 S.Pipe(Pts, 15.f, 8.f, 7, 4, Twig, 70.f + J);
+                SolidTube(Solid, Pts[0], Pts[1], 15.f); SolidTube(Solid, Pts[1], Pts[2], 11.f);
             }
             for (int32 J = 0; J < 12; ++J)   // straw wisps over the rim
             {

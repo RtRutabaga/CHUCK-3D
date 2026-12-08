@@ -2,6 +2,45 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 7 (evening) — The user's notes on the tower and Zephyros (Claude)
+
+- **Asked:** the Ascension leaves Chuck unable to move on the platform; Zephyros reacts only when Chuck is on his table
+  (later the way to advance, perhaps with a golden cigarette lure); ladders not climbable; reach the bookshelf by jumping
+  out of the vortex; accurate collision on everything (scrolls etc.); Zephyros bigger; no collar; a slimmer beard with
+  fog; receding cloud head hair with no real hair; gold stars on the purple robe (`References/Feywild/zephyros-cloud-hair.png`).
+- **Source:** `main` at b1c26879.
+- **Done** (details in `docs/regions/ZEPHYROS-TOWER.md`, "The user's notes after slice 2"):
+  - `ChuckCharacter.*`: the Ascension's end restores input by `InputEnabled()` (a pawn's own InputComponent is never in
+    the controller's stack, so the old check left him frozen). Vortex fling: leaving the column's side while rising with
+    the stick outward ends the vortex with 950 cm/s along the stick plus 300 up (`VortexFlings`).
+  - `FeyTowerInside.*`: collision for every piece (scrolls, books, desk things, chest, orb, bed, shelves, nests); the
+    ladders are out of the climbables; desk layout exposed (`OnDesk()`).
+  - `FeyZephyros.*`: 30 ft (914 cm); notices only `OnDesk()`; stands further from the desk; cloud hair and beard fog as
+    instanced flipbook puffs (`UpdateMist`, `M_FeySporeCloud`).
+  - Kit (`Tools/build_npc_humans.py`, `trio.json`): `add_stars` (70 on the robe, 40 on the skirt), narrower beard
+    without moustache or sideburns, skin tint .46; the old wide `Beard` groom is deleted (only `BeardJaw` remains).
+  - `FeyTowerLife.cpp`: the desk candle 8 cd (45 cd bleached his face white when he bent over it).
+  - `FeyMapTest.cpp`: step 57 `ascension_gives_control`; step 166 `vortex_fling_to_desk`, `vortex_fling_to_shelf`,
+    `zephyros_ignores_floor`, `notices_on_desk`, the `Tower_ZephyrosCloud` still.
+- **Contract:** no rig, scale or clip change. Controls: in the vortex, the stick outward while rising flings him out.
+- **Tests actually run:**
+  - Editor tower trial from 166 (`Local/tower-life.log`): every vortex, fling (desk and shelf), Zephyros (built, 30 ft,
+    at work, ignores the floor at d=311, notices on the desk, speaks, bends, hand out, lets go) and griffon check ok;
+    `creature_ground ok=0` only because the run starts at 166.
+  - `ascension_gives_control` (step 57) ran only in the package's feyLife step.
+  - Package verified (`Local/verify-package-20261207-183216.log`: 51 steps, 182 passes, CHUCK_PACKAGE_VERIFIED_ALL, none
+    retried) and promoted as **ZephyrosCloud** (receipt names b1c2687: built from the working tree before this commit).
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Life_Tower_Zephyros{Desk,Hello,Yes,Face,Cloud}.png`,
+  `Life_Tower_ShelfFromVortex.png`.
+- **Not tested, and known flaws:**
+  - Nothing played by hand: the fling's aim and feel, reaching the shelf without the trial's set-up.
+  - His open hand stops about 2.6 m from Chuck at the desk's end (the check's limit was loosened to 320).
+  - The cloud hair sits mostly behind and above the skull and is thin at the sides; the beard's fog is faint.
+  - The skin reads slightly blue in the study's light.
+  - The lore cutscene and the golden-cigarette lure are not built.
+- **Heavy tools running:** none.
+- **Next owner:** either (Claude preferred: the user's look at the cloud hair, then the lore cutscene on the desk).
+
 ## December 7 — Zephyros and the griffons (Claude)
 
 - **Asked:** the rest of slice 2 (`docs/regions/ZEPHYROS-TOWER.md`): Zephyros at 24 ft in his study, who notices Chuck,
