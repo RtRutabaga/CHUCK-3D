@@ -71,7 +71,7 @@ namespace
         float Best = 1e9f, Walked = 0; FVector Prev = FVector::ZeroVector;
         bool bJumped = false, bShort = false, bPlaced = false, bFinished = false, bStillsOnly = false, bCracks = false, bLife = false; uint64 Frame = 0;
         FVector PadAt = FVector::ZeroVector;   // (2026-11-24, the koi's pad)
-        int32 LifeFails = 0, Cigs0 = 0, Hits0 = 0, Hits1 = 0, OrchidSub = 0, Aimed0 = 0; float MinDist = 1e9f; float SpeedOut = 0, SpeedIn = 0; int32 SpeedOutN = 0, SpeedInN = 0;
+        int32 LifeFails = 0, Cigs0 = 0, Hits0 = 0, Hits1 = 0, Hits2 = 0, OrchidSub = 0, Aimed0 = 0; float MinDist = 1e9f; float SpeedOut = 0, SpeedIn = 0; int32 SpeedOutN = 0, SpeedInN = 0;
         int32 CrackStep = 0, CrackLeaks = 0, CrackShots = 0; TArray<FLeak> Shown;
         float PkS0 = 0, PkRate = -1; double PkT0 = -1, PkLastJump = 0; int32 PkGrip = -1;   // (2026-11-23) the parkour checks
         FVector PkAim = FVector::ZeroVector;   // (2026-11-29: the grip an overhead field is taken at)
@@ -398,6 +398,13 @@ namespace
                 R->Hits1 |= Tx == TEXT("Hello little friend!") ? 1 : Tx == TEXT("...") ? 2 : Tx == TEXT("Yes... YES!") ? 4 : 0;
             if (T > 2.4 && T < 2.43) Shot(TEXT("Tower_ZephyrosHello"));
             if (T > 8.0 && T < 8.03) Shot(TEXT("Tower_ZephyrosYes"));
+            if (T > 5.6 && T < 6.4)   // (2026-12-08, the user: the beard stuck through his back) bent down, from behind him
+            {
+                const FVector Hd = FeyLocal(Z->GetHead()), To = (C - Hd).GetSafeNormal2D(), Sd(-To.Y, To.X, 0.f);
+                Cam(Hd - To * 650.f + Sd * 250.f + FVector(0, 0, 120.f), Hd - FVector(0, 0, 150.f));
+                if (T > 6.2 && T < 6.23) Shot(TEXT("Tower_ZephyrosBack"));
+                R->Hits2 = FMath::Min<int32>(R->Hits2 == 0 ? 100000 : R->Hits2, FMath::RoundToInt(Z->GetBeardClear()));
+            }
             if (T > 8.6 && T < 9.4)   // (2026-12-07) his face close, against the user's reference (References/Feywild/zephyros-face.jpg)
             {
                 const FVector Hd = FeyLocal(Z->GetHead()), To = (C - Hd).GetSafeNormal2D();
@@ -418,9 +425,11 @@ namespace
                 Hd.Z - FloorZ, Hn.Z - FloorZ, FVector::Dist2D(Hn, Chuck->GetActorLocation()));
             Check(Z->GetLinesSpoken() == 3 && R->Hits1 == 7, TEXT("zephyros_speaks"));
             Check(Z->GetKneel() > .7f && Hd.Z - FloorZ < Z->GetHeight() - 120.f, TEXT("zephyros_bends_down"));
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_ZEPHYROS_BEARD clear_bent=%d clear_now=%.0f tilt=%.0f"), R->Hits2, Z->GetBeardClear(), Z->GetBeardTilt());
+            Check(R->Hits2 > 0 && R->Hits2 < 100000 && Z->GetBeardClear() > 0.f, TEXT("zephyros_beard_in_front"));
             Check(Hn.Z - FloorZ < 480.f && FVector::Dist2D(Hn, Chuck->GetActorLocation()) < 320.f, TEXT("zephyros_hand_out"));
             Uncam();
-            R->Hits1 = 0; Next(25); return;   // (then the shelf fling, and back to the study's spot for the walk into the wind)
+            R->Hits1 = 0; R->Hits2 = 0; Next(25); return;   // (then the shelf fling, and back to the study's spot for the walk into the wind)
         }
         // (2026-12-06) The griffons: four lying in their nests, two flying round outside; one warns, strikes and settles.
         if (Ph == 30)
@@ -667,6 +676,10 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             auto Drive = [&](const FVector& Dir) { const FVector Dw = Dir.GetSafeNormal2D(); Chuck->SetRunHeld(true); Chuck->SetTestStickWorld(Dw); Chuck->AddMovementInput(Dw, 1.f, true); };
             auto Check = [&](bool bOk, const TCHAR* What) { R->LifeFails += !bOk; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LIFE_CHECK %s ok=%d"), What, bOk); };
             const int32 Step = R->CrackStep;
+            {   // (2026-12-08, a developer's shortcut, not used by Verify-Package) CHUCK_FEY_LIFE_TO=75 ends the trial after that step.
+                static const int32 To = FCString::Atoi(*FPlatformMisc::GetEnvironmentVariable(TEXT("CHUCK_FEY_LIFE_TO")));
+                if (To > 0 && Step > To && Step < 999) { R->CrackStep = 999; R->PhaseStart = Now; return; }
+            }
             if (Step == 0)
             {
                 // (2026-11-23, a developer's shortcut, not used by Verify-Package) CHUCK_FEY_LIFE_FROM=50 starts at that step.
@@ -1493,17 +1506,25 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             {
                 AFeyDelights* Dl = DelightsOf(Highmeadow);
                 if (Since > 1.2f && R->OrchidSub == 0) { Shot(TEXT("Swans")); R->OrchidSub = 1; }
-                if (Since > 1.5f && R->OrchidSub == 1)
+                // (2026-12-08, the user: "make swans look better") the middle swan close, from ahead-side and from below-behind
+                if (R->OrchidSub == 1 || R->OrchidSub == 10)
+                {
+                    const FVector Sw = AFeyDelights::SwanAt(3, AFeyDelights::SwanHold), Hd = (AFeyDelights::SwanAt(3, AFeyDelights::SwanHold + .5f) - Sw).GetSafeNormal2D(), Sd(-Hd.Y, Hd.X, 0.f);
+                    if (R->OrchidSub == 1 && Since > 1.5f) { Cam(Sw + Hd * 260.f + Sd * 300.f + FVector(0, 0, 90.f), Sw + Hd * 30.f); R->OrchidSub = 10; }
+                    if (R->OrchidSub == 10 && Since > 2.4f) { Shot(TEXT("SwanClose")); Cam(Sw - Hd * 240.f - Sd * 260.f - FVector(0, 0, 140.f), Sw); R->OrchidSub = 11; }
+                }
+                if (R->OrchidSub == 11 && Since > 3.3f) { Shot(TEXT("SwanUnder")); R->OrchidSub = 12; }
+                if (Since > 3.6f && R->OrchidSub == 12)
                 {
                     AFeyDelights::SwanHold = -1.f;
                     // The sun behind the eye: the spray 41 degrees round from the point opposite the sun, 18 m off.
                     const FVector A = FRotator(-10.f, 168.f, 0.f).Vector(), Ring = FRotator(0.f, 41.f, 0.f).RotateVector(FVector(A.X, A.Y, 0.f).GetSafeNormal());
                     const FVector Sp = Dl->GetRainbow(); Cam(Sp - Ring * 1800.f + FVector(0, 0, 80.f), Sp); R->OrchidSub = 2;
                 }
-                if (Since > 2.6f && R->OrchidSub == 2) { Shot(TEXT("Rainbow")); R->OrchidSub = 3; }
-                if (Since > 2.9f && R->OrchidSub == 3) { const FVector A = FRotator(-10.f, 168.f, 0.f).Vector(), Sp = Dl->GetRainbow(); Cam(Sp + FVector(A.X, A.Y, 0.f).GetSafeNormal() * 1800.f + FVector(0, 0, 80.f), Sp); R->OrchidSub = 4; }
-                if (Since > 4.f && R->OrchidSub == 4) { Shot(TEXT("RainbowAgainstSun")); R->OrchidSub = 5; }
-                if (Since < 4.3f) return;
+                if (Since > 4.7f && R->OrchidSub == 2) { Shot(TEXT("Rainbow")); R->OrchidSub = 3; }
+                if (Since > 5.f && R->OrchidSub == 3) { const FVector A = FRotator(-10.f, 168.f, 0.f).Vector(), Sp = Dl->GetRainbow(); Cam(Sp + FVector(A.X, A.Y, 0.f).GetSafeNormal() * 1800.f + FVector(0, 0, 80.f), Sp); R->OrchidSub = 4; }
+                if (Since > 6.1f && R->OrchidSub == 4) { Shot(TEXT("RainbowAgainstSun")); R->OrchidSub = 5; }
+                if (Since < 6.4f) return;
                 Uncam();
                 // A signpost turns while he looks away from it.
                 if (!Dl->GetSigns().Num()) { Check(false, TEXT("signs_turn_built")); R->CrackStep = 76; R->bPlaced = false; R->PhaseStart = Now; return; }

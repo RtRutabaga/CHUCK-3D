@@ -263,6 +263,14 @@ private:
     UPROPERTY() class UMaterialInstanceDynamic* FarMid = nullptr;
     UPROPERTY() UHierarchicalInstancedStaticMeshComponent* AerialTrees = nullptr;   // (2026-12-01) shown with the aerial look
     UPROPERTY() UProceduralMeshComponent* AerialCapMesh = nullptr;                   // (2026-12-01) the far giant mushrooms, likewise
+    // (2026-12-08, the user: the Ascension's view down had gaps and isolated bits) The land as seen from above: at each district's
+    // own height and running smoothly out of its edges, in place of the painted distance while the aerial look is on; each
+    // district's piece (and its trees) only while that district is not ready.
+    UPROPERTY() UProceduralMeshComponent* AerialLand = nullptr;
+    UPROPERTY() TArray<UProceduralMeshComponent*> AerialIn;
+    UPROPERTY() TArray<UHierarchicalInstancedStaticMeshComponent*> AerialInTrees;
+    UPROPERTY() UProceduralMeshComponent* DistanceLand = nullptr;
+    void ShowAerialLand();
     bool bAerial = false;
     int32 Current = -1, MaxLoaded = 0, Late = 0, Missing = 0, Triangles = 0;
     float WorstReady = 0, Clock = 0, ReportAt = 0, Mist = 0, Gloom = 0, Dense = 0;

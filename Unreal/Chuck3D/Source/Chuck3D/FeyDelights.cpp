@@ -1,5 +1,6 @@
 // The Feywild's small delights (Claude, 2026-11-24). See FeyDelights.h.
 #include "FeyDelights.h"
+#include "FeySwan.h"
 #include "FeySpores.h"
 #include "FeyMap.h"
 #include "FeyMesh.h"
@@ -161,26 +162,6 @@ namespace
             Octa(S, Tip, .55f, Col(.97f, .97f, .94f, .05f));
         }
     }
-    // A mute swan (about 1.4 m long, 2.2 m across the wings), its body along +X; the wings built apart at the shoulders.
-    void MakeSwanBody(FMapSurf& S)
-    {
-        const FVector F(1, 0, 0), Rt(0, 1, 0), Up(0, 0, 1);
-        const FColor White = Col(.92f, .92f, .9f, .015f), Beak = Col(.85f, .32f, .05f), Black = Col(.03f, .03f, .03f);
-        Blob(S, FVector::ZeroVector, F, Rt, Up, 48.f, 20.f, 17.f, White);
-        Blob(S, FVector(-46.f, 0, 2.f), F, Rt, Up, 12.f, 9.f, 4.f, White, 4);                       // the tail
-        const FVector Neck[] = {FVector(40.f, 0, 4.f), FVector(64.f, 0, 8.f), FVector(88.f, 0, 10.f), FVector(104.f, 0, 10.f)};   // (flying: stretched out ahead)
-        S.Pipe(Neck, 6.5f, 4.2f, 7, 4, White, 0.f);
-        Blob(S, FVector(110.f, 0, 11.f), F, Rt, Up, 7.f, 4.5f, 4.5f, White, 4);
-        Blob(S, FVector(118.5f, 0, 9.5f), F, Rt, Up, 5.5f, 2.2f, 1.8f, Beak, 3);
-        Blob(S, FVector(113.f, 0, 10.5f), F, Rt, Up, 2.f, 2.6f, 2.f, Black, 3);                    // (the black knob)
-        Blob(S, FVector(-8.f, 0, -16.f), F, Rt, Up, 14.f, 3.f, 3.f, Black, 3);                      // (feet tucked back)
-    }
-    void MakeSwanWing(FMapSurf& S, float Side)
-    {
-        const FColor White = Col(.93f, .93f, .91f, .015f);
-        const FVector P[] = {FVector(18.f, 0, 0), FVector(14.f, Side * 50.f, 2.f), FVector(-2.f, Side * 108.f, 0), FVector(-30.f, Side * 104.f, -1.f), FVector(-34.f, Side * 60.f, 0), FVector(-24.f, Side * 8.f, 0)};
-        Flat(S, P, White);
-    }
     // A carrion crow (about 46 cm), its body along +X, perched upright-ish; the wings apart at the shoulders.
     void MakeCrowBody(FMapSurf& S)
     {
@@ -218,8 +199,6 @@ namespace
     }
 }
 
-void FeyDelightsKit::SwanBody(FMapSurf& S) { MakeSwanBody(S); }
-void FeyDelightsKit::SwanWing(FMapSurf& S, float Side) { MakeSwanWing(S, Side); }
 
 int32 AFeyDelights::RingCigarettes = 0;
 int32 AFeyDelights::RingVisits = 0, AFeyDelights::WispMoves = 0, AFeyDelights::KoiScatters = 0, AFeyDelights::Bursts = 0, AFeyDelights::SignTurns = 0, AFeyDelights::CrowFlights = 0;
@@ -424,14 +403,10 @@ void AFeyDelights::BuildSwans()
     if (District != Highmeadow) return;
     for (int32 I = 0; I < 7; ++I)
     {
-        auto* Body = NewObject<USceneComponent>(this); Body->SetupAttachment(RootComponent); Body->SetMobility(EComponentMobility::Movable); Body->RegisterComponent();
-        FMapSurf S; MakeSwanBody(S); Emit(NewMesh(Body, *FString::Printf(TEXT("Swan%d"), I)), S, Mats[MPlant]);
-        for (const float Sd : {1.f, -1.f})
-        {
-            auto* Hinge = NewObject<USceneComponent>(this); Hinge->SetupAttachment(Body); Hinge->SetMobility(EComponentMobility::Movable); Hinge->RegisterComponent(); Hinge->SetRelativeLocation(FVector(14.f, Sd * 12.f, 8.f));
-            FMapSurf W; MakeSwanWing(W, Sd); Emit(NewMesh(Hinge, *FString::Printf(TEXT("SwanWing%d_%d"), I, Sd > 0)), W, Mats[MPlant]);
-            (Sd > 0 ? SwanWingR : SwanWingL).Add(Hinge);
-        }
+        // (2026-12-08, the user: "make swans look better") the modelled swan (FeySwan.h)
+        const FeySwan::FRig R = FeySwan::Make(this, RootComponent, Mats[MPlant], *FString::Printf(TEXT("Swan%d"), I));
+        USceneComponent* Body = R.Body;
+        SwanWingR.Add(R.Arm[0]); SwanWingL.Add(R.Arm[1]); SwanHandR.Add(R.Hand[0]); SwanHandL.Add(R.Hand[1]);
         SwanBody.Add(Body);
     }
 }
@@ -664,8 +639,8 @@ void AFeyDelights::Tick(float DeltaSeconds)
         const float T = SwanHold >= 0.f ? SwanHold : SwanClock; const FVector P = SwanAt(I, T), P2 = SwanAt(I, T + .2f);
         const FVector Dir = (P2 - P).GetSafeNormal();
         SwanBody[I]->SetRelativeLocationAndRotation(P, FRotator(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Dir.Z, -1.f, 1.f))), Dir.Rotation().Yaw, 0.f));
-        const float Beat = 30.f * FMath::Sin(SwanClock * 2.3f * PI + I * .8f);
-        SwanWingR[I]->SetRelativeRotation(FRotator(0, 0, Beat)); SwanWingL[I]->SetRelativeRotation(FRotator(0, 0, -Beat));
+        FeySwan::FRig R; R.Body = SwanBody[I]; R.Arm[0] = SwanWingR[I]; R.Arm[1] = SwanWingL[I]; R.Hand[0] = SwanHandR[I]; R.Hand[1] = SwanHandL[I];
+        FeySwan::Flap(R, SwanClock * 2.f * PI * 1.2f + I * .8f);   // (slow, deep beats)
     }
 
     if (Spray) Spray->SetRelativeRotation(FRotator(0, (EyeL - RainbowAt).Rotation().Yaw, 0));   // (the spray turned to the eye)

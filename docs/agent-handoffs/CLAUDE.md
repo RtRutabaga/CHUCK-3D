@@ -2,6 +2,47 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 8 — Zephyros' beard, the land under the Ascension, better swans (Claude)
+
+- **Asked:** "zephyros's beard sticks through his back, fix that, then make cutscene topogrophy took better without gaps
+  and weird bits of isolated topography, then make swans look better".
+- **Source:** `main` at b7c69c25.
+- **Done** (details in `docs/regions/ZEPHYROS-TOWER.md`, "The user's notes, 2026-12-08"):
+  - `FeyZephyros.*`: the beard grooms are no longer rigid to the head. Each frame (`HangBeard`) they keep the head's
+    placement but swing about their root so the beard hangs straight down (a little forward), so when he bends it falls
+    in front of his chest instead of through his back. The beard fog follows the same swing.
+  - `FeyMap.*`: a separate land for the aerial view (`AerialLand`, `AerialIn` per district, `AerialInTrees`), shown only
+    in aerial mode (the Ascension, or above the tower's foot) in place of the painted distance and the district back
+    trees. Inside each district rectangle it follows the district's own land (under the real ground); outside, it blends
+    from the district edges into the painted height over 250 m, so the 12.5 m district rims and the -8 m holes no longer
+    show as cliffs and gaps. The far trees stand on it. `ShowAerialLand()` swaps the sets on load/drop/aerial changes.
+  - `Tools/create_feywild_assets.py` (`M_FeyFar` rebuilt): near the tower the unlit far land is lifted and warmed to meet
+    the lit grass, with the haze starting later.
+  - `FeySwan.*` (new, shared by Highmeadow's swans and the Ascension's): a smooth lofted body, stretched neck, orange
+    bill with black knob, tail fan, tucked feet; two-part wings (arm and hand) of separate flight feathers, the outer
+    primaries slotted, with a beat where the hand lags and sweeps. The old box-and-slab swans are gone.
+  - `FeyMapTest.cpp`: step 166 `zephyros_beard_in_front` and the `Tower_ZephyrosBack` still; step 75 swan close-up
+    stills; `CHUCK_FEY_LIFE_TO` to end a life run early. Shot list `Tools/shots/feywild-aerial.txt`.
+- **Contract:** no rig, scale, clip or control change.
+- **Tests actually run:**
+  - Editor tower trial from 166: all checks ok, `zephyros_beard_in_front` (clearance 314 cm in front of the spine while
+    bent, tilt 33).
+  - Editor life 50-57 (`Local/life-1208-ascend.log`): every Ascension check ok; `creature_ground` fails only because the
+    run starts late. Life 73-75 (`Local/life-1208-swans.log`): 0 failures.
+  - Package verified (`Local/verify-package-20261208-082751.log`: 51 steps, 182 passes, CHUCK_PACKAGE_VERIFIED_ALL, none
+    retried) and promoted as **BeardLandSwans** (receipt names b7c69c2: built from the working tree before this commit).
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Life_Tower_ZephyrosBack.png`, `Life_AscendOver.png`,
+  `Life_AscendLook.png`, `Life_SwanClose.png`; `Local/shots/feywild-aerial/`.
+- **Not tested, and known flaws:**
+  - Nothing played by hand.
+  - From straight above the maze district still reads as a square (its grass lies in the tower cloud's shadow).
+  - The district trees on the aerial land are the low-poly far blobs.
+  - The floating islands with falls are the wonder pass's, left in on purpose.
+  - The swans' tucked feet were moved after the last close still; the SwanClose and SwanUnder stills are nearly the same.
+  - The beard's root may leave the jaw slightly when he bends hard.
+- **Heavy tools running:** none.
+- **Next owner:** either (Claude preferred: the user's look at the beard, aerial land and swans, then the desk lore cutscene).
+
 ## December 7 (evening) — The user's notes on the tower and Zephyros (Claude)
 
 - **Asked:** the Ascension leaves Chuck unable to move on the platform; Zephyros reacts only when Chuck is on his table

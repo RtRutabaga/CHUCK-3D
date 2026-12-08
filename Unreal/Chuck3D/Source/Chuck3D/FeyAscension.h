@@ -76,7 +76,8 @@ private:
     UPROPERTY() ACameraActor* Camera = nullptr;
     UPROPERTY() UAudioComponent* Music = nullptr;
     UPROPERTY() TArray<USceneComponent*> Swans;
-    UPROPERTY() TArray<USceneComponent*> SwanWings;   // (right, left, per swan)
+    UPROPERTY() TArray<USceneComponent*> SwanWings;   // (right, left, per swan: the arms)
+    UPROPERTY() TArray<USceneComponent*> SwanHands;   // (right, left, per swan)
     float Clock = 0, SkipAt = 0, StepNow = 0, LiftNow = 0, Yaw = 0, Jolt = 0;
     const TCHAR* LastShot = nullptr;
     bool bSkipping = false, bFinished = false, bBraced = false, bCaught = false, bFaded = false;

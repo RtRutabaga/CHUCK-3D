@@ -136,6 +136,20 @@ void AFeyZephyros::Init(const FVector& InFeet, float InYaw, const FVector& DeskT
     LookAt = LookGoal = Body->GetComponentTransform().InverseTransformPosition(DeskEdge + Dir * 60.f);
     // (2026-12-07, the user's close reference) His thin, cloud-like beard is strand hair (GR_FeyZephyros_*), rigid on the head and jaw.
     ChuckGroom::Attach(this, Body, Grooms);
+    // The beard grooms ride on the body, set each frame by HangBeard (attached to the jaw they swung back through his chest).
+    for (UGroomComponent* G : Grooms)
+    {
+        if (!G || !G->GetName().Contains(TEXT("Beard"))) continue;
+        const FTransform Rel = G->GetRelativeTransform();
+        const FName BoneName = G->GetAttachSocketName();
+        const FBoxSphereBounds Bd = G->CalcBounds(FTransform::Identity);   // its own space: the mesh at rest
+        // the root: the top of its front half, under the lip
+        BeardRest.Add(Rel); BeardBone.Add(BoneName);
+        BeardPivot.Add(FVector(Bd.Origin.X, Bd.Origin.Y, Bd.Origin.Z + Bd.BoxExtent.Z * .8f));
+        G->AttachToComponent(Body, FAttachmentTransformRules::KeepWorldTransform);
+        G->SetUsingAbsoluteLocation(true); G->SetUsingAbsoluteRotation(true); G->SetUsingAbsoluteScale(true);
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ZEPHYROS_BEARD %s bone=%s pivot=%s extent=%s"), *G->GetName(), *BoneName.ToString(), *BeardPivot.Last().ToCompactString(), *Bd.BoxExtent.ToCompactString());
+    }
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ZEPHYROS feet=%s yaw=%.0f scale=%.2f height=%.0f palms=%d,%d grooms=%d"), *Feet.ToCompactString(), Yaw, Scale, Height,
         Palm[0].IsZero() ? 0 : 1, Palm[1].IsZero() ? 0 : 1, Grooms.Num());
 }
@@ -168,6 +182,19 @@ FVector AFeyZephyros::GetHead() const
     return Body->GetComponentTransform().TransformPosition(Pose.Head[Bone[BHead]]);
 }
 
+float AFeyZephyros::GetBeardClear() const
+{
+    if (!Pose.bReady || BeardAt == FVector::ZeroVector) return 0.f;
+    const FTransform C = Body->GetComponentTransform();
+    const FVector Front = C.TransformVectorNoScale(Fw).GetSafeNormal2D();
+    const FVector Tip = BeardAt + (FVector(0, 0, -1) + Front * .12f).GetSafeNormal() * (62.f * Scale);
+    const FVector Chest = C.TransformPosition(Pose.Head[Bone[BSpine3]]);
+    // the spine at the tip's height: from the upper back bone toward the pelvis
+    const FVector Pelvis = C.TransformPosition(Pose.Head[Bone[BPelvis]]);
+    const float A = FMath::Clamp(static_cast<float>((Chest.Z - Tip.Z) / FMath::Max(1.0, Chest.Z - Pelvis.Z)), 0.f, 1.f);
+    return static_cast<float>(FVector::DotProduct(Tip - FMath::Lerp(Chest, Pelvis, A), Front));
+}
+
 void AFeyZephyros::Tick(float Dt)
 {
     Super::Tick(Dt);
@@ -175,6 +202,7 @@ void AFeyZephyros::Tick(float Dt)
     Clock += Dt; StateClock += Dt;
     Think(Dt);
     Animate(Dt);
+    HangBeard();
     UpdateMist(Dt);
     if (Grooms.Num()) ChuckGroom::Want(this, GetHead());   // (strands stay white near the study's unshadowed lights)
 }
@@ -334,6 +362,30 @@ void AFeyZephyros::Animate(float Dt)
     Pose.Apply(Body);
 }
 
+void AFeyZephyros::HangBeard()
+{
+    int32 I = 0;
+    for (UGroomComponent* G : Grooms)
+    {
+        if (!G || !G->GetName().Contains(TEXT("Beard"))) continue;
+        if (!BeardRest.IsValidIndex(I)) break;
+        // Where the jaw would carry it, then turned about its chin root so it hangs down (in the rest pose it hangs along -Z).
+        const FTransform Rigid = BeardRest[I] * Body->GetSocketTransform(BeardBone[I], RTS_World);
+        const FVector Pivot = Rigid.TransformPosition(BeardPivot[I]);
+        const FVector Along = Rigid.TransformVectorNoScale(FVector(0, 0, -1)).GetSafeNormal();
+        // straight down, leaning a touch out in front of him
+        const FVector Front = Body->GetComponentTransform().TransformVectorNoScale(Fw).GetSafeNormal2D();
+        const FVector Down = (FVector(0, 0, -1) + Front * .12f).GetSafeNormal();
+        const FQuat Q = FQuat::FindBetweenNormals(Along, Down);
+        FTransform T = Rigid;
+        T.SetRotation(Q * Rigid.GetRotation());
+        T.SetLocation(Pivot + Q.RotateVector(Rigid.GetLocation() - Pivot));
+        G->SetWorldTransform(T);
+        if (I == 0) { BeardHang = Q; BeardAt = Pivot; BeardTilt = FMath::RadiansToDegrees(static_cast<float>(Q.GetAngle())); }
+        ++I;
+    }
+}
+
 void AFeyZephyros::UpdateMist(float Dt)
 {
     // (2026-12-07, the user's reference References/Feywild/zephyros-cloud-hair.png) Cloud for hair, in a receding line: off the
@@ -402,7 +454,8 @@ void AFeyZephyros::UpdateMist(float Dt)
     {
         if (N >= X.Num()) break;
         const float A = P.Age / P.Life;
-        X[N] = Billboard(World(P.L), Eye, P.Spin, R * FMath::Lerp(P.Size0, P.Size1, Smooth01(A * 1.2f)));
+        const FVector At = P.bBeard && BeardAt != FVector::ZeroVector ? BeardAt + BeardHang.RotateVector(World(P.L) - BeardAt) : World(P.L);
+        X[N] = Billboard(At, Eye, P.Spin, R * FMath::Lerp(P.Size0, P.Size1, Smooth01(A * 1.2f)));
         const float Op = P.Peak * Smooth01(A / .2f) * (1.f - Smooth01((A - .45f) / .55f));
         const float Data[6] = {P.Frame, P.bBeard ? .3f : .6f, Op, .96f, .97f, 1.f};
         Mist->SetCustomData(N, MakeArrayView(Data, 6), false);

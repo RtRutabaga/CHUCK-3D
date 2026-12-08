@@ -12,7 +12,6 @@ struct FMapSurf;
 
 // (2026-11-30) The swans' meshes, for the Ascension's flocks too: a mute swan's body along +X and a wing built out from its shoulder
 // (Side 1 right, -1 left; hinged 14 cm ahead, 12 cm out and 8 cm up from the body's centre).
-namespace FeyDelightsKit { void SwanBody(FMapSurf& S); void SwanWing(FMapSurf& S, float Side); }
 
 // The Feywild's small delights (Claude, 2026-11-24; docs/regions/FEYWILD.md, "Small delights"). One per loaded district, made
 // by its AFeyLife and gone with it. Nothing here hurts him or changes play; each is a thing to find:
@@ -100,6 +99,8 @@ private:
     UPROPERTY() TArray<USceneComponent*> SwanBody;
     UPROPERTY() TArray<USceneComponent*> SwanWingL;
     UPROPERTY() TArray<USceneComponent*> SwanWingR;
+    UPROPERTY() TArray<USceneComponent*> SwanHandL;
+    UPROPERTY() TArray<USceneComponent*> SwanHandR;
     UPROPERTY() TArray<USceneComponent*> CrowBody;
     UPROPERTY() TArray<USceneComponent*> CrowWingL;
     UPROPERTY() TArray<USceneComponent*> CrowWingR;

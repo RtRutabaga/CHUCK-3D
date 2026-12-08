@@ -245,3 +245,28 @@ its cloud, the hall with Chuck, Zephyros). Summarised here with the decisions ta
   to the crown, none over the brow (`AFeyZephyros::UpdateMist`, the spore cloud flipbook, after
   `References/Feywild/zephyros-cloud-hair.png`). The desk candle's light is dimmer (8 cd), because it bleached his grey skin
   white when he bent over it.
+
+## The user's notes, 2026-12-08: the beard, the land below the Ascension, the swans
+
+- **The beard through his back.** It was strand hair rigid on his jaw, so as he bent over the desk (36° at work, 64° bent
+  down to Chuck) and looked down, its lower end swung back through his chest and out of his back. It now hangs from his
+  chin: each frame `AFeyZephyros::HangBeard` takes where the jaw would carry it and turns it about its root (the top of the
+  groom's bounds) so it falls straight down, a touch out in front of him; the beard's fog puffs follow the same turn. Trial
+  166 checks `zephyros_beard_in_front` (its lower end more than 0 cm in front of his spine while he is bent down; measured
+  314 cm) and takes `Life_Tower_ZephyrosBack` from behind him.
+- **The land below the Ascension and the tower** (`AFeyMap::BuildDistance`, `ShowAerialLand`). The painted distance lay
+  8-10 m under every district so it never shows through one, so from above the loaded maze was a raised square slab with
+  cliff sides, and the brink and the thresholds stood alone beside it. In the aerial look a separate land replaces it:
+  inside each district's rectangle that district's own land 1.5 m under (shown only while the district is not ready, with
+  open woods on it: `AerialInTrees`, thick in the dense woods and the Deepwood, sparse in the meadows); between and beyond
+  them it stays at the districts' rim height and falls gently to the distance's hills over 250 m; under the brink valley
+  the valley's own fall. The far forest and giant caps stand on it. `M_FeyFar`'s aerial ground was unlit and read half as
+  bright as the districts' sunlit grass and teal beside them: within about 4 km it is lifted and warmed, and the distance
+  haze starts 900 m out. Shot list `Tools/shots/feywild-aerial.txt` (from the platform's height, the rim from low, and the
+  Ascension's Over view).
+- **Swans** (`FeySwan.h/.cpp`, used by Highmeadow's line and the Ascension's passes): a modelled mute swan instead of
+  blobs and flat card wings: one smooth loft from tail to crown, the neck stretched ahead, the orange-red bill with its
+  black knob and nail, black eyes, a fan of tail feathers, feet tucked under the tail; each wing an arm and a hand, each a
+  covert skin over separate overlapping flight feathers (13 secondaries, 10 primaries with the outer four slotted). The
+  hand follows the arm's beat a little late and sweeps back as the wing rises. Stills `Life_SwanClose`, `Life_SwanUnder`
+  (step 75).

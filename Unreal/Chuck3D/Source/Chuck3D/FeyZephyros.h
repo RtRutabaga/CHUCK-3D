@@ -49,6 +49,9 @@ public:
     FVector GetHand() const;
     /** His head (world). */
     FVector GetHead() const;
+    // How far the beard's lower end hangs in front of his upper back bone, along his front (cm, world; > 0 is clear of his body).
+    float GetBeardClear() const;
+    float GetBeardTilt() const { return BeardTilt; }
     /** How far off the desk's top (cm) Chuck may be and still be his (a hop, the edge). */
     static constexpr float DeskMargin = 30.f;
     static constexpr float TargetHeight = 914.4f;   // 30 ft (2026-12-07, the user: "a bit too small"; was 24 ft)
@@ -68,6 +71,13 @@ private:
     int32 HairPuffs = 0, BeardPuffs = 0;
     FRandomStream MistRand;
     void UpdateMist(float Dt);
+    // (2026-12-08, the user: the beard stuck through his back when he bent) The beard hangs from his chin, not rigid on the head.
+    void HangBeard();
+    TArray<FTransform> BeardRest;   // each beard groom's rest transform relative to its bone
+    TArray<FName> BeardBone;
+    TArray<FVector> BeardPivot;     // its chin root, in its own (mesh rest) space
+    FQuat BeardHang = FQuat::Identity; FVector BeardAt = FVector::ZeroVector;   // this frame's hanging turn and its pivot (world)
+    float BeardTilt = 0.f;           // degrees the hang turned it from the head's frame (for the test)
 
     void Think(float Dt);
     void Animate(float Dt);

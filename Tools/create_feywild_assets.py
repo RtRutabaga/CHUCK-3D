@@ -466,6 +466,9 @@ if(A<.001)return o0;
 float3 n=normalize(N);float sl=saturate(dot(n,s));
 float2 p=W.xy;
 float3 g;
+// (2026-12-08, the user: the cutscene's land below) Unlit, it read half as bright as the districts' sunlit grass and teal beside
+// them; close under the tower (within a few km) it is lifted and warmed to meet them, as it was further out.
+float dist=length(W-CP);float nb=1.-saturate((dist-60000.)/320000.);
 if(VG>.5)   // the ground: forest floor under the canopy, meadows, groves in blossom, a few still pools
 {
  float big=F.B(p/160000.+1.3),mid=F.B(p/42000.+3.7),fine=F.B(p/5200.+9.1),grain=F.B(p/900.);
@@ -475,6 +478,7 @@ if(VG>.5)   // the ground: forest floor under the canopy, meadows, groves in blo
  g=lerp(g,float3(.27,.22,.06),smoothstep(.7,.8,F.B(p/14000.+5.5))*mead*.6);
  g*=lerp(.8,1.15,grain);
  g*=.42+.85*sl;
+ g*=lerp(float3(1,1,1),float3(1.8,1.65,1.15),nb);
  float pool=smoothstep(.73,.76,F.B(p/26000.+8.8))*saturate(n.z*4.-3.);
  float gl=pow(saturate(dot(reflect(normalize(-Cam),n),s)),40.);
  g=lerp(g,float3(.16,.3,.46)+float3(1.4,1.,.6)*gl,pool*.85);
@@ -493,11 +497,11 @@ else   // a tree: VC R is how lit it is; its crown takes one of the Feywild's co
  float3 k=Rnd<.9?lerp(lerp(float3(.035,.12,.035),float3(.11,.24,.06),v),float3(.05,.15,.11),step(.7,frac(Rnd*13.1))*.7):Rnd<.96?float3(.38,.33,.09):float3(.36,.2,.07);
  k=lerp(float3(.05,.035,.025),k,smoothstep(.12,.3,VC));
  g=k*lerp(.35,1.2,VC)*(.65+.55*sl);
+ g*=lerp(float3(1,1,1),float3(1.9,1.8,1.4),nb);
 }
-float dist=length(W-CP);
 float sw=pow(saturate(dot(normalize(W.xy-CP.xy+1e-3),normalize(s.xy))*.5+.5),6.);
 float3 hz=lerp(float3(.34,.5,.72),float3(.82,.68,.52),sw);
-float h=1.-exp(-dist/300000.);
+float h=1.-exp(-max(0.,dist-90000.)/300000.);   // (12-08: none close under the tower, where the districts beside it have none)
 g=lerp(g,hz,saturate(h*.92));
 g+=float3(.9,.5,.22)*az*h*.25;
 return lerp(o0,g,A);

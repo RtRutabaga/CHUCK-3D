@@ -3239,7 +3239,7 @@ void AFeyMap::BuildDistance()
             L.Vert(FVector(X, Y, H), Nn, FVector2D::ZeroVector, FColor(150, 255, 0, 255));   // (G: ground, for M_FeyFar's aerial look)
         }
     for (int32 I = 0; I < Nx; ++I) for (int32 J = 0; J < Ny; ++J) { const int32 A = I * (Ny + 1) + J, B = A + Ny + 1; L.Quad(A, A + 1, B + 1, B); }
-    auto* Land = Emit(TEXT("FeyDistance"), L, FarMid, false, false); Land->bNeverDistanceCull = true;
+    DistanceLand = Emit(TEXT("FeyDistance"), L, FarMid, false, false); DistanceLand->bNeverDistanceCull = true;
     // (2026-11-30, Zephyros' tower: from 383 m up the land ended in black a few kilometres out) A skirt from the painted
     // distance's edge out to the horizon: far hills, then low land 60 km out, in the same haze.
     // (2026-12-01, the Ascension's view down) Its height is one function of the place (SkirtZ), so the aerial forest can stand
@@ -3304,6 +3304,33 @@ void AFeyMap::BuildDistance()
     // (2026-12-01, the user: the Feywild below the Ascension) The aerial forest, shown only with the aerial look (SetAerial): groves
     // and woods out over the skirt's hills to 4.5 km, the trees growing into whole clumps of crowns with distance, clearings
     // between; and more among the painted distance's own (none on a district's ground, a threshold, or the brink's valley).
+    // (2026-12-08) The aerial land's height (below): the forest seen from above stands on it.
+    constexpr float Reach = 25000.f, Under = 150.f;   // (from the districts' rims, 12.5 m up, gently down to the hills over 250 m)
+    const float Xa = Table[Maze].X1, Xb = Table[Highmeadow].X0, By0 = FMath::Max(Table[Highmeadow].Y0, Table[Maze].Y0), By1 = FMath::Min(Table[Highmeadow].Y1, Table[Maze].Y1);
+    auto Inside = [&](float X, float Y) { for (int32 D = 0; D < FeyMap::Districts; ++D) { const FDistrict& Ds = Table[D]; if (X >= Ds.X0 && X <= Ds.X1 && Y >= Ds.Y0 && Y <= Ds.Y1) return D; } return int32(INDEX_NONE); };
+    auto AerialZ = [&](float X, float Y) -> float
+    {
+        if (X > -26500.f && X < -4500.f && Y > -35000.f && Y < -25000.f) return -3000.f;   // (the river's set)
+        const int32 In = Inside(X, Y);
+        if (In != INDEX_NONE) return Land(In, X, Y) - Under;
+        float Ws = 0.f, Hs = 0.f;
+        const float Edge = Smooth(0.f, 15000.f, FMath::Min(FMath::Min(X - X0, X1 - X), FMath::Min(Y - Y0, Y1 - Y)));   // (the painted edge as it was, to meet the skirt)
+        for (int32 D = 0; D < FeyMap::Districts; ++D)
+        {
+        const FDistrict& Ds = Table[D];
+        const float Ex = FMath::Clamp(X, Ds.X0 + 5.f, Ds.X1 - 5.f), Ey = FMath::Clamp(Y, Ds.Y0 + 5.f, Ds.Y1 - 5.f);
+        const float Dd = FVector2D::Distance(FVector2D(X, Y), FVector2D(Ex, Ey)); if (Dd >= Reach) continue;
+        const float W = Smooth(Reach, 0.f, Dd) * Edge; Ws += W; Hs += W * (Land(D, Ex, Ey) - Under);
+        }
+        float Z = Ws > 0.f ? FMath::Lerp(Height(X, Y), Hs / Ws, FMath::Min(1.f, Ws)) : Height(X, Y);
+        if (X > Xa && X < Xb)   // the brink's valley (BuildBrink): its fall between the maze and Highmeadow, and a little under it
+        {
+        const float S = (X - Xa) / (Xb - Xa), Hv = FMath::Lerp(Land(Maze, Xa - 5.f, FMath::Clamp(Y, By0, By1)), Land(Highmeadow, Xb + 5.f, FMath::Clamp(Y, By0, By1)), Smooth(0.f, 1.f, S)) - 420.f * FMath::Sin(PI * S);
+        const float Out = Y < By0 ? By0 - Y : Y > By1 ? Y - By1 : 0.f;
+        Z = FMath::Lerp(Hv - (Out > 0.f ? 0.f : 400.f), Z, Smooth(0.f, 3000.f, Out));
+        }
+        return Z;
+    };
     AerialTrees = Set(); AerialTrees->SetVisibility(false); AerialTrees->bNeverDistanceCull = true;
     {
         FRandomStream Ra(1201); TArray<FTransform> Xf; Xf.Reserve(60000);
@@ -3317,7 +3344,8 @@ void AFeyMap::BuildDistance()
             if (O <= 0.f)
             {
                 if (InRect(P.X, P.Y, -300.f) || Ra.FRand() < .55f) continue;
-                Z = Height(P.X, P.Y); if (Z < -2500.f) continue;
+                if (Inside(P.X, P.Y) != INDEX_NONE) continue;   // (the districts' own: AerialInTrees)
+                Z = AerialZ(P.X, P.Y); if (Z < -2500.f) continue;
                 bool bNear = false; for (const FThreshold& Wy : Ways) bNear |= SegDist(P, Wy.PA, Wy.PB) < 4800.f;
                 if (bNear || (P.X > Table[Maze].X1 - 200.f && P.X < Table[Highmeadow].X0 + 200.f && P.Y > -10200.f && P.Y < 20200.f)) continue;
             }
@@ -3341,20 +3369,97 @@ void AFeyMap::BuildDistance()
                 {
                     const FVector2D P = C + FVector2D(Ra.FRandRange(-1.f, 1.f), Ra.FRandRange(-1.f, 1.f)) * 1400.f * Gs;
                     if (InRect(P.X, P.Y, -300.f)) continue;
-                    const float O = FVector2D::Distance(P, Rect(P)), Z = O <= 0.f ? Height(P.X, P.Y) : SkirtZ(P);
+                    const float O = FVector2D::Distance(P, Rect(P)), Z = O <= 0.f ? AerialZ(P.X, P.Y) : SkirtZ(P);
                     if (Z < -2500.f) continue;
                     const float Sc = Ra.FRandRange(3.f, 7.f) * Gs, Rr = 150.f * Sc * Ra.FRandRange(.8f, 1.2f), Hh = 230.f * Sc;
                     const FVector B(P.X, P.Y, Z - 30.f * Sc);
                     const FVector2D Top[] = {{.5f, Hh}, {Rr * .45f, Hh * .97f}, {Rr * .85f, Hh * .84f}, {Rr, Hh * .72f}};
-                    const FVector2D Under[] = {{Rr, Hh * .72f}, {Rr * .6f, Hh * .69f}, {Rr * .12f, Hh * .7f}};
+                    const FVector2D Gill[] = {{Rr, Hh * .72f}, {Rr * .6f, Hh * .69f}, {Rr * .12f, Hh * .7f}};
                     const FVector2D Stem[] = {{Rr * .12f, Hh * .7f}, {Rr * .17f, 0.f}};
-                    M.Lathe(B, Top, 10, FColor(255, 0, 255, 255)); M.Lathe(B, Under, 10, FColor(60, 0, 255, 255)); M.Lathe(B, Stem, 8, FColor(150, 0, 128, 255));
+                    M.Lathe(B, Top, 10, FColor(255, 0, 255, 255)); M.Lathe(B, Gill, 10, FColor(60, 0, 255, 255)); M.Lathe(B, Stem, 8, FColor(150, 0, 128, 255));
                     ++Caps;
                 }
             }
             AerialCapMesh = Emit(TEXT("FeyDistanceCaps"), M, FarMid, false, false); AerialCapMesh->bNeverDistanceCull = true; AerialCapMesh->SetVisibility(false);
         }
         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAP_DISTANCE trees=%d aerial_trees=%d aerial_caps=%d"), Planted, Xf.Num(), Caps);
+    }
+    // (2026-12-08, the user: "make cutscene topography look better without gaps and weird bits of isolated topography") From the
+    // Ascension and the tower the painted distance lay 8-10 m under every district (so it never shows through one at its
+    // feet), which left the loaded maze a raised slab with cliff sides, and the thresholds and the brink standing alone. The
+    // aerial land is one surface at the districts' own heights instead: inside each district's rectangle its own land a
+    // little under (hidden while that district is ready, so its real ground stands there), and out from their edges running
+    // smoothly into the distance's hills over 6 km; under the brink valley the valley's own fall. Shown only with the aerial
+    // look, with the districts' own trees on it (AerialInTrees) and none of the painted distance's.
+    {
+        const double T0 = FPlatformTime::Seconds();
+        constexpr float Sa = 1000.f;
+        const int32 Ax = FMath::CeilToInt((X1 - X0) / Sa), Ay = FMath::CeilToInt((Y1 - Y0) / Sa);
+        TArray<float> Zg; Zg.SetNumUninitialized((Ax + 1) * (Ay + 1));
+        for (int32 I = 0; I <= Ax; ++I) for (int32 J = 0; J <= Ay; ++J) Zg[I * (Ay + 1) + J] = AerialZ(X0 + I * Sa, Y0 + J * Sa);
+        auto Zat = [&](int32 I, int32 J) { return Zg[FMath::Clamp(I, 0, Ax) * (Ay + 1) + FMath::Clamp(J, 0, Ay)]; };
+        // One surface per district's rectangle and one for all the rest (a quad goes by its middle).
+        TArray<FMapSurf> Parts; Parts.SetNum(FeyMap::Districts + 1);
+        TArray<TMap<int32, int32>> Index; Index.SetNum(FeyMap::Districts + 1);
+        auto V = [&](int32 P, int32 I, int32 J)
+        {
+            const int32 K = I * (Ay + 1) + J;
+            if (const int32* F = Index[P].Find(K)) return *F;
+            const FVector Nn = FVector(Zat(I - 1, J) - Zat(I + 1, J), Zat(I, J - 1) - Zat(I, J + 1), 2.f * Sa).GetSafeNormal();
+            const int32 N = Parts[P].Vert(FVector(X0 + I * Sa, Y0 + J * Sa, Zat(I, J)), Nn, FVector2D::ZeroVector, FColor(150, 255, 0, 255));
+            Index[P].Add(K, N); return N;
+        };
+        for (int32 I = 0; I < Ax; ++I)
+            for (int32 J = 0; J < Ay; ++J)
+            {
+                const int32 In = Inside(X0 + (I + .5f) * Sa, Y0 + (J + .5f) * Sa), P = In == INDEX_NONE ? FeyMap::Districts : In;
+                Parts[P].Quad(V(P, I, J), V(P, I, J + 1), V(P, I + 1, J + 1), V(P, I + 1, J));
+            }
+        AerialIn.SetNum(FeyMap::Districts); AerialInTrees.SetNum(FeyMap::Districts);
+        for (int32 P = 0; P <= FeyMap::Districts; ++P)
+        {
+            UProceduralMeshComponent* M = Parts[P].V.Num() ? Emit(*FString::Printf(TEXT("FeyDistanceAerial%d"), P), Parts[P], FarMid, false, false) : nullptr;
+            if (M) { M->bNeverDistanceCull = true; M->SetVisibility(false); }
+            if (P < FeyMap::Districts) AerialIn[P] = M; else AerialLand = M;
+        }
+        // The districts' trees, seen from above: open woods on each district's land, none on its paths or wet ground.
+        FRandomStream Rt(1208); int32 InTrees = 0;
+        for (int32 D = 0; D < FeyMap::Districts; ++D)
+        {
+            const FDistrict& Ds = Table[D];
+            UHierarchicalInstancedStaticMeshComponent* H = Set(); H->SetVisibility(false); H->bNeverDistanceCull = true; AerialInTrees[D] = H;
+            const float Thick = D == DenseWood1 || D == DenseWood2 || D == Deepwood ? 1.6f : D == Highmeadow || D == Crossroads || D == LilyMere ? .45f : .8f;   // (woods thick, meadows open)
+            const int32 Want = FMath::RoundToInt((Ds.X1 - Ds.X0) * (Ds.Y1 - Ds.Y0) / 1e6f * Thick);
+            TArray<FTransform> Tx;
+            for (int32 K = 0; K < Want * 2 && Tx.Num() < Want; ++K)
+            {
+                const float X = Rt.FRandRange(Ds.X0 + 300.f, Ds.X1 - 300.f), Y = Rt.FRandRange(Ds.Y0 + 300.f, Ds.Y1 - 300.f);
+                if (Noise(X, Y, 5000, 9) < -.3f) continue;
+                float Path = 0.f, Wet = 0.f; const float Z = Land(D, X, Y, &Path, &Wet);
+                if (Path > .2f || Wet > .2f || (D == Maze && FVector2D::Distance(FVector2D(X, Y), Ds.Hub) < 12500.f)) continue;   // (the maze's hedges stand there)
+                const float S = Rt.FRandRange(.8f, 1.4f);
+                Tx.Add(FTransform(FRotator(0, Rt.FRandRange(0.f, 360.f), 0), FVector(X, Y, Z - Under - 40.f), FVector(S, S, S * Rt.FRandRange(.85f, 1.2f))));
+            }
+            H->AddInstances(Tx, false, false); H->BuildTreeIfOutdated(false, true); InTrees += Tx.Num();
+        }
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_MAP_AERIAL_LAND parts=%d verts=%d district_trees=%d ms=%.0f"), Parts.Num(), Zg.Num(), InTrees, (FPlatformTime::Seconds() - T0) * 1000.0);
+    }
+}
+
+// (2026-12-08) Which land and trees the distance shows: the aerial land in the aerial look (each district's piece only while it
+// is not ready), else the painted distance and its trees on each district's ground until that district stands.
+void AFeyMap::ShowAerialLand()
+{
+    if (DistanceLand && DistanceLand->IsVisible() == bAerial) DistanceLand->SetVisibility(!bAerial);
+    if (AerialLand && AerialLand->IsVisible() != bAerial) AerialLand->SetVisibility(bAerial);
+    for (int32 D = 0; D <= FeyMap::Districts; ++D)
+    {
+        const bool bReady = D < FeyMap::Districts && IsReady(D);
+        if (BackTrees.IsValidIndex(D)) { const bool bShow = !bReady && !bAerial; if (BackTrees[D]->IsVisible() != bShow) BackTrees[D]->SetVisibility(bShow); }
+        if (D == FeyMap::Districts) continue;
+        const bool bIn = bAerial && !bReady;
+        if (AerialIn.IsValidIndex(D) && AerialIn[D] && AerialIn[D]->IsVisible() != bIn) AerialIn[D]->SetVisibility(bIn);
+        if (AerialInTrees.IsValidIndex(D) && AerialInTrees[D] && AerialInTrees[D]->IsVisible() != bIn) AerialInTrees[D]->SetVisibility(bIn);
     }
 }
 
@@ -3366,6 +3471,7 @@ void AFeyMap::SetAerial(bool bOn)
     if (FarMid) FarMid->SetScalarParameterValue(TEXT("Aerial"), bOn ? 1.f : 0.f);
     if (AerialTrees) AerialTrees->SetVisibility(bOn);
     if (AerialCapMesh) AerialCapMesh->SetVisibility(bOn);
+    ShowAerialLand();
     // (2026-12-06) The tower's inside comes alive while he is up there (FeyTowerLife.h).
     if (bOn && !TowerLife)
     {
@@ -3697,6 +3803,7 @@ void AFeyMap::Drop(int32 D)
     if (D == Riverbank) if (AFeywildSetting* S = AFeywildSetting::Get(GetWorld())) S->UnloadSlice();
     Districts[D]->Destroy(); Districts[D] = nullptr;
     if (BackTrees.IsValidIndex(D)) BackTrees[D]->SetVisibility(true);
+    ShowAerialLand();
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_DISTRICT_DROPPED name=%s loaded=%d"), Table[D].Name, GetLoadedCount());
 }
 
@@ -3708,6 +3815,7 @@ void AFeyMap::LoadNow(int32 D)
     if (BackTrees.IsValidIndex(D)) BackTrees[D]->SetVisibility(false);
     if (StandIn) { StandIn->SetVisibility(!IsReady(Maze)); StandInStone->SetVisibility(!IsReady(Maze)); }
     Current = D;
+    ShowAerialLand();
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_LOAD_NOW name=%s ready=%d"), Table[D].Name, IsReady(D));
 }
 
@@ -3721,6 +3829,7 @@ void AFeyMap::LoadPair(int32 A, int32 B)
     }
     if (StandIn) { StandIn->SetVisibility(!IsReady(Maze)); StandInStone->SetVisibility(!IsReady(Maze)); }
     Current = A;
+    ShowAerialLand();
 }
 
 int32 FeyMap::SeeThrough(UWorld* World, const AActor* Ignore, int32 Th, float T0, float T1, TArray<FLeak>& Out)
@@ -3912,9 +4021,9 @@ void AFeyMap::Tick(float Dt)
     for (int32 I = 0; I < FeyMap::Districts; ++I)
     {
         const bool bReady = IsReady(I);
-        if (BackTrees.IsValidIndex(I) && BackTrees[I]->IsVisible() == bReady) BackTrees[I]->SetVisibility(!bReady);
         if (bReady && WantAt[I] > 0) { WorstReady = FMath::Max(WorstReady, float(FPlatformTime::Seconds() - WantAt[I])); WantAt[I] = 0; }
     }
+    ShowAerialLand();
     if (StandIn && StandIn->IsVisible() == IsReady(Maze)) { StandIn->SetVisibility(!IsReady(Maze)); StandInStone->SetVisibility(!IsReady(Maze)); }
     // The Deepwood's gloom (2026-11-20): darker and bluer, deeper fog, its own mist, coming on through its thresholds.
     float GloomWant = D == Deepwood ? 1.f : 0.f;

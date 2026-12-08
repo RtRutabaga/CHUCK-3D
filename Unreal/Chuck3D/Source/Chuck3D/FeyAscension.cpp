@@ -1,4 +1,5 @@
 #include "FeyAscension.h"
+#include "FeySwan.h"
 #include "FeyMap.h"
 #include "FeyMesh.h"
 #include "FeyDelights.h"
@@ -127,23 +128,12 @@ AFeyAscension* AFeyAscension::Start(AChuckCharacter* Chuck)
     if (AFeyMap* Map = AFeyMap::Get(World)) Map->SetStairFrom(-1.f);   // (all of it, should it have been drawn up before)
     // The swans (hidden until their passes), the Feywild's own (FeyDelights).
     UMaterialInterface* Plant = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyPlant.M_FeyPlant"));
-    auto Mesh = [&](USceneComponent* Parent, FMapSurf& S)
-    {
-        auto* M = NewObject<UProceduralMeshComponent>(Scene); M->SetupAttachment(Parent); M->RegisterComponent();
-        M->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, false); M->SetMaterial(0, Plant); M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        M->bNeverDistanceCull = true;
-    };
     for (int32 I = 0; I < NSwans; ++I)
     {
-        auto* Body = NewObject<USceneComponent>(Scene); Body->SetupAttachment(Scene->RootComponent); Body->SetMobility(EComponentMobility::Movable); Body->RegisterComponent();
-        FMapSurf S; FeyDelightsKit::SwanBody(S); Mesh(Body, S);
-        for (const float Sd : {1.f, -1.f})
-        {
-            auto* Hinge = NewObject<USceneComponent>(Scene); Hinge->SetupAttachment(Body); Hinge->SetMobility(EComponentMobility::Movable); Hinge->RegisterComponent();
-            Hinge->SetRelativeLocation(FVector(14.f, Sd * 12.f, 8.f));
-            FMapSurf W; FeyDelightsKit::SwanWing(W, Sd); Mesh(Hinge, W);
-            Scene->SwanWings.Add(Hinge);
-        }
+        // (2026-12-08, the user: "make swans look better") the modelled swan (FeySwan.h)
+        const FeySwan::FRig R = FeySwan::Make(Scene, Scene->RootComponent, Plant, *FString::Printf(TEXT("AscSwan%d"), I));
+        USceneComponent* Body = R.Body;
+        Scene->SwanWings.Append({R.Arm[0], R.Arm[1]}); Scene->SwanHands.Append({R.Hand[0], R.Hand[1]});
         Body->SetVisibility(false, true);
         Scene->Swans.Add(Body);
     }
@@ -213,8 +203,8 @@ void AFeyAscension::UpdateSwans()
         const FVector Lead = Cam + Fw * On->Depth + Rt * (U * On->Way * Th * On->Depth) + Upv * (On->Height * Tv * On->Depth);
         const FVector At = Lead - Heading * (K * 210.f) + Across * (Sd * K * 170.f) + FVector(0, 0, K * 18.f + 12.f * FMath::Sin(Clock * 2.1f + I));
         Body->SetWorldLocationAndRotation(At, FRotator(0.f, Heading.Rotation().Yaw, 0.f));
-        const float Beat = 24.f * FMath::Sin(Clock * 2.1f * PI + I * .8f);
-        SwanWings[I * 2]->SetRelativeRotation(FRotator(0, 0, Beat)); SwanWings[I * 2 + 1]->SetRelativeRotation(FRotator(0, 0, -Beat));
+        FeySwan::FRig R; R.Body = Body; R.Arm[0] = SwanWings[I * 2]; R.Arm[1] = SwanWings[I * 2 + 1]; R.Hand[0] = SwanHands[I * 2]; R.Hand[1] = SwanHands[I * 2 + 1];
+        FeySwan::Flap(R, Clock * 2.f * PI * 1.25f + I * .8f);
     }
 }
 

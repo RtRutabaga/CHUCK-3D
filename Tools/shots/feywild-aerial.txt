@@ -1,0 +1,25 @@
+# The view down from the tower's platform during the Ascension (2026-12-08, the user: gaps and isolated bits of topography).
+# Tools/Take-Shots.ps1 Tools/shots/feywild-aerial.txt
+at FeyTowerPlatform
+origin feywild
+wait 14
+fov 75
+shot down000 -129800 5000 39000   -112000 5000 0
+shot down045 -131030 7970 39000   -118444 20556 0
+shot down090 -134000 9200 39000   -134000 27000 0
+shot down135 -136970 7970 39000   -149556 20556 0
+shot down180 -138200 5000 39000   -156000 5000 0
+shot down225 -136970 2030 39000   -149556 -10556 0
+shot down270 -134000 800 39000   -134000 -17000 0
+shot down315 -131030 2030 39000   -118444 -10556 0
+shot steep020 -125543 8078 36000   -120844 9788 -800
+shot steep110 -137078 13457 36000   -138788 18156 -800
+shot steep200 -142457 1922 36000   -147156 212 -800
+shot steep290 -130922 -3457 36000   -129212 -8156 -800
+shot wide -104000 -25000 45000   -134000 5000 0
+# Low, out over the maze's rim: how the land outside meets it.
+shot rimW -146000 5000 3200   -175000 2000 -600
+shot rimS -134000 -7000 3200   -131000 -40000 -600
+shot rimE -122000 9000 3200   -95000 14000 -600
+# As the Ascension's Over shot: down past the platform's edge.
+shot over -136500 -500 38800   -126000 -16000 0
