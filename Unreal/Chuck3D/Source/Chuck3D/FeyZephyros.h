@@ -33,7 +33,7 @@ public:
     /** What he is saying now, for the HUD's subtitles. */
     static bool GetSubtitle(FString& Speaker, FString& Text);
 
-    enum class EState : uint8 { Work, Notice, Return };
+    enum class EState : uint8 { Work, Notice, Return, Throw };
     EState GetState() const { return State; }
     const TCHAR* GetStateName() const;
     bool HasRig() const { return Pose.bReady; }
@@ -52,6 +52,13 @@ public:
     // How far the beard's lower end hangs in front of his upper back bone, along his front (cm, world; > 0 is clear of his body).
     float GetBeardClear() const;
     float GetBeardTilt() const { return BeardTilt; }
+    /** (2026-12-08, the throw: docs/regions/CITY.md) The city scene (ACityThrow) takes him over: he scoops Chuck onto his palm,
+     *  straightens, turns to the window (world) and flings him out through it underarm, on ACityThrow's beats. */
+    void BeginThrow(const FVector& WindowWorld);
+    /** The middle of his right palm's face (world) and the way it faces. False before his rig is ready. */
+    bool GetPalm(FVector& At, FVector& Up) const;
+    /** Whether he flings Chuck onward once his lines are said (off in the Feywild's life trials, which go on to the shelf). */
+    static bool ThrowsChuck();
     /** How far off the desk's top (cm) Chuck may be and still be his (a hop, the edge). */
     static constexpr float DeskMargin = 30.f;
     static constexpr float TargetHeight = 914.4f;   // 30 ft (2026-12-07, the user: "a bit too small"; was 24 ft)
@@ -99,5 +106,9 @@ private:
     float Kneel = 0.f, Reach = 0.f, Think_ = 0.f, NextThink = 12.f, ThinkClock = 99.f, Excite = 0.f;
     FVector LookAt = FVector::ZeroVector, LookGoal = FVector::ZeroVector, ReachGoal = FVector::ZeroVector;   // component space
     bool bSpoken = false;
+    // the throw (EState::Throw): its clock, the window, Chuck's feet on the desk when it began; how upright he stands
+    float ThrowClock = 0.f, Upright = 0.f;
+    FVector ThrowWindow = FVector::ZeroVector, ThrowFrom = FVector::ZeroVector;
+    void ThinkThrow(float Dt);
     int32 LinesSpoken = 0, Notices = 0, LastLine = -1;
 };

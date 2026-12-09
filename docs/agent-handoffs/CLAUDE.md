@@ -2,6 +2,44 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 8 (night) — The Zephyros throw and the night city (Claude)
+
+- **Asked:** the user's city direction (night city, sewer, day city; rain, jazz, NPCs, Odyssey-style parkour, cars,
+  raccoons, an alligator), its sizes, and approval of `docs/regions/CITY.md` with six answers: Animal Control and police
+  in; the portal kept but accidental-looking; the awning bounce as the one new move; day traffic; sewer water is a fall
+  hazard; the first spot by the curbside bin without an ashtray.
+- **Source:** `main` at 6834d1d4.
+- **Done:**
+  - **The throw** (`CityThrow.h/.cpp`, 58.6 s): from Zephyros' desk through the window and the flight between worlds, the
+    hit, the street canyon and the death on the sidewalk, to the summon at the bin. Music is still the fall theme here
+    (the user's own track arrived after this build). `FeyZephyros.*`: his last two lines and `BeginThrow`.
+  - **The night city** (`CitySetting.h/.cpp`):
+    - 82 lots in strips with shopfronts, awnings, windows and fire escapes (landings, switchback stairs, drop ladders,
+      roof ladders); 55 ladders registered as climbables;
+    - streets on a cell grid: curbs, a pit with a ramp and a shaft, paint, zebras, highway dashes, manholes;
+    - the viaduct, its piers and arches; lamp posts, courtyard, alley and yard lamps; dumpster, bins, hydrant, newspaper box;
+    - five Astral breaks where the streets run out; 70 distant towers and an Art Deco tower;
+    - six spots (`CitySpots`, dev menu page "City", save points), and `CityRespawn` for deaths in the city.
+  - `Tools/create_city_assets.py`: `M_CityStreet`, `M_CitySky`, `M_CityRain`, `M_CityVoid`, all procedural.
+  - **Trials:** `-ChuckCityThrowTest` (package step `cityThrow`) and `-ChuckCityTourTest` (step `cityTour`). The tour visits
+    every spot, takes high stills, samples the frame rate and climbs a fire-escape drop ladder.
+- **Contract:** no rig, scale, clip or control change. `ChuckCharacter`: `BeginCityThrow`/`EndCityThrow`, and the city
+  respawn.
+- **Tests actually run:**
+  - Editor: tour t5 had 0 failures: 6/6 spots, lots 82, ladders 55, lamps 133, 128,526 triangles, missing 0, the ladder
+    climbed (rise 822 of 787) in 11.2 s. The throw trial had 0 failures.
+  - Package `Builds/CityNightCandidate` (`Local/verify-package-20261208-192929.log`): 53 steps, 182 passes,
+    CHUCK_PACKAGE_VERIFIED_ALL; `playtest-ShipArrival` ("hardly moved (17 cells)", a ship-region playtest) passed on its
+    retry. Promoted as **CityNight** (the receipt names 6834d1d: built from the working tree before this commit).
+  - Two power cuts interrupted the work; the sources were checked intact and backed up (`Local/backup-1208/`).
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CityThrow/`, `.../CityTour/`.
+- **Not tested, and known flaws:**
+  - Nothing played by hand.
+  - The roof ladders, the Astral breaks and the side streets have not been inspected closely; the frame rate was measured
+    only at the arrival.
+  - The planks across the alleys are not built.
+- **Heavy tools running:** none.
+
 ## December 8 — Zephyros' beard, the land under the Ascension, better swans (Claude)
 
 - **Asked:** "zephyros's beard sticks through his back, fix that, then make cutscene topogrophy took better without gaps

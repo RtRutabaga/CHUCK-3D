@@ -11,4 +11,3 @@
 - Visual/motion review findings; known gaps; what was not tested:
 - Binary files/size/LFS status; generated-file exclusion check:
 - Heavy tools currently running (or none):
-- Integration order and any coordination required:

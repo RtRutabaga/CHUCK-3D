@@ -1,0 +1,1061 @@
+#include "CitySetting.h"
+#include "FeyMesh.h"
+#include "FallCutscene.h"
+#include "ChuckCharacter.h"
+#include "ChuckClimbable.h"
+#include "EngineUtils.h"
+#include "ProceduralMeshComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/AudioComponent.h"
+#include "Components/BoxComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/Info.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Sound/SoundWave.h"
+
+// The rainy city's first street (Claude, 2026-12-08; CitySetting.h, docs/regions/CITY.md).
+using namespace City;
+
+namespace
+{
+    // M_CityStreet's surfaces (vertex alpha: kind = round((A*255-12)/25)).
+    enum EKind : uint8 { KAsphalt, KSlab, KBrick, KStone, KMetal, KWindow, KGlow, KPaint, KCard, KRender };
+    FColor K(EKind Kind, float R, float G, float B)
+    {
+        return FColor(uint8(FMath::Clamp(R, 0.f, 1.f) * 255.f + .5f), uint8(FMath::Clamp(G, 0.f, 1.f) * 255.f + .5f), uint8(FMath::Clamp(B, 0.f, 1.f) * 255.f + .5f), uint8(12 + 25 * Kind));
+    }
+    const FColor Asphalt = K(KAsphalt, .5f, .5f, .5f), Slab = K(KSlab, 1.f, 1.f, 1.f), CurbStone = K(KStone, .82f, .82f, .8f);
+    const FColor Iron = K(KMetal, .05f, .055f, .06f), Steel = K(KMetal, .38f, .39f, .4f), Green = K(KMetal, .06f, .16f, .09f);
+    const FColor White = K(KPaint, .75f, .75f, .72f), Yellow = K(KPaint, .8f, .58f, .08f), BagBlack = K(KMetal, .015f, .015f, .02f);
+    const FColor LampGlass = K(KGlow, 1.f, .7f, .38f), Card = K(KCard, .52f, .38f, .22f), Sand = K(KRender, .6f, .55f, .45f);
+    const FColor Astralish = K(KGlow, .2f, .5f, .8f);
+    // A cylinder (a lathe from a profile top to bottom).
+    void Can(FMapSurf& S, const FVector& Foot, float R, float H, int32 Segs, const FColor& Col)
+    {
+        const FVector2D Prof[] = {{0.f, H}, {R, H}, {R, 0.f}};
+        S.Lathe(Foot, Prof, Segs, Col);
+    }
+    // A box between two corners (axis aligned).
+    void Block(FMapSurf& S, const FVector& A, const FVector& B, const FColor& Col)
+    {
+        S.Box((A + B) * .5f, (B - A).GetAbs() * .5f, 0.f, Col);
+    }
+    // A thin box from A to B (a rail, a stair stringer, a pole): W x W across.
+    void Bar(FMapSurf& S, const FVector& A, const FVector& B, float W, const FColor& Col)
+    {
+        const FVector D = B - A; const float L = static_cast<float>(D.Size());
+        if (L < 1.f) return;
+        const FVector X = D / L;
+        const FVector Y = (FMath::Abs(X.Z) > .95f ? FVector::RightVector : FVector::CrossProduct(FVector::UpVector, X)).GetSafeNormal();
+        const FVector Z = FVector::CrossProduct(X, Y);
+        const FVector C = (A + B) * .5f; const float H = W * .5f;
+        auto P = [&](float U, float V, float Wd) { return C + X * (U * L * .5f) + Y * (V * H) + Z * (Wd * H); };
+        S.Face(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), Z, Col);
+        S.Face(P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), -Z, Col);
+        S.Face(P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), Y, Col);
+        S.Face(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), -Y, Col);
+        S.Face(P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1), X, Col);
+        S.Face(P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), -X, Col);
+    }
+    // A window band on a facade: a quad facing Out, its UVs in windows (columns across, floors up) for M_CityStreet's kind 5.
+    void WindowGrid(FMapSurf& S, const FVector& A, const FVector& B, float Z0, float Z1, const FVector& Out, int32 Cols, int32 Rows, const FColor& Frame)
+    {
+        const int32 I0 = S.Vert(FVector(A.X, A.Y, Z0), Out, FVector2D(0, 0), Frame), I1 = S.Vert(FVector(B.X, B.Y, Z0), Out, FVector2D(Cols, 0), Frame);
+        const int32 I2 = S.Vert(FVector(B.X, B.Y, Z1), Out, FVector2D(Cols, Rows), Frame), I3 = S.Vert(FVector(A.X, A.Y, Z1), Out, FVector2D(0, Rows), Frame);
+        S.TriFacing(I0, I1, I2, Out); S.TriFacing(I0, I2, I3, Out);
+    }
+}
+
+FVector CityOrigin() { return AFallCutscene::LandingSpot() + FVector(0, -4800000, 0); }
+bool InCity(const FVector& World)
+{
+    const FVector L = CityLocal(World);
+    return FMath::Abs(L.Y) < 60000.f && L.X > -60000.f && L.X < 60000.f && L.Z > -20000.f && L.Z < 400000.f;
+}
+FVector CitySpawn() { return CityWorld(SpotAt + FVector(0, 0, 34.65f + 2.f)); }
+float CitySpawnYaw() { return SpotYaw; }
+
+ACitySetting::ACitySetting()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    Rand.Initialize(1208);
+}
+
+ACitySetting* ACitySetting::Get(const UWorld* World)
+{
+    if (!World) return nullptr;
+    for (TActorIterator<ACitySetting> It(const_cast<UWorld*>(World)); It; ++It) return *It;
+    return nullptr;
+}
+
+ACitySetting* ACitySetting::Enter(UWorld* World)
+{
+    if (!World) return nullptr;
+    if (ACitySetting* Existing = Get(World)) return Existing;
+    auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+    // Whatever stage stands goes dark, still and silent, as AFeywildSetting::Enter does (the throw's scene, its camera and
+    // the summoning light stay).
+    int32 Hidden = 0;
+    for (TActorIterator<AActor> It(World); It; ++It)
+    {
+        AActor* A = *It;
+        if (A == Chuck || A->GetAttachParentActor() == Chuck || A->IsA<AController>() || A->IsA<APlayerCameraManager>() || A->IsA<AHUD>()) continue;
+        const FString Class = A->GetClass()->GetName();
+        if (Class.Contains(TEXT("CityThrow")) || Class.Contains(TEXT("CameraActor")) || Class.Contains(TEXT("AstralSummon")) || Class.Contains(TEXT("ChuckFlames"))) continue;
+        TInlineComponentArray<UActorComponent*> Parts(A);
+        auto Dark = [](UActorComponent* Part) { if (Part->IsA<ULightComponentBase>() || Part->IsA<UExponentialHeightFogComponent>() || Part->IsA<USkyAtmosphereComponent>() || Part->IsA<UVolumetricCloudComponent>()) Cast<USceneComponent>(Part)->SetVisibility(false); };
+        if (A->IsA<AInfo>()) { for (auto* Part : Parts) Dark(Part); continue; }
+        if (auto* Volume = Cast<APostProcessVolume>(A)) Volume->bEnabled = false;
+        A->SetActorHiddenInGame(true); A->SetActorEnableCollision(false); A->SetActorTickEnabled(false);
+        for (auto* Part : Parts)
+        {
+            if (auto* Audio = Cast<UAudioComponent>(Part)) Audio->Stop();
+            else if (auto* Post = Cast<UPostProcessComponent>(Part)) Post->bEnabled = false;
+            else Dark(Part);
+            if (Part != A->GetRootComponent()) Part->SetComponentTickEnabled(false);
+        }
+        ++Hidden;
+    }
+    FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* Stage = World->SpawnActor<ACitySetting>(CityOrigin(), FRotator::ZeroRotator, P);
+    Stage->Build();
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ENTER hidden=%d triangles=%d lamps=%d missing=%d"), Hidden, Stage->Triangles, Stage->Lamps.Num(), Stage->Missing);
+    return Stage;
+}
+
+UProceduralMeshComponent* ACitySetting::Emit(const TCHAR* Name, FMapSurf& S, UMaterialInterface* Material, bool bSolid, bool bShadow)
+{
+    auto* Mesh = NewObject<UProceduralMeshComponent>(this, FName(Name)); Mesh->SetupAttachment(RootComponent);
+    Mesh->SetRelativeLocation(FVector::ZeroVector); Mesh->bUseComplexAsSimpleCollision = true; Mesh->bUseAsyncCooking = false; Mesh->RegisterComponent();
+    Mesh->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, bSolid);
+    Missing += !Material; Mesh->SetMaterial(0, Material);
+    Mesh->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+    if (bSolid) Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+    Mesh->SetCastShadow(bShadow);
+    Mesh->bNeverDistanceCull = true;
+    Triangles += S.T.Num() / 3;
+    return Mesh;
+}
+
+void ACitySetting::Build()
+{
+    Street = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"));
+    if (Street) StreetMid = UMaterialInstanceDynamic::Create(Street, this);
+    UMaterialInterface* Mat = StreetMid ? static_cast<UMaterialInterface*>(StreetMid) : Street;
+    FMapSurf Walls, Solid, Ground, Props, Far;
+    BuildBuildings(Walls, Solid);
+    BuildStreet(Ground);
+    BuildProps(Props);
+    BuildDistance(Far);
+    Emit(TEXT("CityBuildings"), Walls, Mat, false, true);
+    Emit(TEXT("CityBuildingBlock"), Solid, Mat, true, false)->SetVisibility(false);
+    Emit(TEXT("CityGround"), Ground, Mat, true, true);
+    Emit(TEXT("CityProps"), Props, Mat, true, true);
+    Emit(TEXT("CityFar"), Far, Mat, false, false);
+    // The Astral breaks where a street runs out of the city (M_AstralDepth). No hidden walls: buildings or the Astral close it.
+    {
+        FMapSurf Astral;
+        BuildAstral(Astral);
+        UMaterialInterface* Depth = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth"));
+        Emit(TEXT("CityAstralBreak"), Astral, Depth, false, false);
+    }
+    // The sky: a dome of low overcast lit orange from beneath by the city.
+    {
+        FMapSurf Dome; constexpr int32 Segs = 48, Bands = 24; constexpr float Rad = 600000.f;
+        TArray<TArray<int32>> Grid; Grid.SetNum(Bands + 1);
+        for (int32 I = 0; I <= Bands; ++I)
+            for (int32 J = 0; J <= Segs; ++J)
+            {
+                const float Th = PI * (-.5f + float(I) / Bands) * .999f, Ph = 2.f * PI * J / Segs;
+                const FVector D(FMath::Cos(Ph) * FMath::Cos(Th), FMath::Sin(Ph) * FMath::Cos(Th), FMath::Sin(Th));
+                Grid[I].Add(Dome.Vert(D * Rad, -D, FVector2D::ZeroVector, FColor::White));
+            }
+        for (int32 I = 0; I < Bands; ++I) for (int32 J = 0; J < Segs; ++J) Dome.Quad(Grid[I][J], Grid[I][J + 1], Grid[I + 1][J + 1], Grid[I + 1][J]);
+        auto* Mesh = Emit(TEXT("CitySky"), Dome, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CitySky.M_CitySky")), false, false);
+        Mesh->SetBoundsScale(4.f);
+    }
+    BuildLight();
+    // The rain: streaks round the view (M_CityRain), and its sound.
+    {
+        UStaticMesh* Quad = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+        Rain = NewObject<UInstancedStaticMeshComponent>(this, TEXT("CityRain"));
+        Rain->SetupAttachment(RootComponent); Rain->SetStaticMesh(Quad); Rain->SetMobility(EComponentMobility::Movable);
+        Rain->SetCollisionEnabled(ECollisionEnabled::NoCollision); Rain->SetCastShadow(false);
+        Rain->SetUsingAbsoluteLocation(true); Rain->SetUsingAbsoluteRotation(true); Rain->SetUsingAbsoluteScale(true);
+        Rain->bNeverDistanceCull = true;
+        UMaterialInterface* RainMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityRain.M_CityRain"));
+        Missing += !RainMat; Rain->SetMaterial(0, RainMat);
+        Rain->RegisterComponent();
+        constexpr int32 N = 3200;
+        Drops.SetNum(N);
+        TArray<FTransform> Zero; Zero.Init(FTransform(FQuat::Identity, GetActorLocation(), FVector::ZeroVector), N);
+        Rain->AddInstances(Zero, false, true);
+        for (FDrop& D : Drops) { D.P = GetActorLocation() + FVector(Rand.FRandRange(-1600.f, 1600.f), Rand.FRandRange(-1600.f, 1600.f), Rand.FRandRange(-600.f, 1800.f)); D.Speed = Rand.FRandRange(850.f, 1150.f); D.Len = Rand.FRandRange(70.f, 120.f); }
+        if (auto* Wave = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_StormRain_00.SFX_StormRain_00")))
+        {
+            RainSound = UGameplayStatics::CreateSound2D(this, Wave, .55f, 1.f, 0.f, nullptr, false, false);
+            if (RainSound) RainSound->Play();
+        }
+    }
+}
+
+void ACitySetting::BuildLight()
+{
+    auto Attach = [&](USceneComponent* C, const FVector& At = FVector::ZeroVector, const FRotator& Rot = FRotator::ZeroRotator)
+    {
+        C->SetupAttachment(RootComponent); C->SetRelativeLocationAndRotation(At, Rot); C->RegisterComponent();
+    };
+    // The night: a faint cold light from the cloud, the street lit by its lamps and windows.
+    auto* Moon = NewObject<UDirectionalLightComponent>(this);
+    Moon->SetMobility(EComponentMobility::Movable); Moon->SetAtmosphereSunLight(false); Moon->SetForwardShadingPriority(1);
+    Moon->SetIntensity(.18f); Moon->SetLightColor(FLinearColor(.55f, .66f, 1.f)); Moon->DynamicShadowDistanceMovableLight = 6000;
+    Attach(Moon, FVector::ZeroVector, FRotator(-62.f, 35.f, 0.f));
+    auto* SkyLight = NewObject<USkyLightComponent>(this);
+    SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->bRealTimeCapture = false; SkyLight->SourceType = ESkyLightSourceType::SLS_CapturedScene; SkyLight->SkyDistanceThreshold = 150000.f;
+    SkyLight->SetIntensity(1.2f); SkyLight->SetLightColor(FLinearColor(.75f, .82f, 1.f));
+    SkyLight->SetLowerHemisphereColor(FLinearColor(.02f, .02f, .025f)); SkyLight->bLowerHemisphereIsBlack = true;
+    Attach(SkyLight);
+    FTimerHandle Capture; GetWorldTimerManager().SetTimer(Capture, [SkyLight]() { SkyLight->RecaptureSky(); UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SKY_CAPTURED")); }, .6f, false);
+    Fog = NewObject<UExponentialHeightFogComponent>(this);
+    Fog->SetFogDensity(.035f); Fog->SetFogHeightFalloff(.06f); Fog->SetFogMaxOpacity(.85f); Fog->SetStartDistance(600.f);
+    Fog->SetFogInscatteringColor(FLinearColor(.035f, .04f, .055f));
+    Fog->SetVolumetricFog(true); Fog->SetVolumetricFogScatteringDistribution(.6f); Fog->SetVolumetricFogExtinctionScale(.6f); Fog->SetVolumetricFogDistance(6000.f);
+    Fog->SetVolumetricFogAlbedo(FColor(120, 124, 132));
+    Attach(Fog, FVector(0, 0, -200));
+    auto* Post = NewObject<UPostProcessComponent>(this);
+    Post->bUnbound = true; Post->Priority = 50.f;
+    FPostProcessSettings& P = Post->Settings;
+    P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Histogram;
+    P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = .6f;
+    P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 2.4f;
+    P.bOverride_AutoExposureBias = true; P.AutoExposureBias = -.4f;
+    P.bOverride_BloomIntensity = true; P.BloomIntensity = 1.4f;
+    P.bOverride_BloomThreshold = true; P.BloomThreshold = .9f;
+    P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .45f;
+    P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(1, 1, 1, 1.08f);
+    P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1, 1, 1, 1.1f);
+    P.bOverride_ColorGainShadows = true; P.ColorGainShadows = FVector4(.88f, .95f, 1.15f, 1.f);
+    P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.08f, .98f, .88f, 1.f);
+    Attach(Post);
+}
+
+void ACitySetting::AddLamp(const FVector& Local, float Intensity, float Radius, bool bShadow)
+{
+    auto* L = NewObject<UPointLightComponent>(this);
+    L->SetupAttachment(RootComponent); L->SetRelativeLocation(Local);
+    L->SetMobility(EComponentMobility::Movable);
+    L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(Intensity);
+    L->SetAttenuationRadius(Radius); L->SetLightColor(FLinearColor(1.f, .68f, .38f));
+    L->SetSourceRadius(12.f); L->SetCastShadows(bShadow); L->SetVolumetricScatteringIntensity(.8f);
+    L->RegisterComponent();
+    Lamps.Add(L);
+}
+
+// A building on its lot (CITY.md "Night city layout"): the rectangle it stands on, the way its front looks (onto its street,
+// alley or yard), its height and look. Inner lots (the blocks he climbs about) get fire escapes, roof ladders and a parapet
+// he can mantle; the outer rows are taller, plain masses that close the city in.
+struct FCityLot
+{
+    FVector2D Min = FVector2D::ZeroVector, Max = FVector2D::ZeroVector;
+    int32 Front = 0;          // 0 +X, 1 -X, 2 +Y, 3 -Y
+    float H = 2000.f;         // its roof (the parapet stands on it)
+    int32 Rows = 3;           // floors of windows over the shop floor
+    float Floor = 350.f;
+    int32 Style = 0;          // 0 brick, 1 stone, 2 render
+    bool bInner = true;
+    bool bFireEscape = false;
+    bool bLadder = false;     // a plain wall ladder from the ground to its roof (the low sheds and annexes)
+    bool bShops = true;       // a shopfront, a shutter or a door at its foot (not on the annexes)
+};
+
+namespace
+{
+    // The lot's frame: U along its front (left to right seen from the street), O out from its face toward the street, Z up.
+    struct FLotFrame
+    {
+        FVector Face0 = FVector::ZeroVector;   // the front face's left end, on the ground
+        FVector Along = FVector::ForwardVector, Out = FVector::RightVector;
+        float W = 0.f, D = 0.f;
+        FVector P(float U, float O, float Z) const { return Face0 + Along * U + Out * O + FVector(0, 0, Z); }
+    };
+    FLotFrame FrameOf(const FCityLot& L)
+    {
+        FLotFrame F;
+        const FVector2D A = L.Min, B = L.Max;
+        switch (L.Front)
+        {
+        case 0: F.Out = FVector(1, 0, 0); F.Along = FVector(0, 1, 0); F.Face0 = FVector(B.X, A.Y, 0); F.W = B.Y - A.Y; F.D = B.X - A.X; break;
+        case 1: F.Out = FVector(-1, 0, 0); F.Along = FVector(0, -1, 0); F.Face0 = FVector(A.X, B.Y, 0); F.W = B.Y - A.Y; F.D = B.X - A.X; break;
+        case 2: F.Out = FVector(0, 1, 0); F.Along = FVector(-1, 0, 0); F.Face0 = FVector(B.X, B.Y, 0); F.W = B.X - A.X; F.D = B.Y - A.Y; break;
+        default: F.Out = FVector(0, -1, 0); F.Along = FVector(1, 0, 0); F.Face0 = FVector(A.X, A.Y, 0); F.W = B.X - A.X; F.D = B.Y - A.Y; break;
+        }
+        return F;
+    }
+    constexpr float Parapet = 30.f, ParapetT = 25.f;
+    // A sloped walkable board from (U0 at Z0) to (U1 at Z1) across O0..O1 in a lot's frame: the visible treads and stringers
+    // in S, a smooth ramp under them in Solid (he walks it; a stair's 4 cm step height would stop him on each tread).
+    void Stair(FMapSurf& S, FMapSurf& Solid, const FLotFrame& F, float U0, float U1, float Z0, float Z1, float O0, float O1, const FColor& Col)
+    {
+        for (const float O : {O0, O1}) Bar(S, F.P(U0, O, Z0), F.P(U1, O, Z1), 6.f, Col);
+        const int32 N = FMath::Max(4, FMath::RoundToInt(FMath::Abs(Z1 - Z0) / 30.f));
+        for (int32 St = 1; St < N; ++St)
+        {
+            const float T = float(St) / N;
+            Bar(S, F.P(FMath::Lerp(U0, U1, T), O0, FMath::Lerp(Z0, Z1, T)), F.P(FMath::Lerp(U0, U1, T), O1, FMath::Lerp(Z0, Z1, T)), 5.f, Col);
+        }
+        const FVector A0 = F.P(U0, O0, Z0), A1 = F.P(U0, O1, Z0), B0 = F.P(U1, O0, Z1), B1 = F.P(U1, O1, Z1);
+        const FVector Up = FVector::CrossProduct(B0 - A0, A1 - A0).GetSafeNormal();
+        const FVector N2 = Up.Z > 0 ? Up : -Up;
+        Solid.Face(A0, A1, B1, B0, N2, Col); Solid.Face(A0, B0, B1, A1, -N2, Col);
+    }
+}
+
+void ACitySetting::AddLadder(FMapSurf& S, const FVector& Foot, const FVector& Out, float Top, const FVector& Lip, bool bRegister)
+{
+    // Iron rails and rungs against what it climbs (its line 20 cm out from them), from the floor at Foot to 90 cm over Top.
+    const FVector Line = Foot - Out * 20.5f;
+    const FVector Side = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
+    const float Z0 = static_cast<float>(Foot.Z), Z1 = Top + 90.f;
+    for (const float Sd : {-22.f, 22.f}) Bar(S, FVector(Line.X, Line.Y, Z0) + Side * Sd, FVector(Line.X, Line.Y, Z1) + Side * Sd, 4.f, Iron);
+    for (float Z = Z0 + 28.f; Z < Top + 10.f; Z += 28.f) Bar(S, FVector(Line.X, Line.Y, Z) - Side * 22.f, FVector(Line.X, Line.Y, Z) + Side * 22.f, 3.f, Iron);
+    if (!bRegister) return;
+    FChuckClimbable C;
+    C.Foot = GetActorLocation() + Foot; C.TopZ = static_cast<float>(GetActorLocation().Z) + Top; C.Out = Out; C.HalfWidth = 22.f;
+    C.Lip = GetActorLocation() + Lip;
+    AddChuckClimbable(C);
+    ++Ladders;
+}
+
+void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRandomStream& R)
+{
+    const FColor Bricks[] = {K(KBrick, .95f, .9f, .85f), K(KBrick, .8f, .72f, .7f), K(KBrick, .62f, .55f, .55f), K(KBrick, 1.f, .85f, .7f)};
+    const FColor Stones[] = {K(KStone, .9f, .88f, .84f), K(KStone, .7f, .68f, .65f), K(KStone, .8f, .74f, .66f)};
+    const FColor Renders[] = {K(KRender, .42f, .4f, .37f), K(KRender, .35f, .37f, .38f), K(KRender, .5f, .44f, .36f)};
+    const FColor Frames[] = {K(KWindow, .08f, .09f, .1f), K(KWindow, .22f, .18f, .14f), K(KWindow, .5f, .48f, .42f), K(KWindow, .06f, .16f, .1f)};
+    const FColor Doors[] = {K(KPaint, .05f, .14f, .08f), K(KPaint, .32f, .05f, .04f), K(KPaint, .04f, .05f, .07f), K(KPaint, .2f, .12f, .06f)};
+    const FColor Shutter = K(KPaint, .3f, .31f, .32f), Awning[] = {K(KPaint, .35f, .05f, .06f), K(KPaint, .06f, .12f, .25f), K(KPaint, .1f, .2f, .12f)};
+    const FColor Roof = K(KRender, .2f, .2f, .21f);
+    const FColor Wall = L.Style == 0 ? Bricks[R.RandRange(0, 3)] : L.Style == 1 ? Stones[R.RandRange(0, 2)] : Renders[R.RandRange(0, 2)];
+    const FColor Trim = L.Style == 0 ? CurbStone : Wall;
+    const FLotFrame F = FrameOf(L);
+    const float W = F.W, H = L.H, Um = W * .5f;
+    ++Lots;
+    // the mass, a hair inside its lot so neighbours never fight; its roof; the parapet round it
+    Block(S, FVector(L.Min.X + 1.f, L.Min.Y + 1.f, 0.f), FVector(L.Max.X - 1.f, L.Max.Y - 1.f, H), Wall);
+    Block(Solid, FVector(L.Min.X, L.Min.Y, 0.f), FVector(L.Max.X, L.Max.Y, H), Wall);
+    Block(S, FVector(L.Min.X + 2.f, L.Min.Y + 2.f, H - 1.f), FVector(L.Max.X - 2.f, L.Max.Y - 2.f, H + .5f), Roof);
+    {
+        const FVector Lo(L.Min.X, L.Min.Y, H), Hi(L.Max.X, L.Max.Y, H + Parapet);
+        const FVector Edges[4][2] = {
+            {Lo, FVector(Hi.X, Lo.Y + ParapetT, Hi.Z)}, {FVector(Lo.X, Hi.Y - ParapetT, Lo.Z), Hi},
+            {Lo, FVector(Lo.X + ParapetT, Hi.Y, Hi.Z)}, {FVector(Hi.X - ParapetT, Lo.Y, Lo.Z), Hi}};
+        for (const auto& E : Edges) { Block(S, E[0], E[1], Trim); Block(Solid, E[0], E[1], Trim); }
+    }
+    // the foot: a plinth, and a shopfront, a shutter or a door with its lamp
+    Block(S, F.P(0.f, -2.f, 0.f), F.P(W, 6.f, 60.f), CurbStone);
+    if (L.bShops)
+    {
+        const int32 Foot = R.RandRange(0, 9);
+        if (Foot < 4 && W > 1100.f)
+        {
+            const float S0 = 140.f, S1 = W - 140.f;
+            WindowGrid(S, F.P(S0, 2.f, 0.f), F.P(S1 - 160.f, 2.f, 0.f), 70.f, 330.f, F.Out, FMath::Max(2, FMath::RoundToInt((S1 - 160.f - S0) / 260.f)), 1, K(KWindow, .05f, .05f, .05f));
+            Block(S, F.P(S1 - 140.f, 0.f, 0.f), F.P(S1, 6.f, 300.f), Doors[R.RandRange(0, 3)]);
+            if (R.FRand() < .6f)
+            {
+                const FColor Aw = Awning[R.RandRange(0, 2)];
+                const FVector A0 = F.P(S0 - 30.f, 4.f, 400.f), A1 = F.P(S1 + 30.f, 4.f, 400.f), B0 = F.P(S0 - 30.f, 160.f, 330.f), B1 = F.P(S1 + 30.f, 160.f, 330.f);
+                const FVector Nn = FVector::CrossProduct(A1 - A0, B0 - A0).GetSafeNormal();
+                const FVector Up = Nn.Z > 0 ? Nn : -Nn;
+                S.Face(A0, A1, B1, B0, Up, Aw); S.Face(A0, B0, B1, A1, -Up, Aw);
+                Block(S, B0 - FVector(0, 0, 40.f), B1, Aw);
+            }
+            AddLamp(F.P(Um, 120.f, 300.f), 90.f, 900.f, false);
+        }
+        else if (Foot < 7)
+        {
+            Block(S, F.P(160.f, 0.f, 0.f), F.P(W - 160.f, 4.f, 320.f), Shutter);
+            Block(S, F.P(140.f, 0.f, 320.f), F.P(W - 140.f, 14.f, 360.f), Iron);
+        }
+        else
+        {
+            Block(S, F.P(Um - 70.f, 0.f, 0.f), F.P(Um + 70.f, 6.f, 260.f), Doors[R.RandRange(0, 3)]);
+            Block(S, F.P(Um - 90.f, 0.f, 260.f), F.P(Um + 90.f, 10.f, 285.f), CurbStone);
+            Can(S, F.P(Um, 40.f, 300.f), 14.f, 32.f, 8, LampGlass);
+            Bar(S, F.P(Um, 0.f, 340.f), F.P(Um, 40.f, 334.f), 4.f, Iron);
+            AddLamp(F.P(Um, 55.f, 310.f), 140.f, 1000.f, false);
+        }
+    }
+    else
+        Block(S, F.P(Um - 60.f, 0.f, 0.f), F.P(Um + 60.f, 5.f, 240.f), Doors[R.RandRange(0, 3)]);
+    // the band over the foot, windows above it on the front and both sides, sills, the cornice
+    const float Base = L.Rows > 0 ? 480.f : H;
+    if (L.Rows > 0)
+    {
+        Block(S, F.P(0.f, 0.f, 400.f), F.P(W, 22.f, 440.f), Trim);
+        const float Floor = L.Floor;
+        const float Pitch = R.FRandRange(230.f, 300.f);
+        const int32 Cols = FMath::Max(1, FMath::FloorToInt((W - 200.f) / Pitch));
+        const float Span = Cols * Pitch, U0 = Um - Span * .5f;
+        const FColor Fr = Frames[R.RandRange(0, 3)];
+        WindowGrid(S, F.P(U0, 3.f, 0.f), F.P(U0 + Span, 3.f, 0.f), Base, Base + L.Rows * Floor, F.Out, Cols, L.Rows, Fr);
+        for (int32 Ro = 0; Ro < L.Rows; ++Ro)
+            Block(S, F.P(U0, 0.f, Base + Ro * Floor + Floor * .12f), F.P(U0 + Span, 12.f, Base + Ro * Floor + Floor * .12f + 8.f), Trim);
+        // the sides and the back: plain windows (a neighbour's wall hides those it stands against)
+        const FVector Side = F.Along;
+        const int32 SideCols = FMath::Max(1, FMath::FloorToInt((F.D - 300.f) / 280.f));
+        const float SideSpan = SideCols * 280.f, V0 = F.D * .5f - SideSpan * .5f;
+        // left side (U=0, facing -Along), right side (U=W, facing +Along); depth runs -Out from the face
+        WindowGrid(S, F.P(-3.f, -V0, 0.f), F.P(-3.f, -V0 - SideSpan, 0.f), Base, Base + L.Rows * Floor, -Side, SideCols, L.Rows, Fr);
+        WindowGrid(S, F.P(W + 3.f, -V0 - SideSpan, 0.f), F.P(W + 3.f, -V0, 0.f), Base, Base + L.Rows * Floor, Side, SideCols, L.Rows, Fr);
+        WindowGrid(S, F.P(U0 + Span, -F.D - 3.f, 0.f), F.P(U0, -F.D - 3.f, 0.f), Base, Base + L.Rows * Floor, -F.Out, Cols, L.Rows, Fr);
+    }
+    // the cornice, with a gap where a roof ladder comes up the front
+    const bool bRoofLadder = L.bFireEscape && L.Rows >= 2;
+    const float E0 = FMath::Max(160.f, Um - 340.f), E1 = FMath::Min(W - 160.f, Um + 340.f);   // the fire escape's stair ends
+    const float LadderU = E1 + 45.f, Ug = E0 - 45.f;   // the roof ladder (the right end), the drop ladder (the left end)
+    for (const auto& Piece : {FVector2D(-10.f, bRoofLadder ? LadderU - 50.f : W + 10.f), FVector2D(bRoofLadder ? LadderU + 50.f : W + 10.f, W + 10.f)})
+    {
+        if (Piece.Y - Piece.X < 1.f) continue;
+        Block(S, F.P(Piece.X, 0.f, H - 60.f), F.P(Piece.Y, L.bInner ? 30.f : 60.f, H), Trim);
+        Block(S, F.P(Piece.X + 6.f, 0.f, H - 110.f), F.P(Piece.Y - 6.f, L.bInner ? 18.f : 36.f, H - 60.f), Trim);
+    }
+    // A fire escape (CITY.md): a landing every floor, out 130 cm, longer than its stairs; stairs switch back between two
+    // bands (outer, then inner) so no stair runs under the next; a hole in each landing over the stair that reaches it; a
+    // rail round its outer edges with a gap over the drop ladder; the drop ladder to the ground from the first landing; a
+    // ladder from the top landing up the wall to the roof.
+    if (bRoofLadder)
+    {
+        constexpr float Dep = 130.f, Band = 58.f;
+        const float S0 = E0 + 90.f, S1 = E1 - 90.f;   // the stairs' span
+        const int32 NL = L.Rows - 1;                    // landings at floors 1..NL
+        auto Zl = [&](int32 K) { return Base + K * L.Floor - 20.f; };
+        auto BandOf = [&](int32 K) { return (K % 2) ? FVector2D(Dep - Band - 4.f, Dep - 4.f) : FVector2D(4.f, 4.f + Band); };
+        for (int32 K = 1; K <= NL; ++K)
+        {
+            const float Z = Zl(K);
+            // the landing, less the hole over the stair from the one below (K-1 >= 1)
+            auto Landing = [&](float Ua, float Ub, float Oa, float Ob)
+            {
+                if (Ub - Ua < 1.f || Ob - Oa < 1.f) return;
+                Block(S, F.P(Ua, Oa, Z - 6.f), F.P(Ub, Ob, Z), Iron); Block(Solid, F.P(Ua, Oa, Z - 6.f), F.P(Ub, Ob, Z), Iron);
+            };
+            if (K >= 2)
+            {
+                const FVector2D Hb = BandOf(K - 1);
+                Landing(E0 - 90.f, S0, 0.f, Dep); Landing(S1, E1 + 90.f, 0.f, Dep);
+                Landing(S0, S1, 0.f, Hb.X); Landing(S0, S1, Hb.Y, Dep);
+            }
+            else Landing(E0 - 90.f, E1 + 90.f, 0.f, Dep);
+            // rails: the outer edge (a gap over the drop ladder on the first) and the two ends
+            auto Rail = [&](const FVector& A, const FVector& B)
+            {
+                Bar(S, A + FVector(0, 0, 95.f), B + FVector(0, 0, 95.f), 4.f, Iron); Bar(S, A + FVector(0, 0, 48.f), B + FVector(0, 0, 48.f), 3.f, Iron);
+                Block(Solid, FVector(FMath::Min(A.X, B.X) - 2.f, FMath::Min(A.Y, B.Y) - 2.f, A.Z), FVector(FMath::Max(A.X, B.X) + 2.f, FMath::Max(A.Y, B.Y) + 2.f, A.Z + 97.f), Iron);
+            };
+            if (K == 1) { Rail(F.P(E0 - 90.f, Dep, Z), F.P(Ug - 32.f, Dep, Z)); Rail(F.P(Ug + 32.f, Dep, Z), F.P(E1 + 90.f, Dep, Z)); }
+            else Rail(F.P(E0 - 90.f, Dep, Z), F.P(E1 + 90.f, Dep, Z));
+            Rail(F.P(E0 - 90.f, 0.f, Z), F.P(E0 - 90.f, Dep, Z)); Rail(F.P(E1 + 90.f, 0.f, Z), F.P(E1 + 90.f, Dep, Z));
+            for (const float U : {E0 - 90.f, E1 + 90.f}) Bar(S, F.P(U, Dep, Z), F.P(U, Dep, Z + 95.f), 4.f, Iron);
+            // the stair up to the next landing, in this landing's band
+            if (K < NL)
+            {
+                const FVector2D B = BandOf(K);
+                const bool bRight = (K % 2) == 1;
+                Stair(S, Solid, F, bRight ? S0 : S1, bRight ? S1 : S0, Z, Zl(K + 1), B.X, B.Y, Iron);
+            }
+            // brackets under it
+            for (const float U : {E0 - 60.f, E1 + 60.f}) Bar(S, F.P(U, 0.f, Z - 70.f), F.P(U, Dep - 10.f, Z - 6.f), 5.f, Iron);
+        }
+        // the drop ladder: down from the first landing's outer edge to the ground
+        AddLadder(S, F.P(Ug, Dep + 24.5f, CurbH), F.Out, Zl(1), F.P(Ug, Dep, Zl(1)));
+        // the roof ladder: up the wall from the top landing to the parapet
+        AddLadder(S, F.P(LadderU, 20.5f, Zl(NL)), F.Out, H + Parapet, F.P(LadderU, 0.f, H + Parapet));
+    }
+    else if (L.bLadder)
+        AddLadder(S, F.P(W - 90.f, 20.5f, CurbH), F.Out, H + Parapet, F.P(W - 90.f, 0.f, H + Parapet));
+    // on the roof: a stair hatch box, vents, an AC unit or two (solid: he climbs them); a water tower on some big ones
+    {
+        const FVector Rc = F.P(Um + R.FRandRange(-W * .2f, W * .2f), -F.D * R.FRandRange(.35f, .65f), H);
+        if (W > 700.f && F.D > 700.f)
+        {
+            Block(S, Rc + FVector(-120.f, -90.f, 0.f), Rc + FVector(120.f, 90.f, 230.f), Wall); Block(Solid, Rc + FVector(-120.f, -90.f, 0.f), Rc + FVector(120.f, 90.f, 230.f), Wall);
+            for (int32 I = 0; I < 2; ++I)
+            {
+                const FVector Ac = F.P(R.FRandRange(150.f, W - 150.f), -R.FRandRange(150.f, F.D - 150.f), H);
+                if (FVector::Dist2D(Ac, Rc) < 260.f) continue;
+                Block(S, Ac + FVector(-60.f, -45.f, 0.f), Ac + FVector(60.f, 45.f, 75.f), Steel); Block(Solid, Ac + FVector(-60.f, -45.f, 0.f), Ac + FVector(60.f, 45.f, 75.f), Steel);
+                Can(S, Ac + FVector(0, 0, 75.f), 30.f, 4.f, 10, Iron);
+            }
+        }
+        if (L.bInner && W > 1200.f && F.D > 1200.f && R.FRand() < .3f)
+        {
+            const FVector Tw = F.P(Um + (R.FRand() < .5f ? -1.f : 1.f) * W * .25f, -F.D * .7f, H);
+            for (const FVector2D Lg : {FVector2D(-130, -130), FVector2D(130, -130), FVector2D(130, 130), FVector2D(-130, 130)})
+                Bar(S, Tw + FVector(Lg.X, Lg.Y, 0), Tw + FVector(Lg.X * .8f, Lg.Y * .8f, 380.f), 10.f, Iron);
+            Can(S, Tw + FVector(0, 0, 380.f), 190.f, 420.f, 16, K(KCard, .3f, .2f, .14f));
+            const FVector2D Cone[] = {{0.f, 560.f}, {205.f, 420.f}, {205.f, 410.f}};
+            S.Lathe(Tw + FVector(0, 0, 400.f), Cone, 16, Iron);
+            Block(Solid, Tw + FVector(-190.f, -190.f, 380.f), Tw + FVector(190.f, 190.f, 800.f), Iron);
+        }
+    }
+}
+
+void ACitySetting::BuildBuildings(FMapSurf& S, FMapSurf& Solid)
+{
+    // The blocks (CITY.md "Night city layout"): strips of lots along each frontage. Inner strips are the blocks he climbs
+    // about (lower, fire escapes, roof ladders); outer strips close the city in (taller, plain).
+    FRandomStream R(1208);
+    struct FStrip { float X0, Y0, X1, Y1; int32 Front; int32 RowsMin, RowsMax; bool bInner; float WMin, WMax; bool bShops; bool bLadder; };
+    const float Sw = WalkOut;   // a street's sidewalk edge from its centre line
+    const FStrip Strips[] = {
+        // N3, the block between N1 and N2 (west of N4): its rows on N1 and N2, the alleys between, the annexes and sheds
+        {MinX, Sw, -4200.f, 3800.f, 3, 2, 5, true, 900.f, 2100.f, true, false},
+        {-3800.f, Sw, 2800.f, 3800.f, 3, 2, 5, true, 900.f, 2100.f, true, false},
+        {3200.f, Sw, 6000.f, 3800.f, 3, 2, 5, true, 900.f, 2100.f, true, false},
+        {MinX, 5800.f, -4200.f, N2Y - Sw, 2, 2, 5, true, 900.f, 2100.f, true, false},
+        {-3800.f, 5800.f, 2800.f, N2Y - Sw, 2, 2, 5, true, 900.f, 2100.f, true, false},
+        {3200.f, 5800.f, 6000.f, N2Y - Sw, 2, 2, 5, true, 900.f, 2100.f, true, false},
+        {6000.f, Sw, N4X - Sw, N2Y - Sw, 0, 3, 6, true, 1000.f, 2000.f, true, false},
+        {MinX, 3800.f, -4200.f, 5800.f, 0, 1, 2, true, 1200.f, 2000.f, false, true},
+        {3200.f, 3800.f, 6000.f, 5800.f, 1, 1, 2, true, 1200.f, 2000.f, false, true},
+        {-3800.f, 3800.f, -800.f, 5800.f, 0, 0, 0, true, 1000.f, 1500.f, false, true},
+        {1400.f, 3800.f, 2800.f, 5800.f, 1, 0, 0, true, 1000.f, 1400.f, false, true},
+        // the east block (between N1 and N2, N4 to the highway), round its car lot
+        {N4X + Sw, Sw, HwyX0, 3600.f, 3, 2, 4, true, 1000.f, 2200.f, true, false},
+        {N4X + Sw, 5900.f, HwyX0, N2Y - Sw, 2, 2, 4, true, 1000.f, 2200.f, true, false},
+        {N4X + Sw, 3600.f, 13500.f, 5900.f, 1, 1, 3, true, 1100.f, 2300.f, true, false},
+        // the outer rows: south of N1, north of N2 (both sides of N4), west of everything; east of the highway round the yard
+        {MinX, OuterS, N4X - Sw, -Sw, 2, 6, 14, false, 1100.f, 2600.f, true, false},
+        {N4X + Sw, OuterS, HwyX0, -Sw, 2, 6, 12, false, 1100.f, 2600.f, true, false},
+        {MinX, N2Y + Sw, N4X - Sw, OuterN, 3, 6, 14, false, 1100.f, 2600.f, true, false},
+        {N4X + Sw, N2Y + Sw, HwyX0, OuterN, 3, 6, 12, false, 1100.f, 2600.f, true, false},
+        {YardX0, OuterS, YardX1, YardY0, 1, 2, 4, false, 1500.f, 3000.f, false, false},
+        {YardX0, YardY1, YardX1, OuterN, 1, 2, 4, false, 1500.f, 3000.f, false, false},
+        {YardX1, OuterS, EastX, OuterN, 1, 3, 6, false, 1500.f, 3000.f, false, false},
+    };
+    for (const FStrip& St : Strips)
+    {
+        FCityLot Proto; Proto.Front = St.Front; Proto.bInner = St.bInner; Proto.bShops = St.bShops; Proto.bLadder = St.bLadder;
+        const bool bAlongX = St.Front >= 2;
+        const float From = bAlongX ? St.X0 : St.Y0, To = bAlongX ? St.X1 : St.Y1;
+        float A = From;
+        while (To - A > 1.f)
+        {
+            float Wd = R.FRandRange(St.WMin, St.WMax);
+            if (To - (A + Wd) < St.WMin) Wd = To - A;   // the last takes what is left
+            FCityLot L = Proto;
+            L.Min = bAlongX ? FVector2D(A, St.Y0) : FVector2D(St.X0, A);
+            L.Max = bAlongX ? FVector2D(A + Wd, St.Y1) : FVector2D(St.X1, A + Wd);
+            L.Style = R.RandRange(0, 9) < 5 ? 0 : R.RandRange(0, 9) < 6 ? 1 : 2;
+            L.Rows = R.RandRange(St.RowsMin, St.RowsMax);
+            L.Floor = R.FRandRange(330.f, 380.f);
+            L.H = L.Rows > 0 ? 480.f + L.Rows * L.Floor + 110.f : R.FRandRange(380.f, 460.f);
+            L.bFireEscape = St.bInner && L.Rows >= 2 && Wd > 1000.f && (L.Style == 0 || R.FRand() < .5f);
+            BuildLot(S, Solid, L, R);
+            A += Wd;
+        }
+    }
+    // The building across N1's west end (all the way across the city's west side).
+    const FColor Across = K(KBrick, .8f, .72f, .7f);
+    Block(S, FVector(MinX - 3000.f, OuterS, 0.f), FVector(MinX, OuterN, 5200.f), Across);
+    Block(Solid, FVector(MinX - 3000.f, OuterS, 0.f), FVector(MinX, OuterN, 5200.f), Across);
+    WindowGrid(S, FVector(MinX + 3.f, -WalkOut + 100.f, 0), FVector(MinX + 3.f, WalkOut - 100.f, 0), 480.f, 480.f + 12 * 360.f, FVector(1, 0, 0), 8, 12, K(KWindow, .08f, .09f, .1f));
+    // Planks over the alleys, roof to roof where the roofs are near enough in height (CITY.md: rooftop runs).
+    // (Found from the solid roofs along each alley's two sides.)
+}
+
+namespace
+{
+    struct FCityRect { float X0, Y0, X1, Y1; bool Has(float X, float Y) const { return X > X0 && X < X1 && Y > Y0 && Y < Y1; } };
+    // The night city's roads (asphalt, their top at 0) and the walkable ground round them (sidewalks, alleys, the courtyard,
+    // the car lot, the highway's east walk, the yard: their top at the curb's height). CITY.md "Night city layout".
+    TArray<FCityRect> CityRoads()
+    {
+        return {
+            {MinX, -RoadHalf, HwyX0, RoadHalf},                       // N1
+            {N2X0, N2Y - RoadHalf, HwyX0, N2Y + RoadHalf},             // N2
+            {N4X - RoadHalf, EndS, N4X + RoadHalf, EndN},             // N4
+            {HwyX0, EndS, HwyX1, EndN},                               // N5, the highway
+        };
+    }
+    TArray<FCityRect> CityWalks()
+    {
+        return {
+            {MinX, -WalkOut, HwyX0, WalkOut},                         // N1 and its sidewalks
+            {N2X0, N2Y - WalkOut, HwyX0, N2Y + WalkOut},               // N2
+            {N4X - WalkOut, EndS, N4X + WalkOut, EndN},               // N4
+            {HwyX0, EndS, YardX0, EndN},                              // the highway and its east walk
+            {-4200.f, WalkOut, -3800.f, N2Y - WalkOut},               // N3's alleys
+            {2800.f, WalkOut, 3200.f, N2Y - WalkOut},
+            {-800.f, 3800.f, 1400.f, 5800.f},                         // the courtyard
+            {13500.f, 3600.f, HwyX0, 5900.f},                         // the east block's car lot
+            {YardX0, YardY0, YardX1, YardY1},                         // N6, the sewer works yard
+        };
+    }
+    // the yard's pit (its floor low enough to read as dug, high enough not to count as a fall)
+    const FCityRect Pit = {22500.f, 3000.f, 24500.f, 6000.f};
+    constexpr float PitFloor = -90.f;
+    const FCityRect Medians[] = {{18450.f, EndS, 18750.f, EndN}, {19800.f, EndS, 20100.f, EndN}};
+}
+
+void ACitySetting::BuildStreet(FMapSurf& S)
+{
+    // The ground, cut on the lines of every road and walk: each cell is road (asphalt at 0), curb (30 cm along a road's
+    // edge), walk (slabs at the curb's height) or nothing (a building stands there, or the city has ended).
+    const TArray<FCityRect> Roads = CityRoads(), Walks = CityWalks();
+    TArray<float> Xs, Ys;
+    auto Cut = [&](const FCityRect& R, float Pad) { Xs.Add(R.X0 - Pad); Xs.Add(R.X1 + Pad); Ys.Add(R.Y0 - Pad); Ys.Add(R.Y1 + Pad); };
+    for (const FCityRect& R : Roads) { Cut(R, 0.f); Cut(R, CurbW); }
+    for (const FCityRect& R : Walks) Cut(R, 0.f);
+    for (const FCityRect& R : Medians) Cut(R, 0.f);
+    Cut(Pit, 0.f);
+    for (float X = MinX; X < YardX1; X += 1500.f) Xs.Add(X);     // (no cell longer than 15 m: the slabs' UVs are world-space,
+    for (float Y = OuterS; Y < OuterN; Y += 1500.f) Ys.Add(Y);    //  but long thin cells light badly)
+    Xs.Sort(); Ys.Sort();
+    auto Uniq = [](TArray<float>& A) { TArray<float> O; for (float V : A) if (O.Num() == 0 || V - O.Last() > .5f) O.Add(V); A = O; };
+    Uniq(Xs); Uniq(Ys);
+    auto InAny = [](const TArray<FCityRect>& Rs, float X, float Y, float Pad)
+    {
+        for (const FCityRect& R : Rs) if (X > R.X0 - Pad && X < R.X1 + Pad && Y > R.Y0 - Pad && Y < R.Y1 + Pad) return true;
+        return false;
+    };
+    int32 Cells = 0;
+    for (int32 I = 0; I + 1 < Xs.Num(); ++I)
+        for (int32 J = 0; J + 1 < Ys.Num(); ++J)
+        {
+            const float X0 = Xs[I], X1 = Xs[I + 1], Y0 = Ys[J], Y1 = Ys[J + 1], Xc = (X0 + X1) * .5f, Yc = (Y0 + Y1) * .5f;
+            if (!InAny(Walks, Xc, Yc, 0.f)) continue;
+            ++Cells;
+            bool bMedian = false; for (const FCityRect& M : Medians) bMedian |= M.Has(Xc, Yc);
+            if (Pit.Has(Xc, Yc)) { Block(S, FVector(X0, Y0, -160.f), FVector(X1, Y1, PitFloor), K(KRender, .32f, .27f, .2f)); continue; }
+            if (InAny(Roads, Xc, Yc, 0.f) && !bMedian) { Block(S, FVector(X0, Y0, -60.f), FVector(X1, Y1, 0.f), Asphalt); continue; }
+            const bool bCurb = bMedian || InAny(Roads, Xc, Yc, CurbW);
+            Block(S, FVector(X0, Y0, -60.f), FVector(X1, Y1, CurbH), bCurb ? CurbStone : Slab);
+        }
+    // the pit's sides (shored with boards), and a ramp down into it from the yard's west
+    {
+        const FColor Board = K(KCard, .4f, .3f, .2f);
+        Block(S, FVector(Pit.X0, Pit.Y0, PitFloor), FVector(Pit.X1, Pit.Y0 + 8.f, CurbH), Board);
+        Block(S, FVector(Pit.X0, Pit.Y1 - 8.f, PitFloor), FVector(Pit.X1, Pit.Y1, CurbH), Board);
+        Block(S, FVector(Pit.X1 - 8.f, Pit.Y0, PitFloor), FVector(Pit.X1, Pit.Y1, CurbH), Board);
+        Block(S, FVector(Pit.X0, Pit.Y0, PitFloor), FVector(Pit.X0 + 8.f, Pit.Y0 + 1200.f, CurbH), Board);
+        Block(S, FVector(Pit.X0, Pit.Y0 + 1800.f, PitFloor), FVector(Pit.X0 + 8.f, Pit.Y1, CurbH), Board);
+        const FVector A0(Pit.X0 - 2.f, Pit.Y0 + 1200.f, CurbH), A1(Pit.X0 - 2.f, Pit.Y0 + 1800.f, CurbH), B0(Pit.X0 + 500.f, Pit.Y0 + 1200.f, PitFloor + 1.f), B1(Pit.X0 + 500.f, Pit.Y0 + 1800.f, PitFloor + 1.f);
+        S.Face(A0, A1, B1, B0, FVector(CurbH - PitFloor, 0.f, 500.f).GetSafeNormal(), K(KRender, .32f, .27f, .2f));
+        // the open service shaft in its far corner (CITY.md N6; the way down comes with the sewer): a dark square, a rail round
+        // three sides, the top of a ladder going down
+        const FVector Sh(Pit.X1 - 300.f, Pit.Y1 - 300.f, PitFloor);
+        Block(S, Sh + FVector(-90.f, -90.f, 0.f), Sh + FVector(90.f, 90.f, .6f), K(KPaint, .01f, .01f, .012f));
+        for (const FVector2D& E : {FVector2D(-1, 0), FVector2D(0, 1), FVector2D(1, 0)})
+        {
+            const FVector C = Sh + FVector(E.X * 100.f, E.Y * 100.f, 0.f), T(E.Y, -E.X, 0.f);
+            Bar(S, C - T * 100.f + FVector(0, 0, 100.f), C + T * 100.f + FVector(0, 0, 100.f), 5.f, Yellow);
+            for (const float Q : {-100.f, 100.f}) Bar(S, C + T * Q, C + T * Q + FVector(0, 0, 100.f), 5.f, Yellow);
+        }
+        for (const float Q : {-22.f, 22.f}) Bar(S, Sh + FVector(-80.f, Q, -40.f), Sh + FVector(-80.f, Q, 110.f), 4.f, Steel);
+    }
+    // the paint: centre lines and lane dashes on each street, crosswalks on its approaches to N4; the highway's lanes
+    auto InOther = [&](float X, float Y, int32 Self) { for (int32 I = 0; I < Roads.Num(); ++I) if (I != Self && Roads[I].Has(X, Y)) return true; return false; };
+    for (int32 I = 0; I < 3; ++I)
+    {
+        const FCityRect& R = Roads[I];
+        const bool bX = (R.X1 - R.X0) > (R.Y1 - R.Y0);
+        const float From = bX ? R.X0 : R.Y0, To = bX ? R.X1 : R.Y1, Mid = bX ? (R.Y0 + R.Y1) * .5f : (R.X0 + R.X1) * .5f;
+        auto P = [&](float A, float B) { return bX ? FVector(A, Mid + B, 0.f) : FVector(Mid + B, A, 0.f); };
+        auto Stripe = [&](float A0, float A1, float B, float Hw, const FColor& C)
+        {
+            const FVector Pa = P(A0, B - Hw), Pb = P(A1, B + Hw);
+            Block(S, FVector(FMath::Min(Pa.X, Pb.X), FMath::Min(Pa.Y, Pb.Y), 0.f), FVector(FMath::Max(Pa.X, Pb.X), FMath::Max(Pa.Y, Pb.Y), .4f), C);
+        };
+        for (float A = From; A < To; A += 100.f)
+        {
+            const FVector Q = P(A + 50.f, 0.f);
+            if (InOther(Q.X, Q.Y, I)) continue;
+            for (const float B : {-9.f, 9.f}) Stripe(A, A + 100.f, B, 5.f, Yellow);
+        }
+        for (float A = From + 100.f; A < To - 300.f; A += 900.f)
+        {
+            const FVector Q = P(A + 150.f, 330.f), Q2 = P(A + 150.f, -330.f);
+            if (InOther(Q.X, Q.Y, I) || InOther(Q2.X, Q2.Y, I)) continue;
+            for (const float B : {-330.f, 330.f}) Stripe(A, A + 300.f, B, 6.f, White);
+        }
+    }
+    // crosswalks where N1 and N2 meet N4, on all four approaches, and N1's by the arrival
+    auto Zebra = [&](const FVector2D& C, bool bAcrossX)
+    {
+        for (float Q = -RoadHalf + 40.f; Q < RoadHalf - 40.f; Q += 110.f)
+            Block(S, bAcrossX ? FVector(C.X - 200.f, C.Y + Q, 0.f) : FVector(C.X + Q, C.Y - 200.f, 0.f), bAcrossX ? FVector(C.X + 200.f, C.Y + Q + 55.f, .4f) : FVector(C.X + Q + 55.f, C.Y + 200.f, .4f), White);
+    };
+    for (const float Y : {0.f, N2Y})
+        for (const float Sx : {-1.f, 1.f}) Zebra(FVector2D(N4X + Sx * (WalkOut + 300.f), Y), true);
+    for (const float Y : {0.f, N2Y})
+        for (const float Sy : {-1.f, 1.f}) Zebra(FVector2D(N4X, Y + Sy * (WalkOut + 300.f)), false);
+    Zebra(FVector2D(5800.f, 0.f), true);
+    // the highway: dashed lanes either side of the medians, solid edge lines
+    for (const float X : {17400.f + 350.f, 17400.f + 700.f, 18750.f + 350.f, 18750.f + 700.f, 20100.f + 350.f})
+        for (float Y = EndS; Y < EndN - 300.f; Y += 900.f)
+        {
+            if (FMath::Abs(Y + 150.f) < WalkOut + 200.f || FMath::Abs(Y + 150.f - N2Y) < WalkOut + 200.f) continue;   // (not across the junctions)
+            Block(S, FVector(X - 6.f, Y, 0.f), FVector(X + 6.f, Y + 300.f, .4f), White);
+        }
+    for (const float X : {HwyX0 + 60.f, HwyX1 - 60.f})
+        for (float Y = EndS; Y < EndN; Y += 100.f)
+            if (FMath::Abs(Y + 50.f) > WalkOut && FMath::Abs(Y + 50.f - N2Y) > WalkOut) Block(S, FVector(X - 6.f, Y, 0.f), FVector(X + 6.f, Y + 100.f, .4f), White);
+    // manholes, drains (a few on each street)
+    for (const FVector& M : {FVector(-1700.f, 180.f, .3f), FVector(2400.f, -1000.f, CurbH + .3f), FVector(6200.f, N2Y - 200.f, .3f), FVector(N4X + 150.f, 6400.f, .3f), FVector(14800.f, -150.f, .3f)})
+    {
+        const FVector2D Lid[] = {{0.f, 1.2f}, {38.f, 1.2f}, {38.f, 0.f}};
+        S.Lathe(M, Lid, 20, Iron);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GROUND cells=%d"), Cells);
+}
+
+void ACitySetting::BuildAstral(FMapSurf& Astral)
+{
+    // Where a street would run on but the city has none: the Astral Sea, in blocks sinking away from the edge (the 2D game's
+    // rule: never a hidden wall). N2's west end, N4's and the highway's two ends.
+    FRandomStream R(77);
+    struct FBreak { FCityRect Area; int32 Dir; };   // Dir: the way out of the city (0 -X, 1 -Y, 2 +Y)
+    const FBreak Breaks[] = {
+        {{MinX, N2Y - WalkOut, N2X0, N2Y + WalkOut}, 0},
+        {{N4X - WalkOut, OuterS - 1500.f, N4X + WalkOut, EndS}, 1},
+        {{N4X - WalkOut, EndN, N4X + WalkOut, OuterN + 1500.f}, 2},
+        {{HwyX0, OuterS - 1500.f, YardX0, EndS}, 1},
+        {{HwyX0, EndN, YardX0, OuterN + 1500.f}, 2},
+    };
+    for (const FBreak& B : Breaks)
+        for (float X = B.Area.X0 + 150.f; X < B.Area.X1; X += 300.f)
+            for (float Y = B.Area.Y0 + 150.f; Y < B.Area.Y1; Y += 300.f)
+            {
+                const float Dist = B.Dir == 0 ? N2X0 - X : B.Dir == 1 ? EndS - Y : Y - EndN;
+                const int32 Row = FMath::Max(0, FMath::FloorToInt(Dist / 300.f));
+                const float Top = R.FRandRange(-80.f, 60.f) - Row * 120.f;
+                Astral.Box(FVector(X + R.FRandRange(-30.f, 30.f), Y + R.FRandRange(-30.f, 30.f), Top - 600.f), FVector(150.f, 150.f, 600.f), 0.f, Astralish);
+            }
+}
+
+// The night city's spots (CITY.md: one a place). Z on the ground; CitySpotWorld lifts to his capsule's centre.
+const TArray<FCitySpot>& CitySpots()
+{
+    static const TArray<FCitySpot> Spots = {
+        {TEXT("CityArrival"), TEXT("City Night Arrival"), SpotAt, SpotYaw},
+        {TEXT("CityAlleys"), TEXT("City Alleys"), FVector(300.f, 4800.f, CurbH), 0.f},
+        {TEXT("CityJazz"), TEXT("City Jazz Street"), FVector(1500.f, N2Y - 900.f, CurbH), 90.f},
+        {TEXT("CityShops"), TEXT("City Shop Street"), FVector(N4X + 900.f, 4700.f, CurbH), 180.f},
+        {TEXT("CityHighway"), TEXT("City Highway"), FVector(16600.f, 4700.f, CurbH), 0.f},
+        {TEXT("CitySewerWorks"), TEXT("City Sewer Works"), FVector(YardX0 + 500.f, 5000.f, CurbH), 0.f},
+    };
+    return Spots;
+}
+int32 CitySpotOf(const FString& Key)
+{
+    const TArray<FCitySpot>& All = CitySpots();
+    for (int32 I = 0; I < All.Num(); ++I) if (Key == All[I].Key) return I;
+    return -1;
+}
+FVector CitySpotWorld(int32 Index)
+{
+    const TArray<FCitySpot>& All = CitySpots();
+    return CityWorld((All.IsValidIndex(Index) ? All[Index].At : SpotAt) + FVector(0, 0, 34.65f + 2.f));
+}
+FVector CityRespawn(const FVector& World)
+{
+    // The place he was in: past the highway, the yard; on it, its west side; otherwise the nearest spot this side of it.
+    const FVector L = CityLocal(World);
+    if (L.X > HwyX1) return CitySpotWorld(CitySpotOf(TEXT("CitySewerWorks")));
+    if (L.X > HwyX0) return CitySpotWorld(CitySpotOf(TEXT("CityHighway")));
+    const TArray<FCitySpot>& All = CitySpots();
+    int32 Best = 0; double BestD = 1e30;
+    for (int32 I = 0; I < All.Num(); ++I)
+    {
+        if (All[I].At.X > HwyX0) continue;
+        const double D = FVector::DistSquared2D(All[I].At, L);
+        if (D < BestD) { BestD = D; Best = I; }
+    }
+    return CitySpotWorld(Best);
+}
+
+void ACitySetting::BuildProps(FMapSurf& S)
+{
+    // Lamp posts down both curbs of N1, N2 and N4, staggered, none in a junction: a pole, an arm out over the road, the lamp.
+    // The lamps nearest the arrival cast shadows (the rest would cost too much).
+    const TArray<FCityRect> Roads = CityRoads();
+    auto Post = [&](const FVector& Foot, const FVector& Arm, bool bShadow)
+    {
+        const FVector2D Base[] = {{0.f, 70.f}, {11.f, 70.f}, {16.f, 20.f}, {18.f, 0.f}};
+        S.Lathe(Foot, Base, 10, Iron);
+        Bar(S, Foot, Foot + FVector(0, 0, 560.f), 12.f, Iron);
+        const FVector Head = Foot + Arm * 160.f + FVector(0, 0, 590.f);
+        Bar(S, Foot + FVector(0, 0, 545.f), Head, 7.f, Iron);
+        const FVector2D Shade[] = {{0.f, 26.f}, {34.f, 4.f}, {26.f, 0.f}};
+        S.Lathe(Head - FVector(0, 0, 18.f), Shade, 12, Iron);
+        Can(S, Head - FVector(0, 0, 34.f), 18.f, 18.f, 10, LampGlass);
+        AddLamp(Head - FVector(0, 0, 60.f), 420.f, 1900.f, bShadow);
+    };
+    int32 Posts = 0;
+    for (int32 I = 0; I < 3; ++I)
+    {
+        const FCityRect& Rd = Roads[I];
+        const bool bX = (Rd.X1 - Rd.X0) > (Rd.Y1 - Rd.Y0);
+        const float From = bX ? Rd.X0 : Rd.Y0, To = bX ? Rd.X1 : Rd.Y1, Mid = bX ? (Rd.Y0 + Rd.Y1) * .5f : (Rd.X0 + Rd.X1) * .5f;
+        for (const float Sd : {-1.f, 1.f})
+            for (float A = From + 900.f + (Sd > 0 ? 1150.f : 0.f); A < To - 400.f; A += 2300.f)
+            {
+                const float B = Mid + Sd * (RoadHalf + CurbW + 70.f);
+                const FVector Foot = bX ? FVector(A, B, CurbH) : FVector(B, A, CurbH);
+                bool bClear = true;
+                for (int32 J = 0; J < Roads.Num(); ++J)
+                    if (J != I && Foot.X > Roads[J].X0 - CurbW - 250.f && Foot.X < Roads[J].X1 + CurbW + 250.f && Foot.Y > Roads[J].Y0 - CurbW - 250.f && Foot.Y < Roads[J].Y1 + CurbW + 250.f) bClear = false;
+                if (!bClear) continue;
+                const FVector Arm = bX ? FVector(0, -Sd, 0) : FVector(-Sd, 0, 0);
+                Post(Foot, Arm, FVector::Dist2D(Foot, ImpactAt) < 2600.f);
+                ++Posts;
+            }
+    }
+    // the highway: double-armed posts on the first median, single ones along the east walk
+    for (float Y = EndS + 1200.f; Y < EndN - 600.f; Y += 3000.f)
+    {
+        if (FMath::Abs(Y) < WalkOut + 400.f || FMath::Abs(Y - N2Y) < WalkOut + 400.f) continue;
+        const FVector Foot(18600.f, Y, CurbH);
+        Post(Foot, FVector(-1, 0, 0), false);
+        Bar(S, Foot + FVector(0, 0, 545.f), Foot + FVector(160.f, 0, 590.f), 7.f, Iron);
+        Can(S, Foot + FVector(160.f, 0, 556.f), 18.f, 18.f, 10, LampGlass);
+        AddLamp(Foot + FVector(160.f, 0, 530.f), 420.f, 1900.f, false);
+        Post(FVector(HwyX1 + CurbW + 70.f, Y + 1500.f, CurbH), FVector(-1, 0, 0), false);
+        Posts += 2;
+    }
+    // The courtyard, the alleys and the yard have their own light: two posts in the courtyard, caged wall lamps down each
+    // alley (on alternate walls), posts round the yard.
+    for (const FVector& Foot : {FVector(-300.f, 4300.f, CurbH), FVector(900.f, 5300.f, CurbH)}) { Post(Foot, FVector(1, 0, 0), false); ++Posts; }
+    for (const float Ax : {-4000.f, 3000.f})
+        for (float Y = WalkOut + 700.f, Side = -1.f; Y < N2Y - WalkOut - 300.f; Y += 1300.f, Side = -Side)
+        {
+            const FVector Wall(Ax + Side * 200.f, Y, 420.f), In(-Side, 0.f, 0.f);
+            Bar(S, Wall, Wall + In * 30.f, 4.f, Iron);
+            Can(S, Wall + In * 30.f - FVector(0, 0, 22.f), 9.f, 20.f, 8, LampGlass);
+            AddLamp(Wall + In * 40.f - FVector(0, 0, 40.f), 160.f, 1100.f, false);
+        }
+    for (const FVector& Foot : {FVector(YardX0 + 300.f, 3000.f, CurbH), FVector(YardX0 + 300.f, 7500.f, CurbH), FVector(YardX1 - 300.f, 2500.f, CurbH)}) { Post(Foot, FVector(1, 0, 0), false); ++Posts; }
+    // By the arrival: a dumpster, bin bags, a box, a cardboard flap; the curbside bin (the first spot).
+    {
+        const FVector D(-1500.f, -WalkOut + 110.f, CurbH);
+        Block(S, D + FVector(-110.f, -70.f, 20.f), D + FVector(110.f, 70.f, 140.f), Green);
+        Block(S, D + FVector(-116.f, -76.f, 136.f), D + FVector(116.f, 64.f, 146.f), Green);
+        for (const float Wx : {-90.f, 90.f}) for (const float Wy : {-55.f, 55.f}) Can(S, D + FVector(Wx, Wy, 0.f), 10.f, 20.f, 8, Iron);
+        FRandomStream R(9);
+        for (int32 I = 0; I < 5; ++I)
+        {
+            const FVector B = D + FVector(150.f + I * 40.f + R.FRandRange(-10.f, 10.f), R.FRandRange(-30.f, 60.f), 0.f);
+            const float Rb = R.FRandRange(26.f, 38.f);
+            const FVector2D Bag[] = {{0.f, Rb * 1.7f}, {Rb * .25f, Rb * 1.65f}, {Rb * .35f, Rb * 1.5f}, {Rb * .9f, Rb * 1.2f}, {Rb, Rb * .7f}, {Rb * .85f, Rb * .2f}, {Rb * .5f, 0.f}};
+            S.LatheSmooth(B, Bag, 12, BagBlack, 3);
+        }
+        Block(S, D + FVector(300.f, 30.f, 0.f), D + FVector(360.f, 85.f, 45.f), Card);
+    }
+    {
+        // the curbside bin (the first spot; the user, 2026-12-08: a bin, no ashtray): a green steel litter can with an open
+        // top and a dark liner, a rolled rim, a band, a paper cup and a crushed can in it
+        const FVector A = BinAt;
+        const FColor BinGreen = K(KMetal, .12f, .22f, .15f), Liner = K(KPaint, .03f, .03f, .035f);
+        Can(S, A, 24.f, 84.f, 16, BinGreen);
+        { const FVector2D Rim[] = {{21.5f, 88.f}, {25.5f, 88.f}, {25.5f, 83.f}}; S.Lathe(A, Rim, 16, BinGreen); }   // the rolled rim, open
+        Can(S, A + FVector(0, 0, 30.f), 24.8f, 6.f, 16, BinGreen);   // a band
+        Can(S, A + FVector(0, 0, 70.f), 21.5f, 17.5f, 16, Liner);       // the liner, its top just under the rim
+        Can(S, A + FVector(6.f, -4.f, 86.f), 4.f, 9.f, 8, K(KPaint, .85f, .82f, .75f));   // a paper cup
+        Can(S, A + FVector(-7.f, 5.f, 86.f), 3.2f, 5.f, 8, K(KMetal, .55f, .1f, .08f));   // a crushed can
+    }
+    // A hydrant at the curb, a pair of bollards, a newspaper box.
+    {
+        const FVector H(1400.f, -RoadHalf - CurbW - 60.f, CurbH);
+        const FVector2D Hy[] = {{0.f, 82.f}, {9.f, 80.f}, {12.f, 70.f}, {12.f, 60.f}, {14.f, 58.f}, {14.f, 8.f}, {18.f, 6.f}, {18.f, 0.f}};
+        S.LatheSmooth(H, Hy, 12, K(KMetal, .5f, .08f, .05f), 2);
+        Bar(S, H + FVector(-20.f, 0, 50.f), H + FVector(20.f, 0, 50.f), 10.f, K(KMetal, .5f, .08f, .05f));
+        Block(S, FVector(3400.f, -WalkOut + 40.f, CurbH), FVector(3460.f, -WalkOut + 100.f, CurbH + 110.f), K(KPaint, .1f, .22f, .45f));
+        for (const float X : {4300.f, 4500.f}) { const FVector2D Bo[] = {{0.f, 95.f}, {8.f, 92.f}, {9.f, 0.f}}; S.Lathe(FVector(X, RoadHalf + CurbW + 40.f, CurbH), Bo, 10, Iron); }
+    }
+    // The viaduct along the highway (CITY.md N5): a rail viaduct on stone piers standing in the second median, arched between
+    // them, its deck and parapets overhead, closing N1's and N2's views east as in the reference.
+    {
+        const FColor Vs = K(KStone, .75f, .72f, .68f);
+        constexpr float Vx = 19950.f, Hw = 380.f, Span = 2400.f, Deck0 = 1300.f, Deck1 = 1650.f;
+        int32 Piers = 0;
+        for (float Y = EndS - 600.f; Y <= EndN + 600.f; Y += Span)
+        {
+            Block(S, FVector(Vx - 140.f, Y - 200.f, 0.f), FVector(Vx + 140.f, Y + 200.f, Deck0), Vs);
+            Block(S, FVector(Vx - 170.f, Y - 230.f, 0.f), FVector(Vx + 170.f, Y + 230.f, 120.f), CurbStone);
+            ++Piers;
+            if (Y + Span > EndN + 600.f) break;
+            // the arch between this pier and the next: a curved soffit and its two spandrel faces
+            constexpr int32 N = 14;
+            const float Yc = Y + Span * .5f, Rr = Span * .5f - 200.f;
+            for (int32 I = 0; I < N; ++I)
+            {
+                const float A0 = PI * I / N, A1 = PI * (I + 1) / N;
+                const float Y0 = Yc - Rr * FMath::Cos(A0), Y1 = Yc - Rr * FMath::Cos(A1), Z0 = 700.f + Rr * .45f * FMath::Sin(A0), Z1 = 700.f + Rr * .45f * FMath::Sin(A1);
+                for (const float Sx : {-1.f, 1.f})
+                    S.Face(FVector(Vx + Sx * Hw, Y0, Z0), FVector(Vx + Sx * Hw, Y1, Z1), FVector(Vx + Sx * Hw, Y1, Deck0), FVector(Vx + Sx * Hw, Y0, Deck0), FVector(Sx, 0, 0), Vs);
+                S.Face(FVector(Vx - Hw, Y0, Z0), FVector(Vx + Hw, Y0, Z0), FVector(Vx + Hw, Y1, Z1), FVector(Vx - Hw, Y1, Z1), FVector(0, 0, -1), Vs);
+            }
+        }
+        Block(S, FVector(Vx - Hw, EndS - 600.f, Deck0), FVector(Vx + Hw, EndN + 600.f, Deck1), Vs);
+        Block(S, FVector(Vx - Hw - 10.f, EndS - 600.f, Deck1), FVector(Vx + Hw + 10.f, EndN + 600.f, Deck1 + 60.f), CurbStone);
+        for (const float Sx : {-1.f, 1.f}) Block(S, FVector(Vx + Sx * Hw - 25.f, EndS - 600.f, Deck1 + 60.f), FVector(Vx + Sx * Hw + 25.f, EndN + 600.f, Deck1 + 160.f), Vs);
+        for (float Y = EndS + 1800.f; Y < EndN; Y += 4800.f) AddLamp(FVector(Vx - Hw - 80.f, Y, Deck0 - 120.f), 500.f, 1500.f, false);
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_VIADUCT piers=%d"), Piers);
+    }
+    // The sewer works yard (N6): a chain-link fence on posts round it, the gate open on the highway's walk; stacked pipes,
+    // a site hut, a skip.
+    {
+        const FColor PostCol = Steel, Mesh = K(KMetal, .3f, .31f, .32f);
+        auto Fence = [&](const FVector& A, const FVector& B)
+        {
+            const float L = static_cast<float>(FVector::Dist(A, B));
+            const int32 N = FMath::Max(1, FMath::RoundToInt(L / 300.f));
+            for (int32 I = 0; I <= N; ++I) Bar(S, FMath::Lerp(A, B, float(I) / N), FMath::Lerp(A, B, float(I) / N) + FVector(0, 0, 240.f), 7.f, PostCol);
+            Bar(S, A + FVector(0, 0, 238.f), B + FVector(0, 0, 238.f), 5.f, PostCol);
+            Bar(S, A + FVector(0, 0, 4.f), B + FVector(0, 0, 4.f), 4.f, PostCol);
+            const FVector N2 = FVector::CrossProduct(B - A, FVector::UpVector).GetSafeNormal();
+            S.Face(A, B, B + FVector(0, 0, 236.f), A + FVector(0, 0, 236.f), N2, Mesh);
+            S.Face(B, A, A + FVector(0, 0, 236.f), B + FVector(0, 0, 236.f), -N2, Mesh);
+        };
+        const float Fx0 = YardX0 + 40.f, Fx1 = YardX1 - 40.f, Fy0 = YardY0 + 40.f, Fy1 = YardY1 - 40.f, Z = CurbH;
+        Fence(FVector(Fx0, Fy0, Z), FVector(Fx0, 4500.f, Z));
+        Fence(FVector(Fx0, 5500.f, Z), FVector(Fx0, Fy1, Z));
+        Fence(FVector(Fx0, Fy1, Z), FVector(Fx1, Fy1, Z));
+        Fence(FVector(Fx0, Fy0, Z), FVector(Fx1, Fy0, Z));
+        // the gate, swung open against the fence
+        Fence(FVector(Fx0, 4500.f, Z), FVector(Fx0 + 380.f, 4300.f, Z));
+        const FColor Pipe = K(KStone, .55f, .54f, .5f);
+        for (int32 I = 0; I < 5; ++I)
+        {
+            const float Py = 7600.f + (I % 3) * 130.f + (I >= 3 ? 65.f : 0.f), Pz = Z + 60.f + (I >= 3 ? 112.f : 0.f);
+            const FVector A(22000.f, Py, Pz), B(23200.f, Py, Pz);
+            const int32 Segs = 12;
+            for (int32 J = 0; J < Segs; ++J)
+            {
+                const float T0 = 2.f * PI * J / Segs, T1 = 2.f * PI * (J + 1) / Segs;
+                const FVector O0(0, FMath::Cos(T0) * 60.f, FMath::Sin(T0) * 60.f), O1(0, FMath::Cos(T1) * 60.f, FMath::Sin(T1) * 60.f);
+                S.Face(A + O0, B + O0, B + O1, A + O1, ((O0 + O1) * .5f).GetSafeNormal(), Pipe);
+            }
+            S.Face(A + FVector(0, -60, -60), A + FVector(0, 60, -60), A + FVector(0, 60, 60), A + FVector(0, -60, 60), FVector(-1, 0, 0), K(KPaint, .03f, .03f, .03f));
+        }
+        Block(S, FVector(24400.f, 7300.f, Z), FVector(25200.f, 8600.f, Z + 280.f), K(KPaint, .55f, .45f, .12f));   // the site hut
+        Block(S, FVector(24380.f, 7280.f, Z + 280.f), FVector(25220.f, 8620.f, Z + 300.f), Iron);
+        Block(S, FVector(24396.f, 7800.f, Z), FVector(24400.f, 7900.f, Z + 210.f), K(KPaint, .1f, .1f, .1f));
+        Block(S, FVector(22100.f, 2000.f, Z), FVector(22700.f, 2300.f, Z + 150.f), K(KMetal, .5f, .28f, .06f));   // the skip
+        AddLamp(FVector(23600.f, 5800.f, 500.f), 300.f, 1800.f, false);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_PROPS posts=%d lamps=%d"), Posts, Lamps.Num());
+}
+
+void ACitySetting::BuildDistance(FMapSurf& S)
+{
+    // Beyond the city's last buildings on every side: towers with lit windows, thicker and taller toward the downtown in the
+    // west, and the Art Deco tower east past the viaduct (the references). The full metropolis comes after the summits.
+    FRandomStream R(31);
+    const FColor Tower[] = {K(KStone, .5f, .5f, .52f), K(KRender, .3f, .31f, .33f), K(KStone, .62f, .6f, .56f)};
+    auto TowerAt = [&](float X, float Y, float W, float H)
+    {
+        const FColor C = Tower[R.RandRange(0, 2)];
+        Block(S, FVector(X - W * .5f, Y - W * .5f, 0.f), FVector(X + W * .5f, Y + W * .5f, H), C);
+        const int32 Cols = FMath::FloorToInt(W / 300.f), Rows = FMath::FloorToInt((H - 400.f) / 360.f);
+        const FColor Fr = K(KWindow, .1f, .1f, .11f);
+        for (const float Sx : {-1.f, 1.f})
+            WindowGrid(S, FVector(X + Sx * (W * .5f + 3.f), Y - Sx * (W * .5f - 60.f), 0), FVector(X + Sx * (W * .5f + 3.f), Y + Sx * (W * .5f - 60.f), 0), 300.f, 300.f + Rows * 360.f, FVector(Sx, 0, 0), Cols, Rows, Fr);
+        for (const float Sd : {-1.f, 1.f})
+            WindowGrid(S, FVector(X + Sd * (W * .5f - 60.f), Y + Sd * (W * .5f + 3.f), 0), FVector(X - Sd * (W * .5f - 60.f), Y + Sd * (W * .5f + 3.f), 0), 300.f, 300.f + Rows * 360.f, FVector(0, Sd, 0), Cols, Rows, Fr);
+    };
+    int32 Placed = 0;
+    for (int32 I = 0; I < 400 && Placed < 70; ++I)
+    {
+        const float X = R.FRandRange(-60000.f, 60000.f), Y = R.FRandRange(-50000.f, 70000.f);
+        if (X > MinX - 6000.f && X < EastX + 4000.f && Y > OuterS - 6000.f && Y < OuterN + 6000.f) continue;   // (not over the city)
+        const float West = FMath::Clamp((MinX - X) / 40000.f, 0.f, 1.f);
+        const float W = R.FRandRange(1600.f, 3600.f), H = R.FRandRange(5000.f, 14000.f) + West * R.FRandRange(4000.f, 16000.f);
+        TowerAt(X, Y, W, H);
+        ++Placed;
+    }
+    // the Art Deco tower, east of the viaduct over N1's axis
+    const FVector D(36000.f, 1500.f, 0.f);
+    const FColor Deco = K(KStone, .78f, .76f, .72f);
+    const float Steps[][2] = {{2600.f, 14000.f}, {2100.f, 19000.f}, {1600.f, 23000.f}, {1100.f, 26000.f}, {700.f, 28000.f}};
+    float Z = 0.f;
+    for (const auto& St : Steps)
+    {
+        Block(S, D + FVector(-St[0] * .5f, -St[0] * .5f, Z), D + FVector(St[0] * .5f, St[0] * .5f, St[1]), Deco);
+        const int32 Cols = FMath::FloorToInt(St[0] / 260.f), Rows = FMath::FloorToInt((St[1] - Z - 200.f) / 360.f);
+        WindowGrid(S, D + FVector(-St[0] * .5f - 3.f, St[0] * .5f - 50.f, 0), D + FVector(-St[0] * .5f - 3.f, -St[0] * .5f + 50.f, 0), Z + 150.f, Z + 150.f + Rows * 360.f, FVector(-1, 0, 0), Cols, Rows, K(KWindow, .12f, .11f, .1f));
+        Block(S, D + FVector(-St[0] * .5f - 4.f, -St[0] * .5f + 80.f, St[1] - 260.f), D + FVector(-St[0] * .5f, St[0] * .5f - 80.f, St[1] - 60.f), K(KGlow, .9f, .75f, .5f));   // the lit bands under each setback
+        Z = St[1];
+    }
+    Bar(S, D + FVector(0, 0, Z), D + FVector(0, 0, Z + 4500.f), 160.f, Deco);
+    Can(S, D + FVector(0, 0, Z + 600.f), 220.f, 900.f, 12, K(KGlow, 1.f, .82f, .55f));
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DISTANCE towers=%d"), Placed);
+}
+
+void ACitySetting::SetRain(float Strength)
+{
+    RainK = Strength;
+    if (RainSound) RainSound->SetVolumeMultiplier(.55f * FMath::Clamp(Strength, 0.f, 1.f));
+}
+
+void ACitySetting::SetStreetVisible(bool bShow)
+{
+    if (Fog) Fog->SetVisibility(bShow);
+    if (Rain) Rain->SetVisibility(bShow);
+    if (RainSound) { if (bShow && !RainSound->IsPlaying()) RainSound->Play(); else if (!bShow) RainSound->Stop(); }
+}
+
+void ACitySetting::TickRain(float Dt)
+{
+    if (!Rain || Drops.Num() == 0) return;
+    FVector Eye = GetActorLocation();
+    if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) Eye = PC->PlayerCameraManager->GetCameraLocation();
+    const FVector Wind(90.f, 40.f, 0.f);
+    const float Ground = static_cast<float>(GetActorLocation().Z);
+    TArray<FTransform> Xf; Xf.SetNum(Drops.Num());
+    int32 Shown = 0;
+    for (int32 I = 0; I < Drops.Num(); ++I)
+    {
+        FDrop& D = Drops[I];
+        D.P += (FVector(0, 0, -D.Speed) + Wind) * Dt;
+        FVector Rel = D.P - Eye;
+        // kept in a box round the eye: wrapped across it, and back to the top when under the ground or the box
+        for (int32 Ax = 0; Ax < 2; ++Ax) { if (Rel[Ax] > 1600.f) D.P[Ax] -= 3200.f; else if (Rel[Ax] < -1600.f) D.P[Ax] += 3200.f; }
+        if (D.P.Z < FMath::Max(Ground, static_cast<float>(Eye.Z) - 900.f) || D.P.Z > Eye.Z + 2200.f) D.P = FVector(D.P.X, D.P.Y, Eye.Z + Rand.FRandRange(500.f, 1800.f));
+        Rel = D.P - Eye;
+        if (RainK <= 0.01f || Rel.SizeSquared() > 2300.f * 2300.f || Rel.SizeSquared() < 160.f * 160.f) { Xf[I] = FTransform(FQuat::Identity, D.P, FVector::ZeroVector); continue; }
+        // a streak along its fall, facing the eye about that line
+        const FVector Along = (FVector(0, 0, -D.Speed) + Wind).GetSafeNormal();
+        FVector Side = FVector::CrossProduct(Along, Rel).GetSafeNormal(); if (Side.IsNearlyZero()) Side = FVector::RightVector;
+        const FVector Nn = FVector::CrossProduct(Side, Along);
+        // the Plane is 100 cm square in X/Y, its normal Z: X across the streak, Y along it
+        const FMatrix M(Side, Along, Nn, FVector::ZeroVector);
+        const float Wd = FMath::Lerp(1.f, 3.8f, FMath::Clamp(static_cast<float>(Rel.Size()) / 1600.f, 0.f, 1.f));
+        Xf[I] = FTransform(M.ToQuat(), D.P, FVector(Wd / 100.f, D.Len / 100.f, 1.f));
+        ++Shown;
+    }
+    Rain->BatchUpdateInstancesTransforms(0, Xf, true, true, true);
+    RainDrops = Shown;
+}
+
+void ACitySetting::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    TickRain(FMath::Min(DeltaSeconds, .1f));
+}

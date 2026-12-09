@@ -49,6 +49,11 @@ public:
     void BeginFeyAscension();
     void EndFeyAscension(const FVector& At, float Yaw);
     bool IsInFeyAscension() const { return AscensionScene.IsValid(); }
+    /** (2026-12-08, docs/regions/CITY.md) Zephyros flings him onward (CityThrow.h): out of his control (Esc skips) from the
+     *  desk to the rainy city's first spot, where it ends playable. */
+    void BeginCityThrow(class AFeyZephyros* Zephyros);
+    void EndCityThrow();
+    bool IsInCityThrow() const { return CityThrowScene.IsValid(); }
     /** Take hold of swing grip Index now (GetChuckSwingGrips; the ship's ending cutscene puts him on the fore topsail yard). */
     void CatchSwingGrip(int32 Index);
     /** The ship's storm ending (2026-11-09): the cutscene holds him (no gait, physics or collision) and places him each
@@ -528,6 +533,7 @@ private:
     friend class APhlegethosFall;
     friend class AFeyRiverScene;
     friend class AFeyAscension;
+    friend class ACityThrow;
     friend class APhlegBleed;   // (2026-12-04: his clip in the river's drowning and the surge)
     friend class AFeyBog;       // (2026-12-04: dragged under by the bog's hands)
     bool bDemoEnded = false;
@@ -537,6 +543,7 @@ private:
     TWeakObjectPtr<class APhlegethosFall> HellFallScene;
     TWeakObjectPtr<class AFeyRiverScene> FeyRiverScene;
     TWeakObjectPtr<class AFeyAscension> AscensionScene;
+    TWeakObjectPtr<class ACityThrow> CityThrowScene;
     bool bAscensionInput = true;   // (whether his input was on when the Ascension began: tests run with it off)
     void BeginFallCutscene();
     /** In the cutscene the pose is the clip it sets (Base/BaseTime), with no gait logic or foot IK. */

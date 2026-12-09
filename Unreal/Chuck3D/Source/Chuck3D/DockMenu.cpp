@@ -38,6 +38,8 @@
 #include "PhlegethosSetting.h"
 #include "FeywildSetting.h"
 #include "FeyMap.h"
+#include "FeyTowerInside.h"
+#include "CitySetting.h"
 #include "EngineUtils.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "ChuckSettings.h"
@@ -137,6 +139,12 @@ namespace
                 C->Add({FeyMap::Spot(I).Label,FeyMap::Spot(I).Point});
             }
         }
+        {
+            // (2026-12-08, docs/regions/CITY.md) The rainy city: its spots (CitySpots), and Zephyros' throw from his desk.
+            FCheckPage& P=Page(TEXT("City"));
+            for(const FCitySpot& Sp : CitySpots()) Column(P).Add({Sp.Label,Sp.Key});
+            Column(P).Add({TEXT("Zephyros Throw (dev)"),TEXT("CityThrow")});
+        }
         return Pages;
     }
     int32 CheckpointCount(){int32 N=0;for(const FCheckPage& P:CheckpointPages())for(const auto& C:P.Columns)N+=C.Num();return N;}
@@ -203,6 +211,28 @@ bool ADockGameMode::StartFromMenu(const FString& Point)
         if(AFeyMap* Map=AFeyMap::Ensure(GetWorld())) Map->LoadNow(D);
         C->ResetAtLocation(bLook?FeywildSpawn():FeySpotWorld(Sp));C->SetActorRotation(FRotator(0,bLook?FeywildSpawnYaw():FeyMap::SpotYaw(Sp),0));C->Recenter();
         if(!bLook) FeyReachSpots(FeySpotWorld(Sp));
+        UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
+        return true;
+    }
+    if(C && CitySpotOf(Point)>=0)
+    {
+        FadeOutMusic(.1f); bMusicFaded=true;
+        ACitySetting::Enter(GetWorld());
+        const int32 Sp=CitySpotOf(Point);
+        C->ResetAtLocation(CitySpotWorld(Sp));C->SetActorRotation(FRotator(0,CitySpots()[Sp].Yaw,0));C->Recenter();
+        UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
+        return true;
+    }
+    if(C && Point==TEXT("CityThrow"))
+    {
+        // On Zephyros' desk in the study: he notices, speaks, and flings him onward.
+        FadeOutMusic(.1f); bMusicFaded=true;
+        AFeywildSetting::Enter(GetWorld());
+        const int32 Sp=FeyMap::SpotOf(TEXT("FeyTowerStudy"));
+        if(AFeyMap* Map=AFeyMap::Ensure(GetWorld())) Map->LoadNow(FeyMap::Spot(Sp).D);
+        const FeyTowerInside::FLayout& L=FeyTowerInside::Layout();
+        C->ResetAtLocation(FeyWorld(L.DeskC+FVector(0,0,34.65f+6.f)));C->SetActorRotation(FRotator(0,L.DeskYaw+180.f,0));C->Recenter();
+        FeyReachSpots(FeySpotWorld(Sp));
         UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
         return true;
     }
@@ -310,6 +340,7 @@ bool ADockGameMode::CurrentSavePoint(FString& Point,FString& Label) const
             if(PhlegPoint(P.Point,At,Yaw)) Consider(P.Point,P.Label,At);
         }
     if(AFeywildSetting::Get(World)) for(int32 I=0;I<FeyMap::SpotCount();++I) Consider(FeyMap::Spot(I).Point,FeyMap::Spot(I).Label,FeySpotWorld(I));
+    if(ACitySetting::Get(World)) for(int32 I=0;I<CitySpots().Num();++I) Consider(CitySpots()[I].Key,CitySpots()[I].Label,CitySpotWorld(I));
     // The docks after the sewer are the evening's.
     if(HasExitedDockSewer() && Point==TEXT("Waterdeep")) {Point=TEXT("Night");Label=TEXT("Waterdeep Night");}
     // The dev markers are dropped from the label the player sees.

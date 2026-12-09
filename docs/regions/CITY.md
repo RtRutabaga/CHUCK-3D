@@ -1,0 +1,319 @@
+# The rainy city (2D phase 11): plan
+
+Status: **approved by the user, 2026-12-08** (with the answers in "The user's answers" at the end). Written by Claude.
+The throw that leads here and the arrival street are built. The rest is to build, night city first.
+
+Sources:
+- the 2D game: `CHUCK-game/docs/development/PHASE-10.md` (sections 9-11, the throw and the arrival) and `PHASE-11.md` (the
+  city: 16 maps);
+- the user's direction of 2026-12-08 (below);
+- the user's ten reference images in `References/City/`.
+
+## The user's direction (2026-12-08)
+
+- "Begin on the Zephyros throw through the sky into modern city, similar to 2d cut scene."
+- As in the 2D game, it starts in the **night city**, then a **sewer crawl**, and comes out in the **day city**. Both are
+  **raining and overcast**.
+- **NPCs:**
+  - The businessman from Phlegethos' bus stop is the main city NPC, with slight variations, alongside a **businesswoman**.
+  - **Nobody carries an umbrella.**
+  - The **lady in red** and the night city's **homeless man** come from the 2D game.
+- **Parkour:** the night and especially the day city are heavily parkour-able, like Mario Odyssey. A rideable tricycle
+  "mount" may come later.
+- **Hazards:**
+  - roads use the 2D game's **car dodge**;
+  - **raccoons** in the night city;
+  - a **radioactive alligator** in the sewer (the 2D game's crocodile).
+- **Look:**
+  - the night city is rougher and run down;
+  - the day city is cleaner and grander;
+  - both feel jazzy.
+- The user will provide the soundtracks later.
+
+## The reference images (`References/City/`)
+
+| File | What it sets |
+| --- | --- |
+| `night-street.png` | The night city's street: wet asphalt and puddles; brick and stone walls with graffiti; a dumpster, bin bags, a box; roller shutters, wall lamps, fire escapes; red and amber autumn trees with leaves on the wet ground; a manhole; an arched viaduct closing the view; an Art Deco tower lit against a dark cloud sky. |
+| `night-jazz-street.png`, `night-shop-street.png` | The nicer night blocks: café tables with candles, benches, lamp posts in a row, tree grates, planters, neon (saxophone, coffee cup), hanging shop signs (martini, coffee, bread, barber, beer, shopping bag), a barber pole, a tailor's window. The street's warm light and its pink and teal neon pooled in the wet road. |
+| `night-rooftops.png` | Night parkour: a wet grated walkway with rails along a brick wall, a plank bridge between buildings, fire-escape stairs, rooftop air-conditioning units, a water tower, a torn tarp, ivy and autumn leaves, lit windows, a ladder up a wall, an alley far below. |
+| `sewer-canal.png` | The first sewer: a brick vault over a canal of dark water, a ledge walk each side, a grated catwalk across, a ladder to a round grate of daylight, an inflow spilling from a barred culvert, wall lamps, rusted pipes, crates, a barrel, pallets, graffiti. |
+| `sewer-toxic.png` | The deeper sewer: riveted iron rings, upper catwalks with rails and a ladder, a big pipe pouring glowing green sludge that runs in channels across the floor, a radiation sign, valve wheels, a round grate with light shafts, floor grates. |
+| `day-avenue.png`, `day-arch-street.png`, `day-fountain-plaza.png` | The day city: pale granite blocks and tall towers with warm lit windows under a grey sky; a stone bridge or arch across the street; lamp posts, planters, trees in railings; steps up to grand entrances; blue banners with a star; a fountain plaza with benches; wet paving everywhere. |
+| `day-rooftops.png` | Day parkour: scaffolding with blue tarps, plank bridges, fire escapes, balconies with plants, awnings (red and blue), AC units, a water tower, ladders, pipes, an alley of crates below. |
+
+## Shape: three parts, sixteen places
+
+The 2D game's 16 maps become three connected parts. Each place has one spot (checkpoint) and a dev menu entry. Loading works
+as in the Feywild: one part stands at a time, and the next loads under a threshold.
+
+1. **Night city:**
+   - **N1, Arrival:** the throw lands him on a sidewalk here; the first spot.
+   - **N2-N4:** blocks of streets, alleys and rooftops.
+   - **N5:** the highway, crossed in stages.
+   - **N6:** the sewer entrance, an open service hatch (a "Enter the sewer?" prompt, as in the 2D game).
+2. **The sewer:**
+   - **S1-S2:** the brick canal, long, narrow and winding.
+   - **S3:** the toxic works, with sludge and the Astral jump challenge.
+   - **S4:** the alligator's reach, ending at the ladder up ("Climb up ladder?").
+3. **Day city:**
+   - **D1-D5:** the grand avenues, plaza and rooftops.
+   - **D6:** the collided street and the portal out (as in the 2D game; the portal is a tear, see the answers).
+
+Edges where a street would run on use Astral fall blocks, as in the 2D game, not hidden walls.
+
+## Size, high points and the big city (the user, 2026-12-08)
+
+> "Walkable size of day city should be about the same as the pre-river size of Chult, same for night city, sewer about
+> the same size as temple crawl. But there should be points where you can get to a high point through parkour and distant
+> vista should read as in different parts of the same big city when you're in day vs night city. The distant vista should
+> make it feel like a very big city"
+
+**Walkable size.** Measured from what is built:
+- **Night city and day city, each about Chult before the river.** That is the landing floor (130 × 130 m), the
+  expansion (150 × 135 m, overlapping it) and the canyon (180 × 90 m). Together they make about 45,000 m² of walkable
+  ground, about 350 m end to end. Each city part gets about the same:
+  - The ground is streets, sidewalks, alleys, courtyards and plazas.
+  - Rooftops add walkable area above it, not instead of it.
+  - The arrival street (184 m) becomes N1, one street of the night city.
+- **The sewer, about the temple crawl.** The crawl runs from the Great Hall through the spike corridor, pier hall,
+  darts, snakes, trap run and Astral wind to the sanctum. Its footprint is about 120 × 100 m, a winding route of about
+  350 m through rooms and narrow connectors. The sewer gets the same:
+  - broad chambers (the junction halls, the toxic works, the alligator's reach);
+  - long narrow canals between them;
+  - one main way through.
+
+**High points by parkour.** Each city part has several summits reached only by climbing, Odyssey-style.
+- Each is a route up a building's own things: awnings, sills, fire escapes, pipes, scaffolding, signs, then the roof
+  line, water towers, billboards and a spire.
+- Each summit is a lookout over the whole city, and a spot.
+- **Night city, about four summits:**
+  - a water tower;
+  - a rusted billboard gantry;
+  - the viaduct's signal mast;
+  - the Art Deco tower's lit crown (the hardest).
+- **Day city, about five summits, and higher (the day city is the more vertical):**
+  - a clock tower;
+  - a glass office tower's maintenance cradle;
+  - the plaza's monument;
+  - a construction crane;
+  - the tallest skyscraper's spire (the hardest).
+- Lower rooftop runs link the blocks, so most of each part can also be crossed above the street.
+
+**One big city in the distance.** Both parts stand inside one metropolis, set once at its true size.
+- **The distance is one shared model, many kilometres across:**
+  - downtown towers;
+  - a river with bridges, and the harbour;
+  - rail lines and the elevated highway;
+  - warehouse and tenement districts;
+  - skyline layers fading into the rain to the horizon.
+- **Each part is placed at its own position within it:**
+  - the night city in the old, run-down east side by the viaduct and the river;
+  - the day city downtown, about 2-3 km west.
+- **So each part sees the other from outside:**
+  - From the night city's summits, the downtown towers stand off in the rain, the day city's landmarks among them: the
+    tallest skyscraper with its spire, the clock tower, the glass towers.
+  - From the day city's summits, the old east side lies behind: the viaduct, the water towers, the Art Deco tower's crown,
+    the river bridge.
+  - The same landmarks, seen from both sides, show they are one city.
+- **Night and day are the same model under different light:**
+  - At night: windows lit at random, red aircraft lights on the towers, lit signs and street-light lines tracing the
+    avenues.
+  - By day: overcast, wet and grey-blue, with the windows dark against it.
+  - Both in rain and low cloud, the tallest tops in the cloud.
+- **The sewer** sees no distance. Its exit ladder comes up in the day city, which the night summits have shown.
+- **Making it read as very big:**
+  - Thousands of buildings in layers, none repeated close together.
+  - Haze in steps with distance, and parallax between the layers.
+  - Landmark silhouettes kept recognisable.
+  - The rooftops of the near blocks continue past the walkable edge, so the walkable city sits inside the skyline rather
+    than in front of a backdrop.
+  - Where a street would run on, the Astral break still ends it (the 2D game's rule). Beyond the break the city
+    continues in the distance.
+
+### Scale
+
+Chuck is 65 cm. A human's street is huge to him:
+- a curb is a step up;
+- a car's tyre is his height;
+- a dumpster is a climb.
+
+Parkour lines are made from the city's own things, kept at reachable spacing:
+- awnings, sills, ledges, fire-escape landings and stairs;
+- balconies, AC units, scaffolding boards, pipes;
+- lamp posts (the thin-pole climb), signs on brackets, banners, ivy (climbable);
+- tarps, washing lines (rope), water towers.
+
+The existing moves are enough:
+- ledge hang and mantle, hang-up perch and hop;
+- side and chained wall runs, the thin-pole climb, ropes, swing grips.
+
+**One new move: the awning bounce** (the user, 2026-12-08), as in Odyssey:
+- Landing on a stretched awning (or a tarp, a market canopy) from a fall throws him back up, higher than he fell from,
+  up to a cap.
+- Jump held on landing adds height. A bounce can carry him to the next sill, fire escape or ledge.
+- Awnings sag and spring visibly where he lands.
+- Placed so a bounce chain is a route up a building, and on the summit routes.
+
+### Night city (rough, run down, jazzy)
+
+- **Arrival (N1):**
+  - a narrow street like `night-street.png`;
+  - the first spot is a curbside bin, with no ashtray on it (the user, 2026-12-08);
+  - a manhole, a dumpster and bin bags;
+  - wall lamps and a viaduct closing the view;
+  - rain, wet reflections and autumn leaves.
+- **N2-N4:**
+  - the jazz street (neon sax, café tables, a club door);
+  - the alleys and the rooftops of `night-rooftops.png` (a route over the street on fire escapes, planks and walkways);
+  - the shop street with its hanging signs.
+  - Optional pockets hold single cigarettes.
+- **N5, the highway:** several lanes with medians to stop on; patterned traffic, readable windows.
+- **N6:** a construction pit with the open sewer hatch.
+
+### Night city layout (first build)
+
+The frame is N1's: X along the arrival street (east), Y across it (north), metres. The whole night city stands at once,
+as Chult does: about 350 × 200 m. No district loading.
+
+**Streets.** Each is 13 m of road with 5 m sidewalks. Blocks are 60-90 m, and building mass fills most of each block
+(the 2D rule: big, solid buildings). Inside a block there are alleys, courtyards and gaps:
+
+| Place | Where | What |
+| --- | --- | --- |
+| N1, Arrival | the existing street, X -96 to +88, Y 0 | Kept as built; its far end opens on N4 instead of the Astral break |
+| N2, Jazz street | parallel, Y +95, X -60 to +150 | Neon (a sax, a club sign), café tables under awnings, a club door with a lit canopy, the homeless man's doorway |
+| N3, Alleys and rooftops | the block between N1 and N2 | Two alleys through it, a courtyard with washing lines, fire escapes on every back wall, and a rooftop route right across: planks, walkways, a water tower |
+| N4, Shop street | crossing N1 and N2 at X +100, Y -60 to +150 | Hanging signs, shutters, market awnings (the bounce chains), the billboard gantry over the corner |
+| N5, Highway | along X +190, six lanes with two medians, under and beside the viaduct | The patterned traffic crossing in stages; the viaduct's signal mast |
+| N6, Sewer works | past the highway, X +215 to +260 | A fenced works yard and construction pit with the open service shaft ("Enter the sewer?") |
+
+- **The west end** (beyond N1's closing building) and the north and south edges are building backs and street ends
+  broken into Astral blocks, never hidden walls.
+- **Each place has its spot** (a curbside bin, a bench or a step), on the dev checkpoint page.
+
+**Summits:**
+1. The water tower on N3's highest roof (the first, easiest: fire escape, ledge, ladder).
+2. The billboard gantry at the N1/N4 corner (an awning bounce chain to a sign bracket, then the gantry).
+3. The viaduct's signal mast over N5 (the viaduct's piers and girders, then the mast's rungs, the thin-pole climb).
+4. The Art Deco tower's lit crown at N2/N4 (the hardest: setbacks, ledges, the chained wall run, the spire).
+
+**Rooftop runs:**
+- N3's roofs join N1 and N2 above the street.
+- Plank and pipe bridges cross the alleys.
+- One cable crosses N4 (rope).
+
+**The distance:** the shared metropolis, set from the night city's place in the old east side.
+
+**Building order:**
+1. The ground plan, buildings, rooftops and parkour lines.
+2. The summits.
+3. The distant metropolis.
+4. People: businesspeople and the homeless man.
+5. The raccoons.
+6. Traffic and the highway.
+7. The awning bounce.
+8. The sewer entrance.
+9. Cigarettes.
+
+### Sewer
+
+- **S1-S2:** the canal of `sewer-canal.png`: ledge walks, catwalks across, culverts, inflows, ladders up to grated daylight.
+  The water is a fall hazard, like Astral (the user, 2026-12-08): falling in costs him as a fall does and he re-forms
+  at the last spot. There is no swimming. There are rats.
+- **S3, the toxic works** (`sewer-toxic.png`):
+  - Sludge slows him and costs Sanity at a steady beat (the 2D game's thorns plus pollen).
+  - The Astral jump challenge: committed jumps over Astral gaps between narrow landings, with turns.
+- **S4:** the radioactive alligator, then the ladder up into day.
+
+### Day city (cleaner, grander, jazzy)
+
+- The avenues, arch street and fountain plaza of the day references.
+- Many rooftops with scaffolding (`day-rooftops.png`). This is where the Odyssey-style vertical routes are richest: up the
+  scaffolding, across awning rows and planks, along cornices, to a water tower.
+- Astral blocks grow more common toward D6.
+- **Traffic** on the avenues too, as in the night city (the user, 2026-12-08).
+- **Animal Control and police** (the 2D game's day-city enemies; the user, 2026-12-08: in). See "Hazards and creatures".
+- **D6, the collided street** (kept as in the 2D game): Chult ground breaks through the street, raptors chase the
+  businesspeople, a big dinosaur and police firing at it. Then the way on to the Douglas fir forest.
+  - **The way out is not a conjured portal:** it looks like an accident of the collided worlds.
+  - It is a ragged tear where the two worlds' edges grind together: street and jungle torn and folded into each other at
+    its rim, chunks of asphalt and earth hanging and turning in it, the forest beyond seen through it, uneven light and
+    wind spilling out.
+  - No ring, frame, runes or magic glow.
+
+## People (lines only from the 2D game)
+
+- **Businessman:** the Phlegethos bus-stop kit, with a few variations (suit colour, tie, hair, glasses, briefcase or
+  coffee). Some stand; some walk a short stretch.
+  - His line: "Ah! A rat!" (PHASE-11.md: "Every businessperson uses this exact interaction text").
+- **Businesswoman:** a new kit human (skirt or trouser suit, coat, bag).
+  - Her line: "Ah! A rat!"
+- **The homeless man** (night only): seated on the sidewalk among bottles; he does not walk.
+  - His line: "Hey there buddy!"
+- **The lady in red** (day only): a red dress, a longer patrol.
+  - Her line: "Ah! A rat!"
+- **No umbrellas.** Hair, shoulders and coats look wet.
+- Voices: subtitles until the user supplies recordings, as before.
+
+## Hazards and creatures
+
+- **Traffic** (the 2D game's "Frogger" crossing):
+  - modern cars, vans, a bus and taxis in fixed lanes, at fixed patterns and speeds;
+  - they enter and leave out of sight at the street's ends;
+  - a hit throws him and costs Sanity hard (exact cost to tune);
+  - he can never be pinned inside a car or pushed out of the map;
+  - headlights and spray on the wet road.
+- **Raccoons** (night): pursuit and contact damage, slightly stronger than rats, weaker than Chult zombies. They reset after
+  death. Avoidable; they climb bins and walls.
+- **Sewer rats:** the ship hold's aggressive chasers.
+- **Radioactive alligator** (S4):
+  - much bigger than Chuck, faster than a zombie, with a zombie's durability;
+  - straightforward pursuit, escapable;
+  - a faint green glow in its scales and eyes, and green drips.
+- **Animal Control officers** (day): they spot him and come with nets. A net catch holds him for four seconds (the 2D
+  game), then lets him go. He can outrun them or break their line of sight.
+- **Police officers** (day): aimed shots, telegraphed like the Spined Devil's (a visible aim, then the shot), dodgeable
+  with a roll. At D6 they fire at the dinosaur.
+- **Toxic sludge:** slows him and costs Sanity, glowing green, and clearly unlike water.
+- **Sewer water:** a fall hazard (no swimming).
+- **Astral blocks:** falls, as everywhere.
+
+## Who builds it
+
+Claude builds all of it (since 2026-12-08: settings, parkour routes, NPCs, creatures, traffic, transitions).
+
+## The throw (built 2026-12-08; `ZEPHYROS-TOWER.md` slices 3-4)
+
+After the 2D game's PHASE-10 sections 9-11, in in-engine 3D:
+
+1. **On the desk.** Zephyros' three lines, then the 2D game's last two panels, "... Now then!" and "I shall fling you onward!"
+   (his full conversation, 19 panels, comes later with the user's voice).
+2. **He takes Chuck up.** He scoops Chuck onto his palm, straightens and turns to the stained-glass window over his desk.
+3. **The throw.** An easy underarm flick, and Chuck is gone.
+4. **Outside.** A wide shot of the whole tower; Chuck is a speck flung out in a long flat arc, effortless.
+5. **The flight between worlds.** Level at first, then slowly dropping. Astral blocks hang in a dusk sky; among them, more
+   and more pieces of a modern city: wall sections with office windows, concrete slabs, a lamp post, a street sign.
+6. **He hits a city fragment.** The view turns, and he flies diagonally down through a rainy night street canyon.
+7. **Arrival.** He loses momentum, falls and hits the sidewalk. His Sanity goes to zero, he vanishes as in any death, and he
+   re-forms at the first spot by the curbside bin. He looks round, takes a drag, and control returns in the arrival street.
+
+Music: the fall theme, until the user's city track arrives. Esc skips, as in every cutscene.
+
+**Built (2026-12-08):** `CityThrow.h/.cpp` (the scene, 58.6 s), `CitySetting.h/.cpp` (the arrival street only: one night
+street of brick, stone and render fronts with lit windows, shopfronts, awnings, fire escapes, lamp posts, a dumpster and
+bin bags, the curbside bin (its ashtray top to be removed), a viaduct at the far end, Art Deco towers beyond, the Astral break past the viaduct, rain and its
+sound), `Tools/create_city_assets.py` (`M_CityStreet`, `M_CitySky`, `M_CityRain`, `M_CityVoid`, all procedural). The
+throw is reached by staying on Zephyros' desk after his three lines. Dev menu page "City": "City Night Arrival" and
+"Zephyros Throw (dev)". Trial: `-ChuckChultTest -ChuckCityThrowTest` (package step `cityThrow`). The street is only the
+arrival; the rest of the night city waits for this plan's approval.
+
+## The user's answers (2026-12-08)
+
+1. Animal Control and police in the day city: **yes**.
+2. D6 with the dinosaurs and the portal: **keep**, but the portal should look like an accidental feature of the collided
+   worlds, not an intentional conjured portal.
+3. Awning bounce: **yes**, the one new move.
+4. Traffic in the day city: **yes**.
+5. Sewer water: **a fall hazard**, no swimming.
+6. The first spot by the curbside bin: **yes, but no ashtray**.

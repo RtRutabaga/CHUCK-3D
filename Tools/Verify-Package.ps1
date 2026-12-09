@@ -461,6 +461,29 @@ if($feyLifeProcess.ExitCode -or !(Select-String -LiteralPath $feyLifeLog -Patter
     throw "Feywild life verification failed. Inspect $feyLifeLog"
 }
 }
+# (2026-12-08) Zephyros' throw into the rainy city (CityThrow.h): from his desk through the whole scene to the night street,
+# playable by the curbside bin, Sanity whole, the rain falling, and a few steps under his own control (CityTest.cpp).
+Step 'cityThrow' {
+$cityLog=Join-Path $evidence ('verify-city-throw-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$cityProcess=Start-Game @('-ChuckChultTest','-ChuckCityThrowTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$cityLog+'"'))
+if($cityProcess.ExitCode -or
+   !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_END at=58\.[0-9]+ skipped=0 hit=1 landed=1 vanished=1 summoned=1 exhales=2 ' -Quiet) -or
+   !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_TEST failures=0 handoff=1 ' -Quiet)) {
+    throw "City throw verification failed. Inspect $cityLog"
+}
+}
+# (2026-12-08) The night city's layout (CITY.md): each spot on the ground with its own respawn, the build complete, and a
+# fire-escape ladder climbed from the sidewalk onto its landing (CityTest.cpp ReviewCityTour).
+Step 'cityTour' {
+$tourLog=Join-Path $evidence ('verify-city-tour-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$tourProcess=Start-Game @('-ChuckChultTest','-ChuckCityTourTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$tourLog+'"'))
+if($tourProcess.ExitCode -or
+   (@(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_SPOT key=\w+ pass=1 ').Count -ne 6) -or
+   !(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_BUILD lots=82 ladders=55 .* missing=0' -Quiet) -or
+   !(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_TEST failures=0 ladder_grab=1 ladder_top=1 ' -Quiet)) {
+    throw "Night city tour verification failed. Inspect $tourLog"
+}
+}
 Step 'phleg' {
 $phlegLog=Join-Path $evidence ('verify-phlegethos-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $phlegProcess=Start-Game @('-ChuckChultTest','-ChuckPhlegethosTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$phlegLog+'"'))

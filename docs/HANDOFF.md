@@ -1,11 +1,28 @@
 # Handoff — CHUCK 3D full game
 
-Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entries first. Keep entries short: what changed, what actually ran, the evidence, the remaining flaws, launcher status and the next-owner line. Per-agent detail goes in `agent-handoffs/`. The prototype log (2026-09-24 to 2026-10-12) is [archive/HANDOFF-PROTOTYPE.md](archive/HANDOFF-PROTOTYPE.md); the dated October entries are in [archive/HANDOFF-2026-10.md](archive/HANDOFF-2026-10.md).
+Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entries first. Keep entries short: what changed, what actually ran, the evidence, the remaining flaws, and launcher status. Per-agent detail goes in `agent-handoffs/`. The prototype log (2026-09-24 to 2026-10-12) is [archive/HANDOFF-PROTOTYPE.md](archive/HANDOFF-PROTOTYPE.md); the dated October entries are in [archive/HANDOFF-2026-10.md](archive/HANDOFF-2026-10.md).
 
 ## Current state
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **The rainy city, night part (December 8, Claude):** 2D phase 11, plan [regions/CITY.md](regions/CITY.md) approved
+  by the user with their answers.
+  - **The throw:** staying on Zephyros' desk after his lines, he says "... Now then!" and "I shall fling you onward!"
+    (2D lines, subtitles) and flicks Chuck out of the study window. Chuck flies between worlds past Astral blocks and city
+    fragments, hits one, falls down a rainy street canyon, dies on the sidewalk and re-forms by the curbside bin (no
+    ashtray). Esc skips.
+  - **The night city** stands whole, about 350 x 200 m:
+    - the arrival street (N1), the jazz street (N2), the alley block with its courtyard (N3), the shop street (N4), the
+      six-lane highway with two medians under a viaduct (N5), and the fenced sewer works with its pit (N6);
+    - 82 buildings with fire escapes, 55 climbable ladders, 133 lamps and rain;
+    - Astral breaks where the streets run out;
+    - a ring of 70 distant towers.
+  - **Spots:** each place has one (dev menu page "City"), and a death respawns at the spot of the place he is in.
+  - **Not yet built:** the summits, people, raccoons, traffic, the awning bounce, the sewer hatch, the sewer and the day city.
+  - Package verified (`Local/verify-package-20261208-192929.log`: 53 steps, CHUCK_PACKAGE_VERIFIED_ALL;
+    `playtest-ShipArrival` passed on its retry) and promoted as **CityNight**. Not played by hand. See
+    [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Zephyros' tower, inside (December 6-8, Claude):** the user's slice 2 specification ([regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)).
   - **The tower is one building:** the arch stands open to a vestibule and a blue curtain he walks under; inside, the hall
     (100 ft, crystals on chains, a giant's table and chair), the study (80 ft, bed, shelves at 20/40/60 ft, desk, chest,

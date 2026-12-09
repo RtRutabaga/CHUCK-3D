@@ -1,6 +1,6 @@
 # CHUCK 3D working rules
 
-Read docs/PROJECT-BRIEF.md and docs/HANDOFF.md before implementation. Read docs/CHARACTER-PLAN.md before character changes, and docs/AGENT-WORKFLOW.md for the Codex/Claude Code workflow and the ownership/rig contract.
+Read docs/PROJECT-BRIEF.md and docs/HANDOFF.md before implementation. Read docs/CHARACTER-PLAN.md before character changes, and docs/AGENT-WORKFLOW.md for the workflow and the rig contract. Claude Code builds the whole game; Codex may occasionally take minor work.
 
 **Scope (2026-10-12):** the Waterdeep prototype is done and the full game has started. CHUCK 3D adapts the completed 2D campaign region by region, in the order and with the rules set out in docs/PROJECT-BRIEF.md. This supersedes every earlier "prototype only / do not expand into the campaign" instruction, including those in archived documents. Build a region only after the user has approved its plan in `docs/regions/`. Changes to Chuck's identity, controls, scale, tone or the brief's rules are the user's decision.
 

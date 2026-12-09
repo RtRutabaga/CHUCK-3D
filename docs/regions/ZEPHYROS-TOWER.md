@@ -270,3 +270,14 @@ its cloud, the hall with Chuck, Zephyros). Summarised here with the decisions ta
   covert skin over separate overlapping flight feathers (13 secondaries, 10 primaries with the outer four slotted). The
   hand follows the arm's beat a little late and sweeps back as the wing rises. Stills `Life_SwanClose`, `Life_SwanUnder`
   (step 75).
+
+## Slices 3-4, 2026-12-08: the throw into the rainy city
+
+The user: "begin on the Zephyros throw through the sky into modern city, similar to 2d cut scene". Built as
+`ACityThrow` (details and the city plan in [CITY.md](CITY.md)). After his three lines, if Chuck stays on the desk,
+Zephyros says the 2D game's last two panels ("... Now then!", "I shall fling you onward!"), scoops him onto his palm,
+straightens, turns to the stained glass over the desk and flicks him out through it (`AFeyZephyros::BeginThrow`,
+`ThinkThrow`). A far shot of the whole tower with Chuck a speck; a fade; the flight between worlds 3 km over the city
+(Astral blocks and more and more city pieces); he hits a wall fragment; down a rainy night street canyon; the sidewalk;
+he vanishes and re-forms by the ashtray, looks round, takes a drag, and plays on. Under `-ChuckFeyMapTest` Zephyros never
+throws (the tower trial leaves the desk later than the lines).

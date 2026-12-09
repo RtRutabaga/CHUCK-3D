@@ -53,7 +53,7 @@ The order follows the 2D phases. "Done" means a playable, verified build exists.
 | 8 | Phlegethos | Built (2026-11-14, [regions/PHLEGETHOS.md](regions/PHLEGETHOS.md)): the fall cutscene and the region to the fortress gate, its parkour challenges and both of the user's tracks; no creatures yet, and the Pit Fiend battle, the Feywild river and its cutscene are not built |
 | 9 | The Feywild | — |
 | 10 | Zephyros' tower | Started (2026-11-30, [regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)): slice 1, the Ascension cutscene and the tower's platform, built at the user's request; the later slices need the plan's approval |
-| 11 | The rainy city | — |
+| 11 | The rainy city | Plan approved 2026-12-08 ([regions/CITY.md](regions/CITY.md)); Zephyros' throw into it and the night arrival street built; the night city, sewer and day city next |
 | 12 | The cabin | — |
 | 13 | The collided desert | — |
 | 14 | Return to Waterdeep | Partly anticipated by the evening docks state |
@@ -61,7 +61,7 @@ The order follows the 2D phases. "Done" means a playable, verified build exists.
 ## How a region gets built
 
 1. **Plan first.** Before any region work, read its 2D phase document and data, then write `docs/regions/<REGION>.md`. It covers the 3D layout, the traversal and obstacles, the NPCs and their source dialogue, the entry and exit transitions, and what the region needs from each agent. The user approves the plan before building starts.
-2. **Ownership.** Codex builds the setting. Claude builds the character, creatures, animation, traversal, camera and imports. See [AGENT-WORKFLOW.md](AGENT-WORKFLOW.md).
+2. **Who builds it.** Claude builds the whole region: setting, character, creatures, NPCs, animation, traversal, camera and imports (since 2026-12-08). Codex may occasionally take minor work. See [AGENT-WORKFLOW.md](AGENT-WORKFLOW.md).
 3. **Milestones.** A region, or a meaningful part of one, is a playable milestone: build, verify and promote it with `Tools/Promote-Build.ps1`, then record the actual tests in the handoff.
 4. **Scope control.** Build only the approved region plan. Changes to Chuck's identity, controls, scale, tone or the rules above are the user's decision.
 

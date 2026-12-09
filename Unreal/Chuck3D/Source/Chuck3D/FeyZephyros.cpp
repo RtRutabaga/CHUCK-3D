@@ -2,6 +2,8 @@
 #include "ChuckCharacter.h"
 #include "FeyTowerInside.h"
 #include "FeywildSetting.h"
+#include "CityThrow.h"
+#include "Misc/CommandLine.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -25,7 +27,12 @@ namespace
     // The 2D game's first panels (CHUCK-game chuck/chuck/data/dialogue/zephyros.json; docs/development/PHASE-10.md section 8: "Use
     // this dialogue exactly in wording and order"). Seconds from his noticing Chuck, and how long each shows.
     struct FLine { float At, For; const TCHAR* Text; };
-    const FLine Lines[] = { {1.2f, 2.8f, TEXT("Hello little friend!")}, {4.4f, 2.0f, TEXT("...")}, {6.8f, 3.0f, TEXT("Yes... YES!")} };
+    // (2026-12-08) then, while Chuck stays on the desk, the 2D game's last two panels before the throw (PHASE-10.md section 8:
+    // "... Now then!", "I shall fling you onward!"); his whole conversation between comes later, with the user's recording.
+    const FLine Lines[] = { {1.2f, 2.8f, TEXT("Hello little friend!")}, {4.4f, 2.0f, TEXT("...")}, {6.8f, 3.0f, TEXT("Yes... YES!")},
+        {10.8f, 1.6f, TEXT("... Now then!")}, {12.6f, 2.4f, TEXT("I shall fling you onward!")} };
+    constexpr int32 FirstFling = 3;
+    constexpr float FlingAt = 14.6f;   // the throw begins (ACityThrow)
     constexpr int32 NumLines = UE_ARRAY_COUNT(Lines);
     constexpr int32 MaxPuffs = 220;
     float Smooth01(float X) { X = FMath::Clamp(X, 0.f, 1.f); return X * X * (3.f - 2.f * X); }
@@ -73,7 +80,7 @@ AFeyZephyros::AFeyZephyros()
 
 const TCHAR* AFeyZephyros::GetStateName() const
 {
-    switch (State) { case EState::Work: return TEXT("work"); case EState::Notice: return TEXT("notice"); default: return TEXT("return"); }
+    switch (State) { case EState::Work: return TEXT("work"); case EState::Notice: return TEXT("notice"); case EState::Throw: return TEXT("throw"); default: return TEXT("return"); }
 }
 
 void AFeyZephyros::Init(const FVector& InFeet, float InYaw, const FVector& DeskTop)
@@ -235,7 +242,7 @@ void AFeyZephyros::Think(float Dt)
         const FVector Dir = FRotator(0.f, HomeYaw, 0.f).Vector();
         const FVector Desk = DeskEdge + Dir * 40.f + FRotator(0.f, HomeYaw + 90.f, 0.f).Vector() * (60.f * FMath::Sin(Clock * .23f));
         LookGoal = C.InverseTransformPosition(FMath::Lerp(Desk, Feet + Dir * 600.f + FVector(0, 0, Height * 1.4f), Think_));
-        if (bNear) { State = EState::Notice; StateClock = 0.f; AwayClock = 0.f; ++Notices; if (!bSpoken) { TalkClock = 0.f; GSpeaker = this; } }
+        if (bNear) { State = EState::Notice; StateClock = 0.f; AwayClock = 0.f; ++Notices; if (!bSpoken) TalkClock = 0.f; else if (ThrowsChuck()) TalkClock = Lines[FirstFling].At - 1.4f; GSpeaker = this; }
         break;
     }
     case EState::Notice:
@@ -258,11 +265,20 @@ void AFeyZephyros::Think(float Dt)
         if (TalkClock >= 0.f)
         {
             TalkClock += Dt;
+            // (the fling lines only while he is on the desk, and not in the life trials; past them, the throw)
+            const bool bFling = ThrowsChuck() && bThere;
+            if (TalkClock >= Lines[FirstFling].At - .05f && !bFling) { TalkClock = -1.f; bSpoken = true; Excite = 0.f; LastLine = FirstFling - 1; break; }
             for (int32 I = LastLine + 1; I < NumLines; ++I) if (TalkClock >= Lines[I].At) { LastLine = I; ++LinesSpoken; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ZEPHYROS_LINE %d \"%s\""), I, Lines[I].Text); }
+            if (TalkClock >= FlingAt)
+            {
+                TalkClock = -1.f; bSpoken = true; Excite = 0.f; LastLine = FirstFling - 1;
+                if (Chuck) Chuck->BeginCityThrow(this);
+                break;
+            }
             // "Yes... YES!": his delight, a lift of the head and hand
             const float Yes = TalkClock - Lines[2].At - 1.1f;
             Excite = Yes > 0.f && Yes < 1.6f ? FMath::Sin(PI * Yes / 1.6f) : 0.f;
-            if (TalkClock > Lines[NumLines - 1].At + Lines[NumLines - 1].For) { TalkClock = -1.f; bSpoken = true; Excite = 0.f; }
+
         }
         const bool bGone = !bThere;
         if (bGone && TalkClock < 0.f) { if ((AwayClock += Dt) > 2.f) { State = EState::Return; StateClock = 0.f; } }
@@ -274,10 +290,11 @@ void AFeyZephyros::Think(float Dt)
         Kneel = FMath::FInterpTo(Kneel, 0.f, Dt, 1.2f); Reach = FMath::FInterpTo(Reach, 0.f, Dt, 2.5f);
         if (StateClock > 1.f) Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(Yaw, HomeYaw), -30.f * Dt, 30.f * Dt);
         LookGoal = C.InverseTransformPosition(DeskEdge + FRotator(0.f, HomeYaw, 0.f).Vector() * 40.f);
-        if (bNear && StateClock > 1.5f) { State = EState::Notice; StateClock = 0.f; ++Notices; }
+        if (bNear && StateClock > 1.5f) { State = EState::Notice; StateClock = 0.f; ++Notices; if (bSpoken && ThrowsChuck()) { TalkClock = Lines[FirstFling].At - 1.4f; GSpeaker = this; } }
         else if (Kneel < .05f && FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, HomeYaw)) < 2.f) { State = EState::Work; StateClock = 0.f; }
         break;
     }
+    case EState::Throw: ThinkThrow(Dt); break;
     }
     SetActorRotation(FRotator(0.f, Yaw, 0.f));
 }
@@ -291,7 +308,7 @@ void AFeyZephyros::Animate(float Dt)
     const float Breath = FMath::Sin(Clock * 1.1f);
     // At work: bent at the hips over the desk (less while thinking); noticing: bent down low.
     const float AtDesk = (1.f - Kneel) * (State == EState::Work || State == EState::Return ? 1.f : FMath::Max(0.f, 1.f - Reach * 1.5f));
-    const float Lean = FMath::Lerp(FMath::Lerp(36.f, 14.f, Think_), 64.f, Kneel) + 1.2f * Breath - 6.f * Excite;
+    const float Lean = FMath::Lerp(FMath::Lerp(FMath::Lerp(36.f, 14.f, Think_), 64.f, Kneel), 4.f, Upright) + 1.2f * Breath - 6.f * Excite;
     const float LegLen = Pose.Len[Bone[BThighL]] + Pose.Len[Bone[BCalfL]];
     const float Drop = Kneel * .38f * LegLen * Low;   // (2026-12-07: he crouches to the little one, as low as he is)
     auto Bend = [&](float Deg) { const float A = FMath::DegreesToRadians(Deg); return FQuat::FindBetweenNormals(Up, (Up * FMath::Cos(A) + Fw * FMath::Sin(A)).GetSafeNormal()); };
@@ -360,6 +377,68 @@ void AFeyZephyros::Animate(float Dt)
         }
     }
     Pose.Apply(Body);
+}
+
+bool AFeyZephyros::ThrowsChuck()
+{
+    static const bool bLife = FCString::Strifind(FCommandLine::Get(), TEXT("ChuckFeyMapTest")) != nullptr;   // (function-local: see packaged static init)
+    return !bLife;
+}
+
+void AFeyZephyros::BeginThrow(const FVector& WindowWorld)
+{
+    State = EState::Throw; StateClock = 0.f; ThrowClock = 0.f; ThrowWindow = WindowWorld; TalkClock = -1.f; Think_ = 0.f;
+    if (AChuckCharacter* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
+        ThrowFrom = Chuck->GetActorLocation() - FVector(0, 0, Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_ZEPHYROS_THROW begin window=%s"), *FeyLocal(WindowWorld).ToCompactString());
+}
+
+bool AFeyZephyros::GetPalm(FVector& At, FVector& Up) const
+{
+    if (!Pose.bReady || Palm[1].IsZero()) return false;
+    const FTransform C = Body->GetComponentTransform();
+    const int32 H = Bone[BHandR];
+    const FVector N = C.TransformVectorNoScale(Pose.Turned[H].RotateVector(Palm[1])).GetSafeNormal();
+    At = C.TransformPosition(FMath::Lerp(Pose.Head[H], Pose.Tip(H), .55f)) + N * (1.6f * Scale);
+    Up = N;
+    return true;
+}
+
+void AFeyZephyros::ThinkThrow(float Dt)
+{
+    // On ACityThrow's beats: under him (to 1.4 s), lifting him to his chest as he straightens (to 3.4), turned to the window
+    // with the hand drawn back low by his hip (to 4.6), the flick forward and up (the release at 4.85), then the follow-through.
+    ThrowClock += Dt;
+    const float T = ThrowClock;
+    const FTransform C = Body->GetComponentTransform();
+    const FVector Up = FVector::UpVector;
+    const FVector ToWin = (ThrowWindow - Feet).GetSafeNormal2D();
+    const FVector Side(-ToWin.Y, ToWin.X, 0.f);
+    auto Ease = [](float X) { X = FMath::Clamp(X, 0.f, 1.f); return X * X * (3.f - 2.f * X); };
+    const FVector Under = ThrowFrom + (Feet - ThrowFrom).GetSafeNormal2D() * 12.f - Up * 6.f;
+    const FVector Chest = Feet + (ThrowFrom - Feet).GetSafeNormal2D() * 190.f + Up * (Height * .6f);
+    FVector Goal;
+    if (T < ACityThrow::Lift) { Goal = Under; Kneel = FMath::FInterpTo(Kneel, 1.f, Dt, 3.f); Upright = 0.f; }
+    else if (T < ACityThrow::Wind)
+    {
+        const float U = Ease((T - ACityThrow::Lift) / (ACityThrow::Wind - ACityThrow::Lift));
+        Goal = FMath::Lerp(Under, Chest, U); Kneel = 1.f - U; Upright = U;
+    }
+    else
+    {
+        const FVector Back = Feet - ToWin * 60.f + Side * 70.f + Up * (Height * .3f);
+        const FVector Fore = Feet + ToWin * 260.f + Side * 30.f + Up * (Height * .62f);
+        const float W = Ease((T - ACityThrow::Wind) / 1.0f);
+        const float F = Ease((T - (ACityThrow::Release - .25f)) / .3f);
+        Goal = FMath::Lerp(FMath::Lerp(Chest, Back, W), Fore, F);
+        Kneel = 0.f; Upright = 1.f;
+        const float Want = static_cast<float>(ToWin.Rotation().Yaw);
+        Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(Yaw, Want), -70.f * Dt, 70.f * Dt);
+    }
+    Reach = FMath::FInterpTo(Reach, 1.f, Dt, 4.f);
+    ReachGoal = C.InverseTransformPosition(Goal);
+    LookGoal = C.InverseTransformPosition(T < ACityThrow::Release + .3f ? GetHand() : ThrowWindow);
+    if (T > ACityThrow::Release + 2.5f) { State = EState::Return; StateClock = 0.f; Upright = 0.f; }
 }
 
 void AFeyZephyros::HangBeard()

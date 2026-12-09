@@ -31,6 +31,8 @@
 #include "FallCutscene.h"
 #include "FeyRiverScene.h"
 #include "FeyAscension.h"
+#include "CityThrow.h"
+#include "CitySetting.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -422,6 +424,8 @@ FVector AChuckCharacter::GetAreaStartLocation() const
     if(PhlegethosRespawn(GetActorLocation(),Bridge)) return Bridge;
     // In the Feywild (2026-11-19): the shore the river left him on; since stage 3, the checkpoint of the district he is in.
     if(InFeywild(GetActorLocation())) return FeyRespawn(GetActorLocation());
+    // In the city (2026-12-08): the spot of the place he was in (CityRespawn).
+    if(InCity(GetActorLocation())) return CityRespawn(GetActorLocation());
     // Aboard the ship (2026-11-01): the start of the space he was in.
     if(ShipRespawn(GetActorLocation(),Bridge)) return Bridge;
     if(bChultRespawn && ChultBridgeRespawn(GetActorLocation(),Bridge)) return Bridge;
@@ -4093,6 +4097,45 @@ void AChuckCharacter::EndFeyAscension(const FVector& At, float Yaw)
     AscensionScene.Reset();
     UE_LOG(LogTemp,Display,TEXT("CHUCK_FEY_ASCENSION_END at=%s"),*At.ToString());
 }
+void AChuckCharacter::BeginCityThrow(AFeyZephyros* Zephyros)
+{
+    // (2026-12-08) On Zephyros' desk, his lines said: he flings Chuck onward to the rainy city, out of his control.
+    if(bCutscene || CityThrowScene.IsValid()) return;
+    bSceneHold=false; bCutscene=true;
+    auto* Movement=GetCharacterMovement();
+    Movement->StopMovementImmediately();
+    Movement->DisableMovement();
+    SetActorEnableCollision(false);
+    bAscensionInput=false;
+    if(auto* PC=Cast<APlayerController>(Controller)) { bAscensionInput=InputEnabled(); DisableInput(PC); }
+    TalkingTo.Reset(); TalkLine=0;
+    LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false; LadderIndex=-1;
+    Gait=EGait::Idle; AstralPhase=EAstral::None; NextExhaleAt=1e9f;
+    if(bAstralHidden) SetAstralHidden(false);
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
+    GetMesh()->SetVisibility(true,true);   // (the play camera's too-close check may have hidden him at the desk)
+    SetClip(EClip::Idle,0,.2f);
+    CityThrowScene=ACityThrow::Start(this,Zephyros);
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_CITY_THROW_BEGIN"));
+}
+void AChuckCharacter::EndCityThrow()
+{
+    // By the curbside bin, the rainy city's first spot, playable; his sanity whole again (he re-formed there).
+    const float KeptStamina=Stamina, KeptLock=StaminaLockUntil;
+    if(!ACitySetting::Get(GetWorld())) ACitySetting::Enter(GetWorld());
+    bCutscene=false; bDemoEnded=false;
+    SetActorEnableCollision(true);
+    if(bAstralHidden) SetAstralHidden(false);
+    ResetAtLocation(CitySpawn());
+    SetActorRotation(FRotator(0,CitySpawnYaw(),0)); Recenter();
+    Sanity=MaxSanity; Stamina=KeptStamina; StaminaLockUntil=KeptLock;
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
+    NextExhaleAt=GetWorld()->GetTimeSeconds()+8.f;
+    if(auto* PC=Cast<APlayerController>(Controller)) { if(bAscensionInput) EnableInput(PC); PC->SetViewTarget(this); }
+    CityThrowScene.Reset();
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_CITY_HANDOFF playable=1 at=%s sanity=%d"),*CityLocal(GetActorLocation()).ToCompactString(),Sanity);
+}
 void AChuckCharacter::EndFeyRiver()
 {
     // On the pond's south shore where the river left him, playable, his sanity and stamina as they were.
@@ -4169,6 +4212,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && HellFallScene.IsValid()) HellFallScene->Skip();
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && FeyRiverScene.IsValid()) FeyRiverScene->Skip();
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && AscensionScene.IsValid()) AscensionScene->Skip();
+        else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && CityThrowScene.IsValid()) CityThrowScene->Skip();
         UpdateCutscenePose(DeltaSeconds);
         UpdateExhale(DeltaSeconds);
         return;
