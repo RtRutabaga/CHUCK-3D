@@ -54,6 +54,7 @@ public:
     void BeginCityThrow(class AFeyZephyros* Zephyros);
     void EndCityThrow();
     bool IsInCityThrow() const { return CityThrowScene.IsValid(); }
+    const class ACityThrow* GetCityThrow() const { return CityThrowScene.Get(); }
     /** Take hold of swing grip Index now (GetChuckSwingGrips; the ship's ending cutscene puts him on the fore topsail yard). */
     void CatchSwingGrip(int32 Index);
     /** The ship's storm ending (2026-11-09): the cutscene holds him (no gait, physics or collision) and places him each

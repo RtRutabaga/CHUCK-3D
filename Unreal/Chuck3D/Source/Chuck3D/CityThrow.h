@@ -44,7 +44,7 @@ public:
     static constexpr float Lift = 1.4f;          // on the palm: he straightens with Chuck
     static constexpr float Wind = 3.4f;          // turned to the window, the hand drawn back low
     static constexpr float Release = 4.85f;      // the flick lets go
-    static constexpr float Outside = 5.6f;       // the whole tower from far off; the music
+    static constexpr float Outside = 5.6f;       // the whole tower from far off
     static constexpr float FadeOut = 10.4f;      // a short fade to the flight between worlds
     static constexpr float Flight = 11.0f;
     static constexpr float Fragments = 18.0f;    // city pieces begin to outnumber the blocks

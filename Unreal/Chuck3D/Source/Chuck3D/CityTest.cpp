@@ -22,7 +22,7 @@ void ReviewCityThrow(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
     const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityThrow"));
-    struct FWait { FTimerHandle Timer; double Start = 0, Began = -1, Ended = -1; int32 Phase = 0, Failures = 0; FVector Walk0 = FVector::ZeroVector; bool bDone = false; };
+    struct FWait { FTimerHandle Timer; double Start = 0, Began = -1, Ended = -1; int32 Phase = 0, Failures = 0, RegionMid = -2; FVector Walk0 = FVector::ZeroVector; bool bDone = false; };
     auto W = MakeShared<FWait>(); W->Start = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
@@ -44,7 +44,20 @@ void ReviewCityThrow(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         }
         if (W->Phase == 1)   // the scene runs to its end
         {
-            if (Chuck->IsInCityThrow()) { if (T - W->Began > 90) Quit(false, TEXT("ended=0")); return; }
+            if (Chuck->IsInCityThrow())
+            {
+                // (2026-12-08) Mid-flight only the throw's own track plays: the Feywild's music is gone (counted by the mode).
+                if (W->RegionMid == -2 && T - W->Began > 20)
+                {
+                    const ADockGameMode* M = World->GetAuthGameMode<ADockGameMode>();
+                    const ACityThrow* Scene = Chuck->GetCityThrow();
+                    W->RegionMid = M ? M->CountMusicPlaying() : -1;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_THROW_TEST mid region_tracks=%d throw_music=%d"), W->RegionMid, Scene && Scene->IsMusicPlaying() ? 1 : 0);
+                    W->Failures += W->RegionMid != 0 || !(Scene && Scene->IsMusicPlaying());
+                }
+                if (T - W->Began > 90) Quit(false, TEXT("ended=0"));
+                return;
+            }
             W->Ended = T; W->Phase = 2; return;
         }
         if (W->Phase == 2)   // settled by the curbside bin, then a short walk under his own control
@@ -69,7 +82,10 @@ void ReviewCityThrow(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             const float Moved = static_cast<float>(FVector::Dist2D(Chuck->GetActorLocation(), W->Walk0));
             FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("CityThrow/Walk.png"), true, false);
             const int32 Handoff = W->Failures == 0 ? 1 : 0;
-            Quit(Moved > 150.f, FString::Printf(TEXT("handoff=%d walked=%.0f seconds=%.1f"), Handoff, Moved, T));
+            // (2026-12-08) The night city's own track has come in (DockGameMode's music region 60).
+            const ADockGameMode* M = World->GetAuthGameMode<ADockGameMode>();
+            const int32 Region = M ? M->GetMusicRegion() : -1;
+            Quit(Moved > 150.f && Region == 60, FString::Printf(TEXT("handoff=%d walked=%.0f music_region=%d seconds=%.1f"), Handoff, Moved, Region, T));
         }
     }, .1f, true);
 }
@@ -194,6 +210,139 @@ void ReviewCityTour(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             Shot(TEXT("LadderTop"));
             W->Failures += !bTop;
             Quit(FString::Printf(TEXT("ladder_grab=%d ladder_top=%d rise=%.0f of=%.0f seconds=%.1f gait=%s"), W->bGrabbed ? 1 : 0, bTop ? 1 : 0, W->MaxZ, C.TopZ - C.Foot.Z, T, Chuck->GetGaitName()));
+        }
+    }, 1.f / 60.f, true);
+}
+
+// -ChuckChultTest -ChuckCitySummitTest (Claude, 2026-12-08; CITY.md "Summits"): each summit's last climb from its foot to the
+// top (a still from the top, and one from there out over the city), then the Art Deco tower's first chimney, climbed by wall
+// jumps between the setback and its fin as a player would (kick off each wall a quarter second into its run, pull up at the lip).
+void ReviewCitySummits(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityArrival"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0, KickAt = -1; int32 Phase = 0, Summit = -1, Failures = 0, Reached = 0, Tries = 0, Jumps0 = 0, Hangs0 = 0; float MaxZ = 0; bool bDone = false, bGrabbed = false, bShot = false; int32 Hold = 0; ACameraActor* Cam = nullptr; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        auto* PC = Cast<APlayerController>(Chuck->GetController());
+        const ACitySetting* S = ACitySetting::Get(World);
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CitySummits/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W](const FString& Note)
+        {
+            W->bDone = true;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SUMMIT_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        if (!S) { if (T > 10.0) { ++W->Failures; Quit(TEXT("city=0")); } return; }
+        const TArray<ACitySetting::FCitySummit>& Summits = S->GetSummits();
+        if (W->Phase == 0)   // the next summit: at its last ladder's foot, facing it, the stick toward it
+        {
+            if (W->Summit < 0 && T < 3.0) return;
+            if (++W->Summit >= Summits.Num()) { W->Phase = 3; W->StepAt = Now; return; }
+            const ACitySetting::FCitySummit& Sm = Summits[W->Summit];
+            if (PC) PC->SetViewTarget(Chuck);
+            Chuck->ResetAtLocation(CityWorld(Sm.Foot) + Sm.Out * 45.f + FVector(0, 0, 36.65f));   // (on a catwalk: 70 cm deep)
+            Chuck->SetActorRotation((-Sm.Out).Rotation()); Chuck->Recenter();
+            Chuck->SetTestHoldWorld(-Sm.Out);
+            W->MaxZ = -1e9f; W->bGrabbed = false; W->Phase = 1; W->StepAt = Now;
+            return;
+        }
+        if (W->Phase == 1)   // up it, off at the top
+        {
+            const ACitySetting::FCitySummit& Sm = Summits[W->Summit];
+            W->bGrabbed |= Chuck->IsOnLadder();
+            const float Z = static_cast<float>(CityLocal(Chuck->GetActorLocation()).Z);
+            if (FMath::Fmod(T, 1.0) < 1.0 / 60.0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SUMMIT_TRACE key=%s t=%.1f gait=%s at=%s"), Summits[W->Summit].Key, T, Chuck->GetGaitName(), *CityLocal(Chuck->GetActorLocation()).ToCompactString());
+            W->MaxZ = FMath::Max(W->MaxZ, Z);
+            const bool bTop = !Chuck->IsOnLadder() && Z > Sm.Top - 5.f && Chuck->GetCharacterMovement()->IsMovingOnGround();
+            if (!bTop && T < 45.0) return;
+            Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            W->Reached += bTop; W->Failures += !bTop;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SUMMIT key=%s reached=%d grabbed=%d top=%.0f max=%.0f seconds=%.1f at=%s"), Sm.Key, bTop ? 1 : 0, W->bGrabbed ? 1 : 0, Sm.Top, W->MaxZ, T, *CityLocal(Chuck->GetActorLocation()).ToCompactString());
+            Shot(FString(Sm.Key) + TEXT("_Top"));
+            W->Hold = 3; W->Phase = 2; W->StepAt = Now;
+            return;
+        }
+        if (W->Phase == 2)   // the view from it, out over the city's middle
+        {
+            const ACitySetting::FCitySummit& Sm = Summits[W->Summit];
+            if (!W->Cam)
+            {
+                FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                W->Cam = World->SpawnActor<ACameraActor>(P);
+                W->Cam->GetCameraComponent()->SetFieldOfView(75.f); W->Cam->GetCameraComponent()->bConstrainAspectRatio = false;
+            }
+            if (!W->bShot)
+            {
+                const FVector From = CityWorld(Sm.Stand + FVector(0, 0, 160.f));
+                const FVector To = CityWorld(FVector(5000.f, 4800.f, Sm.Top * .35f));
+                W->Cam->SetActorLocationAndRotation(From, (To - From).Rotation());
+                if (PC) PC->SetViewTarget(W->Cam);
+                W->bShot = true; W->StepAt = Now; return;
+            }
+            if (T < 1.0) return;
+            Shot(FString(Sm.Key) + TEXT("_View"));
+            W->Hold = 3; W->bShot = false; W->Phase = 0; W->StepAt = Now;
+            return;
+        }
+        if (W->Phase == 3)   // the chimney: at its foot by the fin, facing it
+        {
+            if (PC) PC->SetViewTarget(Chuck);
+            const FVector Foot = CityWorld(S->GetChimneyFoot()), Wall = S->GetChimneyWall();
+            Chuck->ResetAtLocation(Foot + FVector(0, 0, 36.65f));
+            Chuck->SetActorRotation(Wall.Rotation()); Chuck->Recenter();
+            W->Jumps0 = Chuck->GetWallJumps(); W->Hangs0 = Chuck->GetHangs(); W->MaxZ = -1e9f;
+            W->Phase = 4; W->StepAt = Now; W->KickAt = -1; ++W->Tries;
+            return;
+        }
+        const FVector Wall = S->GetChimneyWall();
+        const float Z = static_cast<float>(CityLocal(Chuck->GetActorLocation()).Z);
+        W->MaxZ = FMath::Max(W->MaxZ, Z);
+        const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround();
+        if (W->Phase == 4)
+        {
+            if (T < .5) return;
+            Shot(TEXT("ChimneyFoot"));
+            {
+                FHitResult Hit; FCollisionQueryParams Q(SCENE_QUERY_STAT(CitySummitProbe), false, Chuck);
+                const FVector From = Chuck->GetActorLocation() + FVector(0, 0, 5.f);
+                const bool bHit = World->SweepSingleByChannel(Hit, From, From + Wall * 60.f, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(4.f), Q);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SUMMIT_CHIMNEY_PROBE hit=%d dist=%.1f normal=%s comp=%s"), bHit, bHit ? Hit.Distance : -1.f, *Hit.ImpactNormal.ToCompactString(), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"));
+            }
+            Chuck->SetTestHoldWorld(Wall); Chuck->JumpPressed();   // (held until the wall run: a one-off stick is overwritten)
+            W->Phase = 5; W->StepAt = Now; return;
+        }
+        if (W->Phase == 5)
+        {
+            const bool bWall = Chuck->IsWallRunning();
+            if (FMath::Fmod(T, 1.0) < 1.0 / 60.0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SUMMIT_CHIMNEY_TRACE t=%.2f gait=%s at=%s"), T, Chuck->GetGaitName(), *CityLocal(Chuck->GetActorLocation()).ToCompactString());
+            if (bWall && W->KickAt < 0) { W->KickAt = Now; Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetTestStick(FVector2D::ZeroVector); }
+            if (!bWall) W->KickAt = -1;
+            if (bWall && W->KickAt > 0 && Now - W->KickAt > .25) { Chuck->JumpPressed(); W->KickAt = -1; }
+            if (Chuck->IsHanging()) { Shot(TEXT("ChimneyLip")); Chuck->JumpPressed(); W->Phase = 6; W->StepAt = Now; return; }
+            if (bGround && Z > S->GetChimneyTop() - 5.f) { W->Phase = 6; W->StepAt = Now - 6.0; return; }   // (the last kick carried him over the lip)
+            const bool bBack = bGround && Z < S->GetChimneyTop() - 100.f && T > 2.0;
+            if ((bBack || T > 25.0) && W->Tries < 3) { W->Phase = 3; return; }
+            if (T > 25.0) { ++W->Failures; Quit(FString::Printf(TEXT("chimney=0 tries=%d max=%.0f wall_jumps=%d"), W->Tries, W->MaxZ, Chuck->GetWallJumps() - W->Jumps0)); }
+            return;
+        }
+        if (W->Phase == 6)   // pulled up onto the setback's roof
+        {
+            if (Chuck->IsHanging() && T > .4 && T < .5) Chuck->JumpPressed();
+            const bool bUp = bGround && Z > S->GetChimneyTop() - 5.f;
+            if (!bUp && T < 6.0) return;
+            Shot(TEXT("ChimneyTop"));
+            W->Failures += !bUp;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SUMMIT_CHIMNEY reached=%d tries=%d wall_jumps=%d hangs=%d max=%.0f top=%.0f"), bUp ? 1 : 0, W->Tries, Chuck->GetWallJumps() - W->Jumps0, Chuck->GetHangs() - W->Hangs0, W->MaxZ, S->GetChimneyTop());
+            Quit(FString::Printf(TEXT("summits=%d reached=%d chimney=%d"), Summits.Num(), W->Reached, bUp ? 1 : 0));
         }
     }, 1.f / 60.f, true);
 }

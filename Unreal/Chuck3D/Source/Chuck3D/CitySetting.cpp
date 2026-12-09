@@ -85,6 +85,8 @@ bool InCity(const FVector& World)
     const FVector L = CityLocal(World);
     return FMath::Abs(L.Y) < 60000.f && L.X > -60000.f && L.X < 60000.f && L.Z > -20000.f && L.Z < 400000.f;
 }
+// (2026-12-08) Only the night city stands yet; the sewer (1) and the day city (2) answer here when they are built.
+int32 CityMusicPart(const FVector& World) { return InCity(World) ? 0 : -1; }
 FVector CitySpawn() { return CityWorld(SpotAt + FVector(0, 0, 34.65f + 2.f)); }
 float CitySpawnYaw() { return SpotYaw; }
 
@@ -158,6 +160,7 @@ void ACitySetting::Build()
     UMaterialInterface* Mat = StreetMid ? static_cast<UMaterialInterface*>(StreetMid) : Street;
     FMapSurf Walls, Solid, Ground, Props, Far;
     BuildBuildings(Walls, Solid);
+    BuildSummits(Walls, Solid);
     BuildStreet(Ground);
     BuildProps(Props);
     BuildDistance(Far);
@@ -515,8 +518,11 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
     }
 }
 
+namespace { TArray<FCityLot> GBuiltLots; }   // (the summits stand on some of them)
+
 void ACitySetting::BuildBuildings(FMapSurf& S, FMapSurf& Solid)
 {
+    GBuiltLots.Reset();
     // The blocks (CITY.md "Night city layout"): strips of lots along each frontage. Inner strips are the blocks he climbs
     // about (lower, fire escapes, roof ladders); outer strips close the city in (taller, plain).
     FRandomStream R(1208);
@@ -554,6 +560,16 @@ void ACitySetting::BuildBuildings(FMapSurf& S, FMapSurf& Solid)
         const bool bAlongX = St.Front >= 2;
         const float From = bAlongX ? St.X0 : St.Y0, To = bAlongX ? St.X1 : St.Y1;
         float A = From;
+        // (2026-12-08) The Art Deco tower's corner lot (BuildSummits), the alley behind it and the building behind that.
+        const bool bDecoRow = St.X0 == DecoX0 && St.Y0 == DecoY0;
+        if (bDecoRow)
+        {
+            A = DecoX0 + DecoSize;
+            FCityLot Back = Proto; Back.Front = 3; Back.bShops = false;
+            Back.Min = FVector2D(DecoX0, DecoY0 + DecoSize + DecoAlley); Back.Max = FVector2D(DecoX0 + DecoSize, St.Y1);
+            Back.Style = 1; Back.Rows = 8; Back.Floor = 350.f; Back.H = 480.f + Back.Rows * Back.Floor + 110.f; Back.bFireEscape = false;
+            BuildLot(S, Solid, Back, R); GBuiltLots.Add(Back);
+        }
         while (To - A > 1.f)
         {
             float Wd = R.FRandRange(St.WMin, St.WMax);
@@ -566,7 +582,7 @@ void ACitySetting::BuildBuildings(FMapSurf& S, FMapSurf& Solid)
             L.Floor = R.FRandRange(330.f, 380.f);
             L.H = L.Rows > 0 ? 480.f + L.Rows * L.Floor + 110.f : R.FRandRange(380.f, 460.f);
             L.bFireEscape = St.bInner && L.Rows >= 2 && Wd > 1000.f && (L.Style == 0 || R.FRand() < .5f);
-            BuildLot(S, Solid, L, R);
+            BuildLot(S, Solid, L, R); GBuiltLots.Add(L);
             A += Wd;
         }
     }
@@ -577,6 +593,238 @@ void ACitySetting::BuildBuildings(FMapSurf& S, FMapSurf& Solid)
     WindowGrid(S, FVector(MinX + 3.f, -WalkOut + 100.f, 0), FVector(MinX + 3.f, WalkOut - 100.f, 0), 480.f, 480.f + 12 * 360.f, FVector(1, 0, 0), 8, 12, K(KWindow, .08f, .09f, .1f));
     // Planks over the alleys, roof to roof where the roofs are near enough in height (CITY.md: rooftop runs).
     // (Found from the solid roofs along each alley's two sides.)
+}
+
+// The summits (2026-12-08; CITY.md "Summits"): high points reached by climbing, each a view over the city.
+//  1. The water tower on N3's highest fire-escape roof: the fire escape, the roof, a ladder to the tank's catwalk, the tank.
+//  2. The billboard gantry on the N1/N4 corner's roof: a ladder to its catwalk, then up its face to the walk along its top.
+//  3. The viaduct's signal mast over N5: a service tower on the highway's east walk, its bridge over the lanes onto the deck,
+//     then the mast's rungs to its lamp platform.
+//  4. The Art Deco tower's lit crown on the N2/N4 corner (the hardest): a service ladder at its back, then each setback by a
+//     chimney (wall jumps between the setback's face and a thin fin a metre out), then the crown's ladder.
+void ACitySetting::BuildSummits(FMapSurf& S, FMapSurf& Solid)
+{
+    auto Both = [&](const FVector& A, const FVector& B, const FColor& Col) { Block(S, A, B, Col); Block(Solid, A, B, Col); };
+    auto Rail = [&](const FVector& A, const FVector& B)   // 100 cm, solid
+    {
+        Bar(S, A + FVector(0, 0, 100.f), B + FVector(0, 0, 100.f), 4.f, Iron); Bar(S, A + FVector(0, 0, 50.f), B + FVector(0, 0, 50.f), 3.f, Iron);
+        Block(Solid, FVector(FMath::Min(A.X, B.X) - 2.f, FMath::Min(A.Y, B.Y) - 2.f, A.Z), FVector(FMath::Max(A.X, B.X) + 2.f, FMath::Max(A.Y, B.Y) + 2.f, A.Z + 102.f), Iron);
+    };
+    auto Summit = [&](const TCHAR* Key, const FVector& Foot, const FVector& Out, float Top, const FVector& Lip, const FVector& Stand)
+    {
+        AddLadder(S, Foot, Out, Top, Lip);
+        FCitySummit Sm; Sm.Key = Key; Sm.Foot = Foot; Sm.Out = Out; Sm.Top = Top; Sm.Stand = Stand; Summits.Add(Sm);
+    };
+    Summits.Reset();
+
+    // 1. The water tower: the highest N3 roof with a fire escape (its roof ladder), at the back of the roof.
+    {
+        const FCityLot* Best = nullptr;
+        for (const FCityLot& L : GBuiltLots)
+            if (L.bFireEscape && L.Max.X <= N4X - WalkOut && L.Min.Y >= WalkOut - 1.f && L.Max.Y <= N2Y - WalkOut + 1.f && (!Best || L.H > Best->H)) Best = &L;
+        if (Best)
+        {
+            const FLotFrame F = FrameOf(*Best);
+            const float H = Best->H;
+            const FVector Tw = F.P(F.W * .5f, -F.D + 420.f, H);   // the tower's axis on the roof, near the back wall
+            constexpr float LegTop = 450.f, Tank = 200.f, TankTop = 900.f, Walk = 70.f;
+            const FColor Wood = K(KCard, .3f, .2f, .14f);
+            for (const FVector2D Lg : {FVector2D(-150, -150), FVector2D(150, -150), FVector2D(150, 150), FVector2D(-150, 150)})
+            {
+                Bar(S, Tw + FVector(Lg.X, Lg.Y, 0), Tw + FVector(Lg.X * .8f, Lg.Y * .8f, LegTop), 10.f, Iron);
+                Block(Solid, Tw + FVector(Lg.X - 10.f, Lg.Y - 10.f, 0), Tw + FVector(Lg.X + 10.f, Lg.Y + 10.f, LegTop), Iron);
+            }
+            for (const float Z : {150.f, 300.f})   // cross bracing
+            {
+                Bar(S, Tw + FVector(-140, -140, Z), Tw + FVector(140, -140, Z + 120.f), 4.f, Iron); Bar(S, Tw + FVector(140, 140, Z), Tw + FVector(-140, 140, Z + 120.f), 4.f, Iron);
+                Bar(S, Tw + FVector(-140, 140, Z), Tw + FVector(-140, -140, Z + 120.f), 4.f, Iron); Bar(S, Tw + FVector(140, -140, Z), Tw + FVector(140, 140, Z + 120.f), 4.f, Iron);
+            }
+            // the catwalk round the tank's foot (square, so its edges are straight for the ladder), its rail, the tank
+            const float C0 = Tank + Walk;
+            Both(Tw + FVector(-C0, -C0, LegTop - 8.f), Tw + FVector(C0, C0, LegTop), Iron);
+            Rail(Tw + FVector(-C0, C0, LegTop), Tw + FVector(C0, C0, LegTop)); Rail(Tw + FVector(C0, -C0, LegTop), Tw + FVector(C0, C0, LegTop));
+            Rail(Tw + FVector(-C0, -C0, LegTop), Tw + FVector(-C0, C0, LegTop));
+            Rail(Tw + FVector(-C0, -C0, LegTop), Tw + FVector(-60.f, -C0, LegTop)); Rail(Tw + FVector(60.f, -C0, LegTop), Tw + FVector(C0, -C0, LegTop));   // (the gap over the ladder)
+            Can(S, Tw + FVector(0, 0, LegTop), Tank, TankTop - LegTop, 20, Wood);
+            for (const float Z : {LegTop + 90.f, LegTop + 230.f, LegTop + 370.f}) Can(S, Tw + FVector(0, 0, Z), Tank + 3.f, 8.f, 20, Iron);   // hoops
+            Block(Solid, Tw + FVector(-Tank, -Tank, LegTop), Tw + FVector(Tank, Tank, TankTop), Wood);
+            Can(S, Tw + FVector(0, 0, TankTop), Tank + 6.f, 6.f, 20, Iron);
+            Bar(S, Tw + FVector(0, 0, TankTop), Tw + FVector(0, 0, TankTop + 120.f), 5.f, Iron);   // the finial
+            // up to the catwalk (from the roof, on its -Y edge), then up the tank's -Y side to its flat top
+            AddLadder(S, Tw + FVector(0, -C0 - 20.5f, 0.f), FVector(0, -1, 0), H + LegTop, Tw + FVector(0, -C0, LegTop));
+            Summit(TEXT("WaterTower"), Tw + FVector(0, -Tank - 20.5f, LegTop), FVector(0, -1, 0), H + TankTop, Tw + FVector(0, -Tank, TankTop), Tw + FVector(0, 0, TankTop));
+            AddLamp(Tw + FVector(0, -C0 - 60.f, LegTop + 60.f), 120.f, 900.f, false);
+        }
+    }
+
+    // 2. The billboard gantry: on the roof of the lot on the N1/N4 corner (north side of N1, west of N4), facing the crossing.
+    {
+        const FCityLot* Corner = nullptr;
+        for (const FCityLot& L : GBuiltLots)
+            if (L.Min.X < N4X - WalkOut - 1.f && L.Max.X >= N4X - WalkOut - 1.f && FMath::Abs(L.Min.Y - WalkOut) < 2.f) Corner = &L;
+        if (Corner)
+        {
+            const float H = Corner->H;
+            // its own wall ladder up from N1's sidewalk (whatever else climbs it)
+            const float Lx = Corner->Max.X - 300.f;
+            AddLadder(S, FVector(Lx, Corner->Min.Y - 20.5f, CurbH), FVector(0, -1, 0), H + Parapet, FVector(Lx, Corner->Min.Y, H + Parapet));
+            const FVector Nb = FVector(1, -1, 0).GetSafeNormal(), Tb = FVector(1, 1, 0).GetSafeNormal();
+            const FVector B = FVector(Corner->Max.X - 650.f, Corner->Min.Y + 650.f, H);   // the board's foot, mid-width
+            constexpr float Half = 650.f, Walk = 70.f, CatZ = 330.f, Z0 = 380.f, Z1 = 880.f, Board = 30.f;
+            const FColor Frame = Steel;
+            // two posts behind it, the catwalk in front, the board, the walk along its top
+            for (const float U : {-Half + 120.f, Half - 120.f})
+            {
+                const FVector P = B + Tb * U - Nb * (Board + 20.f);
+                Bar(S, P, P + FVector(0, 0, Z1), 18.f, Frame);
+                Block(Solid, P - FVector(16, 16, 0), P + FVector(16, 16, Z1), Frame);
+                Bar(S, P + FVector(0, 0, CatZ - 10.f), P + Nb * (Board + 20.f + Walk) + FVector(0, 0, CatZ - 10.f), 6.f, Frame);   // the catwalk's brackets
+            }
+            // (the oriented pieces as faces: a box helper along Tb/Nb)
+            auto OBox = [&](float U0, float U1, float N0, float N1, float Za, float Zb, const FColor& Col, bool bSolid, bool bShow = true)
+            {
+                const FVector C[8] = {
+                    B + Tb * U0 + Nb * N0 + FVector(0, 0, Za), B + Tb * U1 + Nb * N0 + FVector(0, 0, Za), B + Tb * U1 + Nb * N1 + FVector(0, 0, Za), B + Tb * U0 + Nb * N1 + FVector(0, 0, Za),
+                    B + Tb * U0 + Nb * N0 + FVector(0, 0, Zb), B + Tb * U1 + Nb * N0 + FVector(0, 0, Zb), B + Tb * U1 + Nb * N1 + FVector(0, 0, Zb), B + Tb * U0 + Nb * N1 + FVector(0, 0, Zb)};
+                for (FMapSurf* M : {&S, &Solid})
+                {
+                    if ((M == &Solid && !bSolid) || (M == &S && !bShow)) continue;
+                    M->Face(C[4], C[5], C[6], C[7], FVector::UpVector, Col); M->Face(C[3], C[2], C[1], C[0], -FVector::UpVector, Col);
+                    M->Face(C[0], C[1], C[5], C[4], -Nb, Col); M->Face(C[2], C[3], C[7], C[6], Nb, Col);
+                    M->Face(C[1], C[2], C[6], C[5], Tb, Col); M->Face(C[3], C[0], C[4], C[7], -Tb, Col);
+                }
+            };
+            OBox(-Half, Half, 0.f, Walk, CatZ - 8.f, CatZ, Iron, true);                       // the catwalk
+            OBox(-Half, Half, -Board, 0.f, Z0, Z1, Frame, true);                             // the board's back and frame
+            OBox(-Half + 20.f, Half - 20.f, 0.f, 2.f, Z0 + 20.f, Z1 - 20.f, K(KGlow, .85f, .2f, .16f), false);   // its lit face
+            OBox(-Half + 20.f, Half - 20.f, 2.f, 3.f, Z0 + 170.f, Z0 + 250.f, K(KGlow, 1.f, .92f, .75f), false);  // a pale band across it
+            OBox(-Half, Half, -Board - 70.f, 0.f, Z1, Z1 + 8.f, Iron, true);                 // the walk along its top
+            // the catwalk's rail (a gap over the roof ladder), and the top walk's rail behind
+            const float LadU = -Half + 260.f;
+            // (its collision an oriented box: Rail's is axis-aligned, which across a diagonal would fill the corner)
+            for (const FVector2D Seg : {FVector2D(-Half, LadU - 40.f), FVector2D(LadU + 40.f, Half)})
+            {
+                const FVector A = B + Tb * Seg.X + Nb * Walk + FVector(0, 0, CatZ), E = B + Tb * Seg.Y + Nb * Walk + FVector(0, 0, CatZ);
+                Bar(S, A + FVector(0, 0, 100.f), E + FVector(0, 0, 100.f), 4.f, Iron); Bar(S, A + FVector(0, 0, 50.f), E + FVector(0, 0, 50.f), 3.f, Iron);
+                OBox(Seg.X, Seg.Y, Walk - 3.f, Walk + 1.f, CatZ, CatZ + 102.f, Iron, true, false);
+            }
+            Bar(S, B + Tb * -Half + Nb * (-Board - 70.f) + FVector(0, 0, Z1 + 100.f), B + Tb * Half + Nb * (-Board - 70.f) + FVector(0, 0, Z1 + 100.f), 4.f, Iron);
+            // the lamps on the catwalk lighting the face
+            for (const float U : {-Half + 150.f, 0.f, Half - 150.f})
+            {
+                Bar(S, B + Tb * U + Nb * Walk + FVector(0, 0, CatZ), B + Tb * U + Nb * (Walk + 60.f) + FVector(0, 0, CatZ + 60.f), 3.f, Iron);
+                Can(S, B + Tb * U + Nb * (Walk + 60.f) + FVector(0, 0, CatZ + 60.f), 10.f, 14.f, 8, LampGlass);
+            }
+            AddLamp(B + Nb * (Walk + 120.f) + FVector(0, 0, CatZ + 120.f), 260.f, 1300.f, false);
+            // from the roof to the catwalk (at its front edge), then up the board's face to its top
+            AddLadder(S, B + Tb * LadU + Nb * (Walk + 20.5f), Nb, H + CatZ, B + Tb * LadU + Nb * Walk + FVector(0, 0, CatZ));
+            Summit(TEXT("Billboard"), B + Tb * (Half - 260.f) + Nb * 20.5f + FVector(0, 0, CatZ), Nb, H + Z1 + 8.f, B + Tb * (Half - 260.f) + FVector(0, 0, Z1 + 8.f), B + Nb * -60.f + FVector(0, 0, Z1 + 8.f));
+        }
+    }
+
+    // 3. The viaduct's signal mast: a service tower on the highway's east walk, a bridge from it over the lanes onto the
+    // viaduct's east parapet, the mast on the deck and its rungs to the lamp platform.
+    {
+        constexpr float Vx = 19950.f, Hw = 380.f, DeckTop = 1710.f, ParTop = 1810.f, Ym = 4800.f;
+        const FColor Conc = K(KStone, .55f, .55f, .53f);
+        const FVector T0(20950.f, Ym - 100.f, 0.f), T1(21150.f, Ym + 100.f, ParTop);
+        Both(T0, T1, Conc);
+        AddLadder(S, FVector(T1.X + 20.5f, Ym, CurbH), FVector(1, 0, 0), ParTop, FVector(T1.X, Ym, ParTop));   // (its east face: the bridge leaves the west)
+        Rail(FVector(T0.X, T0.Y, ParTop), FVector(T1.X, T0.Y, ParTop)); Rail(FVector(T0.X, T1.Y, ParTop), FVector(T1.X, T1.Y, ParTop));
+        // the bridge (its deck flush with the parapet's top), rails both sides
+        Both(FVector(Vx + Hw + 25.f, Ym - 60.f, ParTop - 25.f), FVector(T0.X, Ym + 60.f, ParTop), Steel);
+        for (const float Sy : {-60.f, 60.f})
+        {
+            Rail(FVector(Vx + Hw + 25.f, Ym + Sy, ParTop), FVector(T0.X, Ym + Sy, ParTop));
+            for (float X = Vx + Hw + 60.f; X < T0.X; X += 90.f) Bar(S, FVector(X, Ym + Sy, ParTop - 25.f), FVector(X + 45.f, Ym + Sy, ParTop - 90.f), 3.f, Steel);   // the truss under it
+        }
+        // the mast: a lattice of four posts round a solid core, braced, on the deck by the east parapet
+        const FVector M(Vx + Hw - 120.f, Ym + 380.f, DeckTop);
+        constexpr float MH = 1500.f, Mr = 35.f;
+        Block(Solid, M + FVector(-Mr, -Mr, 0), M + FVector(Mr, Mr, MH), Steel);
+        for (const FVector2D C : {FVector2D(-1, -1), FVector2D(1, -1), FVector2D(1, 1), FVector2D(-1, 1)}) Bar(S, M + FVector(C.X * Mr, C.Y * Mr, 0), M + FVector(C.X * Mr, C.Y * Mr, MH), 5.f, Steel);
+        for (float Z = 60.f; Z < MH; Z += 120.f)
+            for (const FVector2D C : {FVector2D(1, 1), FVector2D(-1, 1)}) Bar(S, M + FVector(-Mr * C.X, Mr * C.Y, Z), M + FVector(Mr * C.X, Mr * C.Y, Z + 110.f), 2.5f, Steel);
+        Block(S, M + FVector(-Mr + 4.f, -Mr + 4.f, 0), M + FVector(Mr - 4.f, Mr - 4.f, MH), K(KMetal, .2f, .21f, .22f));
+        // the lamp platform (its -Y edge flush with the mast's face, so the rungs come up past it), its rail and lamps
+        const FVector P0 = M + FVector(-130.f, -Mr, MH - 8.f), P1 = M + FVector(130.f, Mr + 200.f, MH);
+        Both(P0, P1, Iron);
+        Rail(FVector(P1.X, P0.Y, MH + DeckTop), FVector(P1.X, P1.Y, MH + DeckTop)); Rail(FVector(P0.X, P0.Y, MH + DeckTop), FVector(P0.X, P1.Y, MH + DeckTop));
+        Rail(FVector(P0.X, P1.Y, MH + DeckTop), FVector(P1.X, P1.Y, MH + DeckTop));
+        Bar(S, M + FVector(0, 0, MH), M + FVector(0, 0, MH + 420.f), 6.f, Steel);
+        const FColor Sig[] = {K(KGlow, 1.f, .12f, .08f), K(KGlow, 1.f, .7f, .1f), K(KGlow, .2f, 1.f, .4f)};
+        for (int32 I = 0; I < 3; ++I) Can(S, M + FVector(0, 0, MH + 150.f + I * 80.f), 18.f, 36.f, 10, Sig[I]);
+        AddLamp(M + FVector(0, 60.f, MH + 200.f), 200.f, 1200.f, false);
+        Summit(TEXT("SignalMast"), M + FVector(0, -Mr - 20.5f, 0), FVector(0, -1, 0), DeckTop + MH, M + FVector(0, -Mr, MH), M + FVector(0, 120.f, MH));
+    }
+
+    // 4. The Art Deco tower: four setbacks of pale stone with lit bands under each, a lit crown; a service ladder at its back
+    // (from the alley) to the first roof; the second and third setbacks each climbed by a chimney between their face and a
+    // thin fin a metre out (fins on all four faces, 20 cm thick: no ledge to stand on; they rise past the roof so the
+    // last kick catches the setback's lip: they rise 1.5 m over its roof, so their own top is never in reach from the chimney
+    // (the first build ended them a metre under the roof, and he hung on the fin); the crown by its ladder.
+    {
+        const FVector D0(DecoX0, DecoY0, 0.f);
+        const FColor Deco = K(KStone, .82f, .79f, .72f), Fin = K(KStone, .6f, .57f, .52f), Band = K(KGlow, 1.f, .8f, .5f), Frame = K(KWindow, .14f, .12f, .1f);
+        struct FTier { float A, B, Z0, Z1; };
+        const FTier Tiers[] = {{0.f, 3000.f, 0.f, 2400.f}, {400.f, 2600.f, 2400.f, 3800.f}, {750.f, 2250.f, 3800.f, 5000.f}, {1050.f, 1950.f, 5000.f, 5900.f}};
+        for (int32 I = 0; I < 4; ++I)
+        {
+            const FTier& T = Tiers[I];
+            Both(D0 + FVector(T.A, T.A, T.Z0), D0 + FVector(T.B, T.B, T.Z1), Deco);
+            const float Wd = T.B - T.A;
+            if (I < 3)
+            {
+                const int32 Cols = FMath::Max(1, FMath::FloorToInt((Wd - 300.f) / 260.f)), Rows = FMath::Max(1, FMath::FloorToInt((T.Z1 - T.Z0 - 400.f) / 360.f));
+                const float Z0 = T.Z0 + (I == 0 ? 600.f : 150.f), Z1 = Z0 + Rows * 360.f - (I == 0 ? 360.f : 0.f);
+                const float M0 = T.A + 150.f, M1 = T.B - 150.f;
+                WindowGrid(S, D0 + FVector(M0, T.A - 3.f, 0), D0 + FVector(M1, T.A - 3.f, 0), Z0, Z1, FVector(0, -1, 0), Cols, Rows - (I == 0), Frame);
+                WindowGrid(S, D0 + FVector(T.B + 3.f, M0, 0), D0 + FVector(T.B + 3.f, M1, 0), Z0, Z1, FVector(1, 0, 0), Cols, Rows - (I == 0), Frame);
+                WindowGrid(S, D0 + FVector(T.A - 3.f, M1, 0), D0 + FVector(T.A - 3.f, M0, 0), Z0, Z1, FVector(-1, 0, 0), Cols, Rows - (I == 0), Frame);
+                WindowGrid(S, D0 + FVector(M1, T.B + 3.f, 0), D0 + FVector(M0, T.B + 3.f, 0), Z0, Z1, FVector(0, 1, 0), Cols, Rows - (I == 0), Frame);
+            }
+            // the lit band under each roof, on every face (a hair out from it)
+            const float Bz0 = T.Z1 - (I == 3 ? 700.f : 180.f), Bz1 = T.Z1 - 40.f;
+            Block(S, D0 + FVector(T.A + 60.f, T.A - 4.f, Bz0), D0 + FVector(T.B - 60.f, T.A, Bz1), Band);
+            Block(S, D0 + FVector(T.A + 60.f, T.B, Bz0), D0 + FVector(T.B - 60.f, T.B + 4.f, Bz1), Band);
+            Block(S, D0 + FVector(T.A - 4.f, T.A + 60.f, Bz0), D0 + FVector(T.A, T.B - 60.f, Bz1), Band);
+            Block(S, D0 + FVector(T.B, T.A + 60.f, Bz0), D0 + FVector(T.B + 4.f, T.B - 60.f, Bz1), Band);
+            if (I == 3)   // the crown's ribs over its glow
+                for (float U = T.A + 120.f; U < T.B - 60.f; U += 160.f)
+                {
+                    Block(S, D0 + FVector(U - 12.f, T.A - 14.f, Bz0 - 60.f), D0 + FVector(U + 12.f, T.A, T.Z1 + 80.f), Deco);
+                    Block(S, D0 + FVector(T.A - 14.f, U - 12.f, Bz0 - 60.f), D0 + FVector(T.A, U + 12.f, T.Z1 + 80.f), Deco);
+                    Block(S, D0 + FVector(U - 12.f, T.B, Bz0 - 60.f), D0 + FVector(U + 12.f, T.B + 14.f, T.Z1 + 80.f), Deco);
+                    Block(S, D0 + FVector(T.B, U - 12.f, Bz0 - 60.f), D0 + FVector(T.B + 14.f, U + 12.f, T.Z1 + 80.f), Deco);
+                }
+            // the fins of the setbacks above the first (the chimneys)
+            if (I == 1 || I == 2)
+            {
+                const float Mid = (T.A + T.B) * .5f, F0 = T.A - 120.f, F1 = T.B + 120.f, Ft = T.Z1 + 150.f;
+                Both(D0 + FVector(Mid - 120.f, F0, T.Z0), D0 + FVector(Mid + 120.f, F0 + 20.f, Ft), Fin);
+                Both(D0 + FVector(Mid - 120.f, F1 - 20.f, T.Z0), D0 + FVector(Mid + 120.f, F1, Ft), Fin);
+                Both(D0 + FVector(F0, Mid - 120.f, T.Z0), D0 + FVector(F0 + 20.f, Mid + 120.f, Ft), Fin);
+                Both(D0 + FVector(F1 - 20.f, Mid - 120.f, T.Z0), D0 + FVector(F1, Mid + 120.f, Ft), Fin);
+                if (I == 1) { ChimneyFoot = D0 + FVector(Mid, F0 + 20.f + 26.f, T.Z0); ChimneyWall = FVector(0, -1, 0); ChimneyTop = T.Z1; }
+            }
+        }
+        // the spire over the crown, and its light
+        const FVector Ax = D0 + FVector(1500.f, 1500.f, 5900.f);
+        const FVector2D Spire[] = {{0.f, 2600.f}, {60.f, 1200.f}, {160.f, 400.f}, {260.f, 0.f}};
+        S.Lathe(Ax, Spire, 8, Deco);
+        Can(S, Ax + FVector(0, 0, 900.f), 90.f, 250.f, 8, Band);
+        AddLamp(Ax + FVector(0, 0, 300.f), 600.f, 3000.f, false);
+        AddLamp(D0 + FVector(1500.f, 1500.f, 3000.f) + FVector(-1700.f, -1700.f, 0), 300.f, 3000.f, false);
+        // the entrance on the corner: a canopy, doors, a lamp
+        Both(D0 + FVector(-120.f, 900.f, 420.f), D0 + FVector(50.f, 2100.f, 450.f), Iron);
+        Block(S, D0 + FVector(-6.f, 1200.f, 0.f), D0 + FVector(0.f, 1800.f, 400.f), K(KGlow, .9f, .7f, .4f));
+        AddLamp(D0 + FVector(-80.f, 1500.f, 380.f), 160.f, 1000.f, false);
+        // the service ladder at its back (from the alley) to the first roof
+        AddLadder(S, D0 + FVector(2400.f, 3000.f + 20.5f, CurbH), FVector(0, 1, 0), 2400.f, D0 + FVector(2400.f, 3000.f, 2400.f));
+        // the crown's ladder from the third roof (its -Y face)
+        Summit(TEXT("DecoCrown"), D0 + FVector(1410.f, 1050.f - 20.5f, 5000.f), FVector(0, -1, 0), 5900.f, D0 + FVector(1410.f, 1050.f, 5900.f), D0 + FVector(1250.f, 1250.f, 5900.f));
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SUMMITS count=%d chimney=%s"), Summits.Num(), *ChimneyFoot.ToCompactString());
 }
 
 namespace
@@ -605,6 +853,7 @@ namespace
             {-800.f, 3800.f, 1400.f, 5800.f},                         // the courtyard
             {13500.f, 3600.f, HwyX0, 5900.f},                         // the east block's car lot
             {YardX0, YardY0, YardX1, YardY1},                         // N6, the sewer works yard
+            {DecoX0, DecoY0 + DecoSize, DecoX0 + DecoSize, DecoY0 + DecoSize + DecoAlley},   // the alley behind the Art Deco tower
         };
     }
     // the yard's pit (its floor low enough to read as dug, high enough not to count as a fall)

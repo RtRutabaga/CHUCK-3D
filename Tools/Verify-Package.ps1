@@ -468,7 +468,7 @@ $cityLog=Join-Path $evidence ('verify-city-throw-'+(Get-Date -Format 'yyyyMMdd-H
 $cityProcess=Start-Game @('-ChuckChultTest','-ChuckCityThrowTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$cityLog+'"'))
 if($cityProcess.ExitCode -or
    !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_END at=58\.[0-9]+ skipped=0 hit=1 landed=1 vanished=1 summoned=1 exhales=2 ' -Quiet) -or
-   !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_TEST failures=0 handoff=1 ' -Quiet)) {
+   !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_TEST failures=0 handoff=1 walked=[0-9]+ music_region=60 ' -Quiet)) {
     throw "City throw verification failed. Inspect $cityLog"
 }
 }
@@ -479,9 +479,19 @@ $tourLog=Join-Path $evidence ('verify-city-tour-'+(Get-Date -Format 'yyyyMMdd-HH
 $tourProcess=Start-Game @('-ChuckChultTest','-ChuckCityTourTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$tourLog+'"'))
 if($tourProcess.ExitCode -or
    (@(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_SPOT key=\w+ pass=1 ').Count -ne 6) -or
-   !(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_BUILD lots=82 ladders=55 .* missing=0' -Quiet) -or
+   !(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_BUILD lots=80 ladders=64 .* missing=0' -Quiet) -or
    !(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_TEST failures=0 ladder_grab=1 ladder_top=1 ' -Quiet)) {
     throw "Night city tour verification failed. Inspect $tourLog"
+}
+}
+# (2026-12-08) The night city's summits (CITY.md "Summits"): each one's last climb to its top, and the Art Deco tower's
+# first chimney climbed by wall jumps (CityTest.cpp ReviewCitySummits).
+Step 'citySummit' {
+$summitLog=Join-Path $evidence ('verify-city-summit-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$summitProcess=Start-Game @('-ChuckChultTest','-ChuckCitySummitTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$summitLog+'"'))
+if($summitProcess.ExitCode -or
+   !(Select-String -LiteralPath $summitLog -Pattern 'CHUCK_CITY_SUMMIT_TEST failures=0 summits=4 reached=4 chimney=1' -Quiet)) {
+    throw "Night city summit verification failed. Inspect $summitLog"
 }
 }
 Step 'phleg' {

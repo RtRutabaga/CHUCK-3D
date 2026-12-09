@@ -1,4 +1,5 @@
 #include "CityThrow.h"
+#include "DockGameMode.h"
 #include "CitySetting.h"
 #include "FeyZephyros.h"
 #include "FeyTowerInside.h"
@@ -75,8 +76,12 @@ ACityThrow* ACityThrow::Start(AChuckCharacter* Chuck, AFeyZephyros* Zephyros)
     Scene->Out = (Scene->Window - FeyWorld(L.Hub)).GetSafeNormal2D();
     Scene->TowerFoot = FeyWorld(L.Hub);
     if (Zephyros) Zephyros->BeginThrow(Scene->Window);
-    if (auto* Song = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SW_FallToChult.SW_FallToChult")))
+    // (2026-12-08) The user's own track for the throw (Tools/import_city_music.py), from the scene's start: its first swell
+    // meets the wind-up. The Feywild's music goes, and the region music waits for the scene's end (DockGameMode).
+    if (auto* Mode = World->GetAuthGameMode<ADockGameMode>()) Mode->FadeOutMusic(1.5f);
+    if (auto* Song = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SW_CityThrow.SW_CityThrow")))
         Scene->Music = UGameplayStatics::CreateSound2D(World, Song, .6f, 1.f, 0.f, nullptr, false, false);
+    if (Scene->Music) Scene->Music->Play();
     if (auto* Wave = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_FallRush_00.SFX_FallRush_00")))
         Scene->Air = UGameplayStatics::CreateSound2D(World, Wave, 0.f, 1.f, 0.f, nullptr, false, false);
     Scene->ThudSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_FallThud_00.SFX_FallThud_00"));
@@ -539,7 +544,7 @@ void ACityThrow::Events(float From, float To)
     if (Crossed(Outside))
     {
         if (C) C->SetActorHiddenInGame(true);
-        if (Music) { Music->Play(); UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_THROW_SCORE at=%.2f"), To); }
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_THROW_SCORE at=%.2f playing=%d"), To, IsMusicPlaying());
     }
     if (Crossed(FadeOut) && Lens) Lens->StartCameraFade(0.f, 1.f, Flight - FadeOut, FLinearColor::Black, false, true);
     if (Crossed(Flight))

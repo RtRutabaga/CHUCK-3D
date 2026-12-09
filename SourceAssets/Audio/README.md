@@ -197,3 +197,12 @@ User request: "implement sounds for the storm too". 23 sounds cut from 19 CC0 re
 - `SFX_StormThunderNear_00`–`03` (2718, 3115, 3183, 3114: the sharpest onsets) and `SFX_StormThunderFar_00`–`06` (3113, 3116, 3179–3182, 3184): each from 0.1 s before its onset to where it has fallen 40 dB under its peak for a second (at most 22 s), faded out.
 - `SFX_StormSlam_00`–`05`: the six strongest wave hits in 2570 (waves on a cliff), at least 5 s apart, 3 s each.
 - Mono 16-bit, peaks at −3 dBFS. Only cuts, fades, crossfades, the gale's mix, resampling and stereo-to-mono mixing are applied; the low-pass below decks is the game's (`ShipStorm.cpp`). `Tools/import_storm_sfx.py` (UE 5.7.4, `-AllowCommandletAudio`) imports them to `/Game/Art/Audio/SFX` and sets the six beds to loop.
+
+## The city — December 8, 2026 (Claude)
+
+The user's own four tracks for the city (2D phase 11, `docs/regions/CITY.md`), 48 kHz stereo, copied unchanged from their downloads and imported by `Tools/import_city_music.py`:
+
+- `City_ZephyrosLaunch.wav` (118.8 s; supplied as `zephyros_launch_city.wav`) → `SW_CityThrow`, once, under Zephyros' throw (`CityThrow.cpp`).
+- `City_Night.wav` (184.4 s) → `SW_CityNight`, looping, the night city.
+- `City_Sewer.wav` (155.9 s) → `SW_CitySewer`, looping, the sewer.
+- `City_Day.wav` (197.2 s) → `SW_CityDay`, looping, the day city.

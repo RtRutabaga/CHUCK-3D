@@ -6,7 +6,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
-- **The rainy city, night part (December 8, Claude):** 2D phase 11, plan [regions/CITY.md](regions/CITY.md) approved
+- **The rainy city, night part (December 8-9, Claude):** 2D phase 11, plan [regions/CITY.md](regions/CITY.md) approved
   by the user with their answers.
   - **The throw:** staying on Zephyros' desk after his lines, he says "... Now then!" and "I shall fling you onward!"
     (2D lines, subtitles) and flicks Chuck out of the study window. Chuck flies between worlds past Astral blocks and city
@@ -19,9 +19,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     - Astral breaks where the streets run out;
     - a ring of 70 distant towers.
   - **Spots:** each place has one (dev menu page "City"), and a death respawns at the spot of the place he is in.
-  - **Not yet built:** the summits, people, raccoons, traffic, the awning bounce, the sewer hatch, the sewer and the day city.
-  - Package verified (`Local/verify-package-20261208-192929.log`: 53 steps, CHUCK_PACKAGE_VERIFIED_ALL;
-    `playtest-ShipArrival` passed on its retry) and promoted as **CityNight**. Not played by hand. See
+  - **Music (December 9):** the user's tracks: the throw plays its own; the night city its own (sewer and day are wired
+    for when those parts exist).
+  - **Summits (December 9):** the water tower, the billboard, the viaduct's signal mast and the Art Deco tower (setbacks
+    climbed by chimneys between the face and fins), each with a trial.
+  - **Not yet built:** people, raccoons, traffic, the awning bounce, the sewer hatch, the sewer and the day city.
+  - Package verified (`Local/verify-package-20261209-010326.log`: 54 steps, CHUCK_PACKAGE_VERIFIED_ALL; `hero`
+    passed on its retry) and promoted as **CitySummits**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Zephyros' tower, inside (December 6-8, Claude):** the user's slice 2 specification ([regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)).
   - **The tower is one building:** the arch stands open to a vestibule and a blue curtain he walks under; inside, the hall

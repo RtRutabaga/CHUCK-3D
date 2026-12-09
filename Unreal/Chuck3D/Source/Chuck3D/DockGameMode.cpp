@@ -38,6 +38,7 @@
 #include "GroomComponent.h"
 #include "DockSubtitles.h"
 #include "FeyZephyros.h"
+#include "CitySetting.h"
 #include "ChuckSettings.h"
 #include "NPCVoiceData.h"
 #include "Components/SkinnedMeshComponent.h"
@@ -220,7 +221,11 @@ void ADockGameMode::StartPlay()
     // track go on through Dense Wood 2).
     {UAudioComponent* Loud[]={FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent};
     for(int32 I=0;I<7;++I) if(Loud[I]) Loud[I]->OnAudioSingleEnvelopeValueNative.AddWeakLambda(this,[I](const UAudioComponent*,const USoundWave*,const float V){ADockGameMode::FeyLoud[I]=V;ADockGameMode::FeyLoudAt[I]=FPlatformTime::Seconds();});}
-    MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent};
+    // The city (2026-12-08; docs/regions/CITY.md): the user's night, sewer and day tracks, looping, by part (CityMusicPart).
+    auto* CityNightComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_CityNight.SW_CityNight"));
+    auto* CitySewerComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_CitySewer.SW_CitySewer"));
+    auto* CityDayComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_CityDay.SW_CityDay"));
+    MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent,CityNightComponent,CitySewerComponent,CityDayComponent};
     if(MusicComponent)
     {
         // Smoke runs start just before the end to exercise looping without a long wait.
@@ -242,10 +247,10 @@ void ADockGameMode::StartPlay()
     struct FMusicRegion { bool Underground=false; int32 Mode=0; double TempleLeft=-1e9; bool OnDeck=false, DeckPending=false; double PendingSince=0, StormStart=0; };
     auto Region=MakeShared<FMusicRegion>();
     FTimerHandle RegionTimer;
-    World->GetTimerManager().SetTimer(RegionTimer,[World,Region,Docks=TWeakObjectPtr<UAudioComponent>(MusicComponent),Sewer=TWeakObjectPtr<UAudioComponent>(SewerScoreComponent),Night=TWeakObjectPtr<UAudioComponent>(NightComponent),Chult=TWeakObjectPtr<UAudioComponent>(ChultComponent),Bridge=TWeakObjectPtr<UAudioComponent>(BridgeComponent),Temple=TWeakObjectPtr<UAudioComponent>(TempleComponent),Interior=TWeakObjectPtr<UAudioComponent>(InteriorComponent),Run=TWeakObjectPtr<UAudioComponent>(RunComponent),Boss=TWeakObjectPtr<UAudioComponent>(BossComponent),Ship=TWeakObjectPtr<UAudioComponent>(ShipComponent),Concertina=TWeakObjectPtr<UAudioComponent>(ConcertinaComponent),StormMusic=TWeakObjectPtr<UAudioComponent>(StormComponent),IntenseMusic=TWeakObjectPtr<UAudioComponent>(IntenseComponent),Phleg=TWeakObjectPtr<UAudioComponent>(PhlegComponent),Phleg2=TWeakObjectPtr<UAudioComponent>(Phleg2Component),Phleg3=TWeakObjectPtr<UAudioComponent>(Phleg3Component),FeyMusic=TWeakObjectPtr<UAudioComponent>(FeyComponent),FeyDark=TWeakObjectPtr<UAudioComponent>(FeyDarkComponent),FeyOpen=TWeakObjectPtr<UAudioComponent>(FeyOpenComponent),FeyMaze=TWeakObjectPtr<UAudioComponent>(FeyMazeComponent),FeyAlt=TWeakObjectPtr<UAudioComponent>(FeyAltComponent),FeyDense=TWeakObjectPtr<UAudioComponent>(FeyDenseComponent),FeyDenseMain=TWeakObjectPtr<UAudioComponent>(FeyDenseMainComponent),FeyMainState,FeyDenseState,PhlegScore,Phleg2Score,Phleg3Score,IntenseScore,ConcertinaScore,SewerScore,NightScore,ChultScore,BridgeScore,TempleScore,InteriorScore,RunScore,BossScore,ShipScore,TestMusic,Self=TWeakObjectPtr<ADockGameMode>(this)](){
+    World->GetTimerManager().SetTimer(RegionTimer,[World,Region,Docks=TWeakObjectPtr<UAudioComponent>(MusicComponent),Sewer=TWeakObjectPtr<UAudioComponent>(SewerScoreComponent),Night=TWeakObjectPtr<UAudioComponent>(NightComponent),Chult=TWeakObjectPtr<UAudioComponent>(ChultComponent),Bridge=TWeakObjectPtr<UAudioComponent>(BridgeComponent),Temple=TWeakObjectPtr<UAudioComponent>(TempleComponent),Interior=TWeakObjectPtr<UAudioComponent>(InteriorComponent),Run=TWeakObjectPtr<UAudioComponent>(RunComponent),Boss=TWeakObjectPtr<UAudioComponent>(BossComponent),Ship=TWeakObjectPtr<UAudioComponent>(ShipComponent),Concertina=TWeakObjectPtr<UAudioComponent>(ConcertinaComponent),StormMusic=TWeakObjectPtr<UAudioComponent>(StormComponent),IntenseMusic=TWeakObjectPtr<UAudioComponent>(IntenseComponent),Phleg=TWeakObjectPtr<UAudioComponent>(PhlegComponent),Phleg2=TWeakObjectPtr<UAudioComponent>(Phleg2Component),Phleg3=TWeakObjectPtr<UAudioComponent>(Phleg3Component),FeyMusic=TWeakObjectPtr<UAudioComponent>(FeyComponent),FeyDark=TWeakObjectPtr<UAudioComponent>(FeyDarkComponent),FeyOpen=TWeakObjectPtr<UAudioComponent>(FeyOpenComponent),FeyMaze=TWeakObjectPtr<UAudioComponent>(FeyMazeComponent),FeyAlt=TWeakObjectPtr<UAudioComponent>(FeyAltComponent),FeyDense=TWeakObjectPtr<UAudioComponent>(FeyDenseComponent),FeyDenseMain=TWeakObjectPtr<UAudioComponent>(FeyDenseMainComponent),CityNight=TWeakObjectPtr<UAudioComponent>(CityNightComponent),CitySewer=TWeakObjectPtr<UAudioComponent>(CitySewerComponent),CityDay=TWeakObjectPtr<UAudioComponent>(CityDayComponent),FeyMainState,FeyDenseState,PhlegScore,Phleg2Score,Phleg3Score,IntenseScore,ConcertinaScore,SewerScore,NightScore,ChultScore,BridgeScore,TempleScore,InteriorScore,RunScore,BossScore,ShipScore,TestMusic,Self=TWeakObjectPtr<ADockGameMode>(this)](){
         auto* PC=World->GetFirstPlayerController();APawn* Pawn=PC?PC->GetPawn():nullptr;
         const auto* Chuck=Cast<AChuckCharacter>(Pawn);
-        if(Chuck && (Chuck->IsInFallCutscene() || Chuck->HasDemoEnded())) return;   // the fall's own score has taken over
+        if(Chuck && (Chuck->IsInFallCutscene() || Chuck->HasDemoEnded() || Chuck->IsInCityThrow())) return;   // the scene's own score has taken over
         // Held silent (the Fireball, 2026-10-26): when it lifts, whatever plays where he is comes back in.
         // (2026-11-29) After every track was faded (a menu start, a cutscene), whatever plays where he is comes in again, even
         // in the zone it was last in (it went silent when the menu started him in the same Feywild district).
@@ -287,6 +292,29 @@ void ADockGameMode::StartPlay()
             Region->Mode=50+Zone; Region->Underground=false;
             if(Self.IsValid()) Self->MusicRegion=50+Zone;
             UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION feywild=1 zone=%d"),Zone);
+            return;
+        }
+        // In the city (2026-12-08): the user's night (60), sewer (61) and day (62) tracks, each keeping its place while another
+        // plays; every other track fades out on the way in.
+        if(Chuck && InCity(Chuck->GetActorLocation()))
+        {
+            const int32 Part=FMath::Clamp(CityMusicPart(Chuck->GetActorLocation()),0,2);
+            if(Region->Mode==60+Part) return;
+            const bool First=Region->Mode<60 || Region->Mode>62;
+            const TWeakObjectPtr<UAudioComponent> CityTracks[]={CityNight,CitySewer,CityDay};
+            if(First && Self.IsValid())
+                for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks)
+                    if(Track.IsValid() && Track->IsPlaying() && Track!=CityTracks[0] && Track!=CityTracks[1] && Track!=CityTracks[2]) Track->FadeOut(1.5f,0.f);
+            for(int32 I=0;I<3;++I)
+            {
+                const TWeakObjectPtr<UAudioComponent>& Track=CityTracks[I];
+                if(!Track.IsValid()) continue;
+                if(I==Part) { if(Track->IsPlaying()) Track->AdjustVolume(3.f,.5f); else Track->FadeIn(First?2.5f:3.f,.5f); }
+                else if(Track->IsPlaying()) Track->AdjustVolume(3.f,0.f);
+            }
+            Region->Mode=60+Part; Region->Underground=false;
+            if(Self.IsValid()) Self->MusicRegion=60+Part;
+            UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION city=1 part=%d score=%d"),Part,CityTracks[Part].IsValid());
             return;
         }
         // In Phlegethos: its track (40), the intense one from the ascent on (41), the fortress encounter's from the trio's
@@ -3256,7 +3284,7 @@ void ADockGameMode::Tick(float DeltaSeconds)
                 Dwarf ? Dwarf->GetMaxJawOpen() : 0.f,Dwarf ? Dwarf->GetJawOpen() : 0.f,Dwarf ? Dwarf->GetBlinks() : 0,Dwarf && Dwarf->Lines.Num() ? *Dwarf->Lines[0] : TEXT(""));
             // The score sinks under them while they speak.
             UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_DUCK_MEASURE speaking=%d duck=%.2f tracks=%d"),Dwarf && Dwarf->IsSpeaking() ? 1 : 0,MusicDuck,MusicTracks.Num());
-            Check(Dwarf && Dwarf->IsSpeaking() && MusicDuck<.4f && MusicTracks.Num()==23 && MusicTracks[0].IsValid(),   // docks, sewer, night, Chult, Chult bridge, Chult temple, temple interior, temple run, sanctum, ship, ship concertina, ship storm, ship storm intense, Phlegethos, Phlegethos 2, the fortress encounter, the Feywild's main, dark, open, maze and its second main (2026-11-20), the dense woods' own and its copy of the main (2026-11-28)
+            Check(Dwarf && Dwarf->IsSpeaking() && MusicDuck<.4f && MusicTracks.Num()==26 && MusicTracks[0].IsValid(),   // docks, sewer, night, Chult, Chult bridge, Chult temple, temple interior, temple run, sanctum, ship, ship concertina, ship storm, ship storm intense, Phlegethos, Phlegethos 2, the fortress encounter, the Feywild's main, dark, open, maze and its second main (2026-11-20), the dense woods' own and its copy of the main (2026-11-28), the city night, sewer and day (2026-12-08)
                 TEXT("the music ducks under NPC speech"));
             Check(Dwarf && Dwarf->GetVoiceSoundCount()==1 && Dwarf->GetFaceBoneCount()==5 && Dwarf->IsSpeaking() && Dwarf->GetMaxJawOpen()>4.f && Dwarf->GetBlinks()>=1
                 && Dwarf->Lines.Num()==1 && Dwarf->Lines[0].StartsWith(TEXT("Ach, away")),

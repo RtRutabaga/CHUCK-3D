@@ -2,6 +2,46 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 8-9 (late) — The city music and the four summits (Claude)
+
+- **Asked:** the user's four tracks (the throw, night, sewer, day): "Implement all then proceed with the next part of the
+  phase".
+- **Source:** `main` at ae69c2ab.
+- **Done:**
+  - **Music:** `SourceAssets/Audio/City_*.wav` (copied unchanged), imported by `Tools/import_city_music.py` as
+    `SW_CityThrow` (once) and `SW_CityNight`, `SW_CitySewer`, `SW_CityDay` (looping). The throw fades the region music
+    and plays its track from the scene start, fading out with the scene's end at 54.5-58.6 s (not cut at a phrase).
+    `ADockGameMode` has three new city tracks (26 in all) and a city branch: `CityMusicPart` (0 night; the sewer and day
+    parts are wired but return nothing yet), crossfaded like the other regions, region 60-62; no region music during
+    the throw.
+  - **Summits** (`CitySetting::BuildSummits`, CITY.md "Built"):
+    - the water tower on the highest alley-block roof (roof ladder to a railed catwalk, ladder up the tank);
+    - the lit billboard on the N1/N4 corner (wall ladder from the sidewalk, diagonal catwalk with oriented rail
+      collision, ladder up the face to the top walk);
+    - the viaduct's signal mast (service tower with a ladder, bridge to the parapet, lattice mast with a platform);
+    - the Art Deco tower on the N2/N4 corner (four setback tiers, 59 m, spire; an alley ladder to the first setback, then
+      chimneys between the face and fins 1 m out, then a crown ladder).
+  - Trial `-ChuckCitySummitTest` (step `citySummit`): climbs each summit and the first chimney. The throw trial checks
+    the throw track plays with no region track, and that the night track (region 60) takes over after.
+  - The smoke test's music-track count is now 26 (it failed on 23 in the first package).
+- **Contract:** no rig, scale, clip or control change. `ChuckCharacter.h`: `GetCityThrow()`.
+- **Tests actually run:**
+  - Editor: summit trial 0 failures (4/4, chimney first try); throw trial 0 failures; tour 0 failures (lots 80,
+    ladders 64, lamps 138).
+  - First package failed: smoke (track count 23, my test constant) and phleg (lake_slabs, then bleed on its retry:
+    different trials each run, flakes).
+  - Package `Builds/CitySummitsCandidate` (`Local/verify-package-20261209-010326.log`): 54 steps, 182 passes,
+    CHUCK_PACKAGE_VERIFIED_ALL; `hero` passed on its retry. citySummit: 4/4, chimney in 19 wall jumps; cityThrow
+    handoff=1 music_region=60. Promoted as **CitySummits** (the receipt names ae69c2a: built from the working tree
+    before this commit).
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CitySummit/`, `.../CityThrow/`.
+- **Not tested, and known flaws:**
+  - Nothing played or heard by hand; the sewer and day tracks are unheard until those parts exist.
+  - The throw track (118.8 s) is faded at the scene's end, not cut at a phrase.
+  - The billboard's awning-bounce route waits for the awning bounce; the alley planks are not built.
+  - Next in CITY.md order: the distant metropolis, people, raccoons, traffic, the awning bounce, the sewer entrance and
+    cigarettes; then the sewer and the day city.
+
 ## December 8 (night) — The Zephyros throw and the night city (Claude)
 
 - **Asked:** the user's city direction (night city, sewer, day city; rain, jazz, NPCs, Odyssey-style parkour, cars,

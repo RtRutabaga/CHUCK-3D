@@ -198,6 +198,21 @@ as Chult does: about 350 × 200 m. No district loading.
 3. The viaduct's signal mast over N5 (the viaduct's piers and girders, then the mast's rungs, the thin-pole climb).
 4. The Art Deco tower's lit crown at N2/N4 (the hardest: setbacks, ledges, the chained wall run, the spire).
 
+**Built (2026-12-08):** all four, each ending in a ladder to its top (`ACitySetting::BuildSummits`; trial
+`-ChuckCitySummitTest`, package step `citySummit`):
+1. The water tower stands at the back of the highest N3 roof with a fire escape: a ladder from the roof to its catwalk, then
+   up the tank to its flat top.
+2. The billboard stands on the roof of the N1/N4 corner building, facing the crossing, lit from its catwalk. A wall ladder
+   comes up from N1's sidewalk; then a ladder to the catwalk, and up the board's face to the walk along its top. The awning
+   bounce chain comes with the awning bounce.
+3. A service tower on the highway's east walk (its ladder on the east face) has a bridge over the lanes onto the viaduct's
+   east parapet. The signal mast stands on the deck; its rungs lead to the lamp platform (red, amber, green).
+4. The Art Deco tower (30 m square, four setbacks to 59 m, a spire, lit bands, a lit crown) stands on the N2/N4 corner, with
+   an alley behind it. A service ladder from the alley reaches the first roof (24 m). The second and third setbacks are
+   each climbed by a chimney: wall jumps between the setback's face and a 20 cm fin a metre out. The fin is too thin to
+   stand on and rises 1.5 m past the roof, so the setback's lip is the only edge the last kick can catch. The crown has a ladder from the
+   third roof.
+
 **Rooftop runs:**
 - N3's roofs join N1 and N2 above the street.
 - Plank and pipe bridges cross the alleys.
@@ -298,7 +313,7 @@ After the 2D game's PHASE-10 sections 9-11, in in-engine 3D:
 7. **Arrival.** He loses momentum, falls and hits the sidewalk. His Sanity goes to zero, he vanishes as in any death, and he
    re-forms at the first spot by the curbside bin. He looks round, takes a drag, and control returns in the arrival street.
 
-Music: the fall theme, until the user's city track arrives. Esc skips, as in every cutscene.
+Music: the user's own throw track (`City_ZephyrosLaunch.wav`, 2026-12-08), from the scene's start, faded over its last four seconds. Esc skips, as in every cutscene.
 
 **Built (2026-12-08):** `CityThrow.h/.cpp` (the scene, 58.6 s), `CitySetting.h/.cpp` (the arrival street only: one night
 street of brick, stone and render fronts with lit windows, shopfronts, awnings, fire escapes, lamp posts, a dumpster and
@@ -307,6 +322,16 @@ sound), `Tools/create_city_assets.py` (`M_CityStreet`, `M_CitySky`, `M_CityRain`
 throw is reached by staying on Zephyros' desk after his three lines. Dev menu page "City": "City Night Arrival" and
 "Zephyros Throw (dev)". Trial: `-ChuckChultTest -ChuckCityThrowTest` (package step `cityThrow`). The street is only the
 arrival; the rest of the night city waits for this plan's approval.
+
+## Music (the user's tracks, 2026-12-08)
+
+- The throw: `City_ZephyrosLaunch.wav` (`SW_CityThrow`).
+- The night city: `City_Night.wav` (`SW_CityNight`), looping.
+- The sewer: `City_Sewer.wav` (`SW_CitySewer`), looping.
+- The day city: `City_Day.wav` (`SW_CityDay`), looping.
+
+They are chosen by part (`CityMusicPart`; DockGameMode music regions 60-62). Each keeps its place while another plays.
+Only the night city stands yet, so the sewer and day tracks are imported and wired but not heard until those parts exist.
 
 ## The user's answers (2026-12-08)
 

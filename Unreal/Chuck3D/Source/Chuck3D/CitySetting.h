@@ -38,6 +38,9 @@ namespace City
     constexpr float HwyX0 = 17300.f, HwyX1 = 20800.f, YardX0 = 21300.f, YardX1 = 25500.f, EastX = 28500.f;
     constexpr float YardY0 = 1500.f, YardY1 = 9000.f;
     constexpr float EndS = -6000.f, EndN = 15500.f, OuterS = -7600.f, OuterN = 17100.f;
+    // (2026-12-08, the summits) The Art Deco tower on the N2/N4 corner: its square lot (DecoSize each way from DecoX0/DecoY0),
+    // the alley behind it (DecoAlley wide), then the building behind.
+    constexpr float DecoX0 = N4X + 1150.f, DecoY0 = N2Y + 1150.f, DecoSize = 3000.f, DecoAlley = 400.f;
     /** Where the throw leaves him (the sidewalk on the near side, local, on the ground), and the first spot by the curbside bin. */
     const FVector ImpactAt(-380.f, -870.f, CurbH);
     const FVector BinAt(330.f, -1060.f, CurbH);
@@ -49,6 +52,8 @@ FVector CityOrigin();
 inline FVector CityWorld(const FVector& Local) { return CityOrigin() + Local; }
 inline FVector CityLocal(const FVector& World) { return World - CityOrigin(); }
 bool InCity(const FVector& World);
+/** Which of the user's city tracks plays where he is: 0 the night city, 1 the sewer, 2 the day city (DockGameMode's music). */
+int32 CityMusicPart(const FVector& World);
 /** The first spot "CityArrival" (world, his capsule's centre) and its facing. */
 FVector CitySpawn();
 float CitySpawnYaw();
@@ -77,6 +82,14 @@ public:
     int32 GetRainDrops() const { return RainDrops; }
     int32 GetLadders() const { return Ladders; }
     int32 GetLots() const { return Lots; }
+    /** (2026-12-08; CITY.md "Summits") Each summit's last climb (local): a ladder's foot, its Out and its top, and where he
+     *  stands on the summit. The Art Deco tower's first chimney: its foot (local, on the roof under it) and the way to its
+     *  nearer wall. */
+    struct FCitySummit { const TCHAR* Key = TEXT(""); FVector Foot = FVector::ZeroVector, Out = FVector::ForwardVector; float Top = 0.f; FVector Stand = FVector::ZeroVector; };
+    const TArray<FCitySummit>& GetSummits() const { return Summits; }
+    FVector GetChimneyFoot() const { return ChimneyFoot; }
+    FVector GetChimneyWall() const { return ChimneyWall; }
+    float GetChimneyTop() const { return ChimneyTop; }
     /** The rain's sound and the drops round the view (the throw's descent turns it on early). */
     void SetRain(float Strength);
     /** (the throw's flight high over it) The street's fog, rain and rain's sound off, or back on. */
@@ -100,6 +113,9 @@ private:
     void BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRandomStream& R);
     void AddLadder(FMapSurf& S, const FVector& Foot, const FVector& Out, float Top, const FVector& Lip, bool bRegister = true);
     int32 Ladders = 0, Lots = 0;
+    TArray<FCitySummit> Summits;
+    FVector ChimneyFoot = FVector::ZeroVector, ChimneyWall = FVector::ForwardVector; float ChimneyTop = 0.f;
+    void BuildSummits(FMapSurf& S, FMapSurf& Solid);
     void BuildStreet(FMapSurf& S);
     void BuildAstral(FMapSurf& Astral);
     void BuildProps(FMapSurf& S);
@@ -113,3 +129,6 @@ private:
  *  steps there under his own control. */
 void ReviewCityThrow(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityTour(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+/** -ChuckChultTest -ChuckCitySummitTest (CityTest.cpp): each summit's last climb to its top, a still from each, and the Art
+ *  Deco tower's first chimney climbed by wall jumps. */
+void ReviewCitySummits(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
