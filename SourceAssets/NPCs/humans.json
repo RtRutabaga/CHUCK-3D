@@ -3594,6 +3594,271 @@
      "specular": 0.3
     }
    ]
+  },
+  "Businesswoman": {
+   "height_cm": 170,
+   "note": "The night and day city (CITY.md People, 2026-12-09): the businessman's counterpart. A woman in her thirties in a dark navy trouser suit (blazer, trousers), a cream blouse and black low shoes, shoulder-length dark hair; no umbrella. Her line is the 2D game's \"Ah! A rat!\" (every businessperson's).",
+   "macro": {
+    "gender": 0.0,
+    "age": 0.5,
+    "muscle": 0.45,
+    "weight": 0.48,
+    "height": 0.6,
+    "proportions": 0.6,
+    "cupsize": 0.45,
+    "firmness": 0.55,
+    "race": {
+     "african": 0.7,
+     "asian": 0.05,
+     "caucasian": 0.25
+    }
+   },
+   "skin": "young_african_female",
+   "eyes": "brown",
+   "eyebrows": "eyebrow007",
+   "eyelashes": "eyelashes03",
+   "hair": null,
+   "scalp": {
+    "tint": [
+     0.02,
+     0.014,
+     0.01
+    ],
+    "fade": 0.02
+   },
+   "outfit": [
+    {
+     "piece": "shirt",
+     "collar": -0.01,
+     "fabric": "rough_linen",
+     "tint": [
+      0.66,
+      0.62,
+      0.54
+     ]
+    },
+    {
+     "piece": "trousers",
+     "hem": 0.025,
+     "fabric": "caban",
+     "tint": [
+      0.025,
+      0.03,
+      0.055
+     ]
+    },
+    {
+     "piece": "boots",
+     "height": 0.06,
+     "fabric": "brown_leather",
+     "tint": [
+      0.01,
+      0.009,
+      0.009
+     ]
+    },
+    {
+     "piece": "coat",
+     "sleeve": 0.96,
+     "bottom": 0.14,
+     "open": 0.01,
+     "lapel": 0.45,
+     "fabric": "caban",
+     "tint": [
+      0.025,
+      0.03,
+      0.055
+     ]
+    }
+   ],
+   "face": true,
+   "groom": [
+    {
+     "style": "hair_to_shoulder",
+     "group": "Hair",
+     "points": 16,
+     "colour": [
+      0.018,
+      0.013,
+      0.01
+     ],
+     "root": 0.6,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "specular": 0.35,
+     "under": 0.005
+    }
+   ]
+  },
+  "HomelessMan": {
+   "height_cm": 176,
+   "note": "The night city's homeless man (2D PHASE-11.md: one, seated on the sidewalk with bottles round him, does not patrol; lines from city.json: \"Hey there buddy!\", then \"The street runs out a few blocks on. Only way on from there is down, buddy.\"). A man in his late fifties, lean and weathered, grey-brown stubble beard and unkempt hair, a long worn olive-brown coat over a dull shirt, a grey wool scarf, stained grey trousers and old brown boots. Sat on cardboard against a doorway by ADockNPC.",
+   "macro": {
+    "gender": 1.0,
+    "age": 0.78,
+    "muscle": 0.35,
+    "weight": 0.4,
+    "height": 0.55,
+    "proportions": 0.45,
+    "cupsize": 0.5,
+    "firmness": 0.3,
+    "race": {
+     "african": 0.05,
+     "asian": 0.03,
+     "caucasian": 0.92
+    }
+   },
+   "targets": {
+    "l-eye-bag-incr": 0.6,
+    "r-eye-bag-incr": 0.6,
+    "mouth-laugh-lines-out": 0.4,
+    "l-cheek-bones-incr": 0.3,
+    "r-cheek-bones-incr": 0.3
+   },
+   "skin": "old_caucasian_male",
+   "eyes": "grey",
+   "eyebrows": "eyebrow009",
+   "eyelashes": "eyelashes02",
+   "hair": null,
+   "beard": {
+    "length": 0.03,
+    "width": 0.06,
+    "clear": 0.033,
+    "braids": false,
+    "cheek": 0.035,
+    "cards": 12,
+    "lying_cards": 90,
+    "sideburn_cards": 10,
+    "tint": [
+     0.22,
+     0.2,
+     0.17
+    ],
+    "strand_tint": [
+     0.4,
+     0.38,
+     0.34
+    ],
+    "card_scale": 0.4
+   },
+   "outfit": [
+    {
+     "piece": "shirt",
+     "collar": 0.0,
+     "fabric": "rough_linen",
+     "tint": [
+      0.2,
+      0.18,
+      0.14
+     ]
+    },
+    {
+     "piece": "trousers",
+     "fabric": "caban",
+     "tint": [
+      0.09,
+      0.085,
+      0.08
+     ],
+     "offset": 0.012
+    },
+    {
+     "piece": "boots",
+     "height": 0.1,
+     "fabric": "brown_leather",
+     "tint": [
+      0.07,
+      0.045,
+      0.025
+     ]
+    },
+    {
+     "piece": "coat",
+     "sleeve": 0.85,
+     "bottom": 0.2,
+     "open": 0.04,
+     "lapel": 0.5,
+     "fabric": "caban",
+     "tint": [
+      0.12,
+      0.11,
+      0.06
+     ]
+    },
+    {
+     "piece": "scarf",
+     "fabric": "wool_boucle",
+     "tint": [
+      0.16,
+      0.155,
+      0.15
+     ]
+    }
+   ],
+   "brow_tint": [
+    0.4,
+    0.37,
+    0.34
+   ],
+   "face": true,
+   "groom": [
+    {
+     "style": "basic_short_hair",
+     "group": "Hair",
+     "points": 8,
+     "set": {
+      "Duplicate Hair Curves/Amount": 320,
+      "Set Hair Curve Profile/Length": 0.85
+     },
+     "colour": [
+      0.2,
+      0.18,
+      0.15
+     ],
+     "root": 0.4,
+     "grey": 0.45,
+     "grey_colour": [
+      0.5,
+      0.48,
+      0.45
+     ],
+     "under": 0.004
+    },
+    {
+     "style": "wild_thick_beard",
+     "group": "Beard",
+     "fill": "beard",
+     "length": 0.03,
+     "points": 10,
+     "colour": [
+      0.22,
+      0.2,
+      0.17
+     ],
+     "root": 0.4,
+     "grey": 0.5,
+     "grey_colour": [
+      0.55,
+      0.53,
+      0.5
+     ]
+    },
+    {
+     "style": "wild_moustache",
+     "group": "Beard",
+     "fill": "beard",
+     "length": 0.025,
+     "bend": 0.01,
+     "points": 8,
+     "set": {
+      "Duplicate Hair Curves/Amount": 200
+     }
+    }
+   ]
   }
  }
 }

@@ -2575,7 +2575,12 @@ void AChuckCharacter::Interact()
     if (IsTalking())
     {
         // Next line, or the conversation's over.
-        if (++TalkLine >= TalkingTo->Lines.Num()) { TalkingTo.Reset(); TalkLine = 0; }
+        if (++TalkLine >= TalkingTo->Lines.Num())
+        {
+            // (2026-12-09) Someone with something else to say next time (the city's homeless man).
+            if (TalkingTo->LaterLines.Num()) { TalkingTo->Lines = TalkingTo->LaterLines; TalkingTo->LaterLines.Reset(); }
+            TalkingTo.Reset(); TalkLine = 0;
+        }
         return;
     }
     if (ADockNPC* NPC = GetTalkPrompt())

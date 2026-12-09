@@ -2,6 +2,42 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 9 — The metropolis and the night city's people (Claude)
+
+- **Asked:** "Proceed" (CITY.md building order 3 and 4), and the day city's size: "the walkable size of Chult to the
+  canyon ... or maybe a little bigger" (recorded in CITY.md "Size"; it matches the planned ~45,000 m²).
+- **Source:** `main` at 59910979.
+- **Done:**
+  - **The distant metropolis** (`CityMetropolis.cpp`, unlit `M_CityFar` in `Tools/create_city_assets.py`): about 11 km
+    across round the night city on an 80 m avenue grid (avenues and their lights drawn by the material), 9,276
+    buildings thinning with distance, downtown 2-3 km west (where the day city will stand) with a spire, a clock tower and
+    three glass towers, a river with four bridges (suspension, rail truss, girder, arch), the highway carried on, an
+    elevated rail line with a moving 8-car train, the bay and harbour with cranes and containers, 428 water towers,
+    blinking warning lights; 164k triangles, no collision. The west closing wall (52 m) is now a row of 22-34 m buildings so
+    the view opens from the roofs.
+  - **People** (`CityPeople.cpp`, kits `Businesswoman` and `HomelessMan` in `humans.json`): four businessmen and four
+    businesswomen on the sidewalks of N1, N2, N4 and by the highway ("Ah! A rat!"), and the homeless man sat on
+    cardboard on N2 among seven bottles ("Hey there buddy!", then the 2D game's second line). `ADockNPC` gained
+    `SitOnGround`, `LaterLines` and `TintSlot`; Chuck swaps to `LaterLines` after the first conversation.
+  - Trials: the tour logs `CHUCK_CITY_TOUR_METRO` and `CHUCK_CITY_TOUR_PEOPLE` and takes new high stills; the summit
+    trial adds a still toward downtown from each summit.
+- **Contract:** no rig, scale, clip or control change.
+- **Tests actually run:**
+  - Editor: tour 0 failures (people and metro pass, ~60 fps); summit 4/4, chimney 1; throw 0 failures, music_region 60.
+  - Package `Builds/CityPeopleCandidate` (`Local/verify-package-20261209-070158.log`): 54 steps, 182 passes,
+    CHUCK_PACKAGE_VERIFIED_ALL; `phleg` passed on its retry. Promoted as **CityPeople** (the receipt names 5991097:
+    built from the working tree before this commit).
+  - My error, put right: I first ran the promotion against the previous package's log while this verify was still
+    running; the move half-happened (the running game held files). I moved the files back, restored the launcher build
+    and let the verify finish before promoting.
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CityTour/` (High5-High9), `.../CitySummits/*_Far.png`.
+- **Not tested, and known flaws:**
+  - Nothing played by hand. The businesspeople stand still: walking needs a walk clip (a CMU take, to download with
+    the user's approval). The homeless man's hands sit a little high. No bags or briefcases.
+  - The metropolis leaves an ~80 m empty ring round the night city before its first blocks.
+- **In progress, uncommitted:** the raccoons (`CityRaccoon.*`, `Tools/build_city_raccoon.py`) and the highway traffic
+  (`CityTraffic.*`, tunnels, `M_CityCar`, `Tools/build_city_traffic_sfx.py`), written but not yet built or tested.
+
 ## December 8-9 (late) — The city music and the four summits (Claude)
 
 - **Asked:** the user's four tracks (the throw, night, sewer, day): "Implement all then proceed with the next part of the

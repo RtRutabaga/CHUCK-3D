@@ -220,6 +220,21 @@ as Chult does: about 350 × 200 m. No district loading.
 
 **The distance:** the shared metropolis, set from the night city's place in the old east side.
 
+**Built (2026-12-09):** the metropolis (`CityMetropolis.cpp`, material `M_CityFar`), about 11 km across round the night city:
+- the avenue grid, 80 m blocks, its street lights drawn by the material from the world position so they trace the avenues
+  to the horizon; about 9,300 buildings in the blocks, 2-4 lots near and one or none far out (about 164,000 triangles);
+- the old east side round the night city: tenements with about 430 water towers, neon near the streets, warehouses south;
+- the river 800-1,100 m west with four bridges (a suspension bridge with lit cables, the rail truss, a girder bridge and an
+  arch bridge), traffic moving on them; the bay and harbour south, with piers, container stacks and cranes;
+- downtown 2-3 km west, rising toward its middle: the tallest skyscraper (three setbacks and a spire, 54 m of it in the
+  cloud), the clock tower with four lit faces, three glass towers (`City::SpireAt`, `ClockAt`, `GlassAt`: the day city
+  will stand among them);
+- the elevated highway running on north and south, the elevated rail line to the north with a lit train going along it;
+- red aircraft lights blinking on every tall top; haze thickening with distance; the tallest tops fading into the cloud;
+  the day light is one parameter (`Day`) for the day city.
+- The building across N1's west end was one 52 m wall the whole way across the city, which hid all of this from every
+  roof; it is now a row of buildings 22-34 m high, only N1's end keeping its height.
+
 **Building order:**
 1. The ground plan, buildings, rooftops and parkour lines.
 2. The summits.
@@ -270,6 +285,16 @@ as Chult does: about 350 × 200 m. No district loading.
   - Her line: "Ah! A rat!"
 - **No umbrellas.** Hair, shoulders and coats look wet.
 - Voices: subtitles until the user supplies recordings, as before.
+
+**Built in the night city (2026-12-09; `CityPeople.cpp`):**
+- four businessmen (the commuter's kit in charcoal, navy, brown, grey and black suits with different ties) and four
+  businesswomen (a new kit: trouser suit, blouse, shoulder-length hair; `humans.json` `Businesswoman`) on the sidewalks of
+  N1, N2, N4 and by the highway, each saying "Ah! A rat!";
+- the homeless man (`HomelessMan`: long worn coat, scarf, grey beard) sat on cardboard against a building on N2, knees
+  up, forearms over them, seven bottles round him; first "Hey there buddy!", then "The street runs out a few blocks on.
+  Only way on from there is down, buddy." (the 2D game's two lines).
+- They all stand: none of the motion-capture takes on disk is an ordinary walk. The short patrols need a walk clip
+  (a CMU take to download, with the user's approval).
 
 ## Hazards and creatures
 

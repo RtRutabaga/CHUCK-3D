@@ -38,7 +38,9 @@ enum class EDockHuman : uint8 { Worker, Guard, MarketWoman, GuardWoman, SideGuar
     // the ship spawns them (the others are referenced by every NPC).
     PirateChef, PirateSeated, PirateConcertina, PirateCheering, PirateDancer, PirateFencerA, PirateFencerB, Jeffries, PirateCaptain,
     // Phlegethos's wastes (2026-11-17): the commuter at the fallen bus stop (PhlegethosBusStop.inl). Loaded when spawned.
-    Businessman, Count };
+    Businessman,
+    // The rainy city (2026-12-09; CitySetting.h, CityPeople.cpp): the businessman's counterpart and the night city's homeless man.
+    Businesswoman, HomelessMan, Count };
 
 /** A fencer's sword positions (2026-11-03). ShipCrew.cpp sets them out in time; DockNPCPirate.inl makes each a fist and blade.
  *  Wind-ups (Chamber*, SwingHigh) the blade sweeps through; blows (Cut*, Thrust, BeatAside, BindPress) land on his partner's
@@ -325,6 +327,13 @@ public:
      * drinks, then sets it down. His eyes go to the bar, or to the rat near him.
      */
     void SitInTavern();
+    /** (2026-12-09) Sat on the ground where he stands, the seat Top cm over his feet (a sheet of cardboard on the sidewalk),
+     *  knees up, glancing about LookAt (the night city's homeless man). */
+    void SitOnGround(float Top, const FVector& LookAt);
+    /** Lines he says from the second conversation on (the homeless man's "... buddy."): they replace Lines when the first ends. */
+    TArray<FString> LaterLines;
+    /** The clothing's colour (a material slot's Tint), for the city's suit variations. */
+    void TintSlot(FName Slot, const FLinearColor& Tint);
     static inline const FVector TavernHips = FVector(-215.f, 636.f, 0.f);
     static constexpr float TavernBenchTop = 47.5f;
     static constexpr float TavernTableTop = 79.f;
@@ -693,6 +702,7 @@ private:
     void TickSailor(float DeltaSeconds);
     // The old elf on her bench (and the dock worker on his, at night).
     bool bSeated = false;
+    bool bGroundSit = false;   // (SitOnGround: knees up, wrists over them)
     float SeatTop = 0.f, SeatBone = 9.f;  // the bench's top (cm) and how far the hip joints sit above it
     void SetupSeat(const FVector& LookAt);
     float SeatDrop = 0.f;                 // cm her hips come down from standing to the bench

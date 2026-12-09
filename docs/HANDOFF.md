@@ -23,9 +23,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     for when those parts exist).
   - **Summits (December 9):** the water tower, the billboard, the viaduct's signal mast and the Art Deco tower (setbacks
     climbed by chimneys between the face and fins), each with a trial.
-  - **Not yet built:** people, raccoons, traffic, the awning bounce, the sewer hatch, the sewer and the day city.
-  - Package verified (`Local/verify-package-20261209-010326.log`: 54 steps, CHUCK_PACKAGE_VERIFIED_ALL; `hero`
-    passed on its retry) and promoted as **CitySummits**. Not played by hand. See
+  - **The metropolis and people (December 9):** an 11 km city round it (downtown 2-3 km west, river and bridges,
+    harbour, a moving train; unlit, no collision); four businessmen and four businesswomen ("Ah! A rat!", standing:
+    no walk clip yet) and the homeless man on N2 with his two 2D lines.
+  - **Not yet built:** raccoons and traffic (in progress), the awning bounce, the sewer hatch, the sewer and the day
+    city (at least Chult up to the canyon's size: the user, December 9).
+  - Package verified (`Local/verify-package-20261209-070158.log`: 54 steps, CHUCK_PACKAGE_VERIFIED_ALL; `phleg`
+    passed on its retry) and promoted as **CityPeople**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Zephyros' tower, inside (December 6-8, Claude):** the user's slice 2 specification ([regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)).
   - **The tower is one building:** the arch stands open to a vestibule and a blue curtain he walks under; inside, the hall

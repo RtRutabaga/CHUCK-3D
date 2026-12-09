@@ -1,6 +1,7 @@
 // -ChuckChultTest -ChuckCityThrowTest (Claude, 2026-12-08; CityThrow.h): the dev checkpoint "CityThrow" (on Zephyros' desk), his
 // lines, the whole throw with its stills (CityThrow/), the handoff by the curbside bin, then a short walk under his own control.
 #include "CitySetting.h"
+#include "DockNPC.h"
 #include "CityThrow.h"
 #include "ChuckCharacter.h"
 #include "DockGameMode.h"
@@ -142,7 +143,26 @@ void ReviewCityTour(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             W->Phase = 1; W->StepAt = Now; W->Spot = 0;
             if (const ACitySetting* S = ACitySetting::Get(World))
+            {
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOUR_BUILD lots=%d ladders=%d lamps=%d triangles=%d missing=%d"), S->GetLots(), S->GetLadders(), S->GetLamps(), S->GetTriangles(), S->GetMissing());
+                // (2026-12-09) the metropolis: thousands of buildings, within its budget
+                const bool bMetro = S->GetFarBuildings() >= 4000 && S->GetFarTriangles() < 220000;
+                W->Failures += !bMetro;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOUR_METRO pass=%d far_buildings=%d far_triangles=%d"), bMetro ? 1 : 0, S->GetFarBuildings(), S->GetFarTriangles());
+                // the people: businessmen and businesswomen with the 2D line, the homeless man seated with his two lines
+                int32 Men = 0, Women = 0, Seated = 0, Lines = 0;
+                for (const TWeakObjectPtr<ADockNPC>& N : S->GetPeople())
+                {
+                    if (!N.IsValid()) continue;
+                    const EDockHuman K = N->GetKind();
+                    Men += K == EDockHuman::Businessman; Women += K == EDockHuman::Businesswoman;
+                    if (K == EDockHuman::HomelessMan) { Seated += N->IsSeated(); Lines += N->Lines.Num() == 1 && N->Lines[0] == TEXT("Hey there buddy!") && N->LaterLines.Num() == 1 && N->LaterLines[0].StartsWith(TEXT("The street runs out")); }
+                    else Lines += N->Lines.Num() == 1 && N->Lines[0] == TEXT("Ah! A rat!") && N->HasMocap();
+                }
+                const bool bPeople = Men >= 3 && Women >= 3 && Seated == 1 && Lines == Men + Women + 1;
+                W->Failures += !bPeople;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOUR_PEOPLE pass=%d businessmen=%d businesswomen=%d homeless_seated=%d lines_ok=%d"), bPeople ? 1 : 0, Men, Women, Seated, Lines);
+            }
             FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
             W->Cam = World->SpawnActor<ACameraActor>(P);
             W->Cam->GetCameraComponent()->SetFieldOfView(70.f); W->Cam->GetCameraComponent()->bConstrainAspectRatio = false;
@@ -156,6 +176,11 @@ void ReviewCityTour(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {FVector(-2500.f, 4800.f, 4000.f), FVector(300.f, 4800.f, 0.f)},
                 {FVector(12000.f, 4000.f, 7000.f), FVector(-20000.f, 4000.f, 4000.f)},
                 {FVector(18000.f, 4700.f, 300.f), FVector(22000.f, 4700.f, 200.f)},
+                {FVector(30000.f, -15000.f, 40000.f), FVector(-200000.f, 0.f, 5000.f)},   // (2026-12-09) the metropolis: west over the river to downtown
+                {FVector(5000.f, 30000.f, 25000.f), FVector(0.f, -300000.f, 0.f)},       // and south over the warehouses to the harbour
+                {FVector(3640.f, City::N2Y + 760.f, 75.f), FVector(3800.f, City::N2Y + 1110.f, 55.f)},   // the homeless man on the jazz street (CityPeople.cpp)
+                {FVector(2900.f, 350.f, 150.f), FVector(3200.f, 950.f, 140.f)},              // a businessman on N1
+                {FVector(-4550.f, -450.f, 150.f), FVector(-4200.f, -950.f, 145.f)},          // a businesswoman on N1
             };
             constexpr int32 NV = UE_ARRAY_COUNT(Views);
             if (T < 1.5) return;
@@ -290,6 +315,22 @@ void ReviewCitySummits(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             if (T < 1.0) return;
             Shot(FString(Sm.Key) + TEXT("_View"));
+            W->Hold = 3; W->bShot = false; W->Phase = 21; W->StepAt = Now;
+            return;
+        }
+        if (W->Phase == 21)   // (2026-12-09) and out to the horizon toward downtown: the metropolis (CityMetropolis.cpp)
+        {
+            const ACitySetting::FCitySummit& Sm = Summits[W->Summit];
+            if (!W->bShot)
+            {
+                const FVector From = CityWorld(Sm.Stand + FVector(0, 0, 160.f));
+                const FVector To = CityWorld(FVector(City::DowntownAt.X, City::DowntownAt.Y + 30000.f, Sm.Top * .5f));
+                W->Cam->SetActorLocationAndRotation(From, (To - From).Rotation());
+                if (PC) PC->SetViewTarget(W->Cam);
+                W->bShot = true; W->StepAt = Now; return;
+            }
+            if (T < 1.0) return;
+            Shot(FString(Sm.Key) + TEXT("_Far"));
             W->Hold = 3; W->bShot = false; W->Phase = 0; W->StepAt = Now;
             return;
         }

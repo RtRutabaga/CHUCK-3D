@@ -14,6 +14,15 @@ UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" 
   M_CitySky      unlit, two-sided: the overcast night dome; low cloud lit orange from below by the city, a darker top.
   M_CityRain     translucent, unlit: a falling streak on a quad (UV.y along it); vertex A its strength.
   M_CityVoid     unlit, two-sided: the sky between worlds the throw crosses; dusk blue over grey, slow Astral currents, stars.
+  M_CityFar      unlit, opaque: the distant metropolis (2026-12-09, CitySetting.cpp BuildMetropolis). Vertex alpha picks the
+                 surface as M_CityStreet's does, RGB tints it:
+                   0 building body (dark at night, grey by day)          4 water (river and bay: dark, the city's light in it)
+                   1 windows (UV columns, floors; lit at random, averaged  5 ground (wet; the avenues' street lights drawn in
+                     where a window is smaller than a pixel: no shimmer)     from the world position on an 80 m grid)
+                   2 glow (signs, clock faces, lamp lines)               6 traffic (UV.x along in metres: head and tail lights moving)
+                   3 an aircraft warning light, blinking                 Day (0 night .. 1 overcast day), Lit (window share),
+                 Origin (the city's origin, world), CloudZ (world Z where the low cloud begins). Haze thickens with distance
+                 toward the cloud's under-colour; the tallest tops go into the cloud.
 With CHUCK_CITY_ONLY=M_CityStreet[,...] only those are rebuilt. A loaded material's graph is cleared and rebuilt.
 """
 import os
@@ -230,6 +239,65 @@ def void(m):
     out(c, P.MP_EMISSIVE_COLOR)
 
 
-for name, fn in (('M_CityStreet', street), ('M_CitySky', sky), ('M_CityRain', rain), ('M_CityVoid', void)):
+FAR = NOISE + r"""
+float kind=round((VA*255.-12.)/25.);
+float3 tint=VC.rgb;float d=length(P-Cam);float3 L=P-Origin.xyz;
+float night=1.-Day;
+float3 c=tint*lerp(.028,.42,Day);float3 glow=0;
+if(kind<.5){}
+else if(kind<1.5){ // windows
+ float2 id=floor(UV),f=frac(UV);float2 w=fwidth(UV);float far=saturate(max(w.x,w.y)*1.6-.35);
+ float chunk=F.H(floor(id/float2(5.,3.))+tint.b*51.+tint.r*7.);
+ float share=Lit*lerp(.25,1.6,chunk)*lerp(.6,1.3,F.H(float2(tint.r*91.,tint.g*37.)));
+ float lit=step(1.-share,F.H(id+tint.b*97.+tint.g*13.));
+ float fr=step(.14,f.x)*step(f.x,.86)*step(.2,f.y)*step(f.y,.84);
+ float3 room=lerp(float3(1.,.64,.32),float3(.8,.88,1.),step(.82,F.H(id+3.)));
+ float g=lerp(lit*fr,saturate(share)*.47,far);
+ glow=room*g*1.15*night;
+ c=lerp(tint*.03,tint*.3+float3(.04,.05,.06)*(1.-far*.5)*lerp(1.,fr,1.-far),Day);}
+else if(kind<2.5){glow=tint*2.6*lerp(1.,.35,Day);c=tint*lerp(.1,.6,Day);}
+else if(kind<3.5){float b=step(.5,frac(T*.55+F.H(floor(L.xy/500.))));glow=float3(1.,.05,.02)*7.*b*lerp(1.,.6,Day);c=float3(.08,.01,.01);}
+else if(kind<4.5){ // water: dark, the city's light broken in it
+ float rip=F.N(float2(L.x*.004,L.y*.0004+T*.08))*F.N(float2(L.x*.0011+T*.03,L.y*.0021));
+ c=lerp(float3(.006,.008,.011),float3(.2,.23,.26),Day);
+ glow=float3(1.,.62,.3)*smoothstep(.35,.7,rip)*.18*night;}
+else if(kind<5.5){ // ground: wet asphalt; the avenues every 80 m and their lamps every 30 m
+ c=lerp(float3(.006,.006,.007),float3(.16,.17,.18),Day);
+ float2 g=L.xy/8000.;float2 fw=fwidth(g);
+ float2 a=abs(frac(g+.5)-.5)*8000.;   // cm from the nearest avenue's middle
+ float road=max(step(a.x,600.),step(a.y,600.));
+ c*=lerp(1.,.6,road);
+ float2 la=abs(a-560.);   // the lamp rows down each side
+ float2 lamp2=step(la,60.+fw*8000.*.5);
+ float along=max(lamp2.x*smoothstep(.12,.0,abs(frac(L.y/3000.)-.5)-.38),lamp2.y*smoothstep(.12,.0,abs(frac(L.x/3000.)-.5)-.38));
+ float farA=saturate(max(fw.x,fw.y)*8000./900.);
+ float lampLine=lerp(along,max(lamp2.x,lamp2.y)*.35,farA);
+ glow=float3(1.,.6,.28)*lampLine*2.2*night+float3(1.,.6,.3)*road*.012*night;}
+else if(kind<6.5){ // traffic: dashes moving along UV.x (metres) at UV.y's speed sign
+ float m=UV.x/28.+T*sign(UV.y-.5)*.6;float car=step(.84,frac(m))*step(.35,F.H(float2(floor(m),UV.y*7.)));
+ float far2=saturate(fwidth(UV.x)/6.);float dash=lerp(car,.1,far2);
+ glow=lerp(float3(1.,.08,.04),float3(1.,.92,.8),step(.5,UV.y))*dash*2.*lerp(1.,.5,Day);c=float3(.01,.01,.01);}
+float hz=1.-exp(-d/HazeLen);
+float3 haze=lerp(float3(.075,.055,.048),float3(.36,.39,.43),Day);
+float cl=smoothstep(CloudZ,CloudZ+16000.,P.z)*.9;
+float3 col=lerp(c,haze,saturate(hz*.93+cl));
+col+=glow*(1.-hz*.82)*(1.-cl*.8);
+return col;
+"""
+
+
+def far(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    vc = node(m, unreal.MaterialExpressionVertexColor)
+    c = custom(m, FAR, {'VC': vc, 'VA': (vc, 'A'), 'UV': node(m, unreal.MaterialExpressionTextureCoordinate),
+                        'P': node(m, unreal.MaterialExpressionWorldPosition), 'Cam': node(m, unreal.MaterialExpressionCameraPositionWS),
+                        'T': node(m, unreal.MaterialExpressionTime), 'Day': scalar(m, 'Day', 0.), 'Lit': scalar(m, 'Lit', .42),
+                        'HazeLen': scalar(m, 'HazeLen', 260000.),
+                        'Origin': node(m, unreal.MaterialExpressionVectorParameter, parameter_name='Origin', default_value=unreal.LinearColor(0, 0, 0, 0)),
+                        'CloudZ': scalar(m, 'CloudZ', 34000.)})
+    out(c, P.MP_EMISSIVE_COLOR)
+
+
+for name, fn in (('M_CityStreet', street), ('M_CitySky', sky), ('M_CityRain', rain), ('M_CityVoid', void), ('M_CityFar', far)):
     material(name, fn)
 unreal.log('CHUCK_CITY_ASSETS_DONE')

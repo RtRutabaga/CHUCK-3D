@@ -158,17 +158,16 @@ void ACitySetting::Build()
     Street = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"));
     if (Street) StreetMid = UMaterialInstanceDynamic::Create(Street, this);
     UMaterialInterface* Mat = StreetMid ? static_cast<UMaterialInterface*>(StreetMid) : Street;
-    FMapSurf Walls, Solid, Ground, Props, Far;
+    FMapSurf Walls, Solid, Ground, Props;
     BuildBuildings(Walls, Solid);
     BuildSummits(Walls, Solid);
     BuildStreet(Ground);
     BuildProps(Props);
-    BuildDistance(Far);
     Emit(TEXT("CityBuildings"), Walls, Mat, false, true);
     Emit(TEXT("CityBuildingBlock"), Solid, Mat, true, false)->SetVisibility(false);
     Emit(TEXT("CityGround"), Ground, Mat, true, true);
     Emit(TEXT("CityProps"), Props, Mat, true, true);
-    Emit(TEXT("CityFar"), Far, Mat, false, false);
+    BuildMetropolis();
     // The Astral breaks where a street runs out of the city (M_AstralDepth). No hidden walls: buildings or the Astral close it.
     {
         FMapSurf Astral;
@@ -192,6 +191,7 @@ void ACitySetting::Build()
         Mesh->SetBoundsScale(4.f);
     }
     BuildLight();
+    BuildPeople();
     // The rain: streaks round the view (M_CityRain), and its sound.
     {
         UStaticMesh* Quad = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
@@ -586,11 +586,27 @@ void ACitySetting::BuildBuildings(FMapSurf& S, FMapSurf& Solid)
             A += Wd;
         }
     }
-    // The building across N1's west end (all the way across the city's west side).
+    // The building across N1's west end, and a row of others along the city's west side. (2026-12-09: it was one 52 m wall
+    // the whole way across, which hid the metropolis from every roof; now only N1's end stands that tall, the rest 22-34 m,
+    // so the summits see over them to the river and downtown.)
     const FColor Across = K(KBrick, .8f, .72f, .7f);
-    Block(S, FVector(MinX - 3000.f, OuterS, 0.f), FVector(MinX, OuterN, 5200.f), Across);
-    Block(Solid, FVector(MinX - 3000.f, OuterS, 0.f), FVector(MinX, OuterN, 5200.f), Across);
-    WindowGrid(S, FVector(MinX + 3.f, -WalkOut + 100.f, 0), FVector(MinX + 3.f, WalkOut - 100.f, 0), 480.f, 480.f + 12 * 360.f, FVector(1, 0, 0), 8, 12, K(KWindow, .08f, .09f, .1f));
+    {
+        FRandomStream WR(41);
+        float Y0 = OuterS;
+        while (Y0 < OuterN - 1.f)
+        {
+            const bool bN1 = Y0 < WalkOut && Y0 + 1.f >= -WalkOut - 1300.f;
+            float Y1 = bN1 ? WalkOut + 1300.f : FMath::Min(OuterN, Y0 + WR.FRandRange(1600.f, 2600.f));
+            if (!bN1 && Y0 < -WalkOut - 1300.f) Y1 = FMath::Min(Y1, -WalkOut - 1300.f);   // (N1's end is one building)
+            const float H = bN1 ? 5200.f : WR.FRandRange(2200.f, 3400.f);
+            const FColor Col = bN1 ? Across : K(WR.FRand() < .5f ? KBrick : KRender, WR.FRandRange(.5f, .85f), WR.FRandRange(.45f, .72f), WR.FRandRange(.4f, .7f));
+            Block(S, FVector(MinX - 3000.f, Y0, 0.f), FVector(MinX, Y1, H), Col);
+            Block(Solid, FVector(MinX - 3000.f, Y0, 0.f), FVector(MinX, Y1, H), Col);
+            const int32 Rows = FMath::FloorToInt((H - 600.f) / 360.f), Cols = FMath::Max(2, FMath::FloorToInt((Y1 - Y0 - 200.f) / 300.f));
+            WindowGrid(S, FVector(MinX + 3.f, Y0 + 100.f, 0), FVector(MinX + 3.f, Y1 - 100.f, 0), 480.f, 480.f + Rows * 360.f, FVector(1, 0, 0), Cols, Rows, K(KWindow, WR.FRandRange(.05f, .9f), .09f, WR.FRandRange(.05f, .9f)));
+            Y0 = Y1;
+        }
+    }
     // Planks over the alleys, roof to roof where the roofs are near enough in height (CITY.md: rooftop runs).
     // (Found from the solid roofs along each alley's two sides.)
 }
@@ -1212,51 +1228,6 @@ void ACitySetting::BuildProps(FMapSurf& S)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_PROPS posts=%d lamps=%d"), Posts, Lamps.Num());
 }
 
-void ACitySetting::BuildDistance(FMapSurf& S)
-{
-    // Beyond the city's last buildings on every side: towers with lit windows, thicker and taller toward the downtown in the
-    // west, and the Art Deco tower east past the viaduct (the references). The full metropolis comes after the summits.
-    FRandomStream R(31);
-    const FColor Tower[] = {K(KStone, .5f, .5f, .52f), K(KRender, .3f, .31f, .33f), K(KStone, .62f, .6f, .56f)};
-    auto TowerAt = [&](float X, float Y, float W, float H)
-    {
-        const FColor C = Tower[R.RandRange(0, 2)];
-        Block(S, FVector(X - W * .5f, Y - W * .5f, 0.f), FVector(X + W * .5f, Y + W * .5f, H), C);
-        const int32 Cols = FMath::FloorToInt(W / 300.f), Rows = FMath::FloorToInt((H - 400.f) / 360.f);
-        const FColor Fr = K(KWindow, .1f, .1f, .11f);
-        for (const float Sx : {-1.f, 1.f})
-            WindowGrid(S, FVector(X + Sx * (W * .5f + 3.f), Y - Sx * (W * .5f - 60.f), 0), FVector(X + Sx * (W * .5f + 3.f), Y + Sx * (W * .5f - 60.f), 0), 300.f, 300.f + Rows * 360.f, FVector(Sx, 0, 0), Cols, Rows, Fr);
-        for (const float Sd : {-1.f, 1.f})
-            WindowGrid(S, FVector(X + Sd * (W * .5f - 60.f), Y + Sd * (W * .5f + 3.f), 0), FVector(X - Sd * (W * .5f - 60.f), Y + Sd * (W * .5f + 3.f), 0), 300.f, 300.f + Rows * 360.f, FVector(0, Sd, 0), Cols, Rows, Fr);
-    };
-    int32 Placed = 0;
-    for (int32 I = 0; I < 400 && Placed < 70; ++I)
-    {
-        const float X = R.FRandRange(-60000.f, 60000.f), Y = R.FRandRange(-50000.f, 70000.f);
-        if (X > MinX - 6000.f && X < EastX + 4000.f && Y > OuterS - 6000.f && Y < OuterN + 6000.f) continue;   // (not over the city)
-        const float West = FMath::Clamp((MinX - X) / 40000.f, 0.f, 1.f);
-        const float W = R.FRandRange(1600.f, 3600.f), H = R.FRandRange(5000.f, 14000.f) + West * R.FRandRange(4000.f, 16000.f);
-        TowerAt(X, Y, W, H);
-        ++Placed;
-    }
-    // the Art Deco tower, east of the viaduct over N1's axis
-    const FVector D(36000.f, 1500.f, 0.f);
-    const FColor Deco = K(KStone, .78f, .76f, .72f);
-    const float Steps[][2] = {{2600.f, 14000.f}, {2100.f, 19000.f}, {1600.f, 23000.f}, {1100.f, 26000.f}, {700.f, 28000.f}};
-    float Z = 0.f;
-    for (const auto& St : Steps)
-    {
-        Block(S, D + FVector(-St[0] * .5f, -St[0] * .5f, Z), D + FVector(St[0] * .5f, St[0] * .5f, St[1]), Deco);
-        const int32 Cols = FMath::FloorToInt(St[0] / 260.f), Rows = FMath::FloorToInt((St[1] - Z - 200.f) / 360.f);
-        WindowGrid(S, D + FVector(-St[0] * .5f - 3.f, St[0] * .5f - 50.f, 0), D + FVector(-St[0] * .5f - 3.f, -St[0] * .5f + 50.f, 0), Z + 150.f, Z + 150.f + Rows * 360.f, FVector(-1, 0, 0), Cols, Rows, K(KWindow, .12f, .11f, .1f));
-        Block(S, D + FVector(-St[0] * .5f - 4.f, -St[0] * .5f + 80.f, St[1] - 260.f), D + FVector(-St[0] * .5f, St[0] * .5f - 80.f, St[1] - 60.f), K(KGlow, .9f, .75f, .5f));   // the lit bands under each setback
-        Z = St[1];
-    }
-    Bar(S, D + FVector(0, 0, Z), D + FVector(0, 0, Z + 4500.f), 160.f, Deco);
-    Can(S, D + FVector(0, 0, Z + 600.f), 220.f, 900.f, 12, K(KGlow, 1.f, .82f, .55f));
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DISTANCE towers=%d"), Placed);
-}
-
 void ACitySetting::SetRain(float Strength)
 {
     RainK = Strength;
@@ -1307,4 +1278,5 @@ void ACitySetting::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     TickRain(FMath::Min(DeltaSeconds, .1f));
+    TickTrain(FMath::Min(DeltaSeconds, .1f));
 }

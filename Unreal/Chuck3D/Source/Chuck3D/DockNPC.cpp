@@ -20,6 +20,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "NPCVoiceData.h"
 #include "ShipSetting.h"
@@ -85,7 +86,8 @@ namespace
         TEXT("/Game/Characters/Humans/PirateDancer/SK_PirateDancer.SK_PirateDancer"), TEXT("/Game/Characters/Humans/PirateFencerA/SK_PirateFencerA.SK_PirateFencerA"),
         TEXT("/Game/Characters/Humans/PirateFencerB/SK_PirateFencerB.SK_PirateFencerB"), TEXT("/Game/Characters/Humans/Jeffries/SK_Jeffries.SK_Jeffries"),
         TEXT("/Game/Characters/Humans/PirateCaptain/SK_PirateCaptain.SK_PirateCaptain"),
-        TEXT("/Game/Characters/Humans/Businessman/SK_Businessman.SK_Businessman") };
+        TEXT("/Game/Characters/Humans/Businessman/SK_Businessman.SK_Businessman"),
+        TEXT("/Game/Characters/Humans/Businesswoman/SK_Businesswoman.SK_Businesswoman"), TEXT("/Game/Characters/Humans/HomelessMan/SK_HomelessMan.SK_HomelessMan") };
     static_assert(UE_ARRAY_COUNT(MeshPaths) == static_cast<int32>(EDockHuman::Count), "a mesh path for every human");
     // The sailor's pipe (component space: his feet, X forward, Y right). His
     // mouth on the model (SourceAssets/NPCs/Humans/manifest.json Sailor
@@ -1106,7 +1108,7 @@ void ADockNPC::BeginPlay()
     // The idle this person plays: the guard keeps looking about; the worker
     // and the market woman stand with weight on one leg, a hand to the hip
     // now and then (each from its own random point in the clip).
-    IdleClip = (Kind == EDockHuman::Guard || Kind == EDockHuman::GuardWoman || Kind == EDockHuman::SideGuard || Kind == EDockHuman::Dwarf || Kind == EDockHuman::Businessman || IsSeated()) ? ClipStandLook : ClipStandHip;   // (the commuter looks about for his bus)
+    IdleClip = (Kind == EDockHuman::Guard || Kind == EDockHuman::GuardWoman || Kind == EDockHuman::SideGuard || Kind == EDockHuman::Dwarf || Kind == EDockHuman::Businessman || Kind == EDockHuman::Businesswoman || IsSeated()) ? ClipStandLook : ClipStandHip;   // (the commuter looks about for his bus)
     bool bClips = !BoneIndex.Contains(INDEX_NONE);
     for (const auto& Clip : Clips) bClips &= Clip && Clip->GetSkeleton();
     if (bClips)
@@ -2354,6 +2356,24 @@ void ADockNPC::SetupSeat(const FVector& LookAt)
     GlanceCentre = FVector2D(FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)), -35.f, 35.f), 4.f);
 }
 
+void ADockNPC::SitOnGround(float Top, const FVector& LookAt)
+{
+    if (bSeated || BoneIndex.Contains(INDEX_NONE)) return;
+    bSeated = true; bGroundSit = true; SeatTop = Top; SeatBone = WorkerSitBone;
+    SetupSeat(LookAt);
+    Glance = GlanceCentre;
+    IdleClip = ClipStandLook;
+}
+
+void ADockNPC::TintSlot(FName Slot, const FLinearColor& Tint)
+{
+    if (!Body) return;
+    const int32 Index = Body->GetMaterialIndex(Slot);
+    if (Index == INDEX_NONE) return;
+    UMaterialInstanceDynamic* Mid = Body->CreateDynamicMaterialInstance(Index);
+    if (Mid) Mid->SetVectorParameterValue(TEXT("Tint"), Tint);
+}
+
 void ADockNPC::SitInTavern()
 {
     if (bSeated || BoneIndex.Contains(INDEX_NONE)) return;
@@ -2616,11 +2636,12 @@ void ADockNPC::PoseSeated(TArray<FTransform>& Space)
     {
         const float Out = Side == 0 ? ArmOut : -ArmOut;   // +Y is out on this side
         const FVector Hip = Space[BoneIndex[Of(ThighL, Side)]].GetLocation(), Knee = Space[BoneIndex[Of(CalfL, Side)]].GetLocation();
-        const FVector Lap = FMath::Lerp(Hip, Knee, LapAlong) + FVector(0.f, -Out * 2.f, LapLift);
-        const FVector Along = FVector(.85f, -Out * .42f, -.2f).GetSafeNormal();
+        // (2026-12-09) Sat on the ground, knees up: his wrists over his knees, hands hanging loose in front of them.
+        const FVector Lap = bGroundSit ? Knee + FVector(9.f, -Out * 1.f, 7.f) : FMath::Lerp(Hip, Knee, LapAlong) + FVector(0.f, -Out * 2.f, LapLift);
+        const FVector Along = bGroundSit ? FVector(.45f, -Out * .25f, -.85f).GetSafeNormal() : FVector(.85f, -Out * .42f, -.2f).GetSafeNormal();
         const FVector Palm = -FVector::UpVector;
         const FVector Thumb = FVector::CrossProduct(Palm * PalmSign[Side], Along).GetSafeNormal();
-        PlaceHand(Space, Side, Lap, Along, Thumb, FVector(-.4f, Out, -.3f));
+        PlaceHand(Space, Side, Lap, Along, Thumb, bGroundSit ? FVector(.1f, Out, -.6f) : FVector(-.4f, Out, -.3f));
         FVector F, A, Th;
         HandFrame(Space, Side, F, A, Th);
         if (bSettled) WorstLapHand = FMath::Max(WorstLapHand, static_cast<float>(FVector::Dist(F, Lap)));

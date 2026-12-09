@@ -46,6 +46,12 @@ namespace City
     const FVector BinAt(330.f, -1060.f, CurbH);
     const FVector SpotAt(150.f, -900.f, CurbH);
     constexpr float SpotYaw = 160.f;         // facing back up the street, toward where he fell from
+    // (2026-12-09, CITY.md "One big city in the distance"; CityMetropolis.cpp) The metropolis round it, in the same frame: the
+    // river west of the night city (its banks), the bay's shore south, the elevated rail line north, how far it all reaches,
+    // and the downtown landmarks 2-3 km west where the day city will stand.
+    constexpr float RiverX0 = -112000.f, RiverX1 = -80000.f, BayY = -272000.f, RailY = 56000.f, MetroRadius = 560000.f;
+    const FVector2D DowntownAt(-260000.f, 0.f), SpireAt(-248000.f, 20000.f), ClockAt(-188000.f, -36000.f);
+    const FVector2D GlassAt[3] = {FVector2D(-212000.f, 28000.f), FVector2D(-228000.f, -12000.f), FVector2D(-276000.f, -28000.f)};
 }
 
 FVector CityOrigin();
@@ -82,6 +88,10 @@ public:
     int32 GetRainDrops() const { return RainDrops; }
     int32 GetLadders() const { return Ladders; }
     int32 GetLots() const { return Lots; }
+    int32 GetFarBuildings() const { return FarBuildings; }
+    int32 GetFarTriangles() const { return FarTriangles; }
+    /** (2026-12-09) The night city's people (CityPeople.cpp). */
+    const TArray<TWeakObjectPtr<class ADockNPC>>& GetPeople() const { return CityNPCs; }
     /** (2026-12-08; CITY.md "Summits") Each summit's last climb (local): a ladder's foot, its Out and its top, and where he
      *  stands on the summit. The Art Deco tower's first chimney: its foot (local, on the roof under it) and the way to its
      *  nearer wall. */
@@ -119,7 +129,15 @@ private:
     void BuildStreet(FMapSurf& S);
     void BuildAstral(FMapSurf& Astral);
     void BuildProps(FMapSurf& S);
-    void BuildDistance(FMapSurf& S);
+    // (2026-12-09) The distant metropolis and its train (CityMetropolis.cpp).
+    UPROPERTY() UMaterialInstanceDynamic* FarMid = nullptr;
+    UPROPERTY() UProceduralMeshComponent* Train = nullptr;
+    float TrainX = 0.f;
+    int32 FarBuildings = 0, FarTriangles = 0;
+    void BuildMetropolis();
+    TArray<TWeakObjectPtr<class ADockNPC>> CityNPCs;
+    void BuildPeople();
+    void TickTrain(float Dt);
     UProceduralMeshComponent* Emit(const TCHAR* Name, FMapSurf& S, UMaterialInterface* Material, bool bSolid, bool bShadow);
     void AddLamp(const FVector& Local, float Intensity, float Radius, bool bShadow);
     void TickRain(float Dt);

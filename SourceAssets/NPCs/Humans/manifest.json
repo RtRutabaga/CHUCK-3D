@@ -4425,6 +4425,423 @@
      }
     }
    }
+  },
+  "Businesswoman": {
+   "fbx": "Businesswoman/SK_Businesswoman.fbx",
+   "height_cm": 170,
+   "tris": 66040,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.66,
+      0.62,
+      0.54
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.025,
+      0.03,
+      0.055
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.01,
+      0.009,
+      0.009
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Coat": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.025,
+      0.03,
+      0.055
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.02,
+      0.014,
+      0.01
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_darkskinned_female_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/brown_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow007.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes03_fine.png",
+     "tint": [
+      0.03,
+      0.03,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.1,
+    0.0,
+    154.1
+   ],
+   "grooms": {
+    "HairJaw": {
+     "abc": "Businesswoman/GR_Businesswoman_HairJaw.abc",
+     "bone": "jaw",
+     "strands": 176,
+     "colour": [
+      0.018,
+      0.013,
+      0.01
+     ],
+     "root": 0.6,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.35,
+     "roots_cm": {
+      "mean": [
+       10.89,
+       2.74,
+       152.29
+      ],
+      "min": [
+       9.04,
+       1.92,
+       151.48
+      ],
+      "max": [
+       12.04,
+       3.7,
+       153.36
+      ]
+     }
+    },
+    "Hair": {
+     "abc": "Businesswoman/GR_Businesswoman_Hair.abc",
+     "bone": "head",
+     "strands": 22884,
+     "colour": [
+      0.018,
+      0.013,
+      0.01
+     ],
+     "root": 0.6,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.35,
+     "roots_cm": {
+      "mean": [
+       1.63,
+       0.46,
+       162.83
+      ],
+      "min": [
+       -5.07,
+       -7.22,
+       151.12
+      ],
+      "max": [
+       11.72,
+       7.28,
+       170.24
+      ]
+     }
+    }
+   }
+  },
+  "HomelessMan": {
+   "fbx": "HomelessMan/SK_HomelessMan.fbx",
+   "height_cm": 176,
+   "tris": 71399,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.2,
+      0.18,
+      0.14
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.09,
+      0.085,
+      0.08
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.07,
+      0.045,
+      0.025
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Coat": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.12,
+      0.11,
+      0.06
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Scarf": {
+     "type": "fabric",
+     "fabric": "wool_boucle",
+     "tint": [
+      0.16,
+      0.155,
+      0.15
+     ],
+     "tile_cm": 35.2,
+     "gain": 4.937
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.16000000000000003,
+      0.144,
+      0.12
+     ]
+    },
+    "BeardShade": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.198,
+      0.18000000000000002,
+      0.15300000000000002
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/old_lightskinned_male_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/grey_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow009.png",
+     "tint": [
+      0.4,
+      0.37,
+      0.34
+     ]
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.09000000000000001,
+      0.081,
+      0.0675
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.6,
+    0.0,
+    158.4
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "HomelessMan/GR_HomelessMan_Hair.abc",
+     "bone": "head",
+     "strands": 40470,
+     "colour": [
+      0.2,
+      0.18,
+      0.15
+     ],
+     "root": 0.4,
+     "grey": 0.45,
+     "grey_colour": [
+      0.5,
+      0.48,
+      0.45
+     ],
+     "roughness": 0.5,
+     "specular": 0.5,
+     "roots_cm": {
+      "mean": [
+       2.09,
+       0.56,
+       170.66
+      ],
+      "min": [
+       -5.52,
+       -8.12,
+       160.0
+      ],
+      "max": [
+       14.66,
+       8.1,
+       176.89
+      ]
+     }
+    },
+    "Beard": {
+     "abc": "HomelessMan/GR_HomelessMan_Beard.abc",
+     "bone": "head",
+     "strands": 5125,
+     "colour": [
+      0.22,
+      0.2,
+      0.17
+     ],
+     "root": 0.4,
+     "grey": 0.5,
+     "grey_colour": [
+      0.55,
+      0.53,
+      0.5
+     ],
+     "roughness": 0.5,
+     "specular": 0.5,
+     "roots_cm": {
+      "mean": [
+       10.33,
+       0.24,
+       159.5
+      ],
+      "min": [
+       6.5,
+       -7.25,
+       155.02
+      ],
+      "max": [
+       15.62,
+       7.33,
+       163.68
+      ]
+     }
+    },
+    "BeardJaw": {
+     "abc": "HomelessMan/GR_HomelessMan_BeardJaw.abc",
+     "bone": "jaw",
+     "strands": 9858,
+     "colour": [
+      0.22,
+      0.2,
+      0.17
+     ],
+     "root": 0.4,
+     "grey": 0.5,
+     "grey_colour": [
+      0.55,
+      0.53,
+      0.5
+     ],
+     "roughness": 0.5,
+     "specular": 0.5,
+     "roots_cm": {
+      "mean": [
+       12.24,
+       -0.12,
+       155.01
+      ],
+      "min": [
+       7.37,
+       -5.89,
+       152.91
+      ],
+      "max": [
+       15.23,
+       5.75,
+       157.83
+      ]
+     }
+    }
+   }
   }
  },
  "generator": "Tools/build_npc_humans.py",
