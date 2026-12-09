@@ -76,6 +76,12 @@ Edges where a street would run on use Astral fall blocks, as in the 2D game, not
   - The ground is streets, sidewalks, alleys, courtyards and plazas.
   - Rooftops add walkable area above it, not instead of it.
   - The arrival street (184 m) becomes N1, one street of the night city.
+- **The day city (the user, 2026-12-09):** "the walkable size of Chult to the canyon, not just to the river, or maybe a
+  little bigger if fitting everything needs a little more room". Chult to the canyon is the landing floor, the expansion
+  and the canyon floor up to the bridge gorge's near rim: the 45,000 m², about 350 m end to end, measured above. The day
+  city takes at least that, and more where its avenues, plaza, scaffolding and five summits need the room (it is the more
+  vertical part, so it may well run larger). Across the bridge, the far bank's river valley to the river head would add
+  about 30,000 m² more.
 - **The sewer, about the temple crawl.** The crawl runs from the Great Hall through the spike corridor, pier hall,
   darts, snakes, trap run and Astral wind to the sanctum. Its footprint is about 120 × 100 m, a winding route of about
   350 m through rooms and narrow connectors. The sewer gets the same:
@@ -306,6 +312,26 @@ as Chult does: about 350 × 200 m. No district loading.
   - headlights and spray on the wet road.
 - **Raccoons** (night): pursuit and contact damage, slightly stronger than rats, weaker than Chult zombies. They reset after
   death. Avoidable; they climb bins and walls.
+**Built in the night city (2026-12-09; `CityRaccoon.cpp`, `Tools/build_city_raccoon.py`):** eight raccoons, modelled at
+real size (52 cm nose to rump plus a 30 cm ringed tail: nearly Chuck's size) with the black mask, white brows and muzzle,
+rounded white-rimmed ears and dark paws, posed in code as the rats are. They rummage round the arrival's dumpster, down N3's
+alleys, in the courtyard, the car lot, the works yard and the alley behind the Art Deco tower, each over 10 m from a spot.
+One notices him within 4.5 m and comes at a lope (2.5 m/s, slower than his run); before every bite the rat's tell, longer
+(a crouch and a hiss, .55 s); a bite costs one Sanity and shoves him back. Three slashes kill one (a rat takes two). If he
+gets up on something up to 3 m over its feet (a bin, a dumpster, crates, a low roof) it climbs the face after him and comes
+over the top; higher, it sits up under him looking up, then gives up. When he dies, all are home and alive again. They use
+the rats' sounds, pitched lower (no raccoon recordings yet).
+
+**Traffic built on the highway (2026-12-09; `CityTraffic.cpp`):** eight lanes (three southbound west of the first median,
+three northbound between the medians, two northbound past the viaduct), 43 vehicles: saloons in nine paints, yellow taxis
+with lit roof signs, vans and three red buses with lit insides (modelled in code, `M_CityCar`: glossy beaded paint, glass,
+lights; clear coat is not reachable from Unreal's Python). Each lane has its own speed (7.6-14.5 m/s) and a fixed pattern of vehicles and gaps that repeats every loop, so
+the crossing can be learned: a carriageway in a gap, a median, the next. The highway's ends now run into tunnels under a
+building across it (18 m in from each end, sodium strips in the dark bore), so vehicles come and go out of sight. A
+vehicle never blocks him (no collision: he cannot be pinned); one bearing down on him in its lane sounds its horn, and a
+hit throws him tumbling onto the nearest median or sidewalk, for two Sanity. The six nearest light the wet road with their headlights and
+are heard (synthesised tyres in the wet and engines, with Doppler: `Tools/build_city_traffic_sfx.py`). No spray yet; the
+other streets have no traffic yet.
 - **Sewer rats:** the ship hold's aggressive chasers.
 - **Radioactive alligator** (S4):
   - much bigger than Chuck, faster than a zombie, with a zombie's durability;

@@ -524,6 +524,8 @@ void AChultLanding::VerifyAndCapture()
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityThrowTest"))){ReviewCityThrow(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityTourTest"))){ReviewCityTour(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCitySummitTest"))){ReviewCitySummits(this,C,Failures);return;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityRaccoonTest"))){ReviewCityRaccoons(this,C,Failures);return;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityTrafficTest"))){ReviewCityTraffic(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckFeyMapTest")) || FCString::Strifind(FCommandLine::Get(),TEXT("ChuckFeyMapTest="))){ReviewFeyMap(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckPhlegethosTest")) || FParse::Param(FCommandLine::Get(),TEXT("ChuckHellFallTest")) || FParse::Param(FCommandLine::Get(),TEXT("ChuckFeyRiverTest"))){ReviewPhlegethos(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckWreckReview"))){ReviewChultWreck(this,C,Failures);return;}

@@ -281,7 +281,8 @@ public:
      *  bites. Rolling or side-jumping dodges it; no bite reaches him on a wall.
      *  Returns whether it landed. (No health yet: the user's call.) */
     // bThroughDodge (the temple's spikes, 2026-10-20): a dodge roll gives no immunity.
-    bool TakeBite(const FVector& From, int32 Amount = 1, bool bZombieHit = false, bool bThroughDodge = false);
+    /** (bThroughImmunity, 2026-12-09: a vehicle's hit, taken just after the throw it causes, which makes him briefly immune.) */
+    bool TakeBite(const FVector& From, int32 Amount = 1, bool bZombieHit = false, bool bThroughDodge = false, bool bThroughImmunity = false);
     // Sanity (the 2D game, GAME-BIBLE.md): damage lowers it, cigarettes
     // restore it; at zero Chuck - a fey summon who can't die - quietly
     // vanishes into astral light and is summoned back at the spawn point.

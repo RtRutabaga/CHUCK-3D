@@ -26,10 +26,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
   - **The metropolis and people (December 9):** an 11 km city round it (downtown 2-3 km west, river and bridges,
     harbour, a moving train; unlit, no collision); four businessmen and four businesswomen ("Ah! A rat!", standing:
     no walk clip yet) and the homeless man on N2 with his two 2D lines.
-  - **Not yet built:** raccoons and traffic (in progress), the awning bounce, the sewer hatch, the sewer and the day
-    city (at least Chult up to the canyon's size: the user, December 9).
-  - Package verified (`Local/verify-package-20261209-070158.log`: 54 steps, CHUCK_PACKAGE_VERIFIED_ALL; `phleg`
-    passed on its retry) and promoted as **CityPeople**. Not played by hand. See
+  - **Raccoons and traffic (December 9):** eight raccoons (bite, a crouch-and-hiss tell, three slashes, they climb bins
+    and low walls after him, reset on his death); 43 vehicles in the highway's eight lanes with learnable gaps, tunnels
+    at both ends, horns, and a hit that throws him onto a median or sidewalk for two Sanity.
+  - **Not yet built:** the awning bounce (in progress), the sewer hatch, cigarettes, the sewer and the day city (at
+    least Chult up to the canyon's size: the user, December 9).
+  - Package verified (`Local/verify-package-20261209-095958.log`: 56 steps, CHUCK_PACKAGE_VERIFIED_ALL, none
+    retried) and promoted as **RaccoonsTraffic**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Zephyros' tower, inside (December 6-8, Claude):** the user's slice 2 specification ([regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)).
   - **The tower is one building:** the arch stands open to a vestibule and a blue curtain he walks under; inside, the hall

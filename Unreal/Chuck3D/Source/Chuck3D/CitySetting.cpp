@@ -1,4 +1,5 @@
 #include "CitySetting.h"
+#include "CityTraffic.h"
 #include "FeyMesh.h"
 #include "FallCutscene.h"
 #include "ChuckCharacter.h"
@@ -163,6 +164,7 @@ void ACitySetting::Build()
     BuildSummits(Walls, Solid);
     BuildStreet(Ground);
     BuildProps(Props);
+    BuildTunnels(Props);
     Emit(TEXT("CityBuildings"), Walls, Mat, false, true);
     Emit(TEXT("CityBuildingBlock"), Solid, Mat, true, false)->SetVisibility(false);
     Emit(TEXT("CityGround"), Ground, Mat, true, true);
@@ -192,6 +194,13 @@ void ACitySetting::Build()
     }
     BuildLight();
     BuildPeople();
+    BuildRaccoons();
+    // (2026-12-09, building order 6) The highway's traffic.
+    {
+        FActorSpawnParameters P; P.Owner = this;
+        Traffic = GetWorld()->SpawnActor<ACityTraffic>(CityOrigin(), FRotator::ZeroRotator, P);
+        Missing += !Traffic || Traffic->GetMissing();
+    }
     // The rain: streaks round the view (M_CityRain), and its sound.
     {
         UStaticMesh* Quad = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
@@ -1007,6 +1016,7 @@ void ACitySetting::BuildAstral(FMapSurf& Astral)
         for (float X = B.Area.X0 + 150.f; X < B.Area.X1; X += 300.f)
             for (float Y = B.Area.Y0 + 150.f; Y < B.Area.Y1; Y += 300.f)
             {
+                if (X > HwyX0 - 210.f && X < YardX0 + 150.f && (Y > EndS - TunnelBack - 210.f && Y < EndS || Y > EndN && Y < EndN + TunnelBack + 210.f)) continue;   // (the tunnels' bores)
                 const float Dist = B.Dir == 0 ? N2X0 - X : B.Dir == 1 ? EndS - Y : Y - EndN;
                 const int32 Row = FMath::Max(0, FMath::FloorToInt(Dist / 300.f));
                 const float Top = R.FRandRange(-80.f, 60.f) - Row * 120.f;
@@ -1095,14 +1105,14 @@ void ACitySetting::BuildProps(FMapSurf& S)
     // the highway: double-armed posts on the first median, single ones along the east walk
     for (float Y = EndS + 1200.f; Y < EndN - 600.f; Y += 3000.f)
     {
-        if (FMath::Abs(Y) < WalkOut + 400.f || FMath::Abs(Y - N2Y) < WalkOut + 400.f) continue;
+        if (FMath::Abs(Y) < WalkOut + 400.f || FMath::Abs(Y - N2Y) < WalkOut + 400.f || InHighwayTunnel(Y, 300.f)) continue;
         const FVector Foot(18600.f, Y, CurbH);
         Post(Foot, FVector(-1, 0, 0), false);
         Bar(S, Foot + FVector(0, 0, 545.f), Foot + FVector(160.f, 0, 590.f), 7.f, Iron);
         Can(S, Foot + FVector(160.f, 0, 556.f), 18.f, 18.f, 10, LampGlass);
         AddLamp(Foot + FVector(160.f, 0, 530.f), 420.f, 1900.f, false);
-        Post(FVector(HwyX1 + CurbW + 70.f, Y + 1500.f, CurbH), FVector(-1, 0, 0), false);
-        Posts += 2;
+        if (!InHighwayTunnel(Y + 1500.f, 300.f)) { Post(FVector(HwyX1 + CurbW + 70.f, Y + 1500.f, CurbH), FVector(-1, 0, 0), false); ++Posts; }
+        ++Posts;
     }
     // The courtyard, the alleys and the yard have their own light: two posts in the courtyard, caged wall lamps down each
     // alley (on alternate walls), posts round the yard.
@@ -1180,7 +1190,7 @@ void ACitySetting::BuildProps(FMapSurf& S)
         Block(S, FVector(Vx - Hw, EndS - 600.f, Deck0), FVector(Vx + Hw, EndN + 600.f, Deck1), Vs);
         Block(S, FVector(Vx - Hw - 10.f, EndS - 600.f, Deck1), FVector(Vx + Hw + 10.f, EndN + 600.f, Deck1 + 60.f), CurbStone);
         for (const float Sx : {-1.f, 1.f}) Block(S, FVector(Vx + Sx * Hw - 25.f, EndS - 600.f, Deck1 + 60.f), FVector(Vx + Sx * Hw + 25.f, EndN + 600.f, Deck1 + 160.f), Vs);
-        for (float Y = EndS + 1800.f; Y < EndN; Y += 4800.f) AddLamp(FVector(Vx - Hw - 80.f, Y, Deck0 - 120.f), 500.f, 1500.f, false);
+        for (float Y = EndS + 1800.f; Y < EndN; Y += 4800.f) if (!InHighwayTunnel(Y, 300.f)) AddLamp(FVector(Vx - Hw - 80.f, Y, Deck0 - 120.f), 500.f, 1500.f, false);
         UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_VIADUCT piers=%d"), Piers);
     }
     // The sewer works yard (N6): a chain-link fence on posts round it, the gate open on the highway's walk; stacked pipes,
@@ -1279,4 +1289,45 @@ void ACitySetting::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     TickRain(FMath::Min(DeltaSeconds, .1f));
     TickTrain(FMath::Min(DeltaSeconds, .1f));
+}
+
+// (2026-12-09, CITY.md traffic: "they enter and leave out of sight at the street's ends") The highway runs into a tunnel at
+// each end, under a building across it: the mouth TunnelLen inside the street's end, the dark bore beyond it closed by a back
+// wall TunnelBack past the end (over the Astral break). Sodium strips along its roof; the building's face over the mouth has
+// windows, a concrete portal band and a cornice. The east walk ends against it.
+void ACitySetting::BuildTunnels(FMapSurf& S)
+{
+    const FColor Conc = K(KStone, .46f, .46f, .44f), Soot = K(KRender, .16f, .155f, .15f), Sodium = K(KGlow, 1.f, .52f, .16f);
+    const FColor Win = K(KWindow, .5f, .48f, .45f), Band = K(KPaint, .55f, .42f, .12f);
+    constexpr float Roof = 600.f, Top = 2800.f, X0 = HwyX0 - 60.f, X1 = YardX0;
+    for (const int32 End : {0, 1})
+    {
+        const float Sg = End == 0 ? 1.f : -1.f;                             // into the city
+        const float Back = End == 0 ? EndS - TunnelBack : EndN + TunnelBack;
+        const float Mouth = End == 0 ? EndS + TunnelLen : EndN - TunnelLen;
+        const float Ya = FMath::Min(Back, Mouth), Yb = FMath::Max(Back, Mouth);
+        // the bore's road and medians beyond the street's end (over the break), the back wall
+        const float Ra = End == 0 ? Back : EndN, Rb = End == 0 ? EndS : Back;
+        Block(S, FVector(HwyX0, Ra, -60.f), FVector(HwyX1, Rb, 0.f), Asphalt);
+        for (const FCityRect& M : Medians) Block(S, FVector(M.X0, Ra, -60.f), FVector(M.X1, Rb, CurbH), CurbStone);
+        Block(S, FVector(X0, End == 0 ? Back - 60.f : Back, -60.f), FVector(X1, End == 0 ? Back : Back + 60.f, Top), Soot);
+        // its sides and roof (sooted inside), the mass of the building over it
+        Block(S, FVector(X0, Ya, -60.f), FVector(HwyX0, Yb, Roof), Soot);
+        Block(S, FVector(HwyX1, Ya, -60.f), FVector(X1, Yb, Roof), Soot);
+        Block(S, FVector(X0, Ya, Roof - 40.f), FVector(X1, Yb, Roof), Soot);
+        Block(S, FVector(X0, Ya, Roof), FVector(X1, Yb, Top), Conc);
+        // the face over the mouth: the portal band, windows above it, a cornice; windows on its yard side too
+        const float Fy = Mouth + Sg * 2.f;
+        Block(S, FVector(X0, FMath::Min(Mouth, Mouth + Sg * 40.f), Roof - 90.f), FVector(X1, FMath::Max(Mouth, Mouth + Sg * 40.f), Roof + 160.f), Conc);
+        Block(S, FVector(X0, FMath::Min(Mouth, Mouth + Sg * 42.f), Roof + 40.f), FVector(X1, FMath::Max(Mouth, Mouth + Sg * 42.f), Roof + 70.f), Band);
+        S.Face(FVector(X0, Fy, Roof + 260.f), FVector(X1, Fy, Roof + 260.f), FVector(X1, Fy, Top - 120.f), FVector(X0, Fy, Top - 120.f), FVector(0, Sg, 0), Win, 350.f);
+        S.Face(FVector(X1 + 2.f, Ya, Roof + 260.f), FVector(X1 + 2.f, Yb, Roof + 260.f), FVector(X1 + 2.f, Yb, Top - 120.f), FVector(X1 + 2.f, Ya, Top - 120.f), FVector(1, 0, 0), Win, 350.f);
+        Block(S, FVector(X0 - 20.f, Ya - 20.f, Top), FVector(X1 + 20.f, Yb + 20.f, Top + 50.f), CurbStone);
+        // the posts between the bores at the medians, and the sodium strips down each carriageway
+        for (const FCityRect& M : Medians) Block(S, FVector(M.X0, FMath::Min(Mouth, Mouth - Sg * 60.f), CurbH), FVector(M.X1, FMath::Max(Mouth, Mouth - Sg * 60.f), Roof), Conc);
+        for (const float Cx : {(HwyX0 + 18450.f) * .5f, (18750.f + 19800.f) * .5f, (20100.f + HwyX1) * .5f})
+            for (float Y = Ya + 150.f; Y < Yb - 150.f; Y += 450.f)
+                Block(S, FVector(Cx - 8.f, Y, Roof - 48.f), FVector(Cx + 8.f, Y + 160.f, Roof - 40.f), Sodium);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TUNNELS mouths=2"));
 }

@@ -26,6 +26,7 @@
 #include "ChuckClipData.h"
 #include "ChuckBreakable.h"
 #include "EnemyRat.h"
+#include "CityRaccoon.h"
 #include "AstralSummon.h"
 #include "DockNPC.h"
 #include "FallCutscene.h"
@@ -2174,6 +2175,18 @@ void AChuckCharacter::SlashHit()
         Rat->TakeSlash(Swing);
         ++SlashRatHits;
     }
+    // (2026-12-09) The night city's raccoons: the same, with their bigger body.
+    for (const TWeakObjectPtr<ACityRaccoon>& Entry : ACityRaccoon::All())
+    {
+        ACityRaccoon* Raccoon = Entry.Get();
+        if (!Raccoon || Raccoon->IsDead()) continue;
+        const FVector To = Raccoon->GetActorLocation() - Location;
+        const float Reach = static_cast<float>(To.Size2D()) - ACityRaccoon::HitRadius;
+        if (Reach > SlashReach || FMath::Abs(To.Z) > 50.f) continue;
+        if (FVector::DotProduct(To.GetSafeNormal2D(), Ahead) < .3f && Reach > 5.f) continue;
+        Raccoon->TakeSlash(Swing);
+        ++SlashRatHits;
+    }
     // The raptor: a scratch at its legs (it stands far taller than his reach).
     for (const TWeakObjectPtr<AChultRaptor>& Entry : AChultRaptor::All())
     {
@@ -2221,10 +2234,10 @@ void AChuckCharacter::SlashHit()
         ++SlashNPCHits;
     }
 }
-bool AChuckCharacter::TakeBite(const FVector& From, int32 Amount, bool bZombieHit, bool bThroughDodge)
+bool AChuckCharacter::TakeBite(const FVector& From, int32 Amount, bool bZombieHit, bool bThroughDodge, bool bThroughImmunity)
 {
     const float Now = GetWorld()->GetTimeSeconds();
-    if (Now < BiteImmuneUntil || IsAstral() || (IsDodging() && !bThroughDodge) || Gait == EGait::Hang || Gait == EGait::Climb || Gait == EGait::WallRun) return false;
+    if ((Now < BiteImmuneUntil && !bThroughImmunity) || IsAstral() || (IsDodging() && !bThroughDodge) || Gait == EGait::Hang || Gait == EGait::Climb || Gait == EGait::WallRun) return false;
     BiteImmuneUntil = Now + BiteImmunity;
     ++BitesTaken;
     TalkingTo.Reset();
@@ -2881,6 +2894,14 @@ bool AChuckCharacter::LowTargetInReach() const
         const FVector To = Rat->GetActorLocation() - Location;
         const float Reach = static_cast<float>(To.Size2D()) - AEnemyRat::HitRadius;
         if (Reach <= SlashReach + 10.f && (FVector::DotProduct(To.GetSafeNormal2D(), Ahead) >= .3f || Reach <= 5.f) && FMath::Abs(To.Z) < 45.f) return true;
+    }
+    for (const TWeakObjectPtr<ACityRaccoon>& Entry : ACityRaccoon::All())
+    {
+        const ACityRaccoon* Raccoon = Entry.Get();
+        if (!Raccoon || Raccoon->IsDead()) continue;
+        const FVector To = Raccoon->GetActorLocation() - Location;
+        const float Reach = static_cast<float>(To.Size2D()) - ACityRaccoon::HitRadius;
+        if (Reach <= SlashReach + 10.f && (FVector::DotProduct(To.GetSafeNormal2D(), Ahead) >= .3f || Reach <= 5.f) && FMath::Abs(To.Z) < 50.f) return true;
     }
     // The temple snakes lie on the floor: the low rake.
     for (const TWeakObjectPtr<ATempleSnake>& Entry : ATempleSnake::All())

@@ -494,6 +494,26 @@ if($summitProcess.ExitCode -or
     throw "Night city summit verification failed. Inspect $summitLog"
 }
 }
+# (2026-12-09) The night city's raccoons (CityRaccoon.h): placed, a bite after the tell, three slashes, the climb onto a
+# dumpster after him, and all home and alive again when he dies (CityTest.cpp ReviewCityRaccoons).
+Step 'cityRaccoon' {
+$raccoonLog=Join-Path $evidence ('verify-city-raccoon-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$raccoonProcess=Start-Game @('-ChuckChultTest','-ChuckCityRaccoonTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$raccoonLog+'"'))
+if($raccoonProcess.ExitCode -or
+   !(Select-String -LiteralPath $raccoonLog -Pattern 'CHUCK_CITY_RACCOON_TEST failures=0 placed=8 bitten=1 windup=1 killed=1 climbed=1 reset=1' -Quiet)) {
+    throw "Night city raccoon verification failed. Inspect $raccoonLog"
+}
+}
+# (2026-12-09) The highway's traffic (CityTraffic.h): eight lanes moving, every lane's gaps fair, a hit that sounds the horn,
+# throws him clear and costs two Sanity (CityTest.cpp ReviewCityTraffic).
+Step 'cityTraffic' {
+$trafficLog=Join-Path $evidence ('verify-city-traffic-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$trafficProcess=Start-Game @('-ChuckChultTest','-ChuckCityTrafficTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$trafficLog+'"'))
+if($trafficProcess.ExitCode -or
+   !(Select-String -LiteralPath $trafficLog -Pattern 'CHUCK_CITY_TRAFFIC_TEST failures=0 lanes=8 vehicles=43 moving=1 gaps=1 hit=1 thrown=1 clear=1' -Quiet)) {
+    throw "Night city traffic verification failed. Inspect $trafficLog"
+}
+}
 Step 'phleg' {
 $phlegLog=Join-Path $evidence ('verify-phlegethos-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $phlegProcess=Start-Game @('-ChuckChultTest','-ChuckPhlegethosTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$phlegLog+'"'))

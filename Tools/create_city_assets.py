@@ -23,6 +23,10 @@ UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" 
                    3 an aircraft warning light, blinking                 Day (0 night .. 1 overcast day), Lit (window share),
                  Origin (the city's origin, world), CloudZ (world Z where the low cloud begins). Haze thickens with distance
                  toward the cloud's under-colour; the tallest tops go into the cloud.
+  M_CityCar      opaque, lit (glossy; clear coat is not reachable from Python): the traffic's vehicles (2026-12-09, CityTraffic.cpp). Vertex alpha picks the
+                 surface as M_CityStreet's does, RGB tints it: 0 paint (glossy, rain beaded on it), 1 glass (dark,
+                 glossy), 2 glow (head, tail and sign lights, a bus's lit inside: emissive), 3 rubber (tyres), 4 chrome,
+                 5 plastic trim. Glow (scalar, 1) every emissive kind.
 With CHUCK_CITY_ONLY=M_CityStreet[,...] only those are rebuilt. A loaded material's graph is cleared and rebuilt.
 """
 import os
@@ -298,6 +302,31 @@ def far(m):
     out(c, P.MP_EMISSIVE_COLOR)
 
 
-for name, fn in (('M_CityStreet', street), ('M_CitySky', sky), ('M_CityRain', rain), ('M_CityVoid', void), ('M_CityFar', far)):
+
+CAR = NOISE + r'''
+float kind=round((VA*255.-12.)/25.);
+float3 tint=VC.rgb;float3 base=tint;float rough=.4;float metal=0.;float3 glow=0;
+float beads=step(.82,F.N(P.xy/1.1+P.z*.7))*saturate(N.z+.4);   // rain beaded on the upper surfaces
+if(kind<.5){rough=lerp(.17,.35,beads);}
+else if(kind<1.5){base=tint*.25;rough=lerp(.03,.25,beads);}
+else if(kind<2.5){base=tint*.15;rough=.15;glow=tint*4.*Glow;}
+else if(kind<3.5){rough=.82;}
+else if(kind<4.5){metal=1.;rough=.22;}
+else{rough=.62;}
+Rough=rough;Metal=metal;Glow3=glow;
+return base;
+'''
+
+
+def car(m):
+    vc = node(m, unreal.MaterialExpressionVertexColor)
+    c = custom(m, CAR, {'VC': vc, 'VA': (vc, 'A'), 'P': node(m, unreal.MaterialExpressionWorldPosition),
+                        'N': node(m, unreal.MaterialExpressionVertexNormalWS), 'Glow': scalar(m, 'Glow', 1.)},
+               extra=[('Rough', F1), ('Metal', F1), ('Glow3', F3)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_METALLIC, 'Metal'); out(c, P.MP_EMISSIVE_COLOR, 'Glow3')
+    out(const(m, .5), P.MP_SPECULAR)
+
+
+for name, fn in (('M_CityStreet', street), ('M_CitySky', sky), ('M_CityRain', rain), ('M_CityVoid', void), ('M_CityFar', far), ('M_CityCar', car)):
     material(name, fn)
 unreal.log('CHUCK_CITY_ASSETS_DONE')

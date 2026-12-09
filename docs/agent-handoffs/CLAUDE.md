@@ -2,6 +2,41 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 9 — Raccoons and the highway's traffic (Claude)
+
+- **Asked:** "When you're able to proceed, proceed with the phase" (CITY.md building order 5 and 6), then "proceed when
+  you can" and "if there's any useful free resources for cars, raccoons, or elsewhere, feel free to implement".
+- **Source:** `main` at 715e17da.
+- **Done:**
+  - **Raccoons** (`CityRaccoon.*`; model `Tools/build_city_raccoon.py` -> `SourceAssets/Enemies/Raccoon/SK_Raccoon.fbx`,
+    import `Tools/import_city_raccoon.py`, nine `M_Raccoon*` materials): eight at real size with the rat's 23 bone names,
+    posed in code. Roam, notice at 4.5 m, lope (2.5 m/s), a .55 s crouch-and-hiss tell, a bite for one Sanity, three
+    slashes to kill; they climb faces up to 3 m after him (dumpster, bins, crates, low roofs); all reset home and alive
+    when he dies. Chuck's slash and low-target loops include them. Grey fur (it read tan under the sodium lamps).
+  - **Traffic** (`CityTraffic.*`, `M_CityCar` in `Tools/create_city_assets.py`): 43 vehicles (saloons, taxis, vans, three
+    buses) in 8 lanes, each lane its own speed and repeating pattern; tunnels at both ends of the highway
+    (`ACitySetting::BuildTunnels`; lamp posts and the Astral break skip the bores). No collision; a horn when one bears
+    down; a hit throws him onto the nearest median or sidewalk (`Blasted` aimed at safe ground) and costs two Sanity.
+    `TakeBite` gained `bThroughImmunity` (the throw makes him briefly immune; only the traffic passes it). Six nearest
+    cars get headlight beams and Doppler voices (synthesised, `Tools/build_city_traffic_sfx.py`).
+  - Trials `cityRaccoon` and `cityTraffic` (Verify-Package steps, now 56).
+- **Contract:** no rig, scale, clip or control change; `TakeBite`'s new argument defaults to the old behaviour.
+- **Tests actually run:**
+  - Editor: raccoon 0 failures (placed 8, bite 5->4 Sanity, 3 slashes killed, dumpster climbed, reset 8/8); traffic 0
+    failures (gaps per lane 1.9-8.2 s at N1's line, hit 5->3 Sanity, landed on the median, 60 fps); tour, summit (4/4,
+    chimney) and throw unchanged.
+  - Package `Builds/CityRaccoonsCandidate` (`Local/verify-package-20261209-095958.log`): 56 steps, 182 passes, none
+    retried, CHUCK_PACKAGE_VERIFIED_ALL. Promoted as **RaccoonsTraffic** (receipt names 715e17d: built from the working
+    tree before this commit). This commit holds exactly the packaged sources.
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CityRaccoons/`, `.../CityTraffic/`.
+- **Not tested, and known flaws:** nothing played by hand. Cars are smooth lofted shapes, blob-like close up; no wheel
+  spray; traffic only on the highway. The tail lights were deepened to red just before packaging (not looked at since).
+  The raccoons use the rat's sounds lowered.
+- **In progress, uncommitted:** the awning bounce (`CityAwnings.*`, `AChuckCharacter::AwningBounce`, a market stall and a
+  bounce chain on the billboard building, trial `-ChuckCityAwningTest`) and recorded CC0 traffic and raccoon sounds
+  (`Tools/Fetch-CitySounds.ps1`, `Tools/build_city_recorded_sfx.py`: BigSoundBank horns, skid, pass-bys, highway roar;
+  cat growls raised for the raccoons), written, not yet built or tested. The launcher is current (RaccoonsTraffic).
+
 ## December 9 — The metropolis and the night city's people (Claude)
 
 - **Asked:** "Proceed" (CITY.md building order 3 and 4), and the day city's size: "the walkable size of Chult to the
@@ -35,8 +70,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   - Nothing played by hand. The businesspeople stand still: walking needs a walk clip (a CMU take, to download with
     the user's approval). The homeless man's hands sit a little high. No bags or briefcases.
   - The metropolis leaves an ~80 m empty ring round the night city before its first blocks.
-- **In progress, uncommitted:** the raccoons (`CityRaccoon.*`, `Tools/build_city_raccoon.py`) and the highway traffic
-  (`CityTraffic.*`, tunnels, `M_CityCar`, `Tools/build_city_traffic_sfx.py`), written but not yet built or tested.
+- **Then in progress:** the raccoons and the highway traffic (committed in the entry above).
 
 ## December 8-9 (late) — The city music and the four summits (Claude)
 

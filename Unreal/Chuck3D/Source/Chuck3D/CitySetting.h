@@ -38,6 +38,10 @@ namespace City
     constexpr float HwyX0 = 17300.f, HwyX1 = 20800.f, YardX0 = 21300.f, YardX1 = 25500.f, EastX = 28500.f;
     constexpr float YardY0 = 1500.f, YardY1 = 9000.f;
     constexpr float EndS = -6000.f, EndN = 15500.f, OuterS = -7600.f, OuterN = 17100.f;
+    // (2026-12-09, traffic) The highway's two ends go into tunnels under a building (CityTraffic.cpp's vehicles come out of
+    // one and go into the other): each mouth TunnelLen inside the street's end, each back wall TunnelBack beyond it.
+    constexpr float TunnelLen = 1800.f, TunnelBack = 700.f;
+    inline bool InHighwayTunnel(float Y, float Margin = 0.f) { return Y < EndS + TunnelLen + Margin || Y > EndN - TunnelLen - Margin; }
     // (2026-12-08, the summits) The Art Deco tower on the N2/N4 corner: its square lot (DecoSize each way from DecoX0/DecoY0),
     // the alley behind it (DecoAlley wide), then the building behind.
     constexpr float DecoX0 = N4X + 1150.f, DecoY0 = N2Y + 1150.f, DecoSize = 3000.f, DecoAlley = 400.f;
@@ -92,6 +96,7 @@ public:
     int32 GetFarTriangles() const { return FarTriangles; }
     /** (2026-12-09) The night city's people (CityPeople.cpp). */
     const TArray<TWeakObjectPtr<class ADockNPC>>& GetPeople() const { return CityNPCs; }
+    const TArray<TWeakObjectPtr<class ACityRaccoon>>& GetRaccoons() const { return Raccoons; }
     /** (2026-12-08; CITY.md "Summits") Each summit's last climb (local): a ladder's foot, its Out and its top, and where he
      *  stands on the summit. The Art Deco tower's first chimney: its foot (local, on the roof under it) and the way to its
      *  nearer wall. */
@@ -129,6 +134,9 @@ private:
     void BuildStreet(FMapSurf& S);
     void BuildAstral(FMapSurf& Astral);
     void BuildProps(FMapSurf& S);
+    /** (2026-12-09) The highway's tunnel mouths and the buildings over them. */
+    void BuildTunnels(FMapSurf& S);
+    UPROPERTY() class ACityTraffic* Traffic = nullptr;
     // (2026-12-09) The distant metropolis and its train (CityMetropolis.cpp).
     UPROPERTY() UMaterialInstanceDynamic* FarMid = nullptr;
     UPROPERTY() UProceduralMeshComponent* Train = nullptr;
@@ -137,6 +145,9 @@ private:
     void BuildMetropolis();
     TArray<TWeakObjectPtr<class ADockNPC>> CityNPCs;
     void BuildPeople();
+    /** (2026-12-09, building order 5) The raccoons at their homes (CityRaccoon.cpp). */
+    TArray<TWeakObjectPtr<class ACityRaccoon>> Raccoons;
+    void BuildRaccoons();
     void TickTrain(float Dt);
     UProceduralMeshComponent* Emit(const TCHAR* Name, FMapSurf& S, UMaterialInterface* Material, bool bSolid, bool bShadow);
     void AddLamp(const FVector& Local, float Intensity, float Radius, bool bShadow);
@@ -150,3 +161,7 @@ void ReviewCityTour(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures)
 /** -ChuckChultTest -ChuckCitySummitTest (CityTest.cpp): each summit's last climb to its top, a still from each, and the Art
  *  Deco tower's first chimney climbed by wall jumps. */
 void ReviewCitySummits(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+/** -ChuckChultTest -ChuckCityRaccoonTest (CityTest.cpp): the raccoons' bite, tell, slash death, climb and reset. */
+void ReviewCityRaccoons(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+/** -ChuckChultTest -ChuckCityTrafficTest (CityTest.cpp): the highway traffic: lanes, gaps, a hit, stills. */
+void ReviewCityTraffic(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
