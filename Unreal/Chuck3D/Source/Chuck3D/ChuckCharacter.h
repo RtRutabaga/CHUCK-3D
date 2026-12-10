@@ -311,6 +311,19 @@ public:
     void HeldBitten();
     /** Thrown out of its hands (a temple skeleton, 2026-11-12): flying at Velocity, briefly safe from another blow. */
     void ThrowFromHeld(const FVector& Velocity);
+    /** The awning bounce (2026-12-09, docs/regions/CITY.md): off a stretched awning he fell onto at FallSpeed, back up
+        faster than he came down (higher than he fell from), more with jump held or pressed just before, up to a cap; the
+        stick drifts him. Returns the speed up, 0 when he can't (only from a plain fall or jump). */
+    float AwningBounce(float FallSpeed);
+    int32 GetAwningBounces() const { return AwningBounces; }
+    void SetTestJumpHeld(bool bHeld) { bTestJumpHeld = bHeld; }
+    /** (tests) The dodge key: from a hang, he lets go. */
+    void TestDodge() { Dodge(); }
+    static constexpr float AwningGain = 1.12f;
+    static constexpr float AwningMinUp = 520.f;
+    static constexpr float AwningJumpBoost = 380.f;
+    static constexpr float AwningCap = 1350.f;
+    static constexpr float AwningDrift = 260.f;
     // Picked up by the leg and hucked (user 2026-11-12, a temple skeleton): hung head-down by his left ankle from the
     // holder's hand, a pendulum it swings; thrown, he tumbles end over end with the swing's spin, crash-lands face down
     // and gets up, or slams back first into a wall, slides down it, slumps and gets up (a sanity).
@@ -742,6 +755,9 @@ private:
     float StrafeKeys = 0;          // Q/E axis
     float StrafeTrigger = 0;       // LT axis
     bool bTestStrafe = false;
+    bool bJumpDown = false, bTestJumpHeld = false;   // (jump held: the awning bounce)
+    int32 AwningBounces = 0;
+    void JumpReleased();
     float StrafePhase = 0;
     // Crawling (2026-10-26): the Crawl clip's phase, advanced by travel; how many crawls.
     float CrawlPhase = 0;

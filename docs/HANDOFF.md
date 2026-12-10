@@ -29,10 +29,21 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
   - **Raccoons and traffic (December 9):** eight raccoons (bite, a crouch-and-hiss tell, three slashes, they climb bins
     and low walls after him, reset on his death); 43 vehicles in the highway's eight lanes with learnable gaps, tunnels
     at both ends, horns, and a hit that throws him onto a median or sidewalk for two Sanity.
-  - **Not yet built:** the awning bounce (in progress), the sewer hatch, cigarettes, the sewer and the day city (at
-    least Chult up to the canyon's size: the user, December 9).
-  - Package verified (`Local/verify-package-20261209-095958.log`: 56 steps, CHUCK_PACKAGE_VERIFIED_ALL, none
-    retried) and promoted as **RaccoonsTraffic**. Not played by hand. See
+  - **Awnings, the sewer grate, cigarettes (December 9):** every shop awning bounces him (higher with jump held; a
+    chain of them on the billboard building); recorded CC0 traffic and raccoon sounds; in the works pit an open grate
+    he drops through (no prompt, the user's rule: he moves to places by moving there) to a tunnel, and climbs back out
+    by a ladder; 13 single cigarettes.
+  - **The sewer, first part (December 9-10; CITY.md S1-S2, `CitySewer.cpp`):** from the tunnel a brick canal west to
+    a junction hall, north up a canal whose walk changes sides over a catwalk, round a turn, and west along the longest
+    canal (its walk broken by four gaps he jumps) to a second hall, where a shut gate stands for the toxic works.
+    Vaults, culverts spilling into dark water (their sound), caged lamps, pipes, crates and drums, a ladder in each
+    hall to a catwalk under a round grate with the street's light through it; ten rats on the walks (they keep off
+    the water). The water is a fall: he re-forms at the sewer's nearest spot (three new spots). The sewer track plays
+    below ground.
+  - **Not yet built:** the toxic works (S3), the alligator and the way up (S4), and the day city (at least Chult up to
+    the canyon's size: the user, December 9).
+  - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
+    on its retry) and promoted as **SewerCanal**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
 - **Zephyros' tower, inside (December 6-8, Claude):** the user's slice 2 specification ([regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)).
   - **The tower is one building:** the arch stands open to a vestibule and a blue curtain he walks under; inside, the hall
@@ -204,7 +215,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
   - Editor: full route `Local/feyart-route-3.log` (5.0 km, stuck 0, drowned 0, late 0, checkpoints all OK, every district at the 60 fps cap, Deepwood 16.9 ms); stills `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/FeyMap/Art_*.png` (`-ChuckFeyMapTest=stills`). Package: verified first time, 49 steps, no retries (`Local/verify-package-20261120-103224.log`), promoted as `FeywildArt`. Not played by hand; the music handover not heard.
   - Flaws: the maze's corridors are dark under the low sun; the Deepwood still shows sky over its paths; ground, plants and districts other than those named are still the first kit; creatures and mechanics are later stages.
 - **Verification: named steps, retries, a time limit per launch (November 20, Claude; from the cloud session's plan "Game verification efficiency", user: "Yes please do so"):**
-  - `Tools/Verify-Package.ps1`: every check is a named step (49), and all of them run even when one fails. `-Only a,b` reruns named steps (a partial run never prints `CHUCK_PACKAGE_VERIFIED`). `-RetryFailed` reruns each failed step once at the end; retries go to the flake ledger `Local/verify-flakes.csv`, and three retries of one step print `CHUCK_VERIFY_FLAKY` (fix it at its source). Each game launch has a 30-minute limit: a GPU hang (`DXGI_ERROR_DEVICE_HUNG`) on 11-19 left one frozen for ten hours. `-FixedStep a,b` runs steps at a fixed frame step; none by default (the temple heroes failed under it).
+  - `Tools/Verify-Package.ps1`: every check is a named step (49), and all of them run even when one fails. `-Only a,b` reruns named steps (a partial run never prints `CHUCK_PACKAGE_VERIFIED`). `-RetryFailed` reruns each failed step once at the end; retries go to the flake ledger `Local/verify-flakes.csv`, and three retries of one step print `CHUCK_VERIFY_FLAKY` (fix it at its source). Each game launch has a 30-minute limit: a GPU hang (`DXGI_ERROR_DEVICE_HUNG`) on 11-19 left one frozen for ten hours. `-FixedStep a,b` runs steps at a fixed frame step; none by default (the temple heroes failed under it). (2026-12-10, the user approved) `-CompleteFrom <log>` finishes a full run whose only failures were out-of-date expectations: it reruns exactly the steps that run failed, only on the identical build (exe hash and pak sizes/times; `CHUCK_VERIFY_INCOMPLETE` in the full run's smoke log), once, and the receipt names both runs and the diff of the verify script (`Local/verify-script-diff-*.txt`). Any rebuild needs a full run. Counts that grow while a region is built (the city's lots, ladders, awning sheets, raccoons, lanes, vehicles, summits) are minimums via `Test-AtLeast`: raise a floor when content is added; a missing item still fails.
   - `Tools/Build-Game.ps1` verifies with `-RetryFailed`. `Tools/Write-BuildReceipt.ps1` now requires `CHUCK_PACKAGE_VERIFIED_ALL`, which only a complete run with every step passing writes.
   - Not done from the plan: the manifest-driven runner, batching trials into fewer launches, the per-run summary, and archiving old handoff entries.
 - **Feywild: the whole map walkable in rough form, stage 3 of [regions/FEYWILD.md](regions/FEYWILD.md) (November 20, Claude):**

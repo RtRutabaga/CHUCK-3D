@@ -292,7 +292,7 @@ void AChuckCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAxis("StrafeKeys", this, &AChuckCharacter::StrafeKeysAxis);
     Input->BindAxis("StrafeTrigger", this, &AChuckCharacter::StrafeTriggerAxis);
     Input->BindAction("Jump", IE_Pressed, this, &AChuckCharacter::JumpPressed);
-    Input->BindAction("Jump", IE_Released, this, &ACharacter::StopJumping);
+    Input->BindAction("Jump", IE_Released, this, &AChuckCharacter::JumpReleased);
     Input->BindAction("Recenter", IE_Pressed, this, &AChuckCharacter::Recenter);
     Input->BindAction("Interact", IE_Pressed, this, &AChuckCharacter::Interact);
     Input->BindAction("Dodge", IE_Pressed, this, &AChuckCharacter::Dodge);
@@ -796,8 +796,14 @@ float AChuckCharacter::GetSprintCooldownLeft() const
 {
     return IsSprinting() ? SprintCooldown : (1.f - Stamina) * SprintCooldown;
 }
+void AChuckCharacter::JumpReleased()
+{
+    bJumpDown = false;
+    StopJumping();
+}
 void AChuckCharacter::JumpPressed()
 {
+    bJumpDown = true;
     auto* Movement = GetCharacterMovement();
     const float Now = GetWorld()->GetTimeSeconds();
     if (IsRiding()) { if (RideMount.IsValid()) RideMount->Leap(); return; }   // (the hare's long leap)
@@ -2335,6 +2341,24 @@ void AChuckCharacter::ThrowFromHeld(const FVector& Velocity)
     PreviousMotionLocation = GetActorLocation();
     ++Throws;
     UE_LOG(LogTemp, Display, TEXT("CHUCK_THROWN velocity=%s sanity=%d"), *Velocity.ToCompactString(), Sanity);
+}
+float AChuckCharacter::AwningBounce(float FallSpeed)
+{
+    auto* Movement = GetCharacterMovement();
+    if (!(Gait == EGait::Air || Gait == EGait::SideJump) || !Movement->IsFalling() || IsAstral() || IsHelpless() || bCutscene || bSceneHold) return 0.f;
+    const float Now = GetWorld()->GetTimeSeconds();
+    const bool bHeld = bJumpDown || bTestJumpHeld || Now - AirJumpPressedAt < .3f;
+    const float Up = FMath::Min(FMath::Max(FallSpeed * AwningGain, AwningMinUp) + (bHeld ? AwningJumpBoost : 0.f), AwningCap);
+    const FVector Flat = (FVector(Movement->Velocity.X, Movement->Velocity.Y, 0) * .5f + StickWorld() * AwningDrift).GetClampedToMaxSize(380.f);
+    Movement->Velocity = FVector(Flat.X, Flat.Y, Up);
+    Gait = EGait::Air; bRunJump = bSprintLeap = bWallJumpFlight = false;
+    DodgeBufferedAt = AirJumpPressedAt = -1e3f; WallCoyoteUntil = -1;
+    SetClip(EClip::JumpLoop, 0, .1f);
+    PlaySfx(JumpSounds, ESfx::Jump, JumpVolume * .6f);
+    PreviousMotionLocation = GetActorLocation();
+    ++AwningBounces;
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_AWNING_BOUNCE fall=%.0f up=%.0f held=%d flat=%s stick=%s"), FallSpeed, Up, bHeld ? 1 : 0, *Flat.ToCompactString(), *StickWorld().ToCompactString());
+    return Up;
 }
 bool AChuckCharacter::BeginLegHeld(AActor* By)
 {
@@ -4316,7 +4340,9 @@ void AChuckCharacter::Tick(float DeltaSeconds)
             FallToDeath();
         }
     }
-    else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation())) FallToDeath();
+    else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !InCitySewer(GetActorLocation()) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation())) FallToDeath();
+    // Into the city sewer's water (2026-12-09, CITY.md: a fall hazard, no swimming): an Astral death.
+    else if (CitySewerWaterSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
     // Down into one of the Astral ruptures round the jungle wreck (2026-10-18): an Astral death.
     else if (bChultRespawn && ChultWreckRuptureSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
     // Off the temple well's stair into its pit, or into the pier hall's rift (2026-10-20): Astral.

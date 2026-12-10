@@ -1,4 +1,4 @@
-param([switch]$NoCapture,[switch]$MotionCapture,[switch]$NoGroom,[string]$PackageRoot,[switch]$WorldAuditOnly,[string[]]$Only,[switch]$RetryFailed,[string[]]$FixedStep=@())
+param([switch]$NoCapture,[switch]$MotionCapture,[switch]$NoGroom,[string]$PackageRoot,[switch]$WorldAuditOnly,[string[]]$Only,[switch]$RetryFailed,[string[]]$FixedStep=@(),[string]$CompleteFrom)
 $ErrorActionPreference='Stop'
 if($NoCapture -and $MotionCapture) { throw 'MotionCapture requires captures; omit NoCapture.' }
 $projectRoot=Split-Path $PSScriptRoot -Parent
@@ -19,10 +19,57 @@ $arguments=@('-ChuckSmokeTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'
 #   -FixedStep a,b these steps run at a fixed frame step (-BENCHMARK -FPS=60), so their game time does not depend on how
 #                  loaded the machine is. None by default: the temple heroes' trials failed under it (their voices'
 #                  timing needs real time; 2026-11-19). Add a step only after it has passed this way.
+#   -CompleteFrom <log>  (2026-12-10, the user approved) finishes a full run that failed only because a check's own
+#                  expectation was out of date (a count that grew with new content, say). It reruns exactly the steps that
+#                  full run failed, on the identical build (its fingerprint: the exe's hash and every pak's size and time);
+#                  if they pass, this run's log gets CHUCK_PACKAGE_VERIFIED_ALL with completed_from= and the diff of this
+#                  script against the copy the full run used (Local/verify-script-diff-*.txt), which the receipt records.
+#                  Once only (a completion cannot be completed), and never after a rebuild: change game code, run it all.
+#                  It is for stale expectations, not for flakes (-RetryFailed) and not for loosening a check.
 # A step that has passed only on its retry three times is reported (CHUCK_VERIFY_FLAKY): fix it at its source rather than
 # keep rerunning it. Never skip or loosen a check to get a pass. Promotion needs the full run's marker in the smoke test's
 # log (CHUCK_PACKAGE_VERIFIED_ALL), which only a complete run with every step passing writes.
+# The build's fingerprint and a copy of this script, kept so a later -CompleteFrom run can prove it tests the same build
+# and show what changed in the checks. (Written into the smoke test's log at the end: the game rewrites that log.)
+function Get-BuildFingerprint {
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try {
+        $s=[IO.File]::OpenRead($game); try { $exe=[BitConverter]::ToString($sha.ComputeHash($s)).Replace('-','') } finally { $s.Dispose() }
+        $paks=Get-ChildItem -LiteralPath (Join-Path $PackageRoot 'Chuck3D\Content\Paks') -File -ErrorAction SilentlyContinue | Sort-Object Name |
+            ForEach-Object { '{0}:{1}:{2}' -f $_.Name,$_.Length,$_.LastWriteTimeUtc.Ticks }
+        $text=$exe+'|'+($paks -join '|')
+        return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))).Replace('-','')
+    } finally { $sha.Dispose() }
+}
+$script:Fingerprint=Get-BuildFingerprint
+$script:ScriptCopy=Join-Path $evidence ('verify-script-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.ps1')
+Copy-Item -LiteralPath $PSCommandPath -Destination $script:ScriptCopy
+$script:Supplement=$null
+if($CompleteFrom) {
+    if($Only -or $WorldAuditOnly) { throw '-CompleteFrom chooses its own steps; do not pass -Only or -WorldAuditOnly.' }
+    $prior=(Resolve-Path -LiteralPath $CompleteFrom).Path
+    $marker=Select-String -LiteralPath $prior -Pattern '^CHUCK_VERIFY_INCOMPLETE ' | Select-Object -Last 1
+    if(!$marker) { throw "$prior is not the log of a full run that failed (no CHUCK_VERIFY_INCOMPLETE line)." }
+    if($marker.Line -match ' completed_from=') { throw 'A completion run cannot itself be completed: run the full verification.' }
+    if($marker.Line -notmatch ' fingerprint=(\w+) ' -or $Matches[1] -ne $script:Fingerprint) { throw 'The build is not the one that full run tested (fingerprint differs): run the full verification.' }
+    $marker.Line -match ' failed=([\w,-]+) ' | Out-Null; $Only=@($Matches[1] -split ',')
+    $marker.Line -match ' steps=(\d+) ' | Out-Null; $priorSteps=[int]$Matches[1]
+    $marker.Line -match ' script=(\S+)' | Out-Null; $priorScript=$Matches[1]
+    $diff=Join-Path $evidence ('verify-script-diff-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.txt')
+    & git diff --no-index -- $priorScript $PSCommandPath | Set-Content -LiteralPath $diff -Encoding UTF8
+    $script:Supplement=[pscustomobject]@{Prior=$prior;Steps=$priorSteps;Diff=$diff}
+    Write-Output "CHUCK_VERIFY_COMPLETING from=$prior steps=$($Only -join ',') script_diff=$diff"
+}
 $script:StepResults=[System.Collections.Generic.List[object]]::new()
+# (2026-12-10, the user approved) Counts of things a region still being built gains (ladders, lots, awnings, vehicles)
+# are minimums, not exact numbers: new content must not fail a check, and anything going missing still does. Pattern
+# names its counts as groups, (?<ladders>\d+); AtLeast gives each its floor (raise a floor when content is added).
+function Test-AtLeast([string]$Log,[string]$Pattern,[hashtable]$AtLeast) {
+    $m=Select-String -LiteralPath $Log -Pattern $Pattern | Select-Object -Last 1
+    if(!$m) { return $false }
+    foreach($k in $AtLeast.Keys) { if([int]$m.Matches[0].Groups[$k].Value -lt $AtLeast[$k]) { return $false } }
+    return $true
+}
 $script:Retried=@(); $script:StepArgs=@(); $script:SmokePasses=0; $script:LastError=$null
 $flakeLedger=Join-Path $evidence 'verify-flakes.csv'
 # Each launch has a time limit (2026-11-19: a GPU hang, DXGI_ERROR_DEVICE_HUNG, left one frozen in its crash handler for ten
@@ -71,9 +118,14 @@ function Complete-Steps([switch]$Partial) {
         }
     }
     $failed=@($script:StepResults | Where-Object { $_.Error })
-    Write-Output "CHUCK_VERIFY_SUMMARY steps=$($script:StepResults.Count) failed=$($failed.Count) retried=$($script:Retried.Count) partial=$([int]($Partial -or [bool]$Only))"
+    Write-Output "CHUCK_VERIFY_SUMMARY steps=$($script:StepResults.Count) failed=$($failed.Count) retried=$($script:Retried.Count) partial=$([int]($Partial -or ([bool]$Only -and !$script:Supplement)))"
     foreach($f in $failed) { Write-Output "CHUCK_VERIFY_FAILED name=$($f.Step.Name) error=$($f.Error)" }
+    if($failed -and !$Partial -and (!$Only -or $script:Supplement)) {
+        # (2026-12-10) the record a -CompleteFrom run needs: which steps failed, on which build, checked by which script
+        Add-Content -LiteralPath $log -Value ("CHUCK_VERIFY_INCOMPLETE failed=$(($failed | ForEach-Object { $_.Step.Name }) -join ',') steps=$($script:StepResults.Count) fingerprint=$($script:Fingerprint) script=$($script:ScriptCopy)"+$(if($script:Supplement){" completed_from=$($script:Supplement.Prior)"}else{''}))
+    }
     if($failed) { throw "Package verification failed: $(($failed | ForEach-Object { $_.Step.Name }) -join ', '). The CHUCK_VERIFY_FAILED lines above say where to look." }
+    if($script:Supplement) { return }
     if($Only) { Write-Output "CHUCK_PACKAGE_PARTIAL steps=$(($script:StepResults | ForEach-Object { $_.Step.Name }) -join ',') (not a verification for promotion)"; exit 0 }
 }
 # The world audit (WorldAudit.cpp, docs/AUTOMATION-DEFECT-CATALOG.md): collision gaps and floating props in each region.
@@ -473,13 +525,14 @@ if($cityProcess.ExitCode -or
 }
 }
 # (2026-12-08) The night city's layout (CITY.md): each spot on the ground with its own respawn, the build complete, and a
-# fire-escape ladder climbed from the sidewalk onto its landing (CityTest.cpp ReviewCityTour).
+# fire-escape ladder climbed from the sidewalk onto its landing (CityTest.cpp ReviewCityTour). (65 ladders since the sewer shaft, 2026-12-09.)
 Step 'cityTour' {
 $tourLog=Join-Path $evidence ('verify-city-tour-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $tourProcess=Start-Game @('-ChuckChultTest','-ChuckCityTourTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$tourLog+'"'))
 if($tourProcess.ExitCode -or
-   (@(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_SPOT key=\w+ pass=1 ').Count -ne 6) -or
-   !(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_BUILD lots=80 ladders=64 .* missing=0' -Quiet) -or
+   (@(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_SPOT key=\w+ pass=1 ').Count -lt 6) -or
+   (Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_SPOT key=\w+ pass=0 ' -Quiet) -or
+   !(Test-AtLeast $tourLog 'CHUCK_CITY_TOUR_BUILD lots=(?<lots>\d+) ladders=(?<ladders>\d+) .* missing=0' @{lots=80;ladders=65}) -or
    !(Select-String -LiteralPath $tourLog -Pattern 'CHUCK_CITY_TOUR_TEST failures=0 ladder_grab=1 ladder_top=1 ' -Quiet)) {
     throw "Night city tour verification failed. Inspect $tourLog"
 }
@@ -490,7 +543,7 @@ Step 'citySummit' {
 $summitLog=Join-Path $evidence ('verify-city-summit-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $summitProcess=Start-Game @('-ChuckChultTest','-ChuckCitySummitTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$summitLog+'"'))
 if($summitProcess.ExitCode -or
-   !(Select-String -LiteralPath $summitLog -Pattern 'CHUCK_CITY_SUMMIT_TEST failures=0 summits=4 reached=4 chimney=1' -Quiet)) {
+   !(Select-String -LiteralPath $summitLog -Pattern 'CHUCK_CITY_SUMMIT_TEST failures=0 summits=([4-9]|\d\d+) reached=\1 chimney=1' -Quiet)) {
     throw "Night city summit verification failed. Inspect $summitLog"
 }
 }
@@ -500,7 +553,7 @@ Step 'cityRaccoon' {
 $raccoonLog=Join-Path $evidence ('verify-city-raccoon-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $raccoonProcess=Start-Game @('-ChuckChultTest','-ChuckCityRaccoonTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$raccoonLog+'"'))
 if($raccoonProcess.ExitCode -or
-   !(Select-String -LiteralPath $raccoonLog -Pattern 'CHUCK_CITY_RACCOON_TEST failures=0 placed=8 bitten=1 windup=1 killed=1 climbed=1 reset=1' -Quiet)) {
+   !(Test-AtLeast $raccoonLog 'CHUCK_CITY_RACCOON_TEST failures=0 placed=(?<placed>\d+) bitten=1 windup=1 killed=1 climbed=1 reset=1' @{placed=8})) {
     throw "Night city raccoon verification failed. Inspect $raccoonLog"
 }
 }
@@ -510,8 +563,35 @@ Step 'cityTraffic' {
 $trafficLog=Join-Path $evidence ('verify-city-traffic-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $trafficProcess=Start-Game @('-ChuckChultTest','-ChuckCityTrafficTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$trafficLog+'"'))
 if($trafficProcess.ExitCode -or
-   !(Select-String -LiteralPath $trafficLog -Pattern 'CHUCK_CITY_TRAFFIC_TEST failures=0 lanes=8 vehicles=43 moving=1 gaps=1 hit=1 thrown=1 clear=1' -Quiet)) {
+   !(Test-AtLeast $trafficLog 'CHUCK_CITY_TRAFFIC_TEST failures=0 lanes=(?<lanes>\d+) vehicles=(?<vehicles>\d+) moving=1 gaps=1 hit=1 thrown=1 clear=1' @{lanes=8;vehicles=43})) {
     throw "Night city traffic verification failed. Inspect $trafficLog"
+}
+}
+# (2026-12-09) The awning bounce (CityAwnings.h): a drop onto a shop awning throws him higher than he fell, higher with
+# jump held; up the crates onto the stall and the chain's three wall awnings onto the billboard building's roof.
+Step 'cityAwning' {
+$awningLog=Join-Path $evidence ('verify-city-awning-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$awningProcess=Start-Game @('-ChuckChultTest','-ChuckCityAwningTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$awningLog+'"'))
+if($awningProcess.ExitCode -or
+   !(Test-AtLeast $awningLog 'CHUCK_CITY_AWNING_TEST failures=0 sheets=(?<sheets>\d+) bounce=1 higher=1 held=1 crates=1 stall=1 chain=(\d+) of=\1 roof=1 sag=1' @{sheets=16})) {
+    throw "Night city awning verification failed. Inspect $awningLog"
+}
+}
+Step 'citySewer' {
+$sewerLog=Join-Path $evidence ('verify-city-sewer-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$sewerProcess=Start-Game @('-ChuckChultTest','-ChuckCitySewerTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$sewerLog+'"'))
+if($sewerProcess.ExitCode -or
+   !(Select-String -LiteralPath $sewerLog -Pattern 'CHUCK_CITY_SEWER_TEST failures=0 cigarettes=1 hung=1 dropped=1 below=1 alive=1 climbed=1' -Quiet)) {
+    throw "Night city sewer entrance verification failed. Inspect $sewerLog"
+}
+}
+Step 'citySewerWalk' {
+$walkLog=Join-Path $evidence ('verify-city-sewer-walk-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$walkProcess=Start-Game @('-ChuckChultTest','-ChuckCitySewerWalkTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$walkLog+'"'))
+if($walkProcess.ExitCode -or
+   !(Select-String -LiteralPath $walkLog -Pattern 'CHUCK_CITY_SEWER_WALK_TEST failures=0 reached=(\d+) of=\1 rats=\d+ music=1 swallowed=1 reformed=1' -Quiet) -or
+   !(Test-AtLeast $walkLog 'CHUCK_CITY_SEWER_START route=(\d+) rats=(\d+)' @{1=19;2=10})) {
+    throw "City sewer walk verification failed. Inspect $walkLog"
 }
 }
 Step 'phleg' {
@@ -806,8 +886,13 @@ if ($process.ExitCode -or $failed -or !$completed -or !$worldCompleted -or !$str
 $script:SmokePasses=$passed
 }
 Complete-Steps
-# The full run's marker, which Write-BuildReceipt.ps1 requires before a promotion.
-Add-Content -LiteralPath $log -Value "CHUCK_PACKAGE_VERIFIED_ALL steps=$($script:StepResults.Count) retried=$($script:Retried -join ',')"
+# The full run's marker, which Write-BuildReceipt.ps1 requires before a promotion (a completion run names the full run it
+# finished, the steps it reran and the script diff; the receipt records them).
+if($script:Supplement) {
+    Add-Content -LiteralPath $log -Value "CHUCK_PACKAGE_VERIFIED_ALL steps=$($script:Supplement.Steps) retried=$($script:Retried -join ',') fingerprint=$($script:Fingerprint) completed_from=$($script:Supplement.Prior) supplement=$($Only -join ',') script_diff=$($script:Supplement.Diff)"
+} else {
+    Add-Content -LiteralPath $log -Value "CHUCK_PACKAGE_VERIFIED_ALL steps=$($script:StepResults.Count) retried=$($script:Retried -join ',') fingerprint=$($script:Fingerprint)"
+}
 Write-Output "CHUCK_PACKAGE_VERIFIED passes=$script:SmokePasses log=$log retried=$($script:Retried -join ',')"
 if (!$NoCapture) { Write-Output ('Captures: '+(Join-Path $PackageRoot 'Chuck3D\Saved\Screenshots\Windows')) }
 $global:ChuckLastVerificationLog=$log

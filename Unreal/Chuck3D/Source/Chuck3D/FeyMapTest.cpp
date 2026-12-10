@@ -1696,8 +1696,15 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (!R->bPlaced) { if (Since < 1.f || (Since < 8.f && H->GetState() != AFeyHare::EState::Graze && H->GetState() != AFeyHare::EState::Alert)) return; const FVector L = HL(1); Put(L - H->GetActorRightVector() * 95.f, H->GetActorForwardVector()); R->Hits0 = AFeyHare::Mounts; R->bPlaced = true; R->PhaseStart = Now; return; }
                     if (R->OrchidSub == 0 && Since > .6f)
                     {
-                        const bool bPrompt = Chuck->GetMountPrompt() == H;
-                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HARE_TEST_PROMPT prompt=%d hare_state=%s dist=%.0f"), bPrompt ? 1 : 0, H->GetStateName(), FVector::Dist2D(C, HL(1)));
+                        // (2026-12-09) up to 3 s for him to settle beside it (a herd-mate's hop can jostle him as he is put down)
+                        // (2026-12-10) the nearest calm hare is offered: a herd-mate that hopped up beside him counts (it had,
+                        // in two packages: the prompt was for it, which is right)
+                        AFeyHare* Offered = Chuck->GetMountPrompt();
+                        const bool bPrompt = Offered != nullptr;
+                        if (Offered && Offered != H) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HARE_TEST_PROMPT_OTHER dist=%.0f"), FVector::Dist2D(C, FeyLocal(Offered->GetActorLocation())));
+                        if (!bPrompt && Since < 3.f) return;
+                        UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HARE_TEST_PROMPT prompt=%d hare_state=%s dist=%.0f dz=%.0f hare_speed=%.0f can_ride=%d on_ground=%d gait=%s wait=%.1f"), bPrompt ? 1 : 0, H->GetStateName(), FVector::Dist2D(C, HL(1)),
+                            Chuck->GetActorLocation().Z - H->GetActorLocation().Z, H->GetVelocity().Size2D(), Chuck->CanBeginRide() ? 1 : 0, Chuck->GetCharacterMovement()->IsMovingOnGround() ? 1 : 0, Chuck->GetGaitName(), Since);
                         Check(bPrompt, TEXT("hare_prompt"));
                         Chuck->Interact(); R->OrchidSub = 1; R->MinDist = Since;
                     }
@@ -1705,7 +1712,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (R->OrchidSub == 1 && Since - R->MinDist > .45f) { Shot(TEXT("HareMounting")); R->OrchidSub = 2; }
                     if (R->OrchidSub == 2 && Since - R->MinDist > 1.6f) { Shot(TEXT("HareMounted")); R->OrchidSub = 3; }
                     if (Since - R->MinDist < 2.f || R->OrchidSub < 3) return;
-                    Check(AFeyHare::Mounts > R->Hits0 && Chuck->IsRiding() && !Chuck->IsRideMounting() && Chuck->GetRideMount() == H, TEXT("hare_mount"));
+                    Check(AFeyHare::Mounts > R->Hits0 && Chuck->IsRiding() && !Chuck->IsRideMounting() && Chuck->GetRideMount() != nullptr, TEXT("hare_mount"));
                     Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = Chuck->IsRiding() ? 85 : 89; R->PhaseStart = Now; return;
                 }
                 case 85:   // the bound toward the other herd (open meadow), then the leap

@@ -62,6 +62,11 @@ FVector CityOrigin();
 inline FVector CityWorld(const FVector& Local) { return CityOrigin() + Local; }
 inline FVector CityLocal(const FVector& World) { return World - CityOrigin(); }
 bool InCity(const FVector& World);
+/** (2026-12-09) Down the works pit's open shaft or in the tunnel under it: below the void's height, and not a fall to death. */
+bool InCitySewer(const FVector& World);
+/** (2026-12-09) In the sewer and under its walks' level: in its water (a fall, CITY.md). Feet in world space. */
+bool CitySewerWaterSwallows(const FVector& FeetWorld);
+float CitySewerWalkZ();
 /** Which of the user's city tracks plays where he is: 0 the night city, 1 the sewer, 2 the day city (DockGameMode's music). */
 int32 CityMusicPart(const FVector& World);
 /** The first spot "CityArrival" (world, his capsule's centre) and its facing. */
@@ -97,6 +102,11 @@ public:
     /** (2026-12-09) The night city's people (CityPeople.cpp). */
     const TArray<TWeakObjectPtr<class ADockNPC>>& GetPeople() const { return CityNPCs; }
     const TArray<TWeakObjectPtr<class ACityRaccoon>>& GetRaccoons() const { return Raccoons; }
+    class ACityAwnings* GetAwnings() const { return Awnings; }
+    const TArray<FVector>& GetCigPockets() const { return CigPockets; }
+    /** The shaft's opening's centre on the pit's floor, and the tunnel floor's height (local). */
+    static FVector SewerShaftTop();
+    static float SewerShaftBottom();
     /** (2026-12-08; CITY.md "Summits") Each summit's last climb (local): a ladder's foot, its Out and its top, and where he
      *  stands on the summit. The Art Deco tower's first chimney: its foot (local, on the roof under it) and the way to its
      *  nearer wall. */
@@ -131,12 +141,28 @@ private:
     TArray<FCitySummit> Summits;
     FVector ChimneyFoot = FVector::ZeroVector, ChimneyWall = FVector::ForwardVector; float ChimneyTop = 0.f;
     void BuildSummits(FMapSurf& S, FMapSurf& Solid);
-    void BuildStreet(FMapSurf& S);
+    void BuildStreet(FMapSurf& S, FMapSurf& Look);
     void BuildAstral(FMapSurf& Astral);
     void BuildProps(FMapSurf& S);
     /** (2026-12-09) The highway's tunnel mouths and the buildings over them. */
     void BuildTunnels(FMapSurf& S);
+    /** (2026-12-09, CitySewer.cpp) The sewer's first part (CITY.md S1-S2) and its rats. */
+    void BuildSewer(FMapSurf& S, FMapSurf& Look, FMapSurf& Water, FMapSurf& Falls);
+    void PlaceSewerRats();
+public:
+    /** The sewer's way through (local, on the walks), for the tests: bJump where he jumps a gap to reach it. */
+    struct FSewerWay { FVector P; bool bJump; };
+    const TArray<FSewerWay>& GetSewerRoute() const { return SewerRoute; }
+    int32 GetSewerRats() const { return SewerRats.Num(); }
+private:
+    TArray<FSewerWay> SewerRoute;
+    TArray<FVector> SewerSounds;
+    UPROPERTY() TArray<class UAudioComponent*> SewerSpills;
+    UPROPERTY() TArray<class AEnemyRat*> SewerRats;
     UPROPERTY() class ACityTraffic* Traffic = nullptr;
+    UPROPERTY() class ACityAwnings* Awnings = nullptr;
+    TArray<FVector> CigPockets;   // (local, on the surface)
+    UPROPERTY() TArray<class ACigarettePickup*> Cigarettes;   // (2026-12-09, building order 7: the awning bounce)
     // (2026-12-09) The distant metropolis and its train (CityMetropolis.cpp).
     UPROPERTY() UMaterialInstanceDynamic* FarMid = nullptr;
     UPROPERTY() UProceduralMeshComponent* Train = nullptr;
@@ -165,3 +191,6 @@ void ReviewCitySummits(AActor* Owner, class AChuckCharacter* Chuck, int32 Failur
 void ReviewCityRaccoons(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 /** -ChuckChultTest -ChuckCityTrafficTest (CityTest.cpp): the highway traffic: lanes, gaps, a hit, stills. */
 void ReviewCityTraffic(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityAwnings(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCitySewer(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCitySewerWalk(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);

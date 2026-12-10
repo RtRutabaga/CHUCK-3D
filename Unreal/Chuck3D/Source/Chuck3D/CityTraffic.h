@@ -38,9 +38,11 @@ public:
         FVector Pos = FVector::ZeroVector;                        // local (the city's frame), on the road
         UProceduralMeshComponent* Mesh = nullptr;
         float HornAt = -100.f;
+        float PassAt = -100.f, PrevDy = 0.f;
     };
     static constexpr float HitSanity = 2;
     static ACityTraffic* Get(UWorld* World);
+    int32 GetPasses() const { return Passes; }
     const TArray<FCar>& GetCars() const { return Cars; }
     const TArray<FLane>& GetLanes() const { return Lanes; }
     int32 GetHits() const { return Hits; }
@@ -62,6 +64,11 @@ private:
     UPROPERTY() TArray<USoundBase*> Loops;   // car, car, bus
     UPROPERTY() TArray<USoundBase*> HornSounds;
     UPROPERTY() USoundBase* HitSound = nullptr;
+    // (2026-12-09: recorded CC0, BigSoundBank) a tyre skid under the hit, cars going by him close, the highway heard near it
+    UPROPERTY() USoundBase* SkidSound = nullptr;
+    UPROPERTY() TArray<USoundBase*> PassSounds;
+    UPROPERTY() UAudioComponent* Highway = nullptr;
+    int32 Passes = 0;
     TArray<FLane> Lanes;
     TArray<FCar> Cars;
     TArray<int32> BeamCar, VoiceCar;

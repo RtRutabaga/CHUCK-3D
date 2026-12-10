@@ -90,7 +90,7 @@ private:
     float Crouch = 0, Stretch = 0, Flinch = 0, Sniff = 0, DeathRoll = 0, Rear = 0, Upright = 0;
     TArray<int32> BoneIndex;
     void SetState(EState NewState);
-    void Play(const TArray<USoundBase*>& Set, float Volume);
+    void Play(const TArray<USoundBase*>& Set, float Volume, float Pitch = -1.f);
     void UpdatePose(float DeltaSeconds);
     void FaceToward(const FVector& Target, float DeltaSeconds, float Rate);
     void ResetHome();

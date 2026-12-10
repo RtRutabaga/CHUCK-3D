@@ -10,8 +10,17 @@ if($TutorialReview) {
     foreach($id in 0..10) {if(!(Select-String -LiteralPath $VerificationLog -Pattern ('CHUCK_TUTORIAL_DRAW id='+$id+' rows=\d+ fits=1') -Quiet)) {throw 'A tutorial prompt did not render or fit.'}}
     if(Select-String -LiteralPath $VerificationLog -Pattern 'CHUCK_TUTORIAL_DRAW.*fits=0' -Quiet) {throw 'Tutorial text did not fit.'}
 }
-if(!(Select-String -LiteralPath $VerificationLog -Pattern $completion -Quiet) -or
-    (Select-String -LiteralPath $VerificationLog -Pattern 'CHUCK_TEST FAIL|Fatal error:' -Quiet)) {
+# (2026-12-10) A completion run (Verify-Package -CompleteFrom) finishes a full run on the same build: the smoke test's
+# results are in whichever of the two ran it last, and the receipt names both runs and the checks' script diff.
+$completed=Select-String -LiteralPath $VerificationLog -Pattern 'CHUCK_PACKAGE_VERIFIED_ALL .*completed_from=(\S+) supplement=(\S+) script_diff=(\S+)' | Select-Object -Last 1
+$smokeLog=$VerificationLog
+if($completed) {
+    $priorLog=$completed.Matches[0].Groups[1].Value; $supplement=$completed.Matches[0].Groups[2].Value; $scriptDiff=$completed.Matches[0].Groups[3].Value
+    if(!(Test-Path -LiteralPath $priorLog) -or !(Test-Path -LiteralPath $scriptDiff)) { throw 'The completed full run or its script diff is missing.' }
+    if(($supplement -split ',') -notcontains 'smoke') { $smokeLog=$priorLog }
+}
+if(!(Select-String -LiteralPath $smokeLog -Pattern $completion -Quiet) -or
+    (Select-String -LiteralPath $smokeLog -Pattern 'CHUCK_TEST FAIL|Fatal error:' -Quiet)) {
     throw 'A successful package verification log is required.'
 }
 $revision=(& git -C $projectRoot rev-parse HEAD).Trim()
@@ -28,7 +37,8 @@ $receipt=[ordered]@{
     executableSha256=$executableHash
     executableBuiltUtc=(Get-Item -LiteralPath $game).LastWriteTimeUtc.ToString('o')
     verificationLog=[IO.Path]::GetFullPath($VerificationLog)
-    verificationScope=$(if($TutorialReview) {'Focused tutorial triggers, one-time behavior, exclusions, and eleven HUD layout checks; full traversal suite not rerun'} elseif($AstralCameraReview) {'Focused Astral camera collision and visual review; full traversal suite not rerun at user request'} else {'Full package verification'})
+    verificationScope=$(if($TutorialReview) {'Focused tutorial triggers, one-time behavior, exclusions, and eleven HUD layout checks; full traversal suite not rerun'} elseif($AstralCameraReview) {'Focused Astral camera collision and visual review; full traversal suite not rerun at user request'} elseif($completed) {"Full package verification, completed on the same build by a rerun of: $supplement (stale expectations; see the script diff)"} else {'Full package verification'})
 }
+if($completed) { $receipt.verificationCompletedFrom=[IO.Path]::GetFullPath($priorLog); $receipt.verificationScriptDiff=[IO.Path]::GetFullPath($scriptDiff) }
 $receipt | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PackageRoot 'chuck-build.json') -Encoding UTF8
 Write-Output "CHUCK_BUILD_RECEIPT $revision"

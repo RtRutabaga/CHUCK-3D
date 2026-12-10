@@ -4145,7 +4145,7 @@ void ADockGameMode::Tick(float DeltaSeconds)
             if(RoofJumpAt>=0 && StageTime>RoofJumpAt+.4f && bGround && !bRoofFlag)
             {
                 bRoofFlag=true;
-                const bool bOn=RoofSub==0 ? (P.Y<-1060 && P.Y>-1240 && FMath::Abs(P.Z-(185+32.5f))<4.f) : (P.Y>-900 && P.Y<-680 && FMath::Abs(P.Z-(235+32.5f))<4.f);
+                const bool bOn=RoofSub==0 ? (P.Y<-1060 && P.Y>-1400 && FMath::Abs(P.Z-(185+32.5f))<4.f) : (P.Y>-900 && P.Y<-680 && FMath::Abs(P.Z-(235+32.5f))<4.f);   // (2026-12-09: -1400, the roof runs on; he can run past -1240 before he is measured on it)
                 UE_LOG(LogTemp,Display,TEXT("CHUCK_ROOF_MEASURE sub=%d on=%d p=%s leaps=%d scrambles=%d pullups=%d hangs=%d after_s=%.2f"),RoofSub,bOn,*P.ToString(),Chuck->GetSprintLeaps(),Chuck->GetLedgeScrambles()-RoofScramblesBefore,Chuck->GetPullUps()-RoofPullUpsBefore,Chuck->GetHangs()-RoofHangsBefore,StageTime-RoofJumpAt);
                 if(RoofSub==0) bRoofDown=bOn; else bRoofUp=bOn;   // (lane x -300: where the two roofs overlap)
                 if(RoofSub==0 && bOn) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots/Windows/RoofLeap.png"),true,false);

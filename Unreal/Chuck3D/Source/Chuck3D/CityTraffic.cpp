@@ -271,8 +271,15 @@ void ACityTraffic::Build()
     }
     auto LoadSfx = [this](const TCHAR* Name) { USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/%s.%s"), Name, Name)); Missing += !S; return S; };
     Loops = {LoadSfx(TEXT("SFX_CarWet_00")), LoadSfx(TEXT("SFX_CarWet_01")), LoadSfx(TEXT("SFX_BusWet_00"))};
-    HornSounds = {LoadSfx(TEXT("SFX_CarHorn_00")), LoadSfx(TEXT("SFX_CarHorn_01"))};
+    HornSounds = {LoadSfx(TEXT("SFX_CarHorn_00")), LoadSfx(TEXT("SFX_CarHorn_01")), LoadSfx(TEXT("SFX_CarHorn_02"))};
     HitSound = LoadSfx(TEXT("SFX_CarHit_00"));
+    SkidSound = LoadSfx(TEXT("SFX_CarSkid_00"));
+    PassSounds = {LoadSfx(TEXT("SFX_CarPass_00")), LoadSfx(TEXT("SFX_CarPass_01"))};
+    // the highway's own roar (a recording 50 m from a road), louder the nearer he is to it (no spatialising: it's all round)
+    Highway = NewObject<UAudioComponent>(this);
+    Highway->SetupAttachment(RootComponent); Highway->bAutoActivate = false; Highway->bAllowSpatialization = false;
+    Highway->RegisterComponent();
+    Highway->SetSound(LoadSfx(TEXT("SFX_HighwayWet_00")));
     auto* Att = NewObject<USoundAttenuation>(this);
     Att->Attenuation.bAttenuate = true; Att->Attenuation.bSpatialize = true;
     Att->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
@@ -348,12 +355,20 @@ void ACityTraffic::Tick(float DeltaSeconds)
         C.Mesh->SetRelativeLocation(C.Pos);
         if (!Chuck || !bShown || Chuck->IsAstral()) continue;
         const float Dx = static_cast<float>(FMath::Abs(ChuckL.X - C.Pos.X)), Dy = static_cast<float>((ChuckL.Y - C.Pos.Y) * L.Dir);   // Dy > 0: ahead of it
-        const bool bInLane = Dx < C.HalfW + Radius && Feet < C.H - 5.f;
+        const bool bInLane = Dx < C.HalfW + Radius && Feet < C.H - 5.f && Feet > -60.f;   // (2026-12-09: on the road, not in the sewer under it)
+        // Going by him close (within a lane or two, at his level): its recorded pass, pitched with its speed.
+        if (C.PrevDy > 0.f && Dy <= 0.f && Dx < 900.f && Feet < 400.f && Feet > -60.f && Now - C.PassAt > 4.0 && PassSounds.Num() && PassSounds[I % 2])
+        {
+            C.PassAt = Now; ++Passes;
+            UGameplayStatics::PlaySoundAtLocation(this, PassSounds[I % 2], Origin + C.Pos + FVector(0, 0, 50.f), FMath::Lerp(.75f, .35f, Dx / 900.f) * (C.Type == Bus ? 1.f : .85f),
+                FMath::Clamp(L.Speed / 1390.f, .85f, 1.2f) * (C.Type == Bus ? .8f : 1.f), 2.f);   // (from 2 s in: the recording's approach is cut)
+        }
+        C.PrevDy = Dy;
         // Bearing down on him in its lane: the horn, once.
         if (bInLane && Dy > C.Len * .5f && Dy < C.Len * .5f + L.Speed * 1.3f && Now - C.HornAt > 6.0 && Feet < 40.f)
         {
             C.HornAt = Now; ++Horns;
-            if (HornSounds.Num() && HornSounds[0]) UGameplayStatics::PlaySoundAtLocation(this, HornSounds[C.Type == Bus ? 1 : 0], Origin + C.Pos + FVector(0, 0, 80.f), .8f);
+            if (USoundBase* Horn = HornSounds[C.Type == Bus ? 1 : (I % 2 ? 2 : 0)]) UGameplayStatics::PlaySoundAtLocation(this, Horn, Origin + C.Pos + FVector(0, 0, 80.f), .8f, C.Type == Bus ? 1.f : FMath::RandRange(.94f, 1.06f));
         }
         // The hit: thrown clear of the lane, tumbling, two Sanity.
         if (bInLane && FMath::Abs(Dy) < C.Len * .5f + Radius && !Chuck->IsThrown())
@@ -370,8 +385,17 @@ void ACityTraffic::Tick(float DeltaSeconds)
             Chuck->TakeBite(From, static_cast<int32>(HitSanity), !bThrown, true, true);
             ++Hits;
             if (HitSound) UGameplayStatics::PlaySoundAtLocation(this, HitSound, Chuck->GetActorLocation(), 1.f);
+            if (SkidSound) UGameplayStatics::PlaySoundAtLocation(this, SkidSound, Origin + C.Pos, .7f, C.Type == Bus ? .85f : 1.f);
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_HIT lane=%d type=%d thrown=%d sanity=%d at=%s"), C.Lane, static_cast<int32>(C.Type), bThrown ? 1 : 0, Chuck->GetSanity(), *ChuckL.ToCompactString());
         }
+    }
+    // The highway's roar: by his distance from the carriageways (inside them, full).
+    if (Highway && Highway->Sound)
+    {
+        const float Off = Chuck ? FMath::Max(0.f, FMath::Max(static_cast<float>(HwyX0 - ChuckL.X), static_cast<float>(ChuckL.X - HwyX1))) : 1e9f;
+        const float Vol = Chuck && !Chuck->IsAstral() ? .55f * FMath::Square(FMath::Clamp(1.f - Off / 5000.f, 0.f, 1.f)) : 0.f;
+        if (Vol > .01f && !Highway->IsPlaying()) Highway->Play();
+        Highway->SetVolumeMultiplier(FMath::Max(Vol, .001f));
     }
     // Every quarter second: who is lit and heard.
     const FVector Listener = Chuck ? ChuckL : FVector::ZeroVector;

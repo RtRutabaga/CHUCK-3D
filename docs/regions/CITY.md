@@ -51,7 +51,7 @@ as in the Feywild: one part stands at a time, and the next loads under a thresho
    - **N1, Arrival:** the throw lands him on a sidewalk here; the first spot.
    - **N2-N4:** blocks of streets, alleys and rooftops.
    - **N5:** the highway, crossed in stages.
-   - **N6:** the sewer entrance, an open service hatch (a "Enter the sewer?" prompt, as in the 2D game).
+   - **N6:** the sewer entrance, an open service grate he drops into, as in Waterdeep, with a ladder down the shaft (the user, 2026-12-09: no prompt, unlike the 2D game).
 2. **The sewer:**
    - **S1-S2:** the brick canal, long, narrow and winding.
    - **S3:** the toxic works, with sludge and the Astral jump challenge.
@@ -161,6 +161,16 @@ The existing moves are enough:
 - Awnings sag and spring visibly where he lands.
 - Placed so a bounce chain is a route up a building, and on the summit routes.
 
+**Built (2026-12-09; `CityAwnings.cpp`, `AChuckCharacter::AwningBounce`):** every shop awning in the night city (12),
+the market stall on N4 and the chain's three wall awnings are stretched sheets with no collision. Coming down onto one
+throws him back up at 1.12 times the speed he fell at (at least 5.2 m/s, about 1.7 m), plus 3.8 m/s with Jump held or
+pressed just before landing, up to 13.5 m/s (about 11.6 m); the stick drifts him (2.6 m/s) toward the next. The sheet
+dips up to about 20 cm round where he lands and springs back, ringing for 1.6 s, with a canvas thump. From below or the
+side he passes it. The billboard building's N4 face carries the chain: a pile of five produce crates (36 cm steps) up to
+a market stall's canvas canopy (1.4 m), then wall awnings at 4.3, 8.3 and 12.3 m zigzagging across it, the last
+throwing him above the roof's parapet (16.3 m). Each bounce needs Jump held to reach the next; the building's own shop
+awning is left off that face. Trial `-ChuckCityAwningTest` (package step `cityAwning`).
+
 ### Night city (rough, run down, jazzy)
 
 - **Arrival (N1):**
@@ -176,6 +186,8 @@ The existing moves are enough:
   - Optional pockets hold single cigarettes.
 - **N5, the highway:** several lanes with medians to stop on; patterned traffic, readable windows.
 - **N6:** a construction pit with the open sewer hatch.
+  - **Built (2026-12-09):** in the pit's far corner the iron grate stands propped open on its hinge over a concrete collar; the shaft drops 8.1 m (a roll on landing, no harm) to a short brick tunnel with a gutter of dark water, a caged lamp and pipes, opening at its west end onto the sewer's first canal (since the S1-S2 build; it was a barred gate before). An iron ladder on the shaft's wall climbs back out. The rain is muffled below. Two sawhorses stand near it, not round it.
+  - **Cigarettes (building order 9, built 2026-12-09):** single cigarettes on about every third fire escape's top landing, on each summit, on the roof the awning chain reaches and at the tunnel's mouth (trial citySewer).
 
 ### Night city layout (first build)
 
@@ -192,7 +204,7 @@ as Chult does: about 350 × 200 m. No district loading.
 | N3, Alleys and rooftops | the block between N1 and N2 | Two alleys through it, a courtyard with washing lines, fire escapes on every back wall, and a rooftop route right across: planks, walkways, a water tower |
 | N4, Shop street | crossing N1 and N2 at X +100, Y -60 to +150 | Hanging signs, shutters, market awnings (the bounce chains), the billboard gantry over the corner |
 | N5, Highway | along X +190, six lanes with two medians, under and beside the viaduct | The patterned traffic crossing in stages; the viaduct's signal mast |
-| N6, Sewer works | past the highway, X +215 to +260 | A fenced works yard and construction pit with the open service shaft ("Enter the sewer?") |
+| N6, Sewer works | past the highway, X +215 to +260 | A fenced works yard and construction pit with the open service shaft (an open grate, no prompt) |
 
 - **The west end** (beyond N1's closing building) and the north and south edges are building backs and street ends
   broken into Astral blocks, never hidden walls.
@@ -257,6 +269,21 @@ as Chult does: about 350 × 200 m. No district loading.
 - **S1-S2:** the canal of `sewer-canal.png`: ledge walks, catwalks across, culverts, inflows, ladders up to grated daylight.
   The water is a fall hazard, like Astral (the user, 2026-12-08): falling in costs him as a fall does and he re-forms
   at the last spot. There is no swimming. There are rats.
+  - **Built (2026-12-09/10, `CitySewer.cpp`):** under the works yard and the highway, about 9 m down. Canal A runs
+    west from the entry tunnel (now opening onto it) with a walk each side to hall 1 (16 x 16 m: a pool, a low catwalk
+    over it, a ladder up to a catwalk under a round grate whose street light falls through). Canal B runs north: its
+    walk is on the east side, then both sides for 6 m with a grated catwalk across, then the west side. A turn chamber
+    bends the water west. Canal C (S2), the longest, runs west to hall 2; its north walk has fallen in four times
+    (1.1 m gaps over the water, to jump), its south walk only in pieces. Hall 2's water ends in a drain; a ladder
+    reaches a catwalk round two walls under its grate; a shut iron gate in its west wall is the way on to S3.
+    Throughout: brick barrel vaults with ribs, eight barred culverts spilling into the canals (looped water sound),
+    caged lamps (shadowed), rusted pipes, crates, drums, pallets. Ten rats on the walks, which no longer walk off
+    ledges. In the water (feet 1 m under the walks) he dies as a fall and re-forms at the nearest of the spots City
+    Sewer Canal, City Sewer Junction and City Sewer Hall. The sewer track (`SW_CitySewer`) plays 4 m below the
+    street. About 120 m of way through so far; S3 and S4 carry it on. Trial `citySewerWalk` follows the route
+    (`ACitySetting::GetSewerRoute`) and jumps the gaps.
+  - Fixed on the way: cars on the highway could hit him in the canal under it (the lane check had no floor); the
+    roof-leap smoke check's bound (he can run past -1240 cm on the roof before being measured).
 - **S3, the toxic works** (`sewer-toxic.png`):
   - Sludge slows him and costs Sanity at a steady beat (the 2D game's thorns plus pollen).
   - The Astral jump challenge: committed jumps over Astral gaps between narrow landings, with turns.
@@ -320,7 +347,7 @@ One notices him within 4.5 m and comes at a lope (2.5 m/s, slower than his run);
 (a crouch and a hiss, .55 s); a bite costs one Sanity and shoves him back. Three slashes kill one (a rat takes two). If he
 gets up on something up to 3 m over its feet (a bin, a dumpster, crates, a low roof) it climbs the face after him and comes
 over the top; higher, it sits up under him looking up, then gives up. When he dies, all are home and alive again. They use
-the rats' sounds, pitched lower (no raccoon recordings yet).
+the rats' sounds, pitched lower; their warning growl is a recorded cat's, raised (BigSoundBank has no raccoon).
 
 **Traffic built on the highway (2026-12-09; `CityTraffic.cpp`):** eight lanes (three southbound west of the first median,
 three northbound between the medians, two northbound past the viaduct), 43 vehicles: saloons in nine paints, yellow taxis
@@ -330,7 +357,9 @@ the crossing can be learned: a carriageway in a gap, a median, the next. The hig
 building across it (18 m in from each end, sodium strips in the dark bore), so vehicles come and go out of sight. A
 vehicle never blocks him (no collision: he cannot be pinned); one bearing down on him in its lane sounds its horn, and a
 hit throws him tumbling onto the nearest median or sidewalk, for two Sanity. The six nearest light the wet road with their headlights and
-are heard (synthesised tyres in the wet and engines, with Doppler: `Tools/build_city_traffic_sfx.py`). No spray yet; the
+are heard (synthesised tyres in the wet and engines, with Doppler: `Tools/build_city_traffic_sfx.py`). Recorded CC0
+(BigSoundBank, `Tools/Fetch-CitySounds.ps1`): car and bus horns, a skid under the hit, a pass-by when one goes by him
+close, and the highway's roar, louder the nearer he is. No spray yet; the
 other streets have no traffic yet.
 - **Sewer rats:** the ship hold's aggressive chasers.
 - **Radioactive alligator** (S4):

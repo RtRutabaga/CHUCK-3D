@@ -65,7 +65,7 @@ void ACityRaccoon::BeginPlay()
         for (int32 I = 0; I < Count; ++I)
             if (USoundBase* Sound = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/%s_%02d.%s_%02d"), Stem, I, Stem, I))) Set.Add(Sound);
     };
-    Load(ChitterSounds, TEXT("SFX_RatChitter"), 3); Load(HissSounds, TEXT("SFX_RatHiss"), 2);
+    Load(ChitterSounds, TEXT("SFX_RatChitter"), 3); Load(HissSounds, TEXT("SFX_RaccoonGrowl"), 3);   // (recorded: a cat's growl, raised; Tools/build_city_recorded_sfx.py)
     Load(BiteSounds, TEXT("SFX_RatBite"), 2); Load(HurtSounds, TEXT("SFX_RatHurt"), 2); Load(DeathSounds, TEXT("SFX_RatDeath"), 1);
     Attenuation = NewObject<USoundAttenuation>(this);
     Attenuation->Attenuation.bAttenuate = true;
@@ -100,13 +100,13 @@ void ACityRaccoon::SetState(EState NewState)
 {
     State = NewState; StateTime = 0;
     GetCharacterMovement()->bOrientRotationToMovement = State == EState::Roam || State == EState::Chase;
-    if (State == EState::Windup) Play(HissSounds, .6f);
+    if (State == EState::Windup) Play(HissSounds, .7f, 1.f);
     if (State == EState::Lunge) bBit = false;
 }
 
-void ACityRaccoon::Play(const TArray<USoundBase*>& Set, float Volume)
+void ACityRaccoon::Play(const TArray<USoundBase*>& Set, float Volume, float Pitch)
 {
-    if (Set.Num()) UGameplayStatics::PlaySoundAtLocation(this, Set[FMath::RandRange(0, Set.Num() - 1)], GetActorLocation(), Volume, Pitched * FMath::FRandRange(.94f, 1.06f), 0.f, Attenuation);
+    if (Set.Num()) UGameplayStatics::PlaySoundAtLocation(this, Set[FMath::RandRange(0, Set.Num() - 1)], GetActorLocation(), Volume, (Pitch > 0.f ? Pitch : Pitched) * FMath::FRandRange(.94f, 1.06f), 0.f, Attenuation);
 }
 
 void ACityRaccoon::FaceToward(const FVector& Target, float DeltaSeconds, float Rate)

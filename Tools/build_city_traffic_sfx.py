@@ -1,12 +1,12 @@
 """The night city's traffic sounds (Claude, 2026-12-09; docs/regions/CITY.md "Hazards and creatures": traffic). Synthesised,
-Python standard library only; nothing downloaded (recorded CC0 pass-bys could replace them later, with the user's approval).
+Python standard library only. (2026-12-09: the horns, a skid, pass-bys and the highway's sound are now recorded CC0,
+Tools/build_city_recorded_sfx.py.)
 
 python Tools/build_city_traffic_sfx.py  -> SourceAssets/Audio/SFX/City/SFX_*.wav (48 kHz mono 16-bit)
 
   SFX_CarWet_00/01  3 s seamless loops: tyres on a wet road (spray hiss over a low road roar) and a petrol engine's hum.
                     CityTraffic plays them on the nearest cars, with Doppler from their speed toward him.
   SFX_BusWet_00     3 s seamless loop: the same, heavier, with a diesel's slow throb.
-  SFX_CarHorn_00/01 a two-tone horn (a car's, a bus's lower one): when one bears down on him in its lane.
   SFX_CarHit_00     the hit: a body thump, a crumple of plastic and a metallic ring.
 """
 import math
@@ -75,8 +75,7 @@ def horn(f1, f2, seconds, seed):
     return out
 
 
-write('SFX_CarHorn_00', horn(415., 495., .7, 21), .6)
-write('SFX_CarHorn_01', horn(262., 330., .9, 22), .6)
+# (2026-12-09: the horns are now recorded, Tools/build_city_recorded_sfx.py; these synthesised ones are no longer written)
 
 
 def hit(seed):

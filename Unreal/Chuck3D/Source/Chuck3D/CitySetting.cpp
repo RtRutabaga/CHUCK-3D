@@ -1,5 +1,7 @@
 #include "CitySetting.h"
 #include "CityTraffic.h"
+#include "CityAwnings.h"
+#include "CigarettePickup.h"
 #include "FeyMesh.h"
 #include "FallCutscene.h"
 #include "ChuckCharacter.h"
@@ -9,6 +11,9 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "TimerManager.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -86,8 +91,8 @@ bool InCity(const FVector& World)
     const FVector L = CityLocal(World);
     return FMath::Abs(L.Y) < 60000.f && L.X > -60000.f && L.X < 60000.f && L.Z > -20000.f && L.Z < 400000.f;
 }
-// (2026-12-08) Only the night city stands yet; the sewer (1) and the day city (2) answer here when they are built.
-int32 CityMusicPart(const FVector& World) { return InCity(World) ? 0 : -1; }
+// (2026-12-08) The night city (0); the sewer (1, since 2026-12-09: under ground in its bounds); the day city (2) when it is built.
+int32 CityMusicPart(const FVector& World) { return InCitySewer(World) && CityLocal(World).Z < -400.f ? 1 : InCity(World) ? 0 : -1; }
 FVector CitySpawn() { return CityWorld(SpotAt + FVector(0, 0, 34.65f + 2.f)); }
 float CitySpawnYaw() { return SpotYaw; }
 
@@ -160,15 +165,32 @@ void ACitySetting::Build()
     if (Street) StreetMid = UMaterialInstanceDynamic::Create(Street, this);
     UMaterialInterface* Mat = StreetMid ? static_cast<UMaterialInterface*>(StreetMid) : Street;
     FMapSurf Walls, Solid, Ground, Props;
+    // (2026-12-09) The stretched cloth he bounces off: its own actor, its sheets moved as they sag (added as the lots are built).
+    {
+        FActorSpawnParameters P; P.Owner = this;
+        Awnings = GetWorld()->SpawnActor<ACityAwnings>(CityOrigin(), FRotator::ZeroRotator, P);
+        if (Awnings) Awnings->SetMaterial(Mat);
+    }
     BuildBuildings(Walls, Solid);
     BuildSummits(Walls, Solid);
-    BuildStreet(Ground);
+    BuildStreet(Ground, Walls);
     BuildProps(Props);
     BuildTunnels(Props);
+    // (2026-12-09) The sewer under the yard and the highway (CitySewer.cpp, CITY.md S1-S2).
+    FMapSurf Sewer, SewerLook, SewerWater, SewerFalls;
+    BuildSewer(Sewer, SewerLook, SewerWater, SewerFalls);
     Emit(TEXT("CityBuildings"), Walls, Mat, false, true);
     Emit(TEXT("CityBuildingBlock"), Solid, Mat, true, false)->SetVisibility(false);
     Emit(TEXT("CityGround"), Ground, Mat, true, true);
     Emit(TEXT("CityProps"), Props, Mat, true, true);
+    Emit(TEXT("CitySewer"), Sewer, Mat, true, true);
+    Emit(TEXT("CitySewerLook"), SewerLook, Mat, false, true);
+    {
+        UMaterialInterface* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_SewerWater.M_SewerWater"));
+        UMaterialInterface* Spill = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_SewerStream.M_SewerStream"));
+        Emit(TEXT("CitySewerWater"), SewerWater, Dark, false, false);
+        Emit(TEXT("CitySewerFalls"), SewerFalls, Spill, false, false);
+    }
     BuildMetropolis();
     // The Astral breaks where a street runs out of the city (M_AstralDepth). No hidden walls: buildings or the Astral close it.
     {
@@ -195,6 +217,12 @@ void ACitySetting::Build()
     BuildLight();
     BuildPeople();
     BuildRaccoons();
+    PlaceSewerRats();
+    // (2026-12-09) The night city's single cigarettes: fire-escape tops, each summit's top, the awning chain's roof, the tunnel.
+    for (const FCitySummit& Sm : Summits) CigPockets.Add(Sm.Stand + FVector(0, 0, 0));
+    for (const FVector& P : CigPockets)
+        if (ACigarettePickup* Cg = ACigarettePickup::Spawn(GetWorld(), CityWorld(P + FVector(0, 0, 30.f)), FVector::ZeroVector, static_cast<float>(CityWorld(P).Z))) Cigarettes.Add(Cg);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CIGARETTES placed=%d of=%d"), Cigarettes.Num(), CigPockets.Num());
     // (2026-12-09, building order 6) The highway's traffic.
     {
         FActorSpawnParameters P; P.Owner = this;
@@ -387,14 +415,16 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
             const float S0 = 140.f, S1 = W - 140.f;
             WindowGrid(S, F.P(S0, 2.f, 0.f), F.P(S1 - 160.f, 2.f, 0.f), 70.f, 330.f, F.Out, FMath::Max(2, FMath::RoundToInt((S1 - 160.f - S0) / 260.f)), 1, K(KWindow, .05f, .05f, .05f));
             Block(S, F.P(S1 - 140.f, 0.f, 0.f), F.P(S1, 6.f, 300.f), Doors[R.RandRange(0, 3)]);
-            if (R.FRand() < .6f)
+            // (none over the billboard building's bounce chain on N4: its stall, crates and wall awnings stand there)
+            const bool bChainFace = F.Out.X > .5f && FMath::IsNearlyEqual(static_cast<float>(F.Face0.X), N4X - WalkOut, 2.f) && L.Min.Y < 3200.f && L.Max.Y > 1700.f;
+            if (R.FRand() < .6f && !bChainFace)
             {
                 const FColor Aw = Awning[R.RandRange(0, 2)];
                 const FVector A0 = F.P(S0 - 30.f, 4.f, 400.f), A1 = F.P(S1 + 30.f, 4.f, 400.f), B0 = F.P(S0 - 30.f, 160.f, 330.f), B1 = F.P(S1 + 30.f, 160.f, 330.f);
-                const FVector Nn = FVector::CrossProduct(A1 - A0, B0 - A0).GetSafeNormal();
-                const FVector Up = Nn.Z > 0 ? Nn : -Nn;
-                S.Face(A0, A1, B1, B0, Up, Aw); S.Face(A0, B0, B1, A1, -Up, Aw);
+                // (the sheet itself springy: ACityAwnings; its front valance and the rail along the wall stay here)
+                if (Awnings) Awnings->Add(A0, A1, B0, B1, Aw, ACityAwnings::Shop);
                 Block(S, B0 - FVector(0, 0, 40.f), B1, Aw);
+                Bar(S, A0, A1, 3.f, Iron);
             }
             AddLamp(F.P(Um, 120.f, 300.f), 90.f, 900.f, false);
         }
@@ -497,6 +527,9 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
         AddLadder(S, F.P(Ug, Dep + 24.5f, CurbH), F.Out, Zl(1), F.P(Ug, Dep, Zl(1)));
         // the roof ladder: up the wall from the top landing to the parapet
         AddLadder(S, F.P(LadderU, 20.5f, Zl(NL)), F.Out, H + Parapet, F.P(LadderU, 0.f, H + Parapet));
+        // (2026-12-09, CITY.md "optional pockets hold single cigarettes") one on about every third top landing, at its far end
+        // (picked by the lot's place, not the build's random stream, so the city's layout is unchanged)
+        if ((static_cast<int32>(L.Min.X / 10.f) * 7 + static_cast<int32>(L.Min.Y / 10.f) * 13) % 3 == 0) CigPockets.Add(F.P(E0 - 40.f, Dep * .5f, Zl(NL)));
     }
     else if (L.bLadder)
         AddLadder(S, F.P(W - 90.f, 20.5f, CurbH), F.Out, H + Parapet, F.P(W - 90.f, 0.f, H + Parapet));
@@ -693,6 +726,48 @@ void ACitySetting::BuildSummits(FMapSurf& S, FMapSurf& Solid)
             // its own wall ladder up from N1's sidewalk (whatever else climbs it)
             const float Lx = Corner->Max.X - 300.f;
             AddLadder(S, FVector(Lx, Corner->Min.Y - 20.5f, CurbH), FVector(0, -1, 0), H + Parapet, FVector(Lx, Corner->Min.Y, H + Parapet));
+            // (2026-12-09) The awning bounce chain up its N4 face (CITY.md: "an awning bounce chain"): a market stall on the
+            // sidewalk, reached up a pile of produce crates, then awnings on the wall zigzagging up, each a bounce higher,
+            // the last throwing him above the roof's parapet. Jump held on each bounce: without it the next is out of reach.
+            if (Awnings)
+            {
+                const float Fx = Corner->Max.X;                       // the face (N4's west sidewalk east of it)
+                constexpr float Sy0 = 2000.f, Sy1 = 2320.f;           // the stall, along the face
+                constexpr float CrateStep = 36.f, CrateDeep = 45.f;   // (each step within his mantle)
+                const FColor Canvas = K(KPaint, .55f, .42f, .12f), Crate = K(KCard, .5f, .36f, .2f), Produce[] = {K(KPaint, .45f, .06f, .04f), K(KPaint, .5f, .32f, .04f), K(KPaint, .12f, .25f, .06f)};
+                // the stall: four posts, a table of produce under a canvas canopy sloping to the curb
+                for (const float X : {Fx + 40.f, Fx + 230.f}) for (const float Y : {Sy0 + 10.f, Sy1 - 10.f})
+                    Bar(S, FVector(X, Y, CurbH), FVector(X, Y, X < Fx + 100.f ? 150.f : 125.f), 3.f, Iron);
+                Both(FVector(Fx + 50.f, Sy0 + 20.f, CurbH), FVector(Fx + 220.f, Sy1 - 20.f, 60.f), Crate);
+                for (int32 i = 0; i < 6; ++i)
+                {
+                    const float Y = Sy0 + 40.f + i * 42.f;
+                    Block(S, FVector(Fx + 60.f, Y, 60.f), FVector(Fx + 130.f, Y + 36.f, 72.f), Produce[i % 3]);
+                    Block(S, FVector(Fx + 140.f, Y, 60.f), FVector(Fx + 210.f, Y + 36.f, 70.f), Produce[(i + 1) % 3]);
+                }
+                Awnings->Add(FVector(Fx + 40.f, Sy0, 150.f), FVector(Fx + 40.f, Sy1, 150.f), FVector(Fx + 240.f, Sy0, 125.f), FVector(Fx + 240.f, Sy1, 125.f), Canvas, ACityAwnings::Stall, 0);
+                Block(S, FVector(Fx + 240.f, Sy0, 105.f), FVector(Fx + 241.f, Sy1, 125.f), Canvas);
+                // the crates, a pile stepping up from the south to the canopy's edge (its top above the canopy)
+                for (int32 i = 0; i < 5; ++i)
+                {
+                    const float Y1 = Sy0 - 8.f - (4 - i) * CrateDeep, Top = CurbH + CrateStep * (i + 1);
+                    Both(FVector(Fx + 70.f, Y1 - CrateDeep, CurbH), FVector(Fx + 200.f, Y1, Top), Crate);
+                    Bar(S, FVector(Fx + 70.f, Y1 - CrateDeep * .5f, Top - 10.f), FVector(Fx + 200.f, Y1 - CrateDeep * .5f, Top - 10.f), 1.5f, Iron);
+                }
+                // the wall awnings, alternately north of the stall and over it
+                const FColor Wall[] = {K(KPaint, .35f, .05f, .06f), K(KPaint, .06f, .12f, .25f)};
+                int32 Step = 1;
+                for (float Z = 470.f; Z < H - 300.f; Z += 400.f, ++Step)
+                {
+                    const float Y0 = (Step % 2) ? Sy1 + 130.f : Sy0, Y1 = Y0 + 300.f;
+                    const FVector A0(Fx, Y0, Z), A1(Fx, Y1, Z), B0(Fx + 170.f, Y0, Z - 70.f), B1(Fx + 170.f, Y1, Z - 70.f);
+                    Awnings->Add(A0, A1, B0, B1, Wall[Step % 2], ACityAwnings::Chain, Step);
+                    Block(S, B0 - FVector(0, 0, 35.f), B1, Wall[Step % 2]);
+                    Bar(S, A0, A1, 3.f, Iron);
+                    for (const FVector& E : {B0, B1}) Bar(S, E, FVector(Fx, E.Y, Z - 130.f), 2.f, Iron);   // (the arms holding it out)
+                }
+                CigPockets.Add(FVector(Fx - 220.f, Sy1 + 280.f, H));   // (the chain's reward, on the roof it reaches)
+            }
             const FVector Nb = FVector(1, -1, 0).GetSafeNormal(), Tb = FVector(1, 1, 0).GetSafeNormal();
             const FVector B = FVector(Corner->Max.X - 650.f, Corner->Min.Y + 650.f, H);   // the board's foot, mid-width
             constexpr float Half = 650.f, Walk = 70.f, CatZ = 330.f, Z0 = 380.f, Z1 = 880.f, Board = 30.f;
@@ -884,10 +959,14 @@ namespace
     // the yard's pit (its floor low enough to read as dug, high enough not to count as a fall)
     const FCityRect Pit = {22500.f, 3000.f, 24500.f, 6000.f};
     constexpr float PitFloor = -90.f;
+    // (2026-12-09, CITY.md building order 8) The open service shaft in the pit's far corner, down to the sewer's first tunnel:
+    // its opening, the tunnel's floor (8.1 m under the pit's) and ceiling, and the tunnel's west end at a barred culvert gate.
+    const FCityRect Shaft = {24110.f, 5610.f, 24290.f, 5790.f};
+    constexpr float ShaftBottom = -900.f, TunnelTop = -640.f, TunnelWest = 23300.f;
     const FCityRect Medians[] = {{18450.f, EndS, 18750.f, EndN}, {19800.f, EndS, 20100.f, EndN}};
 }
 
-void ACitySetting::BuildStreet(FMapSurf& S)
+void ACitySetting::BuildStreet(FMapSurf& S, FMapSurf& Look)
 {
     // The ground, cut on the lines of every road and walk: each cell is road (asphalt at 0), curb (30 cm along a road's
     // edge), walk (slabs at the curb's height) or nothing (a building stands there, or the city has ended).
@@ -898,6 +977,7 @@ void ACitySetting::BuildStreet(FMapSurf& S)
     for (const FCityRect& R : Walks) Cut(R, 0.f);
     for (const FCityRect& R : Medians) Cut(R, 0.f);
     Cut(Pit, 0.f);
+    Cut(Shaft, 0.f);
     for (float X = MinX; X < YardX1; X += 1500.f) Xs.Add(X);     // (no cell longer than 15 m: the slabs' UVs are world-space,
     for (float Y = OuterS; Y < OuterN; Y += 1500.f) Ys.Add(Y);    //  but long thin cells light badly)
     Xs.Sort(); Ys.Sort();
@@ -916,6 +996,7 @@ void ACitySetting::BuildStreet(FMapSurf& S)
             if (!InAny(Walks, Xc, Yc, 0.f)) continue;
             ++Cells;
             bool bMedian = false; for (const FCityRect& M : Medians) bMedian |= M.Has(Xc, Yc);
+            if (Shaft.Has(Xc, Yc)) continue;   // (the shaft's opening)
             if (Pit.Has(Xc, Yc)) { Block(S, FVector(X0, Y0, -160.f), FVector(X1, Y1, PitFloor), K(KRender, .32f, .27f, .2f)); continue; }
             if (InAny(Roads, Xc, Yc, 0.f) && !bMedian) { Block(S, FVector(X0, Y0, -60.f), FVector(X1, Y1, 0.f), Asphalt); continue; }
             const bool bCurb = bMedian || InAny(Roads, Xc, Yc, CurbW);
@@ -931,17 +1012,59 @@ void ACitySetting::BuildStreet(FMapSurf& S)
         Block(S, FVector(Pit.X0, Pit.Y0 + 1800.f, PitFloor), FVector(Pit.X0 + 8.f, Pit.Y1, CurbH), Board);
         const FVector A0(Pit.X0 - 2.f, Pit.Y0 + 1200.f, CurbH), A1(Pit.X0 - 2.f, Pit.Y0 + 1800.f, CurbH), B0(Pit.X0 + 500.f, Pit.Y0 + 1200.f, PitFloor + 1.f), B1(Pit.X0 + 500.f, Pit.Y0 + 1800.f, PitFloor + 1.f);
         S.Face(A0, A1, B1, B0, FVector(CurbH - PitFloor, 0.f, 500.f).GetSafeNormal(), K(KRender, .32f, .27f, .2f));
-        // the open service shaft in its far corner (CITY.md N6; the way down comes with the sewer): a dark square, a rail round
-        // three sides, the top of a ladder going down
-        const FVector Sh(Pit.X1 - 300.f, Pit.Y1 - 300.f, PitFloor);
-        Block(S, Sh + FVector(-90.f, -90.f, 0.f), Sh + FVector(90.f, 90.f, .6f), K(KPaint, .01f, .01f, .012f));
-        for (const FVector2D& E : {FVector2D(-1, 0), FVector2D(0, 1), FVector2D(1, 0)})
+        // the open service shaft in its far corner (CITY.md N6; 2026-12-09, the user: an open grate he drops into, as in
+        // Waterdeep, and its ladder; no prompt): a concrete collar flush with the pit's floor, the iron grate swung up on its +Y
+        // hinge and propped open, the shaft straight down to the sewer's first tunnel
+        const FVector Sh((Shaft.X0 + Shaft.X1) * .5f, (Shaft.Y0 + Shaft.Y1) * .5f, PitFloor);
+        const FColor Concrete = K(KStone, .46f, .45f, .42f), Rust = K(KMetal, .26f, .15f, .09f);
+        Block(S, FVector(Shaft.X0 - 30.f, Shaft.Y0 - 30.f, PitFloor - 20.f), FVector(Shaft.X1 + 30.f, Shaft.Y0, PitFloor + 4.f), Concrete);
+        Block(S, FVector(Shaft.X0 - 30.f, Shaft.Y1, PitFloor - 20.f), FVector(Shaft.X1 + 30.f, Shaft.Y1 + 30.f, PitFloor + 4.f), Concrete);
+        Block(S, FVector(Shaft.X0 - 30.f, Shaft.Y0, PitFloor - 20.f), FVector(Shaft.X0, Shaft.Y1, PitFloor + 4.f), Concrete);
+        Block(S, FVector(Shaft.X1, Shaft.Y0, PitFloor - 20.f), FVector(Shaft.X1 + 30.f, Shaft.Y1, PitFloor + 4.f), Concrete);
         {
-            const FVector C = Sh + FVector(E.X * 100.f, E.Y * 100.f, 0.f), T(E.Y, -E.X, 0.f);
-            Bar(S, C - T * 100.f + FVector(0, 0, 100.f), C + T * 100.f + FVector(0, 0, 100.f), 5.f, Yellow);
-            for (const float Q : {-100.f, 100.f}) Bar(S, C + T * Q, C + T * Q + FVector(0, 0, 100.f), 5.f, Yellow);
+            // the grate: its frame and bars in the plane through the hinge line, tipped 76 degrees up and a little back
+            const float Tip = FMath::DegreesToRadians(76.f);
+            const FVector Hinge(Shaft.X0, Shaft.Y1 + 8.f, PitFloor + 8.f);
+            const FVector Along = FVector(0.f, FMath::Cos(Tip), FMath::Sin(Tip));          // leaning back past the hinge, away from the hole
+            const float Len = Shaft.Y1 - Shaft.Y0 + 10.f, Wd = Shaft.X1 - Shaft.X0 + 10.f;
+            const FVector O = Hinge + FVector(-5.f, 0.f, 0.f);
+            auto P = [&](float A, float B) { return O + FVector(A, 0.f, 0.f) + Along * B; };
+            for (const float A : {0.f, Wd}) Bar(S, P(A, 0.f), P(A, Len), 4.f, Rust);
+            for (const float B : {0.f, Len}) Bar(S, P(0.f, B), P(Wd, B), 4.f, Rust);
+            // a close lattice of flat bars (a grate, not a ladder): 10 cm squares, the long bars deeper than the cross ones
+            for (float B = 10.f; B < Len - 4.f; B += 10.f) Bar(S, P(3.f, B), P(Wd - 3.f, B), 1.4f, Rust);
+            for (float A = 10.f; A < Wd - 4.f; A += 10.f) Bar(S, P(A, 0.f), P(A, Len), 1.8f, Rust);
+            // its hinges, and the stays holding it open
+            for (const float A : {25.f, Wd - 25.f}) Block(S, FVector(O.X + A - 12.f, Hinge.Y - 10.f, PitFloor), FVector(O.X + A + 12.f, Hinge.Y + 12.f, PitFloor + 14.f), Rust);
+            for (const float A : {12.f, Wd - 12.f}) Bar(S, P(A, Len * .55f), FVector(O.X + A, Hinge.Y + 70.f, PitFloor + 4.f), 2.5f, Rust);
         }
-        for (const float Q : {-22.f, 22.f}) Bar(S, Sh + FVector(-80.f, Q, -40.f), Sh + FVector(-80.f, Q, 110.f), 4.f, Steel);
+        const FColor Wood = K(KCard, .3f, .2f, .14f);
+        // a sawhorse barrier or two left by the works, a lantern on one (not round it: he walks or drops straight in)
+        for (const FVector2D& Q : {FVector2D(Shaft.X1 + 150.f, Shaft.Y0 - 60.f), FVector2D(Shaft.X0 - 170.f, Shaft.Y1 + 40.f)})
+        {
+            Bar(S, FVector(Q.X - 60.f, Q.Y, PitFloor + 70.f), FVector(Q.X + 60.f, Q.Y, PitFloor + 70.f), 6.f, Yellow);
+            for (const float A : {-50.f, 50.f}) for (const float B : {-18.f, 18.f}) Bar(S, FVector(Q.X + A, Q.Y + B, PitFloor), FVector(Q.X + A, Q.Y, PitFloor + 72.f), 2.5f, Wood);
+        }
+        const FColor Brick = K(KBrick, .42f, .26f, .19f), Damp = K(KStone, .3f, .3f, .28f), Murk = K(KPaint, .012f, .018f, .014f);
+        const float Lo = ShaftBottom;
+        // the shaft's walls and the tunnel's, one run each side (the tunnel as wide as the shaft), down from under the pit's floor
+        Block(S, FVector(TunnelWest, Shaft.Y0 - 30.f, Lo - 100.f), FVector(Shaft.X1 + 30.f, Shaft.Y0, -160.f), Brick);
+        Block(S, FVector(TunnelWest, Shaft.Y1, Lo - 100.f), FVector(Shaft.X1 + 30.f, Shaft.Y1 + 30.f, -160.f), Brick);
+        Block(S, FVector(Shaft.X1, Shaft.Y0, Lo - 100.f), FVector(Shaft.X1 + 30.f, Shaft.Y1, -160.f), Brick);
+        Block(S, FVector(Shaft.X0 - 30.f, Shaft.Y0, TunnelTop), FVector(Shaft.X0, Shaft.Y1, -160.f), Brick);
+        // the floor (a ledge walk), the ceiling, a gutter of dark water down its middle
+        Block(S, FVector(TunnelWest, Shaft.Y0, Lo - 60.f), FVector(Shaft.X1, Shaft.Y1, Lo), Damp);
+        Block(S, FVector(TunnelWest, Shaft.Y0, TunnelTop), FVector(Shaft.X0 - 30.f, Shaft.Y1, TunnelTop + 30.f), Brick);
+        Block(S, FVector(TunnelWest + 40.f, Sh.Y - 14.f, Lo - 1.f), FVector(Shaft.X0 - 40.f, Sh.Y + 14.f, Lo + .4f), Murk);
+        // the west end opens onto the sewer's first canal (CitySewer.cpp)
+        // a caged lamp on the tunnel's wall, pipes along it
+        Can(S, FVector(23900.f, Shaft.Y1 - 12.f, TunnelTop - 70.f), 9.f, 16.f, 8, LampGlass);
+        AddLamp(FVector(23900.f, Shaft.Y1 - 40.f, TunnelTop - 80.f), 60.f, 900.f, true);   // (shadowed: the canal is beyond its walls)
+        for (const float Z : {Lo + 150.f, Lo + 175.f}) Bar(S, FVector(TunnelWest, Shaft.Y0 + 10.f, Z), FVector(Shaft.X0 - 4.f, Shaft.Y0 + 10.f, Z), 4.f, K(KMetal, .2f, .12f, .07f));
+        // the ladder: on the shaft's -Y wall, from the tunnel floor up over the pit floor's edge (he comes off it onto the pit)
+        // (its rails and rungs drawn only, not solid: he stood on a rung half a metre down the shaft)
+        AddLadder(Look, FVector(Sh.X, Shaft.Y0 + 20.5f, Lo), FVector(0, 1, 0), PitFloor + 4.f, FVector(Sh.X, Shaft.Y0, PitFloor + 4.f));
+        CigPockets.Add(FVector(TunnelWest + 60.f, Shaft.Y1 - 40.f, Lo));   // (at the tunnel's mouth onto the canal)
     }
     // the paint: centre lines and lane dashes on each street, crosswalks on its approaches to N4; the highway's lanes
     auto InOther = [&](float X, float Y, int32 Self) { for (int32 I = 0; I < Roads.Num(); ++I) if (I != Self && Roads[I].Has(X, Y)) return true; return false; };
@@ -1034,6 +1157,10 @@ const TArray<FCitySpot>& CitySpots()
         {TEXT("CityShops"), TEXT("City Shop Street"), FVector(N4X + 900.f, 4700.f, CurbH), 180.f},
         {TEXT("CityHighway"), TEXT("City Highway"), FVector(16600.f, 4700.f, CurbH), 0.f},
         {TEXT("CitySewerWorks"), TEXT("City Sewer Works"), FVector(YardX0 + 500.f, 5000.f, CurbH), 0.f},
+        // (2026-12-09) the sewer's (CitySewer.cpp): canal A's start, hall 1, hall 2
+        {TEXT("CitySewerCanal"), TEXT("City Sewer Canal"), FVector(23000.f, 5700.f, -900.f), 180.f},
+        {TEXT("CitySewerJunction"), TEXT("City Sewer Junction"), FVector(20100.f, 5000.f, -900.f), 90.f},
+        {TEXT("CitySewerHall"), TEXT("City Sewer Hall"), FVector(15100.f, 10600.f, -900.f), 180.f},
     };
     return Spots;
 }
@@ -1052,13 +1179,21 @@ FVector CityRespawn(const FVector& World)
 {
     // The place he was in: past the highway, the yard; on it, its west side; otherwise the nearest spot this side of it.
     const FVector L = CityLocal(World);
+    const TArray<FCitySpot>& Every = CitySpots();
+    // (2026-12-09) in the sewer: its nearest spot (they lie along its one way through)
+    if (InCitySewer(World))
+    {
+        int32 Near = CitySpotOf(TEXT("CitySewerCanal")); double NearD = 1e30;
+        for (int32 I = 0; I < Every.Num(); ++I) if (Every[I].At.Z < -200.f) { const double D = FVector::DistSquared(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
+        return CitySpotWorld(Near);
+    }
     if (L.X > HwyX1) return CitySpotWorld(CitySpotOf(TEXT("CitySewerWorks")));
     if (L.X > HwyX0) return CitySpotWorld(CitySpotOf(TEXT("CityHighway")));
     const TArray<FCitySpot>& All = CitySpots();
     int32 Best = 0; double BestD = 1e30;
     for (int32 I = 0; I < All.Num(); ++I)
     {
-        if (All[I].At.X > HwyX0) continue;
+        if (All[I].At.X > HwyX0 || All[I].At.Z < -200.f) continue;
         const double D = FVector::DistSquared2D(All[I].At, L);
         if (D < BestD) { BestD = D; Best = I; }
     }
@@ -1282,6 +1417,12 @@ void ACitySetting::TickRain(float Dt)
     }
     Rain->BatchUpdateInstancesTransforms(0, Xf, true, true, true);
     RainDrops = Shown;
+    // (2026-12-09) Down the sewer shaft the rain is heard from above, muffled.
+    if (RainSound)
+    {
+        const float Under = FMath::Clamp((Ground - static_cast<float>(Eye.Z) - 150.f) / 400.f, 0.f, 1.f);
+        RainSound->SetVolumeMultiplier(FMath::Max(.001f, .55f * FMath::Clamp(RainK, 0.f, 1.f) * (1.f - .8f * Under)));
+    }
 }
 
 void ACitySetting::Tick(float DeltaSeconds)
@@ -1331,3 +1472,6 @@ void ACitySetting::BuildTunnels(FMapSurf& S)
     }
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TUNNELS mouths=2"));
 }
+
+FVector ACitySetting::SewerShaftTop() { return FVector((Shaft.X0 + Shaft.X1) * .5f, (Shaft.Y0 + Shaft.Y1) * .5f, PitFloor); }
+float ACitySetting::SewerShaftBottom() { return ShaftBottom; }

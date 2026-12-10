@@ -1,9 +1,14 @@
 // -ChuckChultTest -ChuckCityThrowTest (Claude, 2026-12-08; CityThrow.h): the dev checkpoint "CityThrow" (on Zephyros' desk), his
 // lines, the whole throw with its stills (CityThrow/), the handoff by the curbside bin, then a short walk under his own control.
 #include "CitySetting.h"
+#include "EnemyRat.h"
+#include "EngineUtils.h"
+#include "Components/CapsuleComponent.h"
 #include "DockNPC.h"
 #include "CityRaccoon.h"
 #include "CityTraffic.h"
+#include "CityAwnings.h"
+#include "CigarettePickup.h"
 #include "CityThrow.h"
 #include "ChuckCharacter.h"
 #include "DockGameMode.h"
@@ -129,7 +134,9 @@ void ReviewCityTour(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround();
                 const float Off = static_cast<float>(FVector::Dist2D(At, CitySpotWorld(W->Spot)));
                 const float Back = static_cast<float>(FVector::Dist2D(Chuck->GetAreaStartLocation(), CitySpotWorld(W->Spot)));
-                const bool bOk = bGround && InCity(At) && Off < 60.f && Back < 1.f && CityLocal(At).Z > 0.f;
+                // (2026-12-10) the sewer's spots stand under the street: in the sewer on its walks
+                const bool bLevel = CityLocal(At).Z > 0.f || (InCitySewer(At) && CityLocal(At).Z > CitySewerWalkZ() - 10.f);
+                const bool bOk = bGround && InCity(At) && Off < 60.f && Back < 1.f && bLevel;
                 W->Failures += !bOk;
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOUR_SPOT key=%s pass=%d ground=%d off=%.0f respawn_off=%.0f at=%s"), Sp.Key, bOk ? 1 : 0, bGround ? 1 : 0, Off, Back, *CityLocal(At).ToCompactString());
                 Shot(Sp.Key);
@@ -139,6 +146,13 @@ void ReviewCityTour(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             W->bShot = false;
             if (++W->Spot < CitySpots().Num())
             {
+                // (2026-12-10) the sewer's rats would bite him off a sewer spot while it settles; they have their own trials
+                if (CitySpots()[W->Spot].At.Z < -200.f)
+                {
+                    const TArray<TWeakObjectPtr<AEnemyRat>> RatsNow = AEnemyRat::All();   // (a copy: destroying one takes it off the list)
+                    for (const TWeakObjectPtr<AEnemyRat>& R : RatsNow)
+                        if (R.IsValid() && InCitySewer(R->GetActorLocation())) R->Destroy();
+                }
                 const bool bStarted = Mode && Mode->StartFromMenu(CitySpots()[W->Spot].Key);
                 W->Failures += !bStarted; W->StepAt = Now;
                 return;
@@ -680,6 +694,397 @@ void ReviewCityTraffic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             const float Fps = W->Frames / 4.f;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_FPS fps=%.0f"), Fps);
             Quit(FString::Printf(TEXT("lanes=%d vehicles=%d moving=%d gaps=%d hit=%d thrown=%d clear=%d"), Tr->GetLanes().Num(), Cars.Num(), W->bMoving, W->bGaps, W->bHit, W->bThrown, W->bClear));
+        }
+    }, 1.f / 60.f, true);
+}
+
+// -ChuckChultTest -ChuckCityAwningTest (Claude, 2026-12-09; CityAwnings.h, CITY.md "the awning bounce"): dropped onto a shop
+// awning he is thrown back up higher than he fell; with jump held, higher again; then up the pile of crates onto the stall
+// and the bounce chain up the billboard building's N4 face onto its roof, steering at each next awning (stills: CityAwnings/).
+void ReviewCityAwnings(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    using namespace City;
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityArrival"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0, BounceAt = -1, StallAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Shop = -1, Bounces0 = 0, Next = 0, Chained = 0, Shots = 0, Seen = 0, StepsHit = 0;
+                  bool bDone = false, bHigher = false, bHeld = false, bCrates = false, bStall = false, bRoof = false, bShot = false;
+                  float Drop = 300.f, Apex0 = 0, Apex1 = 0, MaxFeet = -1e9f, LastY = 0, TopZ = 0; double StuckAt = 0; TArray<int32> Chain; ACameraActor* Cam = nullptr; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        auto* PC = Cast<APlayerController>(Chuck->GetController());
+        const ACitySetting* S = ACitySetting::Get(World);
+        ACityAwnings* Aw = S ? S->GetAwnings() : nullptr;
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CityAwnings/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W, Chuck](const FString& Note)
+        {
+            W->bDone = true;
+            Chuck->SetTestJumpHeld(false); Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_AWNING_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        auto Look = [W, PC, World](const FVector& FromL, const FVector& AtL)
+        {
+            if (!W->Cam)
+            {
+                FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                W->Cam = World->SpawnActor<ACameraActor>(P);
+                W->Cam->GetCameraComponent()->SetFieldOfView(65.f); W->Cam->GetCameraComponent()->bConstrainAspectRatio = false;
+            }
+            W->Cam->SetActorLocationAndRotation(CityWorld(FromL), (AtL - FromL).Rotation());
+            if (PC) PC->SetViewTarget(W->Cam);
+        };
+        auto Note = [W]() { return FString::Printf(TEXT("sheets=%d bounce=%d higher=%d held=%d crates=%d stall=%d chain=%d of=%d roof=%d"),
+            0, W->Apex0 > 0, W->bHigher, W->bHeld, W->bCrates, W->bStall, W->Chained, FMath::Max(0, W->Chain.Num() - 1), W->bRoof); };
+        if (!Aw) { if (T > 20) { W->Failures++; Quit(TEXT("awnings=0")); } return; }
+        const TArray<ACityAwnings::FAwning>& All = Aw->GetAwnings();
+        const FVector L = CityLocal(Chuck->GetActorLocation());
+        const float Feet = static_cast<float>(L.Z) - 36.65f;
+        if (W->Phase == 0)   // built: the shop awnings, the stall and the chain in order
+        {
+            if (T < 3.0) return;
+            int32 Shops = 0;
+            for (int32 i = 0; i < All.Num(); ++i)
+            {
+                if (All[i].Kind == ACityAwnings::Shop)
+                {
+                    ++Shops;
+                    // (one with nothing over it for 15 m: the drop's rise measured clear of fire escapes and sills)
+                    FHitResult Hit; const FVector M = CityWorld(All[i].At(.5f, .7f));
+                    if (W->Shop < 0 && All[i].U.Size() > 500.f && !World->LineTraceSingleByChannel(Hit, M + FVector(0, 0, 30.f), M + FVector(0, 0, 1500.f), ECC_Visibility)) W->Shop = i;
+                }
+                else W->Chain.Add(i);
+            }
+            W->Chain.Sort([&All](int32 A, int32 B) { return All[A].Step < All[B].Step; });
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_AWNINGS shop=%d chain=%d triangles=%d"), Shops, W->Chain.Num(), Aw->GetTriangles());
+            W->Failures += Shops < 6 || W->Chain.Num() < 3 || W->Shop < 0;
+            if (W->Shop < 0 || W->Chain.Num() < 2) { Quit(TEXT("chain=0")); return; }
+            W->Phase = 1; W->StepAt = Now; return;
+        }
+        const ACityAwnings::FAwning& Sh = All[W->Shop];
+        const FVector Mid = Sh.At(.5f, .7f);
+        if (W->Phase == 1 || W->Phase == 3)   // dropped from 3 m above it (the second time with jump held)
+        {
+            const bool bHeld = W->Phase == 3;
+            Chuck->SetTestJumpHeld(bHeld);
+            Chuck->ResetAtLocation(CityWorld(Mid + FVector(0, 0, W->Drop + 36.65f)));
+            Chuck->Recenter();
+            const FVector Out = Sh.V.GetSafeNormal2D();
+            Look(Mid + Out * 330.f + Sh.U.GetSafeNormal() * 120.f + FVector(0, 0, 150.f), Mid - FVector(0, 0, 25.f));   // (from above the street: the sheet's top)
+            W->Bounces0 = Aw->GetBounces(); W->MaxFeet = -1e9f; W->BounceAt = -1; W->bShot = false;
+            W->Phase += 1; W->StepAt = Now; return;
+        }
+        if (W->Phase == 2 || W->Phase == 4)
+        {
+            if (Aw->GetBounces() > W->Bounces0 && W->BounceAt < 0) W->BounceAt = Now;
+            if (W->BounceAt > 0) W->MaxFeet = FMath::Max(W->MaxFeet, Feet);
+            if (W->Phase == 2 && W->BounceAt > 0 && !W->bShot && Now - W->BounceAt > .1) { W->bShot = true; Shot(TEXT("Awning_Sag")); }
+            const bool bDown = W->BounceAt > 0 && Now - W->BounceAt > .4 && Chuck->GetVelocity().Z < -50.f;
+            if (bDown || T > 6.0)
+            {
+                const float Rise = W->MaxFeet - static_cast<float>(Mid.Z);
+                if (W->Phase == 2) { W->Apex0 = Rise; W->bHigher = W->BounceAt > 0 && Rise > W->Drop; }
+                else { W->Apex1 = Rise; W->bHeld = W->BounceAt > 0 && Rise > W->Apex0 + 100.f; }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_AWNING_DROP held=%d bounced=%d drop=%.0f rise=%.0f"), W->Phase == 4, W->BounceAt > 0, W->Drop, Rise);
+                W->Failures += W->Phase == 2 ? !W->bHigher : !W->bHeld;
+                W->Phase += 1; W->StepAt = Now; W->Hold = 2;
+            }
+            return;
+        }
+        const ACityAwnings::FAwning& Stall = All[W->Chain[0]];
+        const float Fx = static_cast<float>(Stall.A0.X) - 40.f;   // the building's face
+        if (W->Phase == 5)   // on N4's sidewalk south of the crates, jump held from here on
+        {
+            Chuck->SetTestJumpHeld(true);
+            Chuck->ResetAtLocation(CityWorld(FVector(Fx + 135.f, Stall.A0.Y - 330.f, CurbH + 38.f)));
+            Chuck->SetActorRotation(FRotator(0, 90, 0)); Chuck->Recenter();
+            Look(FVector(Fx + 1100.f, Stall.A0.Y - 250.f, 380.f), FVector(Fx, Stall.A0.Y + 300.f, 700.f));
+            W->Bounces0 = Aw->GetBounces(); W->LastY = static_cast<float>(L.Y); W->StuckAt = Now; W->Next = 0;
+            for (const int32 i : W->Chain) W->TopZ = FMath::Max(W->TopZ, static_cast<float>(All[i].A0.Z));
+            W->Phase = 6; W->StepAt = Now; return;
+        }
+        if (W->Phase == 6)   // up the crates (a jump when he stops), then along off the top onto the canopy, then up the chain
+        {
+            if (Chuck->IsHanging()) { if (Now - W->StuckAt > .5) { Chuck->JumpPressed(); W->StuckAt = Now; } return; }
+            W->bCrates |= Feet > CurbH + 175.f && L.Y < Stall.A0.Y && W->Next == 0;
+            // each bounce: on to the next (the stall's is step 0), the last toward the roof
+            const int32 B = Aw->GetBounces() - W->Bounces0;
+            if (B > W->Seen)
+            {
+                W->Seen = B;
+                const int32 Li = Aw->GetLastBounced();
+                const int32 Step = All.IsValidIndex(Li) ? All[Li].Step : -1;
+                if (Step >= 0) { W->Next = FMath::Max(W->Next, Step + 1); W->StepsHit |= 1 << Step; }
+                W->Chained = FMath::CountBits(static_cast<uint64>(W->StepsHit)) - 1;
+                W->bStall |= (W->StepsHit & 1) != 0;
+                W->BounceAt = Now;
+                if (Step >= 1 && W->Shots < 2) { ++W->Shots; Shot(FString::Printf(TEXT("Awning_Chain_%d"), Step)); }
+            }
+            if (W->BounceAt > 0 && Now - W->BounceAt > .5) { W->BounceAt = -1; UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_AWNING_FLIGHT next=%d at=%s vel=%s"), W->Next, *L.ToCompactString(), *Chuck->GetVelocity().ToCompactString()); }
+            FVector Target;
+            if (W->Next < W->Chain.Num()) Target = All[W->Chain[W->Next]].At(.5f, .45f);
+            else Target = FVector(Fx - 260.f, All[W->Chain.Last()].At(.5f, .5f).Y, W->TopZ + 300.f);
+            FVector D = Target - L; D.Z = 0;
+            // over this one already (coming down onto it): steer on for the next (the bounce takes the stick as he lands)
+            float Sz, Su, Sv;
+            if (W->Next < W->Chain.Num() && Chuck->GetVelocity().Z < 0.f && Aw->SurfaceAt(W->Chain[W->Next], L, -15.f, Sz, Su, Sv))
+            {
+                Target = W->Next + 1 < W->Chain.Num() ? All[W->Chain[W->Next + 1]].At(.5f, .45f) : FVector(Fx - 260.f, Target.Y, W->TopZ + 300.f);
+                D = Target - L; D.Z = 0;
+            }
+            Chuck->SetTestHoldWorld(D.Size() > 25.f ? D.GetSafeNormal() : FVector::ZeroVector);
+            const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround();
+            if (W->Next == 0 && bGround && Now - W->StuckAt > .7)
+            {
+                if (FMath::Abs(static_cast<float>(L.Y) - W->LastY) < 4.f) Chuck->JumpPressed();
+                W->LastY = static_cast<float>(L.Y); W->StuckAt = Now;
+            }
+            if (bGround && W->Next > 1 && Feet > W->TopZ + 150.f && L.X < Fx) W->bRoof = true;
+            if (W->bRoof || T > 40.0 || (bGround && W->Next > 0 && Feet < CurbH + 40.f))
+            {
+                if (W->bRoof) Shot(TEXT("Awning_Roof"));
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_AWNING_CHAIN crates=%d stall=%d bounces=%d steps=%x of=%d roof=%d feet=%.0f top=%.0f at=%s seconds=%.1f"),
+                    W->bCrates, W->bStall, B, W->StepsHit, W->Chain.Num(), W->bRoof, Feet, W->TopZ, *L.ToCompactString(), T);
+                W->Failures += !(W->bCrates && W->bStall && W->bRoof && W->Chained >= 2);
+                Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetTestJumpHeld(false);
+                W->Phase = 7; W->StepAt = Now; W->Hold = 5;
+            }
+            return;
+        }
+        if (W->Phase == 7) { const bool bSag = Aw->GetMaxSag() > 8.f; W->Failures += !bSag; Quit(Note().Replace(TEXT("sheets=0"), *FString::Printf(TEXT("sheets=%d"), All.Num())) + FString::Printf(TEXT(" sag=%d"), bSag ? 1 : 0)); return; }
+    }, 1.f / 60.f, true);
+}
+
+// -ChuckChultTest -ChuckCitySewerTest (Claude, 2026-12-09; CITY.md building order 8 and 9): the night city's single
+// cigarettes are placed; in the works pit he walks off the edge of the open grate's shaft (no prompt, the user), drops to
+// the tunnel's floor, and climbs the shaft's ladder back out onto the pit (stills: CitySewer/).
+void ReviewCitySewer(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    using namespace City;
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CitySewerWorks"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Cigs = 0, Sanity0 = 0;
+                  bool bDone = false, bBelow = false, bClimbed = false, bAlive = false, bHung = false; float MinFeet = 1e9f; double HungAt = 0; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        ACitySetting* S = ACitySetting::Get(World);
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CitySewer/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W, Chuck](const FString& Note)
+        {
+            W->bDone = true; Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        if (!S) { if (T > 20) { W->Failures++; Quit(TEXT("city=0")); } return; }
+        const FVector Top = ACitySetting::SewerShaftTop();
+        const float Bottom = ACitySetting::SewerShaftBottom();
+        const FVector L = CityLocal(Chuck->GetActorLocation());
+        const float Feet = static_cast<float>(L.Z) - 36.65f;
+        W->MinFeet = FMath::Min(W->MinFeet, Feet);
+        if (W->Phase == 0)   // built: the cigarettes; then on the pit's floor south of the grate, facing it
+        {
+            if (T < 3.0) return;
+            W->Cigs = ACigarettePickup::CountInWorld(World);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CIGARETTE_POCKETS pockets=%d live=%d"), S->GetCigPockets().Num(), W->Cigs);
+            W->Failures += S->GetCigPockets().Num() < 10 || W->Cigs < 10;
+            // (from the east, the side away from the ladder: walking in over the ladder's top he takes the ladder down instead)
+            Chuck->ResetAtLocation(CityWorld(Top + FVector(170.f, -40.f, 36.65f + 2.f)));
+            Chuck->SetActorRotation(FRotator(0, 180.f, 0)); Chuck->Recenter();
+            W->Sanity0 = Chuck->GetSanity();
+            W->Phase = 1; W->StepAt = Now; return;
+        }
+        if (W->Phase == 1)   // a look at the open grate, then he walks to it and over the edge
+        {
+            if (T < 1.0) return;
+            if (T < 1.05) { Shot(TEXT("Sewer_Grate")); W->Hold = 3; return; }
+            FVector D = Top - L; D.Z = 0;
+            Chuck->SetTestHoldWorld(D.GetSafeNormal());
+            // walking off the edge he catches it and hangs (his edge grab); the dodge lets go, as a player would
+            if (Chuck->IsHanging()) { if (!W->bHung) { W->bHung = true; W->HungAt = Now; Shot(TEXT("Sewer_Hang")); } if (Now - W->HungAt > .8) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->TestDodge(); } return; }
+            if (Feet < Top.Z - 150.f && T < 30.0) { W->Phase = 2; W->StepAt = Now; }
+            else if (T > 12.0) { UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_DROP dropped=0 feet=%.0f at=%s gait=%s"), Feet, *L.ToCompactString(), Chuck->GetGaitName()); W->Failures++; Quit(TEXT("dropped=0")); }
+            return;
+        }
+        if (W->Phase == 2)   // falling; landed on the tunnel's floor
+        {
+            Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            if (T > 1.0 && T < 1.05) Shot(TEXT("Sewer_Falling"));
+            if (Chuck->GetCharacterMovement()->IsMovingOnGround() && T > .5)
+            {
+                if (T < 3.0) return;
+                W->bBelow = Feet < Bottom + 20.f;
+                W->bAlive = !Chuck->IsAstral() && Chuck->GetFallDeaths() == 0;
+                Chuck->SetActorRotation(FRotator(0, 180.f, 0)); Chuck->Recenter();
+                W->Hold = 4; Shot(TEXT("Sewer_Tunnel"));
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_DROP dropped=1 below=%d alive=%d sanity=%d->%d feet=%.0f at=%s"), W->bBelow, W->bAlive, W->Sanity0, Chuck->GetSanity(), Feet, *L.ToCompactString());
+                W->Phase = 3; W->StepAt = Now;
+            }
+            else if (T > 8.0) { W->Failures++; Quit(TEXT("landed=0")); }
+            return;
+        }
+        if (W->Phase == 3)   // to the ladder's foot (on the shaft's -Y wall) and up it, out onto the pit
+        {
+            const FVector Foot(Top.X, Top.Y - 90.f + 20.5f, Bottom);
+            FVector D = Foot - L; D.Z = 0;
+            Chuck->SetTestHoldWorld(D.Size() > 15.f && Feet < Bottom + 20.f ? D.GetSafeNormal() : FVector(0, -1, 0));
+            if (T > 3.0 && T < 3.05) Shot(TEXT("Sewer_Ladder"));
+            W->bClimbed = Chuck->GetCharacterMovement()->IsMovingOnGround() && Feet > Top.Z - 20.f && L.Y < Top.Y - 90.f;
+            if (W->bClimbed || T > 25.0)
+            {
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_CLIMB climbed=%d feet=%.0f at=%s seconds=%.1f"), W->bClimbed, Feet, *L.ToCompactString(), T);
+                W->Failures += !(W->bBelow && W->bAlive && W->bClimbed);
+                Quit(FString::Printf(TEXT("cigarettes=%d hung=%d dropped=1 below=%d alive=%d climbed=%d"), W->Cigs >= 10, W->bHung, W->bBelow, W->bAlive, W->bClimbed));
+            }
+            return;
+        }
+    }, 1.f / 60.f, true);
+}
+
+// The sewer walk (2026-12-09, CitySewer.cpp, CITY.md S1-S2): from the canal's start along the way through (the route the
+// build records) to hall 2, jumping the walk's gaps; a look at each place; then into the water, which must take him (an
+// Astral death) and re-form him at the sewer's nearest spot. The rats are counted and then sent away so they don't
+// decide the walk.
+void ReviewCitySewerWalk(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    using namespace City;
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CitySewerCanal"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0, WayAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Way = 0, Reached = 0, Rats = 0, Deaths0 = 0;
+                  bool bDone = false, bJumped = false, bSwallowed = false, bReformed = false, bMusic = false; float Fps = 0; int32 Frames = 0; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        ACitySetting* S = ACitySetting::Get(World);
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CitySewer/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W, Chuck](const FString& Note)
+        {
+            W->bDone = true; Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetTestJumpHeld(false);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_WALK_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        if (!S) { if (T > 20) { W->Failures++; Quit(TEXT("city=0")); } return; }
+        const FVector L = CityLocal(Chuck->GetActorLocation());
+        const float Feet = static_cast<float>(L.Z) - 36.65f;
+        const auto& Route = S->GetSewerRoute();
+        if (W->Phase == 0)   // built; the rats counted and sent away; a look down canal A
+        {
+            if (T < 3.0) return;
+            W->Rats = S->GetSewerRats();
+            int32 Standing = 0;
+            const TArray<TWeakObjectPtr<AEnemyRat>> RatsNow = AEnemyRat::All();   // (a copy: destroying one takes it off the list)
+            for (const TWeakObjectPtr<AEnemyRat>& R : RatsNow)
+                if (R.IsValid() && InCitySewer(R->GetActorLocation()))
+                {
+                    const bool bUp = CityLocal(R->GetActorLocation()).Z > CitySewerWalkZ() - 10.f; Standing += bUp;
+                    if (!bUp) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RAT_LOW at=%s"), *CityLocal(R->GetActorLocation()).ToCompactString());
+                    R->Destroy();
+                }
+            W->bMusic = CityMusicPart(Chuck->GetActorLocation()) == 1;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_START route=%d rats=%d standing=%d in_sewer=%d music_part=%d at=%s"), Route.Num(), W->Rats, Standing, InCitySewer(Chuck->GetActorLocation()), CityMusicPart(Chuck->GetActorLocation()), *L.ToCompactString());
+            W->Failures += Route.Num() < 12 || W->Rats < 8 || Standing < W->Rats || !InCitySewer(Chuck->GetActorLocation()) || !W->bMusic;
+            W->Deaths0 = Chuck->GetFallDeaths();
+            { float FromX = 0.f; if (FParse::Value(FCommandLine::Get(), TEXT("ChuckSewerFromX="), FromX)) { Chuck->ResetAtLocation(CityWorld(FVector(FromX, 5700.f, CitySewerWalkZ() + 38.65f))); Chuck->SetActorRotation(FRotator(0, 180.f, 0)); Chuck->Recenter(); } }
+            Shot(TEXT("Walk_CanalA")); W->Hold = 3;
+            W->Phase = 1; W->StepAt = W->WayAt = Now; return;
+        }
+        if (W->Phase == 1)   // along the route
+        {
+            W->Fps += 1.f / FMath::Max(World->GetDeltaSeconds(), .001f); ++W->Frames;
+            if (W->Frames % 30 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_TRACE way=%d at=%s gait=%s v=%.0f"), W->Way, *L.ToCompactString(), Chuck->GetGaitName(), Chuck->GetVelocity().Size2D());
+            if (Chuck->GetFallDeaths() != W->Deaths0 || Chuck->IsAstral())
+            {
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_WALK fell=1 way=%d at=%s"), W->Way, *L.ToCompactString());
+                W->Failures++; Quit(FString::Printf(TEXT("reached=%d of=%d fell=1"), W->Reached, Route.Num())); return;
+            }
+            if (W->Way >= Route.Num())
+            {
+                Chuck->SetTestHoldWorld(FVector::ZeroVector);
+                Shot(TEXT("Walk_Hall2")); W->Hold = 3;
+                W->Phase = 2; W->StepAt = Now; return;
+            }
+            const auto& Way = Route[W->Way];
+            FVector D = Way.P - L; D.Z = 0;
+            Chuck->SetTestHoldWorld(D.GetSafeNormal()); Chuck->SetRunHeld(true);   // (running, as a player would: the run toggle)
+            // a gap: jump from the walk's broken edge (the next point is the far side)
+            if (Way.bJump && D.Size() < 150.f && !W->bJumped && Chuck->GetCharacterMovement()->IsMovingOnGround()) { Chuck->Jump(); W->bJumped = true; }
+            if (D.Size() < 45.f && FMath::Abs(Feet - Way.P.Z) < 60.f)
+            {
+                ++W->Reached; ++W->Way; W->bJumped = false; W->WayAt = Now;
+                // a sharp turn next (onto a catwalk, round a corner): he steadies first, as a player would
+                if (W->Way < Route.Num() && !Route[W->Way].bJump)
+                {
+                    const FVector Next = (Route[W->Way].P - Way.P).GetSafeNormal2D();
+                    if (FVector::DotProduct(Next, Chuck->GetVelocity().GetSafeNormal2D()) < .7f) { Chuck->SetTestHoldWorld(FVector::ZeroVector); W->Hold = 25; return; }
+                }
+                if (W->Way == 4) { Shot(TEXT("Walk_Hall1")); W->Hold = 3; }
+                if (W->Way == 9) { Shot(TEXT("Walk_Turn")); W->Hold = 3; }
+                if (W->Way == 13) { Shot(TEXT("Walk_CanalC")); W->Hold = 3; }
+                return;
+            }
+            if (Now - W->WayAt > 25.0)
+            {
+                Shot(TEXT("Walk_Stuck"));
+                { FHitResult H; const FVector From = Chuck->GetActorLocation(); const FVector To = From + CityWorld(Way.P).GetSafeNormal2D() * 0.f + (CityWorld(Way.P) - From).GetSafeNormal2D() * 120.f;
+                  FCollisionQueryParams Q; Q.AddIgnoredActor(Chuck);
+                  for (const float Up : {-34.f, -30.f, -25.f, -15.f, 0.f, 20.f})
+                      if (World->LineTraceSingleByChannel(H, From + FVector(0, 0, Up), To + FVector(0, 0, Up), ECC_Pawn, Q)) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_BLOCK up=%.0f actor=%s comp=%s at=%s n=%s"), Up, *GetNameSafe(H.GetActor()), *GetNameSafe(H.GetComponent()), *CityLocal(H.ImpactPoint).ToCompactString(), *H.ImpactNormal.ToCompactString());
+                  { auto* M = Chuck->GetCharacterMovement(); const FFindFloorResult& Fl = M->CurrentFloor;
+                    FHitResult SH; const bool bSweep = World->SweepSingleByChannel(SH, From, To, FQuat::Identity, ECC_Pawn, Chuck->GetCapsuleComponent()->GetCollisionShape(), Q);
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_STUCKINFO vel=%s mode=%d floor=%s walkable=%d sweep=%d sweep_comp=%s sweep_at=%s sweep_n=%s acc=%s maxwalk=%.0f maxspeed=%.0f"), *M->Velocity.ToCompactString(), (int32)M->MovementMode, *GetNameSafe(Fl.HitResult.GetComponent()), Fl.IsWalkableFloor(), bSweep, *GetNameSafe(SH.GetComponent()), *CityLocal(SH.ImpactPoint).ToCompactString(), *SH.ImpactNormal.ToCompactString(), *M->GetCurrentAcceleration().ToCompactString(), M->MaxWalkSpeed, M->GetMaxSpeed()); }
+                  for (TActorIterator<AActor> It(World); It; ++It) if (*It != Chuck && FVector::Dist(It->GetActorLocation(), From) < 400.f) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_NEAR %s class=%s d=%.0f at=%s"), *It->GetName(), *It->GetClass()->GetName(), FVector::Dist(It->GetActorLocation(), From), *CityLocal(It->GetActorLocation()).ToCompactString());
+                  UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_STATE helpless=%d hanging=%d sanity=%d"), Chuck->IsHelpless(), Chuck->IsHanging(), Chuck->GetSanity());
+                  if (World->LineTraceSingleByChannel(H, From, To, ECC_Visibility, Q)) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_BLOCK actor=%s comp=%s at=%s"), *GetNameSafe(H.GetActor()), *GetNameSafe(H.GetComponent()), *CityLocal(H.ImpactPoint).ToCompactString()); }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_WALK stuck way=%d target=%s at=%s gait=%s"), W->Way, *Way.P.ToCompactString(), *L.ToCompactString(), Chuck->GetGaitName());
+                W->Failures++; Quit(FString::Printf(TEXT("reached=%d of=%d stuck=1"), W->Reached, Route.Num())); return;
+            }
+            return;
+        }
+        if (W->Phase == 2)   // hall 2 reached: off the walk into the drain's water beside him
+        {
+            if (T < 1.0) return;
+            const float Fps = W->Frames ? W->Fps / W->Frames : 0.f;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_WALK reached=%d of=%d fps=%.0f at=%s"), W->Reached, Route.Num(), Fps, *L.ToCompactString());
+            Chuck->ResetAtLocation(CityWorld(FVector(15000.f, 10100.f + 230.f, CitySewerWalkZ() + 36.65f + 2.f)));
+            Chuck->SetActorRotation(FRotator(0, -90.f, 0)); Chuck->Recenter();
+            W->Phase = 3; W->StepAt = Now; return;
+        }
+        if (W->Phase == 3)   // walk off into the water: it takes him, and he re-forms at the sewer's spot
+        {
+            if (!W->bSwallowed) Chuck->SetTestHoldWorld(FVector(0, -1, 0));
+            if (Chuck->IsHanging()) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->TestDodge(); }
+            if (!W->bSwallowed && (Chuck->GetFallDeaths() != W->Deaths0 || Chuck->IsAstral())) { W->bSwallowed = true; Chuck->SetTestHoldWorld(FVector::ZeroVector); }
+            if (W->bSwallowed && !Chuck->IsAstral() && Chuck->GetCharacterMovement()->IsMovingOnGround() && T > 2.0)
+            {
+                W->bReformed = InCitySewer(Chuck->GetActorLocation()) && Feet > CitySewerWalkZ() - 20.f;
+                Shot(TEXT("Walk_Reformed"));
+                W->Failures += !W->bReformed;
+                Quit(FString::Printf(TEXT("reached=%d of=%d rats=%d music=%d swallowed=1 reformed=%d at=%s"), W->Reached, S->GetSewerRoute().Num(), W->Rats, W->bMusic, W->bReformed, *L.ToCompactString()));
+                return;
+            }
+            if (T > 20.0) { W->Failures++; Quit(FString::Printf(TEXT("reached=%d swallowed=%d reformed=0 at=%s feet=%.0f"), W->Reached, W->bSwallowed, *L.ToCompactString(), Feet)); }
+            return;
         }
     }, 1.f / 60.f, true);
 }
