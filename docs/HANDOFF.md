@@ -40,8 +40,14 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     hall to a catwalk under a round grate with the street's light through it; ten rats on the walks (they keep off
     the water). The water is a fall: he re-forms at the sewer's nearest spot (three new spots). The sewer track plays
     below ground.
-  - **Not yet built:** the toxic works (S3), the alligator and the way up (S4), and the day city (at least Chult up to
-    the canyon's size: the user, December 9).
+  - **The toxic works (December 10; CITY.md S3, `CitySewer.cpp` `BuildToxicWorks`):** through hall 2's open gate an
+    iron tunnel ramps down to a tall works chamber where an outfall pours glowing sludge into channels across the floor
+    (one jumped, one crossed on a steel plate); sludge slows him to under half speed and costs a Sanity point every
+    1.2 s. South of it the cistern's floor has fallen into the Astral: 18 landings and three rests, 95 cm apart, in four
+    legs, to a ledge and a passage ending at a shut gate (S4). A fall re-forms him by the cistern's door (new spots City
+    Sewer Toxic Works and City Sewer Cistern). New material `M_CitySludge`; trial `citySewerToxic`. Package verified (`Local/verify-package-20261210-044559.log`: 60 steps, VERIFIED_ALL; hero passed on its retry) and promoted as **SewerToxic**. Not played by hand.
+  - **Not yet built:** the alligator and the way up (S4), and the day city (at least Chult up to the canyon's size: the
+    user, December 9).
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
     on its retry) and promoted as **SewerCanal**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).

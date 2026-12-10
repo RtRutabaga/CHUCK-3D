@@ -3030,6 +3030,8 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     if (!OwnsCapsule()) Movement->MaxWalkSpeed = IsSprinting() ? SprintSpeed : bStrafe ? (bRunHeld ? StrafeRunSpeed : StrafeSpeed) : (bRunHeld ? RunSpeed : WalkSpeed);
     // The Feywild's pollen (2026-11-21): half speed while on the ground in a bed, at once and only while there.
     if (!OwnsCapsule() && Movement->IsMovingOnGround()) Movement->MaxWalkSpeed *= FeyGroundSpeedScale(Location);
+    // The city sewer's toxic sludge (2026-12-10, CITY.md S3): the same slowing, while he stands in it.
+    if (!OwnsCapsule() && Movement->IsMovingOnGround()) Movement->MaxWalkSpeed *= CityGroundSpeedScale(Location, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
     Movement->MaxAcceleration = IsSprinting() ? SprintAcceleration : 550.f;
     // Strafing: the facing is held down the camera (Counter-Strike style)
     // instead of turning toward the movement.

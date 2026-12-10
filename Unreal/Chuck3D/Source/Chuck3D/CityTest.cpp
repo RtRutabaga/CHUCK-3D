@@ -135,7 +135,7 @@ void ReviewCityTour(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 const float Off = static_cast<float>(FVector::Dist2D(At, CitySpotWorld(W->Spot)));
                 const float Back = static_cast<float>(FVector::Dist2D(Chuck->GetAreaStartLocation(), CitySpotWorld(W->Spot)));
                 // (2026-12-10) the sewer's spots stand under the street: in the sewer on its walks
-                const bool bLevel = CityLocal(At).Z > 0.f || (InCitySewer(At) && CityLocal(At).Z > CitySewerWalkZ() - 10.f);
+                const bool bLevel = CityLocal(At).Z > 0.f || InCitySewer(At);
                 const bool bOk = bGround && InCity(At) && Off < 60.f && Back < 1.f && bLevel;
                 W->Failures += !bOk;
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOUR_SPOT key=%s pass=%d ground=%d off=%.0f respawn_off=%.0f at=%s"), Sp.Key, bOk ? 1 : 0, bGround ? 1 : 0, Off, Back, *CityLocal(At).ToCompactString());
@@ -997,7 +997,8 @@ void ReviewCitySewerWalk(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             for (const TWeakObjectPtr<AEnemyRat>& R : RatsNow)
                 if (R.IsValid() && InCitySewer(R->GetActorLocation()))
                 {
-                    const bool bUp = CityLocal(R->GetActorLocation()).Z > CitySewerWalkZ() - 10.f; Standing += bUp;
+                    const FVector Rl = CityLocal(R->GetActorLocation());
+                    const bool bUp = Rl.Z > (Rl.X < 13700.f ? CitySewerWorksZ() : CitySewerWalkZ()) - 10.f; Standing += bUp;   // (S3's on the works' floor)
                     if (!bUp) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RAT_LOW at=%s"), *CityLocal(R->GetActorLocation()).ToCompactString());
                     R->Destroy();
                 }
@@ -1084,6 +1085,153 @@ void ReviewCitySewerWalk(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 return;
             }
             if (T > 20.0) { W->Failures++; Quit(FString::Printf(TEXT("reached=%d swallowed=%d reformed=0 at=%s feet=%.0f"), W->Reached, W->bSwallowed, *L.ToCompactString(), Feet)); }
+            return;
+        }
+    }, 1.f / 60.f, true);
+}
+
+// The toxic works (2026-12-10, CitySewer.cpp BuildToxicWorks, CITY.md S3): from hall 2 through the open gate, down the ramp,
+// across the works (channel A jumped, channel B crossed on its plate), into the cistern and along its jumps to the exit
+// ledge, at a run; then straight through channel B, where he must go slower and be burnt; then off the exit ledge into the
+// Astral, which must kill him and re-form him at the cistern's spot. The rats are sent away first.
+void ReviewCitySewerToxic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    using namespace City;
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CitySewerHall"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0, WayAt = 0, BurnAt = -10; int32 Phase = 0, Failures = 0, Hold = 0, Way = 0, Reached = 0, Deaths0 = 0, Jumps = 0, Burns0 = 0, LastBurns = 0, InN = 0, OutN = 0, Sanity0 = 0;
+                  bool bDone = false, bJumped = false, bFell = false, bReformed = false, bSlow = false; float Fps = 0, In = 0, Out = 0; int32 Frames = 0; TArray<ACitySetting::FSewerWay> Route; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        ACitySetting* S = ACitySetting::Get(World);
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CitySewer/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W, Chuck](const FString& Note)
+        {
+            W->bDone = true; Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetTestJumpHeld(false);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOXIC_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        if (!S) { if (T > 20) { W->Failures++; Quit(TEXT("city=0")); } return; }
+        const FVector L = CityLocal(Chuck->GetActorLocation());
+        const float Half = Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        const float Feet = static_cast<float>(L.Z) - Half;
+        const FVector FeetW = Chuck->GetActorLocation() - FVector(0, 0, Half);
+        if (W->Phase == 0)   // built; the rats sent away; the sludge where it should be
+        {
+            if (T < 3.0) return;
+            const TArray<TWeakObjectPtr<AEnemyRat>> RatsNow = AEnemyRat::All();   // (a copy: destroying one takes it off the list)
+            for (const TWeakObjectPtr<AEnemyRat>& R : RatsNow) if (R.IsValid() && InCitySewer(R->GetActorLocation())) R->Destroy();
+            const float WZ = CitySewerWorksZ();
+            const bool bInB = CitySewerSludgeAt(CityWorld(FVector(10000.f, 9270.f, WZ + 1.f))), bPlate = CitySewerSludgeAt(CityWorld(FVector(9700.f, 9280.f, WZ + 3.f)));
+            const bool bDry = CitySewerSludgeAt(CityWorld(FVector(10000.f, 8700.f, WZ))), bPool = CitySewerSludgeAt(CityWorld(FVector(10450.f, 10950.f, WZ + 35.f)));
+            W->Route = S->GetWorksRoute();
+            W->Route.Insert(ACitySetting::FSewerWay{FVector(14300.f, 10350.f, CitySewerWalkZ()), false}, 0);
+            int32 Jumps = 0; for (const auto& Wy : W->Route) Jumps += Wy.bJump;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOXIC_START route=%d jumps=%d sludge_b=%d plate=%d dry_spot=%d pool=%d music_part=%d at=%s"), W->Route.Num(), Jumps, bInB, bPlate, bDry, bPool, CityMusicPart(Chuck->GetActorLocation()), *L.ToCompactString());
+            W->Failures += W->Route.Num() < 25 || Jumps < 18 || !bInB || bPlate || bDry || !bPool || CityMusicPart(Chuck->GetActorLocation()) != 1;
+            W->Deaths0 = Chuck->GetFallDeaths();
+            { int32 From = 0; if (FParse::Value(FCommandLine::Get(), TEXT("ChuckToxicFrom="), From) && W->Route.IsValidIndex(From - 1)) { const auto& P = W->Route[From - 1]; Chuck->ResetAtLocation(CityWorld(P.P + FVector(0, 0, Half + 2.f))); Chuck->Recenter(); W->Way = From; } }
+            W->Phase = 1; W->StepAt = W->WayAt = Now; return;
+        }
+        if (W->Phase == 1)   // along the route, at a run, jumping where it says
+        {
+            W->Fps += 1.f / FMath::Max(World->GetDeltaSeconds(), .001f); ++W->Frames;
+            if (W->Frames % 30 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOXIC_TRACE way=%d at=%s gait=%s v=%.0f"), W->Way, *L.ToCompactString(), Chuck->GetGaitName(), Chuck->GetVelocity().Size2D());
+            if (Chuck->GetFallDeaths() != W->Deaths0 || Chuck->IsAstral())
+            {
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOXIC_WALK fell=1 way=%d at=%s"), W->Way, *L.ToCompactString());
+                W->Failures++; Quit(FString::Printf(TEXT("reached=%d of=%d fell_on_route=1"), W->Reached, W->Route.Num())); return;
+            }
+            if (W->Way >= W->Route.Num())
+            {
+                Chuck->SetTestHoldWorld(FVector::ZeroVector);
+                Shot(TEXT("Toxic_Exit")); W->Hold = 3;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOXIC_WALK reached=%d of=%d jumps=%d fps=%.0f sanity=%d at=%s"), W->Reached, W->Route.Num(), W->Jumps, W->Frames ? W->Fps / W->Frames : 0.f, Chuck->GetSanity(), *L.ToCompactString());
+                W->Phase = 2; W->StepAt = Now; return;
+            }
+            const auto& Way = W->Route[W->Way];
+            FVector D = Way.P - L; D.Z = 0;
+            Chuck->SetTestHoldWorld(D.GetSafeNormal()); Chuck->SetRunHeld(true);
+            if (Way.bJump && D.Size() < Way.JumpFrom && !W->bJumped && Chuck->GetCharacterMovement()->IsMovingOnGround()) { Chuck->Jump(); W->bJumped = true; ++W->Jumps; }
+            if (D.Size() < 45.f && FMath::Abs(Feet - Way.P.Z) < 40.f && Chuck->GetCharacterMovement()->IsMovingOnGround())
+            {
+                ++W->Reached; ++W->Way; W->bJumped = false; W->WayAt = Now;
+                // a turn next: he steadies first on the landing, as a player would
+                if (W->Way < W->Route.Num())
+                {
+                    const FVector Next = (W->Route[W->Way].P - Way.P).GetSafeNormal2D();
+                    if (FVector::DotProduct(Next, Chuck->GetVelocity().GetSafeNormal2D()) < .7f) { Chuck->SetTestHoldWorld(FVector::ZeroVector); W->Hold = 25; }
+                }
+                if (W->Way == 3) { Shot(TEXT("Toxic_Ramp")); W->Hold = FMath::Max(W->Hold, 3); }
+                if (W->Way == 4) { Shot(TEXT("Toxic_Works")); W->Hold = FMath::Max(W->Hold, 3); }
+                if (W->Way == 6) { Shot(TEXT("Toxic_Plate")); W->Hold = FMath::Max(W->Hold, 3); }
+                if (W->Way == 9) { Shot(TEXT("Toxic_Cistern")); W->Hold = FMath::Max(W->Hold, 3); }
+                if (W->Way == 18) { Shot(TEXT("Toxic_RestB")); W->Hold = FMath::Max(W->Hold, 3); }
+                return;
+            }
+            if (Now - W->WayAt > 20.0)
+            {
+                Shot(TEXT("Toxic_Stuck"));
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOXIC_WALK stuck way=%d target=%s at=%s gait=%s v=%s"), W->Way, *Way.P.ToCompactString(), *L.ToCompactString(), Chuck->GetGaitName(), *Chuck->GetVelocity().ToCompactString());
+                W->Failures++; Quit(FString::Printf(TEXT("reached=%d of=%d stuck=1"), W->Reached, W->Route.Num())); return;
+            }
+            return;
+        }
+        if (W->Phase == 2)   // straight through channel B, away from the plate: slower in it, and burnt
+        {
+            if (T < .5) return;
+            if (W->InN + W->OutN == 0 && W->Sanity0 == 0)
+            {
+                Chuck->ResetAtLocation(CityWorld(FVector(10000.f, 9750.f, CitySewerWorksZ() + Half + 2.f))); Chuck->SetActorRotation(FRotator(0, -90.f, 0)); Chuck->Recenter();
+                Chuck->SetSanity(AChuckCharacter::MaxSanity); W->Sanity0 = Chuck->GetSanity(); W->Burns0 = W->LastBurns = S->GetSludgeBurns(); W->StepAt = Now; return;
+            }
+            Chuck->SetTestHoldWorld(FVector(0, -1, 0)); Chuck->SetRunHeld(true);
+            { const int32 Bn = S->GetSludgeBurns(); if (Bn != W->LastBurns) { W->LastBurns = Bn; W->BurnAt = Now; } }   // (each burn's flinch is left out)
+            const bool bIn = CitySewerSludgeAt(FeetW) && Chuck->GetCharacterMovement()->IsMovingOnGround();
+            const float V = static_cast<float>(Chuck->GetVelocity().Size2D());
+            if (T > .8 && Now - W->BurnAt > .35)
+            {
+                if (bIn) { W->In += V; ++W->InN; if (W->InN == 10) { Shot(TEXT("Toxic_Sludge")); } }
+                else if (W->InN == 0) { W->Out += V; ++W->OutN; }
+            }
+            if (L.Y < 9050.f || T > 6.0)
+            {
+                const float In = W->InN ? W->In / W->InN : 0.f, Out = W->OutN ? W->Out / W->OutN : 0.f;
+                const int32 Burns = S->GetSludgeBurns() - W->Burns0;
+                W->bSlow = W->InN > 5 && In < Out * .6f;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TOXIC_SLUDGE out=%.0f in=%.0f frames_in=%d burns=%d sanity=%d->%d"), Out, In, W->InN, Burns, W->Sanity0, Chuck->GetSanity());
+                W->Failures += !W->bSlow || Burns < 1 || Chuck->GetSanity() >= W->Sanity0;
+                W->Burns0 = Burns;
+                Chuck->SetSanity(AChuckCharacter::MaxSanity); Chuck->SetTestHoldWorld(FVector::ZeroVector);
+                Chuck->ResetAtLocation(CityWorld(FVector(11250.f, 6190.f, CitySewerWorksZ() - 50.f + Half + 2.f))); Chuck->SetActorRotation(FRotator(0, 180.f, 0)); Chuck->Recenter();
+                W->Deaths0 = Chuck->GetFallDeaths();
+                W->Phase = 3; W->StepAt = Now;
+            }
+            return;
+        }
+        if (W->Phase == 3)   // off the exit ledge's west edge into the Astral: it kills him; he re-forms by the cistern's door
+        {
+            if (T < .6) return;
+            if (!W->bFell) Chuck->SetTestHoldWorld(FVector(-1, 0, 0));
+            if (Chuck->IsHanging()) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->TestDodge(); }
+            if (!W->bFell && (Chuck->GetFallDeaths() != W->Deaths0 || Chuck->IsAstral())) { W->bFell = true; Chuck->SetTestHoldWorld(FVector::ZeroVector); }
+            if (W->bFell && !Chuck->IsAstral() && Chuck->GetCharacterMovement()->IsMovingOnGround() && T > 2.5)
+            {
+                W->bReformed = FVector::Dist2D(L, FVector(10000.f, 8700.f, 0.f)) < 100.f && FMath::Abs(Feet - CitySewerWorksZ()) < 20.f;
+                Shot(TEXT("Toxic_Reformed"));
+                W->Failures += !W->bReformed;
+                Quit(FString::Printf(TEXT("reached=%d of=%d jumps=%d sludge_slow=%d burns=%d fell=1 reformed=%d at=%s"), W->Reached, W->Route.Num(), W->Jumps, W->bSlow, W->Burns0, W->bReformed, *L.ToCompactString()));
+                return;
+            }
+            if (T > 20.0) { W->Failures++; Quit(FString::Printf(TEXT("reached=%d fell=%d reformed=0 at=%s feet=%.0f"), W->Reached, W->bFell, *L.ToCompactString(), Feet)); }
             return;
         }
     }, 1.f / 60.f, true);

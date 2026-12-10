@@ -2,6 +2,44 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 10 — The sewer's toxic works (S3) (Claude)
+
+- **Asked:** "go ahead and work on the next part when you're able to" (the user asleep; CITY.md building order: the sewer
+  S3 after S1-S2).
+- **Source:** `main` at 93336c3f.
+- **Done:**
+  - **The way down** (`CitySewer.cpp` `BuildToxicWorks`): hall 2's gate stands open; a riveted iron tunnel west of it
+    ramps 3.5 m down (a sloped face: Chuck's step height is 4 cm, so no stairs) to the works.
+  - **The works chamber:** an outfall pouring sludge into a basin, channel A (jumped at a run) and channel B (a steel
+    plate over it), puddles, catwalk and ladder (a cigarette on it), valve wheels, a radiation sign, grates, barrels,
+    pallets, lamps, green glow lights, the roof grate's light shaft; two rats.
+  - **The cistern:** its floor fallen into the Astral; 18 landings (pillars and pipe stubs) and three rests at 95 cm gaps,
+    four legs, three turns, the second half 50 cm lower; sludge on the last rest's far half and pours into the depth;
+    the exit ledge and a passage to a shut gate (S4).
+  - **Sludge** (`CitySewerSludgeAt`, `CityGroundSpeedScale` beside `FeyGroundSpeedScale` in Chuck's tick,
+    `ACitySetting::TickSludge`): .45 speed, a Sanity point every 1.2 s (hiss), the flinch pushing him on through. New
+    material `M_CitySludge` (`Tools/create_city_assets.py`).
+  - **Falls and spots:** the sewer's bounds reach 4.5 m under the works' floor; past them a fall is an Astral death and
+    `UnderCitySewer` sends the respawn to the nearest sewer spot (new City Sewer Toxic Works at the ramp's foot and City
+    Sewer Cistern by the cistern's door). The canals' water check now stops at X 13700 (S3 lies deeper).
+  - Every sewer block now has an underside: `FMapSurf::Box` builds none, so the halls' ceilings and catwalks were open
+    from below and showed the city overhead (seen in the first S3 stills; S1-S2 had it too).
+  - The hall 2 rat moved off the hall spot (the tour had caught a rat biting him there).
+  - Trial `citySewerToxic` (Verify-Package step, now 60): the route at a run with per-point take-off distances
+    (`FSewerWay::JumpFrom`), channel B waded (speed in vs out, burns, Sanity), a fall off the exit ledge.
+- **Contract:** no rig, scale, clip or control change. Chuck's ground speed gains the sludge factor.
+- **Tests actually run (editor):** toxic 0 failures twice (29/29 points, 20 jumps, 60 fps; 222 -> 102 cm/s in sludge,
+  2 burns, 5 -> 3 Sanity; fell, re-formed at 10000/8700); sewer walk 0 failures (19/19, 12 rats standing); tour 0
+  failures (11 spots).
+  - Package `Builds/CitySewerToxicCandidate` (`Local/verify-package-20261210-044559.log`): 60 steps, 182 passes,
+    CHUCK_PACKAGE_VERIFIED_ALL (hero passed on its retry, a known flake). Promoted as **SewerToxic** (receipt names
+    93336c3: built from the working tree before this commit). This commit holds exactly the packaged sources.
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CitySewer/Toxic_*.png`, `Local/city-1210-toxic-t2.log`.
+- **Not tested, and known flaws:** nothing played by hand. The floors are flat untextured concrete and the chamber's far
+  side is dark; the sludge film is a flat sheet with wavering edges (no depth, no flow direction); the pillars are plain
+  boxes; the Astral blocks in the walls read as dark purple boxes. The sprint leap overshoots the landings (by the clip
+  data; not tried). The sludge sound reuses the falls' loop slowed down, the burn the temple's fire hiss.
+
 ## December 9-10 — Awnings, the sewer grate and the sewer's first part (Claude)
 
 - **Asked:** an open sewer grate he drops into, with a ladder, "No prompt" (and: no text prompts ever, he moves to places

@@ -177,8 +177,9 @@ void ACitySetting::Build()
     BuildProps(Props);
     BuildTunnels(Props);
     // (2026-12-09) The sewer under the yard and the highway (CitySewer.cpp, CITY.md S1-S2).
-    FMapSurf Sewer, SewerLook, SewerWater, SewerFalls;
+    FMapSurf Sewer, SewerLook, SewerWater, SewerFalls, SewerSludge, SewerDeep;
     BuildSewer(Sewer, SewerLook, SewerWater, SewerFalls);
+    BuildToxicWorks(Sewer, SewerLook, SewerSludge, SewerDeep);   // (2026-12-10, S3)
     Emit(TEXT("CityBuildings"), Walls, Mat, false, true);
     Emit(TEXT("CityBuildingBlock"), Solid, Mat, true, false)->SetVisibility(false);
     Emit(TEXT("CityGround"), Ground, Mat, true, true);
@@ -190,6 +191,8 @@ void ACitySetting::Build()
         UMaterialInterface* Spill = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_SewerStream.M_SewerStream"));
         Emit(TEXT("CitySewerWater"), SewerWater, Dark, false, false);
         Emit(TEXT("CitySewerFalls"), SewerFalls, Spill, false, false);
+        Emit(TEXT("CitySewerSludge"), SewerSludge, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CitySludge.M_CitySludge")), false, false);
+        Emit(TEXT("CitySewerDeep"), SewerDeep, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth")), false, false);
     }
     BuildMetropolis();
     // The Astral breaks where a street runs out of the city (M_AstralDepth). No hidden walls: buildings or the Astral close it.
@@ -1161,6 +1164,9 @@ const TArray<FCitySpot>& CitySpots()
         {TEXT("CitySewerCanal"), TEXT("City Sewer Canal"), FVector(23000.f, 5700.f, -900.f), 180.f},
         {TEXT("CitySewerJunction"), TEXT("City Sewer Junction"), FVector(20100.f, 5000.f, -900.f), 90.f},
         {TEXT("CitySewerHall"), TEXT("City Sewer Hall"), FVector(15100.f, 10600.f, -900.f), 180.f},
+        // (2026-12-10) S3's: the foot of the ramp into the toxic works, and by the cistern's door
+        {TEXT("CitySewerToxic"), TEXT("City Sewer Toxic Works"), FVector(12150.f, 10100.f, -1250.f), 180.f},
+        {TEXT("CitySewerJumps"), TEXT("City Sewer Cistern"), FVector(10000.f, 8700.f, -1250.f), -90.f},
     };
     return Spots;
 }
@@ -1181,7 +1187,7 @@ FVector CityRespawn(const FVector& World)
     const FVector L = CityLocal(World);
     const TArray<FCitySpot>& Every = CitySpots();
     // (2026-12-09) in the sewer: its nearest spot (they lie along its one way through)
-    if (InCitySewer(World))
+    if (InCitySewer(World) || UnderCitySewer(World))   // (2026-12-10: or fallen out of it into the Astral under the cistern)
     {
         int32 Near = CitySpotOf(TEXT("CitySewerCanal")); double NearD = 1e30;
         for (int32 I = 0; I < Every.Num(); ++I) if (Every[I].At.Z < -200.f) { const double D = FVector::DistSquared(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
@@ -1430,6 +1436,7 @@ void ACitySetting::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     TickRain(FMath::Min(DeltaSeconds, .1f));
     TickTrain(FMath::Min(DeltaSeconds, .1f));
+    TickSludge(FMath::Min(DeltaSeconds, .1f));
 }
 
 // (2026-12-09, CITY.md traffic: "they enter and leave out of sight at the street's ends") The highway runs into a tunnel at

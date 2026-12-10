@@ -67,6 +67,14 @@ bool InCitySewer(const FVector& World);
 /** (2026-12-09) In the sewer and under its walks' level: in its water (a fall, CITY.md). Feet in world space. */
 bool CitySewerWaterSwallows(const FVector& FeetWorld);
 float CitySewerWalkZ();
+/** (2026-12-10) The toxic works' floor (CITY.md S3), 3.5 m under the canals' walks (local Z). */
+float CitySewerWorksZ();
+/** (2026-12-10) Feet (world) in the toxic sludge: on its film or in its pool (it slows him and costs Sanity). */
+bool CitySewerSludgeAt(const FVector& FeetWorld);
+/** Ground speed scale where he stands (world, his capsule's centre): the sludge's .45, otherwise 1. */
+float CityGroundSpeedScale(const FVector& World, float HalfHeight);
+/** (2026-12-10) Under the sewer's footprint (fallen out of it into the Astral under the cistern, say): local XY only. */
+bool UnderCitySewer(const FVector& World);
 /** Which of the user's city tracks plays where he is: 0 the night city, 1 the sewer, 2 the day city (DockGameMode's music). */
 int32 CityMusicPart(const FVector& World);
 /** The first spot "CityArrival" (world, his capsule's centre) and its facing. */
@@ -148,15 +156,25 @@ private:
     void BuildTunnels(FMapSurf& S);
     /** (2026-12-09, CitySewer.cpp) The sewer's first part (CITY.md S1-S2) and its rats. */
     void BuildSewer(FMapSurf& S, FMapSurf& Look, FMapSurf& Water, FMapSurf& Falls);
+    /** (2026-12-10) S3: the stair down from hall 2, the toxic works and the Astral cistern (CitySewer.cpp). */
+    void BuildToxicWorks(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge, FMapSurf& Deep);
     void PlaceSewerRats();
+    void TickSludge(float Dt);
 public:
     /** The sewer's way through (local, on the walks), for the tests: bJump where he jumps a gap to reach it. */
-    struct FSewerWay { FVector P; bool bJump; };
+    struct FSewerWay { FVector P; bool bJump = false; float JumpFrom = 150.f; };   // (JumpFrom: how far from P he takes off)
     const TArray<FSewerWay>& GetSewerRoute() const { return SewerRoute; }
     int32 GetSewerRats() const { return SewerRats.Num(); }
+    /** (2026-12-10) The works' way through and the cistern's jumps (local; bJump: jump to reach it), for the tests. */
+    const TArray<FSewerWay>& GetWorksRoute() const { return WorksRoute; }
+    int32 GetSludgeBurns() const { return SludgeBurns; }
 private:
     TArray<FSewerWay> SewerRoute;
+    TArray<FSewerWay> WorksRoute;
     TArray<FVector> SewerSounds;
+    TArray<FVector> SludgeSounds;
+    float SludgeClock = 0.f, NextBurn = 0.f;
+    int32 SludgeBurns = 0;
     UPROPERTY() TArray<class UAudioComponent*> SewerSpills;
     UPROPERTY() TArray<class AEnemyRat*> SewerRats;
     UPROPERTY() class ACityTraffic* Traffic = nullptr;
@@ -194,3 +212,4 @@ void ReviewCityTraffic(AActor* Owner, class AChuckCharacter* Chuck, int32 Failur
 void ReviewCityAwnings(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCitySewer(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCitySewerWalk(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCitySewerToxic(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);

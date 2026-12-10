@@ -275,7 +275,7 @@ as Chult does: about 350 × 200 m. No district loading.
     walk is on the east side, then both sides for 6 m with a grated catwalk across, then the west side. A turn chamber
     bends the water west. Canal C (S2), the longest, runs west to hall 2; its north walk has fallen in four times
     (1.1 m gaps over the water, to jump), its south walk only in pieces. Hall 2's water ends in a drain; a ladder
-    reaches a catwalk round two walls under its grate; a shut iron gate in its west wall is the way on to S3.
+    reaches a catwalk round two walls under its grate; an iron gate in its west wall (open since S3) is the way on.
     Throughout: brick barrel vaults with ribs, eight barred culverts spilling into the canals (looped water sound),
     caged lamps (shadowed), rusted pipes, crates, drums, pallets. Ten rats on the walks, which no longer walk off
     ledges. In the water (feet 1 m under the walks) he dies as a fall and re-forms at the nearest of the spots City
@@ -287,6 +287,29 @@ as Chult does: about 350 × 200 m. No district loading.
 - **S3, the toxic works** (`sewer-toxic.png`):
   - Sludge slows him and costs Sanity at a steady beat (the 2D game's thorns plus pollen).
   - The Astral jump challenge: committed jumps over Astral gaps between narrow landings, with turns.
+  - **Built (2026-12-10, `CitySewer.cpp` `BuildToxicWorks`):** hall 2's gate now stands open (its lock broken, the
+    leaf swung back). A riveted iron tunnel runs west from it and ramps down 3.5 m to the works (30 x 28 m, 10 m high,
+    brick with iron ribs). A broken outfall in its north wall pours glowing sludge into a walled basin; channel A (about
+    80 cm) runs south from it and is jumped at a run; channel B (160 cm) runs west across the floor to a drain, with a
+    steel plate laid over it as the dry way; puddles by the basin. A catwalk round two walls by a ladder (a cigarette at
+    its end), pipes with valve wheels, a radiation sign, floor grates, barrels, pallets and a round grate in the roof
+    with the street's light. South through a door, the cistern (26 x 28 m): its floor has fallen into the Astral (blocks
+    drifting far below, glowing; Astral blocks broken through its walls up near the roof). From the ledge inside the
+    door, 18 landings (brick pillars 1.2 m square, three rusted pipe stubs, three rests 2.2 m square) with 95 cm gaps
+    lead in four legs and three turns to a ledge in the east wall; the second half is 50 cm lower; sludge covers the
+    third rest's far half and pours from a broken pipe past the second. A passage east ends at a shut gate (S4).
+    - **Sludge** (`M_CitySludge`, `CitySewerSludgeAt`): on the ground in it he moves at .45 speed
+      (`CityGroundSpeedScale`, beside the Feywild's pollen) and loses a Sanity point every 1.2 s with a hiss; each
+      burn's flinch carries him on through, never back into it. It can kill.
+    - **Falls:** below 4.5 m under the works' floor he leaves the sewer and dies as an Astral fall; he re-forms at the
+      new spot City Sewer Cistern by the cistern's door (`UnderCitySewer`), never inside the jumps. A second new spot,
+      City Sewer Toxic Works, stands at the ramp's foot. Two rats roam the works' far corners.
+    - A sprint leap (about 2.7 m by the clip data, not measured) would overshoot the 1.2 m landings: the run's jump
+      is the one that fits (the trial's take-offs land 30-60 cm into each landing).
+    - Trial `citySewerToxic` runs the whole way at a run (29 points, 20 jumps), wades channel B (222 -> 102 cm/s, two
+      burns) and falls off the exit ledge.
+    - Fixed on the way: every sewer block now has an underside (the halls' ceilings and the catwalks were open from
+      below, showing the city overhead).
 - **S4:** the radioactive alligator, then the ladder up into day.
 
 ### Day city (cleaner, grander, jazzy)

@@ -27,6 +27,7 @@ UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" 
                  surface as M_CityStreet's does, RGB tints it: 0 paint (glossy, rain beaded on it), 1 glass (dark,
                  glossy), 2 glow (head, tail and sign lights, a bus's lit inside: emissive), 3 rubber (tyres), 4 chrome,
                  5 plastic trim. Glow (scalar, 1) every emissive kind.
+  M_CitySludge   opaque, lit, two-sided: the sewer's toxic sludge (2026-12-10): green veins drifting, crust, bubbles; emissive.
 With CHUCK_CITY_ONLY=M_CityStreet[,...] only those are rebuilt. A loaded material's graph is cleared and rebuilt.
 """
 import os
@@ -327,6 +328,32 @@ def car(m):
     out(const(m, .5), P.MP_SPECULAR)
 
 
-for name, fn in (('M_CityStreet', street), ('M_CitySky', sky), ('M_CityRain', rain), ('M_CityVoid', void), ('M_CityFar', far), ('M_CityCar', car)):
+# (2026-12-10, CITY.md "Toxic sludge": glowing green, clearly unlike water) The sewer's sludge films, pools and pours
+# (CitySewer.cpp BuildToxicWorks): a glossy dark-green body with bright veins drifting through it and a dull crust in
+# patches; on the pours (steep faces) the veins run downward. Lit, so the lamps glint on it; its glow is its own.
+SLUDGE = NOISE + r'''
+float3 n=normalize(N);float up=saturate(n.z);
+float t=T*Speed;
+float2 q=up>.5?P.xy/55.:float2((P.x+P.y)/40.,P.z/30.+t*2.2);
+float a=F.B(q+float2(t*.35,t*.22));float b=F.B(q*2.3-float2(t*.28,-t*.41)+3.);
+float vein=smoothstep(.42,.78,a*.6+b*.5);
+float crust=smoothstep(.6,.8,F.B(P.xy/80.+7.))*up;
+float2 bc=P.xy/9.;float bub=step(.985,F.H(floor(bc)+floor(t*3.)))*smoothstep(.38,.18,length(frac(bc)-.5))*up;   // a few round bubbles, flickering
+Rough=lerp(.06,.55,crust);
+Glow3=lerp(float3(.12,.45,.02),float3(.5,.85,.1),vein)*lerp(.35,1.5,vein)*(1.-crust*.85)*Glow+bub*float3(.45,.8,.15)*Glow;
+return lerp(float3(.06,.2,.02),float3(.05,.06,.03),crust);
+'''
+
+
+def sludge(m):
+    c = custom(m, SLUDGE, {'P': node(m, unreal.MaterialExpressionWorldPosition), 'N': node(m, unreal.MaterialExpressionVertexNormalWS),
+                           'T': node(m, unreal.MaterialExpressionTime), 'Speed': scalar(m, 'Speed', .35), 'Glow': scalar(m, 'Glow', 1.)},
+               extra=[('Rough', F1), ('Glow3', F3)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_EMISSIVE_COLOR, 'Glow3')
+    out(const(m, .5), P.MP_SPECULAR)
+    m.set_editor_property('two_sided', True)
+
+
+for name, fn in (('M_CityStreet', street), ('M_CitySky', sky), ('M_CityRain', rain), ('M_CityVoid', void), ('M_CityFar', far), ('M_CityCar', car), ('M_CitySludge', sludge)):
     material(name, fn)
 unreal.log('CHUCK_CITY_ASSETS_DONE')

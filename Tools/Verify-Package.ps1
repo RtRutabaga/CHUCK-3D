@@ -594,6 +594,17 @@ if($walkProcess.ExitCode -or
     throw "City sewer walk verification failed. Inspect $walkLog"
 }
 }
+# (2026-12-10, CITY.md S3) The toxic works: the ramp, the sludge channels, the cistern's jumps at a run, the sludge's slowing
+# and burns, and a fall into the Astral re-forming him at the cistern's spot.
+Step 'citySewerToxic' {
+$toxicLog=Join-Path $evidence ('verify-city-sewer-toxic-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$toxicProcess=Start-Game @('-ChuckChultTest','-ChuckCityToxicTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$toxicLog+'"'))
+if($toxicProcess.ExitCode -or
+   !(Select-String -LiteralPath $toxicLog -Pattern 'CHUCK_CITY_TOXIC_TEST failures=0 reached=(\d+) of=\1 jumps=\d+ sludge_slow=1 burns=[1-9]\d* fell=1 reformed=1' -Quiet) -or
+   !(Test-AtLeast $toxicLog 'CHUCK_CITY_TOXIC_START route=(\d+) jumps=(\d+)' @{1=29;2=20})) {
+    throw "City sewer toxic works verification failed. Inspect $toxicLog"
+}
+}
 Step 'phleg' {
 $phlegLog=Join-Path $evidence ('verify-phlegethos-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $phlegProcess=Start-Game @('-ChuckChultTest','-ChuckPhlegethosTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$phlegLog+'"'))
