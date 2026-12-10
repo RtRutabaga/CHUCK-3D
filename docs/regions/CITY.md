@@ -189,6 +189,26 @@ awning is left off that face. Trial `-ChuckCityAwningTest` (package step `cityAw
   - **Built (2026-12-09):** in the pit's far corner the iron grate stands propped open on its hinge over a concrete collar; the shaft drops 8.1 m (a roll on landing, no harm) to a short brick tunnel with a gutter of dark water, a caged lamp and pipes, opening at its west end onto the sewer's first canal (since the S1-S2 build; it was a barred gate before). An iron ladder on the shaft's wall climbs back out. The rain is muffled below. Two sawhorses stand near it, not round it.
   - **Cigarettes (building order 9, built 2026-12-09):** single cigarettes on about every third fire escape's top landing, on each summit, on the roof the awning chain reaches and at the tunnel's mouth (trial citySewer).
 
+- **Look pass (2026-12-10; the user: "much more jazzy ... more run down ... more city dressing", with three references:
+  a wet neon jazz street, a run-down roof and alley, a TMNT sewer):**
+  - **Darker:** moon .12, sky light .7, exposure bias -.85; lit windows dimmer and warmer (some rooms far-lit, curtains,
+    blinds, a TV's blue), the far-window average stopping their shimmer.
+  - **Rain:** 2000 streaks (was 3200), shorter and thinner; wide puddles on the road and pavement, rain rings in them;
+    wet surfaces darker and glossier. The reflections are screen-space (no Lumen): what is off screen is not reflected.
+  - **Photo surfaces (CC0, `Tools/Fetch-CityTextures.ps1`):** Poly Haven asphalt, paving slabs, two red bricks, castle
+    brick (the sewer), damaged plaster; soot streaks, grime low on the walls, salt bloom; rusted metal, chipped paint.
+  - **Dressing (`CityDressing.cpp`):** neon on the jazz and shop streets (fascia words, blade signs, OPEN signs, a sax,
+    a cocktail glass, notes and a coffee cup high on the walls, each with its coloured light); bistro tables, carriage
+    lanterns, benches and planters on the jazz street; 47 autumn maples in iron tree pits (ambientCG leaf clusters,
+    fallen leaves round them); graffiti (ambientCG) on shutters, low walls, the alleys and the viaduct's piers;
+    drainpipes, window AC units, bin bags; steam from four manholes and three striped stacks.
+  - **Fire escapes:** every escape's roof ladder now stands at the end the top stair arrives at (it was always the right
+    end, and the walk along the wall to it crossed the stair hole); shop awnings are split round the drop ladder. Trials
+    `-ChuckCityRoofTest` (every roof ladder from its landing) and `-ChuckCityEscapeTest` (whole climbs, street to roof);
+    the Verify-Package step `cityEscape` runs both.
+  - **Sewer:** lamps 38 cd (were 90), a low green glow off the water under every other lamp, graffiti by the lamps,
+    castle brick and green slime at the waterline; no rain or highway sound underground.
+
 ### Night city layout (first build)
 
 The frame is N1's: X along the arrival street (east), Y across it (north), metres. The whole night city stands at once,

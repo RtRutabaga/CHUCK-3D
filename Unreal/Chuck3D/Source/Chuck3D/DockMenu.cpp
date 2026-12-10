@@ -142,8 +142,12 @@ namespace
         {
             // (2026-12-08, docs/regions/CITY.md) The rainy city: its spots (CitySpots), and Zephyros' throw from his desk.
             FCheckPage& P=Page(TEXT("City"));
-            for(const FCitySpot& Sp : CitySpots()) Column(P).Add({Sp.Label,Sp.Key});
-            Column(P).Add({TEXT("Zephyros Throw (dev)"),TEXT("CityThrow")});
+            // (2026-12-10) in filled columns: a column each squeezed twelve columns into the screen and cut every name
+            TArray<FCheckEntry> All;
+            for(const FCitySpot& Sp : CitySpots()) All.Add({Sp.Label,Sp.Key});
+            All.Add({TEXT("Zephyros Throw (dev)"),TEXT("CityThrow")});
+            const int32 PerCol=FMath::Max(6,FMath::DivideAndRoundUp(All.Num(),3));
+            for(int32 I=0;I<All.Num();++I) { if(I%PerCol==0) Column(P); P.Columns.Last().Add(All[I]); }
         }
         return Pages;
     }
@@ -452,7 +456,7 @@ void ADockHUD::Tick(float DeltaSeconds)
         const TArray<FCheckPage> Pages=CheckpointPages();
         int32 Here=0; for(const auto& C:Pages[CheckpointPage].Columns) Here+=C.Num();
         Check(MenuWidget.IsValid() && MenuButtons.Num()==Here+Pages.Num()+1 && PC && PC->IsPaused(),TEXT("checkpoint page keeps the world paused"));
-        Check(CheckpointCount()==6+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst),TEXT("every checkpoint is on a page"));
+        Check(CheckpointCount()==6+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst)+CitySpots().Num()+1,TEXT("every checkpoint is on a page"));
         // -MenuTestShot: a picture of each page, held a moment each, before Back.
         if(FParse::Param(FCommandLine::Get(),TEXT("MenuTestShot")) && MenuShotPage<Pages.Num())
         {

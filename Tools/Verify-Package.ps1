@@ -605,6 +605,24 @@ if($toxicProcess.ExitCode -or
     throw "City sewer toxic works verification failed. Inspect $toxicLog"
 }
 }
+# (2026-12-10, the look pass) Every fire escape's roof ladder from its top landing, and eight escapes climbed whole (street,
+# drop ladder, every stair, the walk to the roof ladder, the roof); the dressing's counts (neon, trees, tags, steam).
+Step 'cityEscape' {
+$roofLog=Join-Path $evidence ('verify-city-roof-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$roofProcess=Start-Game @('-ChuckChultTest','-ChuckCityRoofTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$roofLog+'"'))
+if($roofProcess.ExitCode -or
+   !(Select-String -LiteralPath $roofLog -Pattern 'CHUCK_CITY_ROOF_TEST failures=0 tried=(\d+) reached=\1' -Quiet) -or
+   !(Test-AtLeast $roofLog 'CHUCK_CITY_ROOF_TEST failures=0 tried=(\d+)' @{1=30}) -or
+   !(Test-AtLeast $roofLog 'CHUCK_CITY_DRESSING neon=(\d+) pictures=\d+ trees=(\d+) tags=(\d+) steam=(\d+)' @{1=30;2=40;3=60;4=7})) {
+    throw "City roof ladder verification failed. Inspect $roofLog"
+}
+$escLog=Join-Path $evidence ('verify-city-escape-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$escProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$escLog+'"'))
+if($escProcess.ExitCode -or
+   !(Select-String -LiteralPath $escLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=8 reached=8' -Quiet)) {
+    throw "City fire escape verification failed. Inspect $escLog"
+}
+}
 Step 'phleg' {
 $phlegLog=Join-Path $evidence ('verify-phlegethos-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $phlegProcess=Start-Game @('-ChuckChultTest','-ChuckPhlegethosTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$phlegLog+'"'))

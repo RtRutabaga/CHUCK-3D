@@ -393,7 +393,9 @@ void ACityTraffic::Tick(float DeltaSeconds)
     if (Highway && Highway->Sound)
     {
         const float Off = Chuck ? FMath::Max(0.f, FMath::Max(static_cast<float>(HwyX0 - ChuckL.X), static_cast<float>(ChuckL.X - HwyX1))) : 1e9f;
-        const float Vol = Chuck && !Chuck->IsAstral() ? .55f * FMath::Square(FMath::Clamp(1.f - Off / 5000.f, 0.f, 1.f)) : 0.f;
+        // (2026-12-10) none below the street: under the highway, in the sewer's canal B, it was full and deafening
+        const float Above = FMath::Clamp(1.f + static_cast<float>(ChuckL.Z) / 300.f, 0.f, 1.f);
+        const float Vol = Chuck && !Chuck->IsAstral() ? .55f * Above * FMath::Square(FMath::Clamp(1.f - Off / 5000.f, 0.f, 1.f)) : 0.f;
         if (Vol > .01f && !Highway->IsPlaying()) Highway->Play();
         Highway->SetVolumeMultiplier(FMath::Max(Vol, .001f));
     }
@@ -418,6 +420,6 @@ void ACityTraffic::Tick(float DeltaSeconds)
         const FVector To = (Listener - C.Pos).GetSafeNormal();
         const float Closing = L.Speed * L.Dir * static_cast<float>(To.Y);
         Voices[I]->SetPitchMultiplier(FMath::Clamp(34300.f / (34300.f - Closing), .85f, 1.15f) * (C.Type == Bus ? .95f : 1.f + .03f * (Ci % 5)));
-        Voices[I]->SetVolumeMultiplier(C.Type == Bus ? 1.f : FMath::Lerp(.55f, .85f, L.Speed / 1450.f));
+        Voices[I]->SetVolumeMultiplier((C.Type == Bus ? 1.f : FMath::Lerp(.55f, .85f, L.Speed / 1450.f)) * (ChuckL.Z < -300.f ? .12f : 1.f));
     }
 }

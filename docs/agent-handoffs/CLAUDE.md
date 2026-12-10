@@ -2,6 +2,43 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 10 (evening) — The night city's look pass (Claude)
+
+- **Asked:** dev checkpoint names in full; the city darker, lighter rain, realistic rain and puddles; door and window
+  glitches; every fire escape reaching its roof; ladders through awnings; much jazzier (jazz street especially), run down
+  (worn brick, graffiti, NYC steam vents), more dressing with free resources, autumn trees, neon on the shop and jazz
+  streets; the sewer much dimmer and rougher with graffiti, a TMNT feel; no rain sound and no roar underground. Three
+  reference images (wet neon jazz street, run-down roof and alley, TMNT sewer).
+- **Source:** `main` at 8df354f3.
+- **Done:**
+  - `DockMenu.cpp`: the City checkpoint page fills three columns, so names show whole.
+  - `CitySetting.cpp`: doors 9 cm out (z-fought the plinth); shop awnings split round the drop ladder; the roof ladder at
+    the end the top stair arrives at (was always the right end: the walk to it crossed the stair hole); `EscapeRoutes`
+    and `Facades` recorded; darker lighting (moon .12, sky .7, exposure -.85); rain 2000 thinner streaks; rain sound
+    silent underground. `CityTraffic.cpp`: the highway roar and horns fade below the street (the sewer roar).
+  - `CityDressing.cpp` (new): stroke-font neon (fascia words, blade signs, OPEN, sax/cocktail/notes/coffee pictures,
+    coloured lights), bistro tables, lanterns, benches, planters, 47 autumn maples in tree pits with fallen leaves,
+    graffiti, drainpipes, AC units, bin bags, four steaming manholes and three striped steam stacks; sewer graffiti.
+  - `CitySewer.cpp`: lamps 38 cd (90), a green glow off the water under every other lamp, tags beside lamps.
+  - `Tools/create_city_assets.py`: M_CityStreet rebuilt on CC0 photo textures (Poly Haven asphalt, slabs, two bricks,
+    castle brick, plaster; `Tools/Fetch-CityTextures.ps1` + manifest, downloads not committed) with puddles, rain rings,
+    soot, grime, slime, rust, curtains/blinds/TV light and far-window averaging; lighter M_CityRain; new M_CityNeon,
+    M_CityLeaf (ambientCG LeafSet028), M_CityGraffiti (ambientCG GraffitiSet001).
+  - Trials `-ChuckCityRoofTest` (every roof ladder) and `-ChuckCityEscapeTest` (whole climbs; `-ChuckEscapeAll`), the
+    Verify-Package step `cityEscape` (61 steps).
+- **Contract:** no rig, scale, clip or control change.
+- **Tests actually run:** editor: roof 32/32; escape all routes 25/26 before the skip (route 9's foot is over the N2
+  Astral break, now skipped); menu 0 failures; 18 `city-look` stills (`Tools/shots/city-look.txt`). Package
+  `Builds/CityLookCandidate` (`Local/verify-package-20261210-110411.log`): 61 steps, 182 passes, VERIFIED_ALL, none
+  retried; roof 32/32, escape 8/8, dressing neon=56 trees=47 tags=65 steam=7. Promoted as **CityLook** (receipt names
+  8df354f: built from the working tree before this commit; this commit holds the packaged sources).
+- **Evidence:** `Local/shots/city-look/*.png`, `Local/verify-city-roof-20261210-124556.log`,
+  `Local/verify-city-escape-20261210-125009.log`.
+- **Not tested, and known flaws:** nothing played by hand. Reflections are screen-space only (no Lumen); puddles are a
+  shader, no splashes. The trees' leaf cards read as speckled up close; the neon is stroke lines (no tube glow halo);
+  a few window walls still look flat and boxy; one fire escape (route 9) hangs over the Astral break with no street
+  under it; the sewer's new look was seen only in two stills.
+
 ## December 10 — The sewer's toxic works (S3) (Claude)
 
 - **Asked:** "go ahead and work on the next part when you're able to" (the user asleep; CITY.md building order: the sewer

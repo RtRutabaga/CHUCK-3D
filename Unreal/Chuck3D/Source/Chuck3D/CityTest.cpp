@@ -1236,3 +1236,154 @@ void ReviewCitySewerToxic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         }
     }, 1.f / 60.f, true);
 }
+
+// -ChuckChultTest -ChuckCityRoofTest (Claude, 2026-12-10; the user: "the fire escapes look like they have a ladder to the roof
+// but there's no access from the top escape to the roof ladder, ideally i'd want every fire escape to allow roof access"):
+// every ladder whose foot stands above the street (the fire escapes' roof ladders, the summits' upper ladders), from its
+// landing: set down 40 cm out from it, the stick toward it, up it and off onto the roof within 25 s.
+void ReviewCityRoofs(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityArrival"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Next = -1, Ladder = -1, Failures = 0, Tried = 0, Reached = 0, Shots = 0; float MaxZ = 0; bool bDone = false, bGrabbed = false; TArray<int32> Todo; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        auto Quit = [Owner, W](const FString& Note)
+        {
+            W->bDone = true;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ROOF_TEST failures=%d tried=%d reached=%d %s"), W->Failures, W->Tried, W->Reached, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        const TArray<FChuckClimbable>& All = GetChuckClimbables();
+        if (W->Phase == 0)
+        {
+            if (T < 4.0) return;
+            for (int32 I = 0; I < All.Num(); ++I)
+            {
+                const FVector L = CityLocal(All[I].Foot);
+                if (InCity(All[I].Foot) && L.Z > 300.f && All[I].Line.Num() == 0 && All[I].TopZ - All[I].Foot.Z > 150.f) W->Todo.Add(I);
+            }
+            if (!W->Todo.Num()) { ++W->Failures; Quit(TEXT("ladders=0")); return; }
+            W->Phase = 1; W->StepAt = Now; return;
+        }
+        if (W->Phase == 1)   // the next: on its landing, facing it
+        {
+            if (++W->Next >= W->Todo.Num()) { Quit(TEXT("done=1")); return; }
+            W->Ladder = W->Todo[W->Next];
+            const FChuckClimbable& C = All[W->Ladder];
+            Chuck->ResetAtLocation(C.Foot + C.Out * 40.f + FVector(0, 0, 36.65f));
+            Chuck->SetActorRotation((-C.Out).Rotation()); Chuck->Recenter();
+            Chuck->SetTestHoldWorld(-C.Out);
+            W->MaxZ = -1e9f; W->bGrabbed = false; W->Phase = 2; W->StepAt = Now; ++W->Tried;
+            return;
+        }
+        const FChuckClimbable& C = All[W->Ladder];
+        W->bGrabbed |= Chuck->IsOnLadder();
+        const float Z = static_cast<float>(Chuck->GetActorLocation().Z);
+        W->MaxZ = FMath::Max(W->MaxZ, Z - static_cast<float>(C.Foot.Z));
+        const bool bTop = !Chuck->IsOnLadder() && Z > C.TopZ - 5.f && Chuck->GetCharacterMovement()->IsMovingOnGround();
+        if (!bTop && T < 25.0) return;
+        Chuck->SetTestHoldWorld(FVector::ZeroVector);
+        W->Reached += bTop; W->Failures += !bTop;
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ROOF ladder=%d reached=%d grabbed=%d rise=%.0f of=%.0f seconds=%.1f foot=%s gait=%s at=%s"), W->Ladder, bTop ? 1 : 0, W->bGrabbed ? 1 : 0, W->MaxZ, C.TopZ - C.Foot.Z, T,
+            *CityLocal(C.Foot).ToCompactString(), Chuck->GetGaitName(), *CityLocal(Chuck->GetActorLocation()).ToCompactString());
+        if (!bTop && W->Shots < 6) { ++W->Shots; FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("CityRoofs/Fail%d.png"), W->Ladder), true, false); }
+        W->Phase = 1; W->StepAt = Now;
+    }, 1.f / 60.f, true);
+}
+
+// -ChuckChultTest -ChuckCityEscapeTest (Claude, 2026-12-10): whole fire escapes from the street to the roof as a player goes:
+// up the drop ladder, along each landing and up each stair, up the roof ladder onto the roof. Eight, of every height.
+void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityArrival"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0; bool bDone = false, bOn = false; TArray<int32> Todo; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        const ACitySetting* S = ACitySetting::Get(World);
+        auto Quit = [Owner, W](const FString& Note)
+        {
+            W->bDone = true;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE_TEST failures=%d tried=%d reached=%d %s"), W->Failures, W->Tried, W->Reached, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        if (!S) { if (T > 10.0) { ++W->Failures; Quit(TEXT("city=0")); } return; }
+        const TArray<TArray<ACitySetting::FEscapeStep>>& Routes = S->GetEscapeRoutes();
+        if (W->Phase == 0)
+        {
+            if (T < 4.0) return;
+            // eight, spread over the heights (by the number of stairs), then over the city
+            // (only those with a street under the drop ladder's foot: the N2 row west of N2X0 looks out over the Astral break)
+            TArray<int32> Order;
+            for (int32 I = 0; I < Routes.Num(); ++I)
+            {
+                FHitResult Hit; const FVector Foot = CityWorld(Routes[I][0].P);
+                if (World->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 60.f), Foot - FVector(0, 0, 80.f), ECC_Visibility)) Order.Add(I);
+                else UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE route=%d skipped=over_astral foot=%s"), I, *Routes[I][0].P.ToCompactString());
+            }
+            Order.Sort([&](int32 A, int32 B) { return Routes[A].Num() != Routes[B].Num() ? Routes[A].Num() < Routes[B].Num() : A < B; });
+            const int32 Want = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeAll")) ? Order.Num() : 8;   // (-ChuckEscapeAll: every one)
+            for (int32 K = 0; K < Want && Order.Num(); ++K) W->Todo.AddUnique(Order[FMath::Min(Order.Num() - 1, K * Order.Num() / Want)]);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE_START routes=%d testing=%d"), Routes.Num(), W->Todo.Num());
+            if (!W->Todo.Num()) { ++W->Failures; Quit(TEXT("routes=0")); return; }
+            W->Phase = 1; return;
+        }
+        if (W->Phase == 1)
+        {
+            if (++W->Route >= W->Todo.Num()) { Quit(TEXT("done=1")); return; }
+            const TArray<ACitySetting::FEscapeStep>& Way = Routes[W->Todo[W->Route]];
+            Chuck->ResetAtLocation(CityWorld(Way[0].P) + FVector(0, 0, 36.65f)); Chuck->Recenter();
+            W->Step = 1; W->bOn = false; W->Phase = 2; W->StepAt = Now; ++W->Tried;
+            return;
+        }
+        const TArray<ACitySetting::FEscapeStep>& Way = Routes[W->Todo[W->Route]];
+        const ACitySetting::FEscapeStep& St = Way[W->Step];
+        const FVector L = CityLocal(Chuck->GetActorLocation());
+        const float Feet = static_cast<float>(L.Z) - 36.65f;
+        bool bNext = false;
+        if (!St.LadderOut.IsNearlyZero())
+        {
+            const FVector D = (St.P - L).GetSafeNormal2D();
+            W->bOn |= Chuck->IsOnLadder();
+            Chuck->SetTestHoldWorld(W->bOn ? -St.LadderOut : (FVector::Dist2D(L, St.P) > 30.f ? D : -St.LadderOut));
+            bNext = W->bOn && !Chuck->IsOnLadder() && Feet > St.Top - 8.f && Chuck->GetCharacterMovement()->IsMovingOnGround();
+        }
+        else
+        {
+            const FVector D = St.P - L;
+            Chuck->SetTestHoldWorld(D.Size2D() > 1.f ? D.GetSafeNormal2D() : FVector::ZeroVector);
+            bNext = D.Size2D() < 28.f && FMath::Abs(Feet - static_cast<float>(St.P.Z)) < 30.f;
+        }
+        if (bNext)
+        {
+            W->bOn = false; W->StepAt = Now;
+            if (++W->Step >= Way.Num())
+            {
+                Chuck->SetTestHoldWorld(FVector::ZeroVector); ++W->Reached;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE route=%d reached=1 steps=%d at=%s"), W->Todo[W->Route], Way.Num(), *L.ToCompactString());
+                W->Phase = 1;
+            }
+            return;
+        }
+        if (T < 14.0) return;
+        Chuck->SetTestHoldWorld(FVector::ZeroVector); ++W->Failures;
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE route=%d reached=0 stuck_step=%d of=%d want=%s at=%s gait=%s"), W->Todo[W->Route], W->Step, Way.Num(), *St.P.ToCompactString(), *L.ToCompactString(), Chuck->GetGaitName());
+        if (W->Shots < 6) { ++W->Shots; FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("CityRoofs/EscapeStuck%d.png"), W->Todo[W->Route]), true, false); }
+        W->Phase = 1;
+    }, 1.f / 60.f, true);
+}

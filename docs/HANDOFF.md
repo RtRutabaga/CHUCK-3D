@@ -46,6 +46,11 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     1.2 s. South of it the cistern's floor has fallen into the Astral: 18 landings and three rests, 95 cm apart, in four
     legs, to a ledge and a passage ending at a shut gate (S4). A fall re-forms him by the cistern's door (new spots City
     Sewer Toxic Works and City Sewer Cistern). New material `M_CitySludge`; trial `citySewerToxic`. Package verified (`Local/verify-package-20261210-044559.log`: 60 steps, VERIFIED_ALL; hero passed on its retry) and promoted as **SewerToxic**. Not played by hand.
+  - **The look pass (December 10; CITY.md "Look pass"):** darker night, lighter rain with puddles and rain rings, CC0
+    photo brick, asphalt, slabs and plaster, neon on the jazz and shop streets, café tables, benches and planters, 47
+    autumn maples, graffiti, AC units, drainpipes, bin bags and steam vents; every fire escape climbs to its roof (roof
+    ladder at the top stair's end; trial step `cityEscape`); the sewer dimmer and greener with graffiti, and silent of
+    rain and traffic. Dev checkpoint names show in full. Package verified (`Local/verify-package-20261210-110411.log`: 61 steps, VERIFIED_ALL, none retried) and promoted as **CityLook**. Not played by hand.
   - **Not yet built:** the alligator and the way up (S4), and the day city (at least Chult up to the canyon's size: the
     user, December 9).
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed

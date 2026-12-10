@@ -167,10 +167,15 @@ public:
     int32 GetSewerRats() const { return SewerRats.Num(); }
     /** (2026-12-10) The works' way through and the cistern's jumps (local; bJump: jump to reach it), for the tests. */
     const TArray<FSewerWay>& GetWorksRoute() const { return WorksRoute; }
+    /** (2026-12-10) Each fire escape's way up (local): from the street to its drop ladder, up the stairs landing by landing, to
+     *  its roof ladder and onto the roof. A step with LadderOut set is a ladder whose foot is P, climbed to Top. */
+    struct FEscapeStep { FVector P = FVector::ZeroVector; FVector LadderOut = FVector::ZeroVector; float Top = 0.f; };
+    const TArray<TArray<FEscapeStep>>& GetEscapeRoutes() const { return EscapeRoutes; }
     int32 GetSludgeBurns() const { return SludgeBurns; }
 private:
     TArray<FSewerWay> SewerRoute;
     TArray<FSewerWay> WorksRoute;
+    TArray<TArray<FEscapeStep>> EscapeRoutes;
     TArray<FVector> SewerSounds;
     TArray<FVector> SludgeSounds;
     float SludgeClock = 0.f, NextBurn = 0.f;
@@ -195,6 +200,33 @@ private:
     void TickTrain(float Dt);
     UProceduralMeshComponent* Emit(const TCHAR* Name, FMapSurf& S, UMaterialInterface* Material, bool bSolid, bool bShadow);
     void AddLamp(const FVector& Local, float Intensity, float Radius, bool bShadow);
+    // (2026-12-10, the user's look pass: "much more jazzy", "more run down", neon, autumn trees, graffiti, steam vents, more
+    // dressing; CityDressing.cpp) Each lot's street face as BuildLot made it, for the dressing that follows.
+public:
+    struct FFacade
+    {
+        FVector Face0 = FVector::ZeroVector, Along = FVector::ForwardVector, Out = FVector::RightVector;
+        float W = 0.f, D = 0.f, H = 0.f, Base = 480.f, Floor = 350.f;
+        int32 Rows = 0, Style = 0, Foot = 3;   // Foot: 0 a shopfront, 1 a shutter, 2 a door with its lamp, 3 a plain door (annexes)
+        bool bAwning = false, bEscape = false, bInner = true;
+        float E0 = 0.f, E1 = 0.f;              // the fire escape's ends along the face (with bEscape)
+        FVector P(float U, float O, float Z) const { return Face0 + Along * U + Out * O + FVector(0, 0, Z); }
+    };
+    int32 GetNeonSigns() const { return NeonSigns; }
+    int32 GetTrees() const { return Trees; }
+    int32 GetGraffiti() const { return Graffiti; }
+    int32 GetSteamVents() const { return SteamVents.Num(); }
+private:
+    TArray<FFacade> Facades;
+    TArray<FVector> SteamVents;   // (local) where steam rises
+    float SteamClock = 0.f;
+    int32 NeonSigns = 0, Trees = 0, Graffiti = 0;
+    void BuildDressing(FMapSurf& S, FMapSurf& Solid, FMapSurf& Neon, FMapSurf& Leaves, FMapSurf& TagSurf);
+    void AddColorLamp(const FVector& Local, const FLinearColor& Col, float Intensity, float Radius);
+    void TickSteam(float Dt);
+    struct FSewerTag { FVector At, N; float W; };
+    TArray<FSewerTag> SewerTags;   // (local) graffiti the sewer's builders asked for
+    void AddSewerTags(FMapSurf& TagSurf);
     void TickRain(float Dt);
 };
 
@@ -213,3 +245,5 @@ void ReviewCityAwnings(AActor* Owner, class AChuckCharacter* Chuck, int32 Failur
 void ReviewCitySewer(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCitySewerWalk(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCitySewerToxic(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityRoofs(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityEscapes(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);   // (2026-12-10) whole fire escapes, street to roof   // (2026-12-10) every raised ladder up onto its roof

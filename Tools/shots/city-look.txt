@@ -1,0 +1,25 @@
+# The night city's look (2026-12-10 art pass): streets, facades, doors, fire escapes, the jazz and shop streets, the
+# sewer. Tools/Take-Shots.ps1 Tools/shots/city-look.txt
+at CityArrival
+origin city
+wait 8
+fov 70
+shot N1North -1500 -700 160  -1500 1150 500
+shot N1Door -300 -400 90  -300 1150 120
+shot N1Along -3000 -900 140  3000 -200 400
+shot N1FireEscape -2200 -200 300  -2200 1150 1100
+wait 3
+shot N1Roofline -2200 -600 1800  -2200 1150 2200
+shot JazzAlong -2000 8700 160  4000 9300 400
+shot JazzNorth 1000 8800 180  1000 10650 450
+shot ShopsAlong 10800 1500 160  10800 8000 400
+shot ShopsWest 10900 4000 180  8850 4000 450
+shot AlleyIn 300 4500 160  300 5800 300
+shot JazzEast 1500 9100 120  14000 9700 900
+shot JazzLow 3000 9000 55  6000 9900 250
+shot JazzSteam -3600 9000 150  -2600 9760 300
+shot ShopsNeon 10500 6000 140  9000 9000 600
+shot TreeClose 600 -400 160  1500 -800 500
+shot HighAbove -1000 -3000 3500  3000 5000 0
+shot SewerCanal 23000 5600 -780  22000 5600 -900
+shot SewerHall 15400 10600 -780  14600 10600 -700

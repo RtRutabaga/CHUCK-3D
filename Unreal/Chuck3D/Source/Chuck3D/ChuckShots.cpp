@@ -4,6 +4,7 @@
 #include "SewerSlide.h"
 #include "LightAudit.h"
 #include "FeywildSetting.h"
+#include "CitySetting.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
@@ -66,6 +67,7 @@ bool ChuckShots::Start(AHUD* Hud)
         if (Op == TEXT("at") && W.Num() > 1) At = W[1];
         else if (Op == TEXT("evening")) bEvening = true;
         else if (Op == TEXT("origin") && W.Num() > 1 && W[1].ToLower() == TEXT("feywild")) Origin = FeywildOrigin();
+        else if (Op == TEXT("origin") && W.Num() > 1 && W[1].ToLower() == TEXT("city")) Origin = CityOrigin();   // (2026-12-10) the city's local cm
         else if (Op == TEXT("audit")) { FShot A = Next; A.bAudit = true; A.Name = TEXT("audit"); Shots.Add(A); Next.Wait = 2.f; }
         else if (Op == TEXT("wait") && W.Num() > 1) Next.Wait = FCString::Atof(*W[1]);
         else if (Op == TEXT("fov") && W.Num() > 1) Next.Fov = FCString::Atof(*W[1]);

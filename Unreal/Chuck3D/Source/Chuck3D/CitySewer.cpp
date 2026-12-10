@@ -267,7 +267,7 @@ static void SewerHall(FMapSurf& S, const FRect2& R, const TArray<FOpening>& Open
 
 void ACitySetting::BuildSewer(FMapSurf& S, FMapSurf& Look, FMapSurf& Water, FMapSurf& Falls)
 {
-    SewerRoute.Reset(); SewerSounds.Reset();
+    SewerRoute.Reset(); SewerSounds.Reset(); SewerTags.Reset();
     int32 Lights = 0;
     auto Lamp = [&](const FVector& Wall, const FVector& Out, float Bright = 1.f)
     {
@@ -276,7 +276,14 @@ void ACitySetting::BuildSewer(FMapSurf& S, FMapSurf& Look, FMapSurf& Water, FMap
         Bar(Look, Wall, G + FVector(0, 0, 10.f), 4.f, Iron);
         Can(Look, G - FVector(0, 0, 14.f), 9.f, 26.f, 8, Glass);
         for (int32 I = 0; I < 4; ++I) { const float A = I * HALF_PI; Bar(Look, G + FVector(FMath::Cos(A) * 11.f, FMath::Sin(A) * 11.f, -16.f), G + FVector(FMath::Cos(A) * 11.f, FMath::Sin(A) * 11.f, 14.f), 2.f, Iron); }
-        AddLamp(G + Out * 30.f, 90.f * Bright, 1100.f * FMath::Sqrt(Bright), true); ++Lights;
+        // (2026-12-10, the user: "much dimmer and rougher looking ... a real vibe of a TNMT sewer") dimmer (was 90 cd), a low green
+        // glow off the water under every other lamp, a tag or two on the wall beside it
+        AddLamp(G + Out * 30.f, 38.f * Bright, 900.f * FMath::Sqrt(Bright), true); ++Lights;
+        const FVector Side = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
+        FRandomStream Tr(static_cast<int32>(Wall.X * 3.f + Wall.Y * 11.f));
+        if (Lights % 2 == 0) AddColorLamp(Wall + Out * 160.f - FVector(0, 0, 230.f), FLinearColor(.35f, 1.f, .4f), 9.f, 650.f);
+        for (const float Sd : {-1.f, 1.f})
+            if (Tr.FRand() < .55f) { FSewerTag Tg; Tg.At = Wall + Out * 1.2f + Side * Sd * Tr.FRandRange(150.f, 260.f) - FVector(0, 0, Tr.FRandRange(70.f, 120.f)); Tg.N = Out; Tg.W = Tr.FRandRange(110.f, 170.f); SewerTags.Add(Tg); }
     };
     auto Pipe = [&](const FVector& A, const FVector& B, float R)
     {
@@ -679,7 +686,14 @@ void ACitySetting::BuildToxicWorks(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge
         Bar(Look, Wall, G + FVector(0, 0, 10.f), 4.f, Iron);
         Can(Look, G - FVector(0, 0, 14.f), 9.f, 26.f, 8, Glass);
         for (int32 I = 0; I < 4; ++I) { const float A = I * HALF_PI; Bar(Look, G + FVector(FMath::Cos(A) * 11.f, FMath::Sin(A) * 11.f, -16.f), G + FVector(FMath::Cos(A) * 11.f, FMath::Sin(A) * 11.f, 14.f), 2.f, Iron); }
-        AddLamp(G + Out * 30.f, 90.f * Bright, 1100.f * FMath::Sqrt(Bright), true); ++Lights;
+        // (2026-12-10, the user: "much dimmer and rougher looking ... a real vibe of a TNMT sewer") dimmer (was 90 cd), a low green
+        // glow off the water under every other lamp, a tag or two on the wall beside it
+        AddLamp(G + Out * 30.f, 38.f * Bright, 900.f * FMath::Sqrt(Bright), true); ++Lights;
+        const FVector Side = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
+        FRandomStream Tr(static_cast<int32>(Wall.X * 3.f + Wall.Y * 11.f));
+        if (Lights % 2 == 0) AddColorLamp(Wall + Out * 160.f - FVector(0, 0, 230.f), FLinearColor(.35f, 1.f, .4f), 9.f, 650.f);
+        for (const float Sd : {-1.f, 1.f})
+            if (Tr.FRand() < .55f) { FSewerTag Tg; Tg.At = Wall + Out * 1.2f + Side * Sd * Tr.FRandRange(150.f, 260.f) - FVector(0, 0, Tr.FRandRange(70.f, 120.f)); Tg.N = Out; Tg.W = Tr.FRandRange(110.f, 170.f); SewerTags.Add(Tg); }
     };
     auto Drum = [&](const FVector& Foot, const FColor& Col) { Can(S, Foot, 26.f, 86.f, 12, Col); for (const float Z : {20.f, 66.f}) Can(Look, Foot + FVector(0, 0, Z), 27.5f, 4.f, 12, Rust); };
     auto Rail = [&](const FVector& A, const FVector& B)

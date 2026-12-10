@@ -1,5 +1,8 @@
 """The rainy city's materials (Claude, 2026-12-08; docs/regions/CITY.md): the arrival street the throw lands in, and the throw's
-flight between worlds. No textures: every pattern is drawn in the shader, so nothing has to be downloaded.
+flight between worlds. (2026-12-10) M_CityStreet now lays CC0 Poly Haven photos (asphalt, concrete tiles, two bricks, castle
+brick for the sewer, damaged plaster) and the neon, leaf and graffiti materials use ambientCG atlases: fetch them first with
+Tools/Fetch-CityTextures.ps1 (SourceAssets/Props/City/Textures, kept out of Git); they import once to /Game/Art/City/Textures
+(CHUCK_CITY_REIMPORT=1 to import again).
 
 UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" -unattended -nosplash -NoLiveCoding
 
@@ -28,6 +31,9 @@ UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" 
                  glossy), 2 glow (head, tail and sign lights, a bus's lit inside: emissive), 3 rubber (tyres), 4 chrome,
                  5 plastic trim. Glow (scalar, 1) every emissive kind.
   M_CitySludge   opaque, lit, two-sided: the sewer's toxic sludge (2026-12-10): green veins drifting, crust, bubbles; emissive.
+  M_CityNeon     unlit: neon tubes (CityDressing.cpp), the vertex colour times Bright, a few letters failing.
+  M_CityLeaf     two-sided foliage, masked: maple-leaf cluster cards (LeafSet028), seeded by vertex R/G.
+  M_CityGraffiti masked, lit: tags (GraffitiSet001 cells by UV), worn by place, scrubbed by vertex R.
 With CHUCK_CITY_ONLY=M_CityStreet[,...] only those are rebuilt. A loaded material's graph is cleared and rebuilt.
 """
 import os
@@ -101,89 +107,164 @@ struct Fn
 Fn F;
 '''
 
+# (2026-12-10, the user: "a bit too bright", "more run down, more worn bricks") The photographed CC0 surfaces
+# (Tools/Fetch-CityTextures.ps1, Poly Haven): imported once to /Game/Art/City/Textures; colour and normal only (roughness
+# from the colour), so the material stays inside its sixteen samplers.
+TEXDIR = '/Game/Art/City/Textures'
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'SourceAssets', 'Props', 'City', 'Textures')
+PHOTOS = ['asphalt_03', 'concrete_tiles_02', 'red_brick_03', 'brick_wall_10', 'castle_brick_02_red', 'damaged_plaster']
+
+
+def photo(asset, role):
+    name = f'T_{asset}_{role}'
+    tex = unreal.load_asset(f'{TEXDIR}/{name}')
+    if tex and not os.environ.get('CHUCK_CITY_REIMPORT'): return tex
+    ASSETS.make_directory(TEXDIR)
+    task = unreal.AssetImportTask(); task.filename = os.path.join(SRC, f'{asset}_{role}_2k.jpg'); task.destination_path = TEXDIR; task.destination_name = name
+    task.automated = True; task.replace_existing = True; task.save = False
+    TOOLS.import_asset_tasks([task]); tex = unreal.load_asset(f'{TEXDIR}/{name}')
+    tex.set_editor_property('srgb', role == 'diff')
+    tex.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_NORMALMAP if role == 'nor_dx' else unreal.TextureCompressionSettings.TC_DEFAULT)
+    ASSETS.save_loaded_asset(tex, only_if_is_dirty=False)
+    return tex
+
+
+def atlas(file, name, role):
+    """An ambientCG atlas (graffiti tags, maple leaves): colour (sRGB), opacity (linear mask), normal."""
+    tex = unreal.load_asset(f'{TEXDIR}/{name}')
+    if tex and not os.environ.get('CHUCK_CITY_REIMPORT'): return tex
+    ASSETS.make_directory(TEXDIR)
+    task = unreal.AssetImportTask(); task.filename = os.path.join(SRC, file); task.destination_path = TEXDIR; task.destination_name = name
+    task.automated = True; task.replace_existing = True; task.save = False
+    TOOLS.import_asset_tasks([task]); tex = unreal.load_asset(f'{TEXDIR}/{name}')
+    tex.set_editor_property('srgb', role == 'color')
+    tex.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_NORMALMAP if role == 'normal' else
+                            unreal.TextureCompressionSettings.TC_DEFAULT if role == 'color' else unreal.TextureCompressionSettings.TC_MASKS)
+    ASSETS.save_loaded_asset(tex, only_if_is_dirty=False)
+    return tex
+
+
+def tobj(m, tex, normal=False, mask=False):
+    st = unreal.MaterialSamplerType
+    return node(m, unreal.MaterialExpressionTextureObject, texture=tex,
+                sampler_type=st.SAMPLERTYPE_NORMAL if normal else st.SAMPLERTYPE_MASKS if mask else st.SAMPLERTYPE_COLOR)
+
+
 # P world position (cm), N the world normal: the street is built unturned in its own frame, so world axes are its axes.
-STREET = NOISE + r'''
+# Below SewerZ (world) is the sewer: older, darker, greener brick, slime low on the walls, no rain on it.
+STREET = NOISE + r"""
 float3 n=normalize(N);
 float kind=round((VA*255.-12.)/25.);
 float3 tint=VC.rgb;
 float3 base=tint;float rough=.6;float metal=0.;float3 glow=0;float3 bend=0;float wet=Wet;
 float up=saturate(n.z);
+float sewer=step(P.z,SewerZ);wet*=1.-sewer*.6;
 float3 t1=normalize(abs(n.z)>.9?float3(1,0,0):cross(float3(0,0,1),n)),t2=normalize(cross(n,t1));float2 fp=float2(dot(P,t1),dot(P,t2));
-if(kind<.5){ // asphalt: fine grain, patched, cracked; puddles in the low spots, ringing with drops
- float g=F.N(P.xy/3.)*.5+F.N(P.xy/.9)*.5;float patch=smoothstep(.55,.6,F.B(P.xy/900.));
- base=lerp(float3(.075,.075,.08),float3(.13,.13,.135),g)*lerp(1.,.75,patch)*tint*2.;
- float crack=(1.-smoothstep(.0,.004,abs(F.B(P.xy/260.)-.5)))*smoothstep(.62,.72,F.N(P.xy/170.+5.));base*=1.-crack*.35;
- float pud=smoothstep(.56,.62,F.B(P.xy/480.+3.1));
- rough=lerp(.42,.02,pud);base*=lerp(1.,.55,pud);
- // rings: a few drops a square metre, each a ring spreading for .6 s
- float2 q=P.xy/35.;float2 id=floor(q);float2 c=id+float2(F.H(id),F.H(id+7.))*.8+.1;float ph=frac(T*1.3+F.H(id+3.));
- float r=length(q-c);float ring=exp(-pow((r-ph*.9)*14.,2.))*(1.-ph)*pud;
+float2 tn=0;float tk=0;   // a photo's normal (DX: x right, y down the image) and how strongly it bends this surface
+float3 tl=0;              // a photo's colour
+float lt=dot(tint,float3(.3,.5,.2));float3 hue=tint/max(max(tint.r,max(tint.g,tint.b)),.001);
+if(kind<.5){ // asphalt: the photo, patched and cracked; wide puddles in the low spots, ringing with drops
+ float2 uv=P.xy/220.;tl=Texture2DSample(AD,ADSampler,uv).rgb;tn=Texture2DSample(AN,ANSampler,uv).rg*2-1;tk=.6;
+ float patch=smoothstep(.55,.6,F.B(P.xy/900.));
+ base=tl*.55*lerp(1.,.72,patch)*lerp(.85,1.1,F.N(P.xy/300.))*tint*1.7;
+ float crack=(1.-smoothstep(.0,.004,abs(F.B(P.xy/260.)-.5)))*smoothstep(.62,.72,F.N(P.xy/170.+5.));base*=1.-crack*.45;
+ float pud=smoothstep(.5,.58,F.B(P.xy/420.+3.1)*.8+F.N(P.xy/90.)*.2)*Puddles*(1.-sewer);
+ rough=lerp(lerp(.55,.32,F.N(P.xy/60.)),.015,pud);base*=lerp(1.,.45,pud);tk*=1.-pud;
+ float2 q=P.xy/32.;float2 id=floor(q);float2 c=id+float2(F.H(id),F.H(id+7.))*.8+.1;float ph=frac(T*1.4+F.H(id+3.));
+ float r=length(q-c);float ring=exp(-pow((r-ph*.9)*14.,2.))*(1.-ph)*pud*RainK;
  bend=float3(normalize(q-c+.0001)*ring*.5,0);}
-else if(kind<1.5){ // concrete slabs, 150 cm, the joints dark and wet; leaves in a few
- float2 q=P.xy/150.;float2 id=floor(q),f=frac(q);float jn=min(min(f.x,1-f.x),min(f.y,1-f.y))*150.;float j=smoothstep(.6,2.2,jn);
- float h=F.H(id);
- base=lerp(float3(.33,.33,.32),float3(.45,.44,.42),h)*lerp(.85,1.05,F.B(P.xy/40.))*tint*lerp(.4,1.,j);
- rough=lerp(.12,.4,j*F.N(P.xy/90.));
- if(up>.5){ // fallen maple leaves: red, orange, amber stars stuck flat
+else if(kind<1.5){ // concrete slabs: the photo's tiles, stained, the joints dark and wet; fallen leaves; shallow puddles
+ float2 uv=P.xy/260.;tl=Texture2DSample(CD,CDSampler,uv).rgb;tn=Texture2DSample(CN,CNSampler,uv).rg*2-1;tk=.8;
+ base=tl*lerp(.75,1.,F.B(P.xy/70.))*tint*.95*lerp(1.,.7,smoothstep(.55,.8,F.B(P.xy/350.+9.)));
+ rough=lerp(.5,.75,F.N(P.xy/90.));
+ float pud=smoothstep(.62,.68,F.B(P.xy/300.+1.7))*Puddles*up*(1.-sewer);rough=lerp(rough,.02,pud);base*=lerp(1.,.55,pud);tk*=1.-pud;
+ if(up>.5){
   float2 l=P.xy/22.;float2 li=floor(l);float lh=F.H(li+11.);float2 lf=frac(l)-.5-float2(F.H(li+2.)-.5,F.H(li+4.)-.5)*.5;
   float a=atan2(lf.y,lf.x)+lh*6.;float rr=length(lf);float shape=.15+.035*cos(a*5.)+.02*cos(a*2.);
-  float leaf=(lh>.972)*(1.-smoothstep(shape-.02,shape,rr));
-  float3 lc=lh>.99?float3(.26,.05,.02):lh>.981?float3(.3,.12,.03):float3(.24,.16,.05);
-  base=lerp(base,lc,leaf);rough=lerp(rough,.3,leaf);}}
-else if(kind<2.5){ // brick: 23 x 7.6 cm courses with 1 cm joints; each brick its own shade; grime low, wet streaks running down
- float2 q=float2(fp.x/24.,fp.y/8.6);q.x+=.5*fmod(floor(q.y),2.);float2 id=floor(q),f=frac(q);
- float jn=min(min(f.x,1-f.x)*24.,min(f.y,1-f.y)*8.6);float j=smoothstep(.4,1.2,jn);
- float h=F.H(id+tint.g*17.);
- float3 bc=lerp(float3(.42,.16,.1),float3(.6,.28,.17),h)*lerp(.75,1.1,F.N(id*.37));
- base=lerp(float3(.32,.31,.29),bc,j)*tint*1.6;
- float streak=F.N(float2(fp.x/18.,fp.y/400.));base*=lerp(1.,.7,smoothstep(.5,.8,streak));
- base*=lerp(.65,1.,saturate(P.z/250.));
- rough=lerp(.85,.45,smoothstep(.45,.8,streak));}
+  float leaf=(lh>.955)*(1.-smoothstep(shape-.02,shape,rr))*(1.-pud);
+  float3 lc=lh>.99?float3(.26,.05,.02):lh>.975?float3(.3,.12,.03):float3(.24,.16,.05);
+  base=lerp(base,lc,leaf);rough=lerp(rough,.3,leaf);tk*=1.-leaf;}}
+else if(kind<2.5){ // brick: one of two photos by the building (sooty dark or red), old castle brick in the sewer; worn
+ float pick=F.H(floor(tint.gb*97.));
+ float S=lerp(lerp(190.,250.,step(.5,pick)),240.,sewer);float2 uv=float2(fp.x,-fp.y)/S;
+ float3 ra=Texture2DSample(RD,RDSampler,uv).rgb,rb=Texture2DSample(WD,WDSampler,uv).rgb,rc=Texture2DSample(KD,KDSampler,uv).rgb;
+ float2 na=Texture2DSample(RN,RNSampler,uv).rg,nb=Texture2DSample(WN,WNSampler,uv).rg,nc=Texture2DSample(KN,KNSampler,uv).rg;
+ tl=lerp(lerp(ra,rb*1.25,step(.5,pick)),rc,sewer);tn=lerp(lerp(na,nb,step(.5,pick)),nc,sewer)*2-1;tk=1.;
+ base=tl*lerp(float3(1,1,1),hue,.35)*lerp(.55,.85,lt);
+ // wear: soot and rain streaks running down, a grimy foot, pale salt bloom in patches, a few bricks spalled dark
+ float streak=F.N(float2(fp.x/16.,fp.y/380.))*.6+F.N(float2(fp.x/5.,fp.y/120.))*.4;
+ base*=lerp(1.,.55,smoothstep(.48,.82,streak));
+ base*=lerp(.45,1.,saturate((P.z-SewerZ*sewer-Ground*(1.-sewer))/260.));
+ float salt=smoothstep(.62,.75,F.B(fp/140.+4.))*(1.-sewer);base=lerp(base,float3(.36,.34,.3)*lt,salt*.35);
+ rough=lerp(.9,.5,smoothstep(.45,.8,streak));
+ // the sewer: green-black slime low on the walls, wet glistening, moss in the joints
+ float slime=sewer*saturate(1.-(P.z-SewerFloor)/(180.+F.N(fp/60.)*120.));
+ base=lerp(base*float3(.75,.85,.7),float3(.035,.05,.025),slime*.85);rough=lerp(rough,.18,slime+sewer*.25);}
 else if(kind<3.5){ // dressed stone: pale blocks 120 x 60, fine joints, weathered darker low and in streaks
  float2 q=fp/float2(120.,60.);q.x+=.5*fmod(floor(q.y),2.);float2 id=floor(q),f=frac(q);
  float jn=min(min(f.x,1-f.x)*120.,min(f.y,1-f.y)*60.);float j=smoothstep(.3,1.,jn);
  float h=F.H(id+tint.r*9.);
- base=float3(.62,.6,.56)*tint*lerp(.88,1.05,h)*lerp(.6,1.,j)*lerp(.85,1.,F.B(fp/50.));
- float streak=F.N(float2(fp.x/30.,fp.y/600.));base*=lerp(1.,.78,smoothstep(.5,.85,streak));
- rough=lerp(.7,.35,smoothstep(.4,.8,streak));}
+ float2 uv=float2(fp.x,-fp.y)/300.;tn=Texture2DSample(PN,PNSampler,uv).rg*2-1;tk=.35;
+ base=float3(.36,.34,.32)*tint*lerp(.85,1.05,h)*lerp(.55,1.,j)*lerp(.8,1.,F.B(fp/50.));
+ float streak=F.N(float2(fp.x/30.,fp.y/600.));base*=lerp(1.,.65,smoothstep(.45,.85,streak));
+ rough=lerp(.75,.35,smoothstep(.4,.8,streak));}
 else if(kind<4.5){ // metal: painted, worn through to rust
- float w=F.B(P.xy/14.+P.z/11.);float rust=smoothstep(.6,.75,w);
- base=lerp(tint,float3(.28,.12,.05),rust);metal=lerp(.55,.2,rust);rough=lerp(.32,.8,rust);}
-else if(kind<5.5){ // windows: UV.x columns, UV.y floors; frames, glass, a lit room behind about half of them
+ float w=F.B(P.xy/14.+P.z/11.);float rust=smoothstep(.55,.72,w);
+ base=lerp(tint*.8,float3(.24,.1,.04),rust);metal=lerp(.55,.15,rust);rough=lerp(.35,.85,rust);}
+else if(kind<5.5){ // windows: UV.x columns, UV.y floors; frames, mullions, glass; rooms behind some, curtains, blinds
  float2 id=floor(UV),f=frac(UV);
  float fr=step(.12,f.x)*step(f.x,.88)*step(.16,f.y)*step(f.y,.86);
+ float mull=1.-step(abs(f.x-.5),.018);   // a sash bar down the middle
  float h=F.H(id+tint.b*31.);float lit=step(1.-Lit,h);
- float3 room=lerp(float3(1.,.62,.3),float3(1.,.82,.55),F.H(id+2.));
- float bl=step(.7,F.H(id+5.))*step(.55,f.y);   // some with blinds down, slatted
- room*=1.-bl*(.35+.25*step(.5,frac(f.y*28.)));
- room*=lerp(.3,1.,smoothstep(.15,.95,f.y));   // the ceiling's light; the floor in shadow
- room*=lerp(.45,1.,smoothstep(.35,.6,F.N(float2(f.x*5.+id.x*3.7,f.y*2.5+id.y*5.3))));   // the room's things against it
- float frameZ=1.-fr;
- base=lerp(float3(.03,.035,.04),tint*.5,frameZ);rough=lerp(.04,.5,frameZ);metal=fr*.0;
- glow=room*lit*fr*1.2*Glow;}
+ float3 room=lerp(float3(1.,.5,.2),float3(1.,.7,.42),F.H(id+2.))*lerp(.45,1.,F.H(id+8.));   // (some dim: a lamp in a far room)
+ room=lerp(room,float3(.55,.7,1.),step(.9,F.H(id+21.)));     // a television's blue in a few
+ float2 g=(f-float2(.12,.16))/float2(.76,.7);                  // the glass's own 0..1
+ float wall=lerp(.55,.95,smoothstep(.0,.9,g.y))*lerp(.8,1.,1.-abs(g.x-.5));   // the room's back wall: brighter up toward its lamp
+ float cur=F.H(id+5.);
+ float side=cur<.45?smoothstep(.2,.17,g.x)+smoothstep(.8,.83,g.x):0.;            // curtains drawn to the sides
+ float blind=(cur>.75)?step(1.-lerp(.3,.9,F.H(id+6.)),1.-g.y)*(.55+.3*step(.5,frac(g.y*22.))):0.;   // a blind part way down
+ room*=wall*(1.-side*.75)*(1.-blind*.6);
+ float frameZ=1.-fr*mull;
+ // (2026-12-10, the user: "some window lights glitch") where a window is only a few pixels the hard edges above shimmered
+ // and crawled: blend to each window's average as it shrinks
+ float2 fw=fwidth(UV);float far=saturate(max(fw.x,fw.y)*5.-.4);
+ base=lerp(float3(.02,.025,.03),tint*.35,lerp(frameZ,.45,far));rough=lerp(.05,.6,lerp(frameZ,.4,far));
+ glow=lerp(room*lit*fr*mull,float3(1.,.6,.3)*lit*.3,far)*.55*Glow;}
 else if(kind<6.5){ // glow: lamp glass and neon
  base=tint*.2;rough=.2;glow=tint*3.*Glow;}
-else if(kind<7.5){ // paint: doors, shutters, lines, signs
- base=tint*lerp(.85,1.05,F.N(P.xy/30.+P.z/25.));rough=.45;}
+else if(kind<7.5){ // paint: doors, shutters, lines, signs: chipped, grimy low
+ float chip=smoothstep(.66,.72,F.B(P.xy/9.+P.z/7.));
+ base=lerp(tint*lerp(.75,1.,F.N(P.xy/30.+P.z/25.)),float3(.18,.16,.14),chip*.6)*lerp(.6,1.,saturate((P.z-Ground)/200.));rough=lerp(.45,.8,chip);}
 else if(kind<8.5){ // cardboard and wood: streaked
- float s=F.N(float2(fp.x/2.,fp.y/40.))*.6+F.N(float2(fp.x/.6,fp.y/10.))*.4;base=tint*lerp(.7,1.1,s);rough=.75;wet*=.5;}
-else{ // render and plain concrete, stained in drips
- float st=F.N(float2(fp.x/25.,fp.y/300.));base=tint*lerp(.8,1.,F.B(fp/60.))*lerp(1.,.72,smoothstep(.5,.85,st));rough=.8;}
+ float s=F.N(float2(fp.x/2.,fp.y/40.))*.6+F.N(float2(fp.x/.6,fp.y/10.))*.4;base=tint*lerp(.6,1.,s)*.85;rough=.8;wet*=.5;}
+else{ // render and plain concrete: the damaged plaster photo, its brick showing where it has fallen away; stained
+ float2 uv=float2(fp.x,-fp.y)/260.;tl=Texture2DSample(PD,PDSampler,uv).rgb;tn=Texture2DSample(PN,PNSampler,uv).rg*2-1;tk=.9;
+ float st=F.N(float2(fp.x/25.,fp.y/300.));
+ base=tl*hue*lerp(.5,.8,lt)*lerp(1.,.6,smoothstep(.5,.85,st))*lerp(.6,1.,saturate((P.z-Ground)/220.));
+ base=lerp(base,base*float3(.7,.8,.65),sewer);rough=lerp(.85,.55,smoothstep(.5,.85,st));}
 // the rain: darker, glossier, more so on what faces up
-float w=wet*lerp(.6,1.,up);
-base*=lerp(1.,.62,w);rough=lerp(rough,rough*.35,w);
-Base=base;Rough=rough;Metal=metal;Glow3=glow;
-return normalize(n+bend);
-'''
+float w=wet*lerp(.55,1.,up);
+base*=lerp(1.,.6,w)*Dim*lerp(1.,.6,sewer);rough=lerp(rough,rough*.4,w);
+float3 nw=n+(t1*tn.x-t2*tn.y)*tk*.6;
+Base=base;Rough=saturate(rough);Metal=metal;Glow3=glow;
+return normalize(nw+bend);
+"""
 
 
 def street(m):
     m.set_editor_property('tangent_space_normal', False)
     vc = node(m, unreal.MaterialExpressionVertexColor)
-    c = custom(m, STREET, {'P': node(m, unreal.MaterialExpressionWorldPosition), 'N': node(m, unreal.MaterialExpressionVertexNormalWS), 'VC': vc, 'VA': (vc, 'A'),
-                           'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'T': node(m, unreal.MaterialExpressionTime),
-                           'Wet': scalar(m, 'Wet', 1.), 'Glow': scalar(m, 'Glow', 1.), 'Lit': scalar(m, 'Lit', .45)},
-               extra=[('Base', F3), ('Rough', F1), ('Metal', F1), ('Glow3', F3)])
+    tx = {}
+    for key, asset in (('A', 'asphalt_03'), ('C', 'concrete_tiles_02'), ('R', 'red_brick_03'), ('W', 'brick_wall_10'), ('K', 'castle_brick_02_red'), ('P', 'damaged_plaster')):
+        tx[key + 'D'] = tobj(m, photo(asset, 'diff'))
+        tx[key + 'N'] = tobj(m, photo(asset, 'nor_dx'), normal=True)
+    ins = {'P': node(m, unreal.MaterialExpressionWorldPosition), 'N': node(m, unreal.MaterialExpressionVertexNormalWS), 'VC': vc, 'VA': (vc, 'A'),
+           'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'T': node(m, unreal.MaterialExpressionTime),
+           'Wet': scalar(m, 'Wet', 1.), 'Glow': scalar(m, 'Glow', 1.), 'Lit': scalar(m, 'Lit', .26), 'Puddles': scalar(m, 'Puddles', 1.),
+           'RainK': scalar(m, 'RainK', 1.), 'Dim': scalar(m, 'Dim', .8),
+           'SewerZ': scalar(m, 'SewerZ', -1e9), 'SewerFloor': scalar(m, 'SewerFloor', -1e9), 'Ground': scalar(m, 'Ground', 0.)}
+    ins.update(tx)
+    c = custom(m, STREET, ins, extra=[('Base', F3), ('Rough', F1), ('Metal', F1), ('Glow3', F3)])
     out(c, P.MP_BASE_COLOR, 'Base'); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_METALLIC, 'Metal'); out(c, P.MP_EMISSIVE_COLOR, 'Glow3'); out(c, P.MP_NORMAL)
     out(const(m, .5), P.MP_SPECULAR)
 
@@ -209,8 +290,8 @@ def sky(m):
 
 RAIN = r'''
 float across=1.-abs(UV.x-.5)*2.;float along=sin(saturate(UV.y)*3.14159);
-Op=saturate(pow(across,2.)*along*.85)+VA*0.;   // (the engine Plane carries no vertex colour)
-return float3(.75,.8,.9)*1.6*Bright;
+Op=saturate(pow(across,3.)*along*.42)+VA*0.;   // (the engine Plane carries no vertex colour; 2026-12-10: fainter, "a bit too heavy")
+return float3(.7,.75,.85)*.9*Bright;
 '''
 
 
@@ -354,6 +435,87 @@ def sludge(m):
     m.set_editor_property('two_sided', True)
 
 
-for name, fn in (('M_CityStreet', street), ('M_CitySky', sky), ('M_CityRain', rain), ('M_CityVoid', void), ('M_CityFar', far), ('M_CityCar', car), ('M_CitySludge', sludge)):
+# (2026-12-10, the user: "the shop district and jazz street need their neon signs") Neon tubes (CityDressing.cpp): unlit, the
+# vertex colour times Bright; a few letters buzz and drop out now and then, each sign its own phase.
+NEON = NOISE + r"""
+float3 c=VC.rgb;
+float2 cell=floor(P.xy/45.)+floor(P.z/45.)*7.;float h=F.H(cell);
+float sig=F.H(floor(P.xy/600.)+3.);
+float buzz=h>.965?step(.35,frac(T*(3.+h*9.)+h*17.))*step(.2,F.N(float2(T*2.3,h*40.))):1.;   // the odd failing letter
+float hum=.94+.06*sin(T*(50.+sig*30.)+sig*6.);
+return (c*1.1+float3(.08,.08,.08))*Bright*buzz*hum;
+"""
+
+
+def neon(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    vc = node(m, unreal.MaterialExpressionVertexColor)
+    c = custom(m, NEON, {'VC': vc, 'P': node(m, unreal.MaterialExpressionWorldPosition), 'T': node(m, unreal.MaterialExpressionTime), 'Bright': scalar(m, 'Bright', 16.)})
+    out(c, P.MP_EMISSIVE_COLOR)
+
+
+# (2026-12-10, "we still need the autumnal city trees") The maples' leaves: each card a cluster of 4 x 4 places, most holding a
+# leaf of ambientCG's CC0 LeafSet028 (a 4 x 4 atlas of autumn maple leaves), picked, turned and shaded by the card's seed
+# (vertex R, G) and the place; some places left empty so the crown is broken. Two-sided foliage, masked.
+LEAF = NOISE + r"""
+float2 q=UV*4.;float2 id=floor(q);float2 f=frac(q)-.5;
+float2 sd=VC.rg*255.;
+float h=F.H(id+sd*1.3),h2=F.H(id*1.7+sd+5.),h3=F.H(id+sd*.7+11.);
+float keep=step(.28,h);
+float a=h2*6.2832;float ca=cos(a),sa=sin(a);
+f+=(float2(h3,h)-.5)*.25;
+float2 r=float2(f.x*ca-f.y*sa,f.x*sa+f.y*ca)*lerp(1.05,1.35,h3)+.5;
+float inside=step(0.,r.x)*step(r.x,1.)*step(0.,r.y)*step(r.y,1.);
+float idx=floor(F.H(id+sd*2.1+3.)*15.99);float2 cell=float2(fmod(idx,4.),floor(idx/4.));
+float2 auv=(cell+saturate(r))/4.;
+float op=Texture2DSample(Op,OpSampler,auv).r*inside*keep;
+float3 col=Texture2DSample(Col,ColSampler,auv).rgb;
+// a card's leaves toward red, or toward ochre, a few still green-gold; darker under the crown
+float3 warm=lerp(float3(1.1,.75,.6),float3(1.,1.,.7),F.H(sd));
+col*=warm*lerp(.55,1.,saturate(VC.b*1.4))*Dim;
+Mask=op;
+return col;
+"""
+
+
+def leaf(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('two_sided', True)
+    vc = node(m, unreal.MaterialExpressionVertexColor)
+    c = custom(m, LEAF, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'VC': vc, 'Dim': scalar(m, 'Dim', .7),
+                         'Col': tobj(m, atlas('LeafSet028_2K-PNG_Color.png', 'T_LeafSet028_Color', 'color')),
+                         'Op': tobj(m, atlas('LeafSet028_2K-PNG_Opacity.png', 'T_LeafSet028_Opacity', 'opacity'), mask=True)},
+               extra=[('Mask', F1)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_OPACITY_MASK, 'Mask'); out(const(m, .45), P.MP_ROUGHNESS)
+    sub = custom(m, 'return C*float3(.55,.3,.08);', {'C': c})
+    out(sub, P.MP_SUBSURFACE_COLOR)
+
+
+# (2026-12-10, "graffiti here and there") Tags (ambientCG's CC0 GraffitiSet001, a 4 x 4 atlas; CityDressing.cpp picks the cell
+# by UV): sprayed paint, worn away in patches by the weather and scrubbed back on some (vertex R), wet.
+GRAFFITI = NOISE + r"""
+float op=Texture2DSample(Op,OpSampler,UV).r;
+float3 col=Texture2DSample(Col,ColSampler,UV).rgb;
+float wear=F.B(P.xy/37.+P.z/29.)*.7+F.N((P.xy+P.z)/6.)*.3;
+float scrub=VC.r;   // 0 fresh .. 1 scrubbed half away
+Mask=op*smoothstep(.15+scrub*.35,.4+scrub*.35,wear);
+Rough=.35;
+return col*lerp(.75,.45,scrub)*Dim;
+"""
+
+
+def graffiti(m):
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
+    vc = node(m, unreal.MaterialExpressionVertexColor)
+    c = custom(m, GRAFFITI, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'VC': vc, 'P': node(m, unreal.MaterialExpressionWorldPosition),
+                             'Dim': scalar(m, 'Dim', .8),
+                             'Col': tobj(m, atlas('GraffitiSet001_2K-PNG_Color.png', 'T_GraffitiSet001_Color', 'color')),
+                             'Op': tobj(m, atlas('GraffitiSet001_2K-PNG_Opacity.png', 'T_GraffitiSet001_Opacity', 'opacity'), mask=True)},
+               extra=[('Mask', F1), ('Rough', F1)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_OPACITY_MASK, 'Mask'); out(c, P.MP_ROUGHNESS, 'Rough'); out(const(m, .5), P.MP_SPECULAR)
+
+
+for name, fn in (('M_CityStreet', street), ('M_CitySky', sky), ('M_CityRain', rain), ('M_CityVoid', void), ('M_CityFar', far), ('M_CityCar', car), ('M_CitySludge', sludge),
+                 ('M_CityNeon', neon), ('M_CityLeaf', leaf), ('M_CityGraffiti', graffiti)):
     material(name, fn)
 unreal.log('CHUCK_CITY_ASSETS_DONE')

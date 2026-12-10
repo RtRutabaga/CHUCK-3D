@@ -163,6 +163,13 @@ void ACitySetting::Build()
 {
     Street = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"));
     if (Street) StreetMid = UMaterialInstanceDynamic::Create(Street, this);
+    if (StreetMid)   // (2026-12-10) the ground's and the sewer's heights for the worn look (grime low; the sewer's own brick and slime)
+    {
+        const float Gz = static_cast<float>(CityOrigin().Z);
+        StreetMid->SetScalarParameterValue(TEXT("Ground"), Gz);
+        StreetMid->SetScalarParameterValue(TEXT("SewerZ"), Gz - 250.f);
+        StreetMid->SetScalarParameterValue(TEXT("SewerFloor"), Gz + CitySewerWalkZ() - 40.f);
+    }
     UMaterialInterface* Mat = StreetMid ? static_cast<UMaterialInterface*>(StreetMid) : Street;
     FMapSurf Walls, Solid, Ground, Props;
     // (2026-12-09) The stretched cloth he bounces off: its own actor, its sheets moved as they sag (added as the lots are built).
@@ -176,15 +183,25 @@ void ACitySetting::Build()
     BuildStreet(Ground, Walls);
     BuildProps(Props);
     BuildTunnels(Props);
+    // (2026-12-10) the look pass: neon, trees, graffiti, steam, cafe furniture and the rest (CityDressing.cpp)
+    FMapSurf Neon, Leaves, TagSurf;
+    BuildDressing(Walls, Solid, Neon, Leaves, TagSurf);
     // (2026-12-09) The sewer under the yard and the highway (CitySewer.cpp, CITY.md S1-S2).
     FMapSurf Sewer, SewerLook, SewerWater, SewerFalls, SewerSludge, SewerDeep;
     BuildSewer(Sewer, SewerLook, SewerWater, SewerFalls);
     BuildToxicWorks(Sewer, SewerLook, SewerSludge, SewerDeep);   // (2026-12-10, S3)
+    AddSewerTags(TagSurf);
     Emit(TEXT("CityBuildings"), Walls, Mat, false, true);
     Emit(TEXT("CityBuildingBlock"), Solid, Mat, true, false)->SetVisibility(false);
     Emit(TEXT("CityGround"), Ground, Mat, true, true);
     Emit(TEXT("CityProps"), Props, Mat, true, true);
     Emit(TEXT("CitySewer"), Sewer, Mat, true, true);
+    {
+        auto Load = [](const TCHAR* Path) { return LoadObject<UMaterialInterface>(nullptr, Path); };   // (Emit counts a missing one)
+        Emit(TEXT("CityNeon"), Neon, Load(TEXT("/Game/Art/City/M_CityNeon.M_CityNeon")), false, false);
+        Emit(TEXT("CityLeaves"), Leaves, Load(TEXT("/Game/Art/City/M_CityLeaf.M_CityLeaf")), false, true);
+        Emit(TEXT("CityTags"), TagSurf, Load(TEXT("/Game/Art/City/M_CityGraffiti.M_CityGraffiti")), false, false);
+    }
     Emit(TEXT("CitySewerLook"), SewerLook, Mat, false, true);
     {
         UMaterialInterface* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_SewerWater.M_SewerWater"));
@@ -243,11 +260,11 @@ void ACitySetting::Build()
         UMaterialInterface* RainMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityRain.M_CityRain"));
         Missing += !RainMat; Rain->SetMaterial(0, RainMat);
         Rain->RegisterComponent();
-        constexpr int32 N = 3200;
+        constexpr int32 N = 2000;   // (2026-12-10: 3200, "a bit too heavy")
         Drops.SetNum(N);
         TArray<FTransform> Zero; Zero.Init(FTransform(FQuat::Identity, GetActorLocation(), FVector::ZeroVector), N);
         Rain->AddInstances(Zero, false, true);
-        for (FDrop& D : Drops) { D.P = GetActorLocation() + FVector(Rand.FRandRange(-1600.f, 1600.f), Rand.FRandRange(-1600.f, 1600.f), Rand.FRandRange(-600.f, 1800.f)); D.Speed = Rand.FRandRange(850.f, 1150.f); D.Len = Rand.FRandRange(70.f, 120.f); }
+        for (FDrop& D : Drops) { D.P = GetActorLocation() + FVector(Rand.FRandRange(-1600.f, 1600.f), Rand.FRandRange(-1600.f, 1600.f), Rand.FRandRange(-600.f, 1800.f)); D.Speed = Rand.FRandRange(850.f, 1150.f); D.Len = Rand.FRandRange(50.f, 90.f); }
         if (auto* Wave = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_StormRain_00.SFX_StormRain_00")))
         {
             RainSound = UGameplayStatics::CreateSound2D(this, Wave, .55f, 1.f, 0.f, nullptr, false, false);
@@ -265,11 +282,12 @@ void ACitySetting::BuildLight()
     // The night: a faint cold light from the cloud, the street lit by its lamps and windows.
     auto* Moon = NewObject<UDirectionalLightComponent>(this);
     Moon->SetMobility(EComponentMobility::Movable); Moon->SetAtmosphereSunLight(false); Moon->SetForwardShadingPriority(1);
-    Moon->SetIntensity(.18f); Moon->SetLightColor(FLinearColor(.55f, .66f, 1.f)); Moon->DynamicShadowDistanceMovableLight = 6000;
+    Moon->SetIntensity(.12f);   // (2026-12-10: .18, "a bit too bright")
+    Moon->SetLightColor(FLinearColor(.55f, .66f, 1.f)); Moon->DynamicShadowDistanceMovableLight = 6000;
     Attach(Moon, FVector::ZeroVector, FRotator(-62.f, 35.f, 0.f));
     auto* SkyLight = NewObject<USkyLightComponent>(this);
     SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->bRealTimeCapture = false; SkyLight->SourceType = ESkyLightSourceType::SLS_CapturedScene; SkyLight->SkyDistanceThreshold = 150000.f;
-    SkyLight->SetIntensity(1.2f); SkyLight->SetLightColor(FLinearColor(.75f, .82f, 1.f));
+    SkyLight->SetIntensity(.7f); SkyLight->SetLightColor(FLinearColor(.75f, .82f, 1.f));
     SkyLight->SetLowerHemisphereColor(FLinearColor(.02f, .02f, .025f)); SkyLight->bLowerHemisphereIsBlack = true;
     Attach(SkyLight);
     FTimerHandle Capture; GetWorldTimerManager().SetTimer(Capture, [SkyLight]() { SkyLight->RecaptureSky(); UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SKY_CAPTURED")); }, .6f, false);
@@ -283,9 +301,9 @@ void ACitySetting::BuildLight()
     Post->bUnbound = true; Post->Priority = 50.f;
     FPostProcessSettings& P = Post->Settings;
     P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Histogram;
-    P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = .6f;
+    P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = .45f;
     P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 2.4f;
-    P.bOverride_AutoExposureBias = true; P.AutoExposureBias = -.4f;
+    P.bOverride_AutoExposureBias = true; P.AutoExposureBias = -.85f;
     P.bOverride_BloomIntensity = true; P.BloomIntensity = 1.4f;
     P.bOverride_BloomThreshold = true; P.BloomThreshold = .9f;
     P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .45f;
@@ -294,6 +312,18 @@ void ACitySetting::BuildLight()
     P.bOverride_ColorGainShadows = true; P.ColorGainShadows = FVector4(.88f, .95f, 1.15f, 1.f);
     P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.08f, .98f, .88f, 1.f);
     Attach(Post);
+}
+
+void ACitySetting::AddColorLamp(const FVector& Local, const FLinearColor& Col, float Intensity, float Radius)
+{
+    auto* L = NewObject<UPointLightComponent>(this);
+    L->SetupAttachment(RootComponent); L->SetRelativeLocation(Local);
+    L->SetMobility(EComponentMobility::Movable);
+    L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(Intensity);
+    L->SetAttenuationRadius(Radius); L->SetLightColor(Col);
+    L->SetSourceRadius(20.f); L->SetCastShadows(false); L->SetVolumetricScatteringIntensity(1.2f);
+    L->RegisterComponent();
+    Lamps.Add(L);
 }
 
 void ACitySetting::AddLamp(const FVector& Local, float Intensity, float Radius, bool bShadow)
@@ -410,6 +440,9 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
     }
     // the foot: a plinth, and a shopfront, a shutter or a door with its lamp
     Block(S, F.P(0.f, -2.f, 0.f), F.P(W, 6.f, 60.f), CurbStone);
+    FFacade Fa; Fa.Face0 = F.Face0; Fa.Along = F.Along; Fa.Out = F.Out; Fa.W = W; Fa.D = F.D; Fa.H = H; Fa.Rows = L.Rows; Fa.Floor = L.Floor;
+    Fa.Base = L.Rows > 0 ? 480.f : H; Fa.Style = L.Style; Fa.bInner = L.bInner; Fa.bEscape = L.bFireEscape && L.Rows >= 2;
+    Fa.E0 = FMath::Max(160.f, Um - 340.f) - 90.f; Fa.E1 = FMath::Min(W - 160.f, Um + 340.f) + 90.f;
     if (L.bShops)
     {
         const int32 Foot = R.RandRange(0, 9);
@@ -417,36 +450,52 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
         {
             const float S0 = 140.f, S1 = W - 140.f;
             WindowGrid(S, F.P(S0, 2.f, 0.f), F.P(S1 - 160.f, 2.f, 0.f), 70.f, 330.f, F.Out, FMath::Max(2, FMath::RoundToInt((S1 - 160.f - S0) / 260.f)), 1, K(KWindow, .05f, .05f, .05f));
-            Block(S, F.P(S1 - 140.f, 0.f, 0.f), F.P(S1, 6.f, 300.f), Doors[R.RandRange(0, 3)]);
+            // (2026-12-10: doors stand 9 cm proud: at 6 they shared the plinth's face and flickered against it at their foot)
+            Block(S, F.P(S1 - 140.f, 0.f, 0.f), F.P(S1, 9.f, 300.f), Doors[R.RandRange(0, 3)]);
             // (none over the billboard building's bounce chain on N4: its stall, crates and wall awnings stand there)
             const bool bChainFace = F.Out.X > .5f && FMath::IsNearlyEqual(static_cast<float>(F.Face0.X), N4X - WalkOut, 2.f) && L.Min.Y < 3200.f && L.Max.Y > 1700.f;
             if (R.FRand() < .6f && !bChainFace)
             {
                 const FColor Aw = Awning[R.RandRange(0, 2)];
-                const FVector A0 = F.P(S0 - 30.f, 4.f, 400.f), A1 = F.P(S1 + 30.f, 4.f, 400.f), B0 = F.P(S0 - 30.f, 160.f, 330.f), B1 = F.P(S1 + 30.f, 160.f, 330.f);
-                // (the sheet itself springy: ACityAwnings; its front valance and the rail along the wall stay here)
-                if (Awnings) Awnings->Add(A0, A1, B0, B1, Aw, ACityAwnings::Shop);
-                Block(S, B0 - FVector(0, 0, 40.f), B1, Aw);
-                Bar(S, A0, A1, 3.f, Iron);
+                // (2026-12-10) split round the fire escape's drop ladder, which came down straight through it
+                const bool bDrop = L.bFireEscape && L.Rows >= 2;
+                const float Drop = FMath::Max(160.f, Um - 340.f) - 45.f;
+                TArray<FVector2D, TInlineAllocator<2>> Spans;
+                if (bDrop && Drop > S0 - 90.f && Drop < S1 + 90.f) { Spans.Add(FVector2D(S0 - 30.f, Drop - 45.f)); Spans.Add(FVector2D(Drop + 45.f, S1 + 30.f)); }
+                else Spans.Add(FVector2D(S0 - 30.f, S1 + 30.f));
+                for (const FVector2D& Sp : Spans)
+                {
+                    if (Sp.Y - Sp.X < 150.f) continue;
+                    const FVector A0 = F.P(Sp.X, 4.f, 400.f), A1 = F.P(Sp.Y, 4.f, 400.f), B0 = F.P(Sp.X, 160.f, 330.f), B1 = F.P(Sp.Y, 160.f, 330.f);
+                    // (the sheet itself springy: ACityAwnings; its front valance and the rail along the wall stay here)
+                    if (Awnings) Awnings->Add(A0, A1, B0, B1, Aw, ACityAwnings::Shop);
+                    Block(S, B0 - FVector(0, 0, 40.f), B1, Aw);
+                    Bar(S, A0, A1, 3.f, Iron);
+                    Fa.bAwning = true;
+                }
             }
             AddLamp(F.P(Um, 120.f, 300.f), 90.f, 900.f, false);
+            Fa.Foot = 0;
         }
         else if (Foot < 7)
         {
             Block(S, F.P(160.f, 0.f, 0.f), F.P(W - 160.f, 4.f, 320.f), Shutter);
             Block(S, F.P(140.f, 0.f, 320.f), F.P(W - 140.f, 14.f, 360.f), Iron);
+            Fa.Foot = 1;
         }
         else
         {
-            Block(S, F.P(Um - 70.f, 0.f, 0.f), F.P(Um + 70.f, 6.f, 260.f), Doors[R.RandRange(0, 3)]);
+            Block(S, F.P(Um - 70.f, 0.f, 0.f), F.P(Um + 70.f, 9.f, 260.f), Doors[R.RandRange(0, 3)]);
             Block(S, F.P(Um - 90.f, 0.f, 260.f), F.P(Um + 90.f, 10.f, 285.f), CurbStone);
             Can(S, F.P(Um, 40.f, 300.f), 14.f, 32.f, 8, LampGlass);
             Bar(S, F.P(Um, 0.f, 340.f), F.P(Um, 40.f, 334.f), 4.f, Iron);
             AddLamp(F.P(Um, 55.f, 310.f), 140.f, 1000.f, false);
+            Fa.Foot = 2;
         }
     }
     else
-        Block(S, F.P(Um - 60.f, 0.f, 0.f), F.P(Um + 60.f, 5.f, 240.f), Doors[R.RandRange(0, 3)]);
+        Block(S, F.P(Um - 60.f, 0.f, 0.f), F.P(Um + 60.f, 9.f, 240.f), Doors[R.RandRange(0, 3)]);
+    Facades.Add(Fa);
     // the band over the foot, windows above it on the front and both sides, sills, the cornice
     const float Base = L.Rows > 0 ? 480.f : H;
     if (L.Rows > 0)
@@ -472,7 +521,11 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
     // the cornice, with a gap where a roof ladder comes up the front
     const bool bRoofLadder = L.bFireEscape && L.Rows >= 2;
     const float E0 = FMath::Max(160.f, Um - 340.f), E1 = FMath::Min(W - 160.f, Um + 340.f);   // the fire escape's stair ends
-    const float LadderU = E1 + 45.f, Ug = E0 - 45.f;   // the roof ladder (the right end), the drop ladder (the left end)
+    // the drop ladder (the left end); the roof ladder at the end the top stair comes up at (2026-12-10: it was always the right
+    // end, so when the top stair came up at the left the only way to it was a strip beside the stair's hole, and walking along
+    // the wall dropped him through it: "no access from the top escape to the roof ladder")
+    const int32 TopStair = L.Rows - 2;   // (the stair up to the top landing, from landing Rows-2; none when there is one landing)
+    const float LadderU = (TopStair >= 1 && TopStair % 2 == 0) ? E0 - 45.f : E1 + 45.f, Ug = E0 - 45.f;
     for (const auto& Piece : {FVector2D(-10.f, bRoofLadder ? LadderU - 50.f : W + 10.f), FVector2D(bRoofLadder ? LadderU + 50.f : W + 10.f, W + 10.f)})
     {
         if (Piece.Y - Piece.X < 1.f) continue;
@@ -528,6 +581,23 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
         }
         // the drop ladder: down from the first landing's outer edge to the ground
         AddLadder(S, F.P(Ug, Dep + 24.5f, CurbH), F.Out, Zl(1), F.P(Ug, Dep, Zl(1)));
+        // (2026-12-10) its way up for the trial: to the drop ladder, each stair from below its foot to past its head, the roof
+        // ladder
+        {
+            TArray<FEscapeStep>& Way = EscapeRoutes.AddDefaulted_GetRef();
+            Way.Add({F.P(Ug, Dep + 100.f, CurbH)});
+            Way.Add({F.P(Ug, Dep + 24.5f, CurbH), F.Out, Zl(1)});
+            for (int32 K = 1; K < NL; ++K)
+            {
+                const FVector2D B = BandOf(K); const float Oc = (B.X + B.Y) * .5f;
+                const bool bRight = (K % 2) == 1;
+                const float From = bRight ? S0 : S1, To = bRight ? S1 : S0, Dir = bRight ? 1.f : -1.f;
+                Way.Add({F.P(From - Dir * 45.f, Oc, Zl(K))});
+                Way.Add({F.P(To + Dir * 40.f, Oc, Zl(K + 1))});
+            }
+            Way.Add({F.P(LadderU, 60.f, Zl(NL))});
+            Way.Add({F.P(LadderU, 20.5f, Zl(NL)), F.Out, H + Parapet});
+        }
         // the roof ladder: up the wall from the top landing to the parapet
         AddLadder(S, F.P(LadderU, 20.5f, Zl(NL)), F.Out, H + Parapet, F.P(LadderU, 0.f, H + Parapet));
         // (2026-12-09, CITY.md "optional pockets hold single cigarettes") one on about every third top landing, at its far end
@@ -1417,7 +1487,7 @@ void ACitySetting::TickRain(float Dt)
         const FVector Nn = FVector::CrossProduct(Side, Along);
         // the Plane is 100 cm square in X/Y, its normal Z: X across the streak, Y along it
         const FMatrix M(Side, Along, Nn, FVector::ZeroVector);
-        const float Wd = FMath::Lerp(1.f, 3.8f, FMath::Clamp(static_cast<float>(Rel.Size()) / 1600.f, 0.f, 1.f));
+        const float Wd = FMath::Lerp(.8f, 2.6f, FMath::Clamp(static_cast<float>(Rel.Size()) / 1600.f, 0.f, 1.f));
         Xf[I] = FTransform(M.ToQuat(), D.P, FVector(Wd / 100.f, D.Len / 100.f, 1.f));
         ++Shown;
     }
@@ -1427,7 +1497,8 @@ void ACitySetting::TickRain(float Dt)
     if (RainSound)
     {
         const float Under = FMath::Clamp((Ground - static_cast<float>(Eye.Z) - 150.f) / 400.f, 0.f, 1.f);
-        RainSound->SetVolumeMultiplier(FMath::Max(.001f, .55f * FMath::Clamp(RainK, 0.f, 1.f) * (1.f - .8f * Under)));
+        // (2026-12-10, the user: no rain sound inside the sewer) gone by 4 m down
+        RainSound->SetVolumeMultiplier(FMath::Max(.001f, .55f * FMath::Clamp(RainK, 0.f, 1.f) * (1.f - Under)));
     }
 }
 
@@ -1437,6 +1508,7 @@ void ACitySetting::Tick(float DeltaSeconds)
     TickRain(FMath::Min(DeltaSeconds, .1f));
     TickTrain(FMath::Min(DeltaSeconds, .1f));
     TickSludge(FMath::Min(DeltaSeconds, .1f));
+    TickSteam(FMath::Min(DeltaSeconds, .1f));
 }
 
 // (2026-12-09, CITY.md traffic: "they enter and leave out of sight at the street's ends") The highway runs into a tunnel at

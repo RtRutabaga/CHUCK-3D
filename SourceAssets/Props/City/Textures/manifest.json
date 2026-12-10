@@ -1,0 +1,168 @@
+{
+  "license": "CC0-1.0",
+  "downloaded": "2026-12-10 (Claude, at the user's request)",
+  "files": [
+    {
+      "file": "red_brick_03_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick_03/red_brick_03_diff_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/red_brick_03)",
+      "sha256": "c37ef11bb94a533d1c758c5c7d7199264e90f19b23946766c7c59aa189c11ff6"
+    },
+    {
+      "file": "red_brick_03_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick_03/red_brick_03_nor_dx_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/red_brick_03)",
+      "sha256": "78d1b66e03976139f4eafc7815331e439ab670d08f90cc52e3f5eb541877c4dc"
+    },
+    {
+      "file": "red_brick_03_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick_03/red_brick_03_rough_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/red_brick_03)",
+      "sha256": "54cbcc8acdbdfbc0a38407509ef72058ef5847b5713e689fa37ce9cc504c41c1"
+    },
+    {
+      "file": "church_bricks_03_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/church_bricks_03/church_bricks_03_diff_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/church_bricks_03)",
+      "sha256": "01e87cd30da53a330c83301b88c66227fb3813b538fc60a4f97660144d928ae9"
+    },
+    {
+      "file": "church_bricks_03_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/church_bricks_03/church_bricks_03_nor_dx_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/church_bricks_03)",
+      "sha256": "94a979faa3804b8154f36fdff1af624472631367309f02c7d618e4938777be5a"
+    },
+    {
+      "file": "church_bricks_03_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/church_bricks_03/church_bricks_03_rough_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/church_bricks_03)",
+      "sha256": "ccf201af1b98f993d2a4df9f15cc5208df0958a66f7c533025dc36ffd7dff7c5"
+    },
+    {
+      "file": "brick_wall_10_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brick_wall_10/brick_wall_10_diff_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/brick_wall_10)",
+      "sha256": "7a01acd1f4ecd0de5e7755bc411e7f43278327513a0712002c2ead3aa24c8444"
+    },
+    {
+      "file": "brick_wall_10_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brick_wall_10/brick_wall_10_nor_dx_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/brick_wall_10)",
+      "sha256": "ae498260cbfd8ca5889629ea74dc68f23542692522802d11f54a26533b7ca119"
+    },
+    {
+      "file": "brick_wall_10_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brick_wall_10/brick_wall_10_rough_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/brick_wall_10)",
+      "sha256": "ce8787c9af52f721dd5856a9013e89f260eacc46133abde0e3aaf8a9c87a60e1"
+    },
+    {
+      "file": "damaged_plaster_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_diff_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/damaged_plaster)",
+      "sha256": "7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f"
+    },
+    {
+      "file": "damaged_plaster_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_nor_dx_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/damaged_plaster)",
+      "sha256": "56495a4fa7d55a3bda2f1efc188c2e9f316b4c5ebc0865ffe10fd262ce2585d2"
+    },
+    {
+      "file": "damaged_plaster_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_rough_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/damaged_plaster)",
+      "sha256": "379c15ca1b5aab8e693bee78ecf586ea2240511d4c687be5e902250a2342b1c2"
+    },
+    {
+      "file": "castle_brick_02_red_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_brick_02_red/castle_brick_02_red_diff_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/castle_brick_02_red)",
+      "sha256": "f77a7f1d6dbb9c833d26a2aa5e64cf6ca6d93e040cfd9728381bbf5e3fc45a6d"
+    },
+    {
+      "file": "castle_brick_02_red_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_brick_02_red/castle_brick_02_red_nor_dx_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/castle_brick_02_red)",
+      "sha256": "835cebf626389a2906d23499b463c83e238791f2e2a5ed0e8f882a8cb1ea72bb"
+    },
+    {
+      "file": "castle_brick_02_red_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_brick_02_red/castle_brick_02_red_rough_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/castle_brick_02_red)",
+      "sha256": "ad76d07ca47355ea28c2ee12d4ca32d2af01fa18935c9368538f8be725195c7b"
+    },
+    {
+      "file": "asphalt_03_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_03/asphalt_03_diff_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/asphalt_03)",
+      "sha256": "12621c0ec24e4dd3c51a2598483b87a5925212b1db125dd5dfcfbd0226a06922"
+    },
+    {
+      "file": "asphalt_03_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_03/asphalt_03_nor_dx_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/asphalt_03)",
+      "sha256": "1c83798ce714c04894705991d9deb2801485ab9850c49e9fbd3c1ad77b9db8f9"
+    },
+    {
+      "file": "asphalt_03_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_03/asphalt_03_rough_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/asphalt_03)",
+      "sha256": "86b95e4004b01437aa165a4c68903b3fb28eff9e88815dcb6bc9f11a29b08c42"
+    },
+    {
+      "file": "concrete_tiles_02_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_tiles_02/concrete_tiles_02_diff_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/concrete_tiles_02)",
+      "sha256": "38b4783e646d534408ecf90432d0ef12814007d4271a8fea7fd2710dd116eb57"
+    },
+    {
+      "file": "concrete_tiles_02_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_tiles_02/concrete_tiles_02_nor_dx_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/concrete_tiles_02)",
+      "sha256": "18ac476067410e04d34865c521f8e80396cfeec71ddb05ecf9e9cd4da2e2a7da"
+    },
+    {
+      "file": "concrete_tiles_02_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_tiles_02/concrete_tiles_02_rough_2k.jpg",
+      "provider": "Poly Haven (https://polyhaven.com/a/concrete_tiles_02)",
+      "sha256": "78179c5f3bbd1f61c5b81e2f2eceb5d5efcd795907c763eda4dfafe2f36e66d1"
+    },
+    {
+      "file": "GraffitiSet001_2K-PNG_Color.png",
+      "source": "https://ambientcg.com/get?file=GraffitiSet001_2K-PNG.zip",
+      "provider": "ambientCG (https://ambientcg.com/view?id=GraffitiSet001)",
+      "sha256": "d020f54e3810481a301e5ce0584ba94114791d550213f851b409b612ac281e70"
+    },
+    {
+      "file": "GraffitiSet001_2K-PNG_Opacity.png",
+      "source": "https://ambientcg.com/get?file=GraffitiSet001_2K-PNG.zip",
+      "provider": "ambientCG (https://ambientcg.com/view?id=GraffitiSet001)",
+      "sha256": "cda9ccf7940a38fd099857454d5cd44fdcddbc49c9f5fb2380199caecc472a00"
+    },
+    {
+      "file": "GraffitiSet001_2K-PNG_NormalDX.png",
+      "source": "https://ambientcg.com/get?file=GraffitiSet001_2K-PNG.zip",
+      "provider": "ambientCG (https://ambientcg.com/view?id=GraffitiSet001)",
+      "sha256": "d53d0aeffe708b548ebfef1bfccf0bea69a0d41ea3ef7c8e46cb7175a05b7a19"
+    },
+    {
+      "file": "LeafSet028_2K-PNG_Color.png",
+      "source": "https://ambientcg.com/get?file=LeafSet028_2K-PNG.zip",
+      "provider": "ambientCG (https://ambientcg.com/view?id=LeafSet028)",
+      "sha256": "49be950a366ec859bee839e6a51b7b7d4bc54af7cbfa2b8679df526f51c52508"
+    },
+    {
+      "file": "LeafSet028_2K-PNG_Opacity.png",
+      "source": "https://ambientcg.com/get?file=LeafSet028_2K-PNG.zip",
+      "provider": "ambientCG (https://ambientcg.com/view?id=LeafSet028)",
+      "sha256": "d306d17d12c757663d716b9a798b8148e681e0dc399163852c3d9bc3285dd76e"
+    },
+    {
+      "file": "LeafSet028_2K-PNG_NormalDX.png",
+      "source": "https://ambientcg.com/get?file=LeafSet028_2K-PNG.zip",
+      "provider": "ambientCG (https://ambientcg.com/view?id=LeafSet028)",
+      "sha256": "3fa7e8137d399a5e11f3539160e6d3b9f8d59671eb24f44fe5421a92c68fe98d"
+    }
+  ]
+}
