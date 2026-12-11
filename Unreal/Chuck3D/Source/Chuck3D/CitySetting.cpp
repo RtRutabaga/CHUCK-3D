@@ -219,13 +219,20 @@ void ACitySetting::Build()
     }
     // (2026-12-10, CityDay.cpp) The day city downtown: after the dressing, which is the night's alone
     {
-        FMapSurf DWalls, DSolid, DGround, DProps, DLeaves, DAstral;
-        BuildDay(DWalls, DSolid, DGround, DProps, DLeaves, DAstral);
+        FMapSurf DWalls, DSolid, DGround, DProps, DLeaves, DAstral, DWater, DFalls;
+        BuildDay(DWalls, DSolid, DGround, DProps, DLeaves, DAstral, DWater, DFalls);
+        Emit(TEXT("CityDayWater"), DWater, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_FountainBasinWater.M_FountainBasinWater")), false, false);
+        Emit(TEXT("CityDayFalls"), DFalls, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_FountainJetWater.M_FountainJetWater")), false, false);
         Emit(TEXT("CityDayBuildings"), DWalls, Mat, false, true);
         Emit(TEXT("CityDayBlock"), DSolid, Mat, true, false)->SetVisibility(false);
         Emit(TEXT("CityDayGround"), DGround, Mat, true, true);
         Emit(TEXT("CityDayProps"), DProps, Mat, true, true);
-        Emit(TEXT("CityDayLeaves"), DLeaves, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityLeaf.M_CityLeaf")), false, true);
+        {   // (2026-12-11) by day the leaves read dark against the bright overcast: their own instance, brighter
+            UMaterialInterface* Leaf = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityLeaf.M_CityLeaf"));
+            UMaterialInstanceDynamic* DayLeaf = Leaf ? UMaterialInstanceDynamic::Create(Leaf, this) : nullptr;
+            if (DayLeaf) DayLeaf->SetScalarParameterValue(TEXT("Dim"), 1.25f);
+            Emit(TEXT("CityDayLeaves"), DLeaves, DayLeaf ? static_cast<UMaterialInterface*>(DayLeaf) : Leaf, false, true);
+        }
         Emit(TEXT("CityDayAstral"), DAstral, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth")), false, false);
     }
     BuildMetropolis();
@@ -1278,6 +1285,7 @@ const TArray<FCitySpot>& CitySpots()
         {TEXT("CitySewerReach"), TEXT("City Sewer Reach"), FVector(12800.f, 5200.f, -1300.f), 0.f},
         // (2026-12-10) the day city's (CityDay.cpp): D1, by the manhole he climbs out of
         {TEXT("CityDayAvenue"), TEXT("City Day Avenue"), DayAt + DaySpotAt, 0.f},
+        {TEXT("CityDayPlaza"), TEXT("City Day Plaza"), DayAt + DayPlazaSpot, 90.f},   // (2026-12-11) D3, south of the fountain
     };
     return Spots;
 }

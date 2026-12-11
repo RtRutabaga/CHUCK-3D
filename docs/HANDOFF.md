@@ -57,7 +57,11 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     built (CityDay.cpp: daylight, 240 m granite avenue, skybridge, Astral ends, spot City Day Avenue). Package verified
     (`Local/verify-package-20261211-020612.log`: 64 steps, VERIFIED_ALL; sound-Chult passed on its retry) and promoted
     as **TrikeDay**. Not played by hand.
-  - **Not yet built:** day city D2-D6, its climbing, people, traffic, Animal Control, police and summits.
+  - **D2 and D3 (December 11, day):** the arch street (banners, civic terrace and colonnade, shopfronts, the double arch
+    and its bridge) and the fountain plaza (three-tier fountain with water and sound, arcaded fronts, maples, benches);
+    spot City Day Plaza. Package verified (`Local/verify-package-20261211-110402.log`: VERIFIED_ALL; smoke passed on its
+    retry) and promoted as **ArchPlaza**. Not played by hand.
+  - **Not yet built:** day city D4-D6, its climbing, people, traffic, Animal Control, police and summits.
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
     on its retry) and promoted as **SewerCanal**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).

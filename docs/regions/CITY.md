@@ -459,6 +459,25 @@ shots) from D3 on, and firing at the dinosaur in D6. Cigarettes as in the night 
 - Not yet: D2-D6, any climbing route (the towers are plain boxes), people, traffic, cigarettes, Animal Control, police,
   the summits. The maples' crowns read thin by day.
 
+**Built, building order 2 (2026-12-11; `CityDay.cpp`):**
+- D2, the arch street (`day-arch-street.png`): setts from D1 north between slab sidewalks; six lamp posts with blue banners
+  and a white compass star; four maples in railings; on its east the civic building (a low broad granite block) behind a
+  raised terrace (1.65 m) with a ten-step stair (a hidden ramp under it: he cannot step 15 cm), brass rails, shrub
+  planters along its edge, a nine-pillar colonnade under an entablature with lanterns, and two benches below; on its west
+  shopfronts of warm glass between iron mullions under a long maroon awning with gooseneck lamps. At its north end the
+  double arch (two 13 m round arches on a middle pier, impost bands, keystones, hung lanterns, banners on the pier)
+  carrying a balustraded bridge 15 m up; the setts ramp up under it to the plaza's paving.
+- D3, the fountain plaza (`day-fountain-plaza.png`): 80 x 53 m, a three-tier fountain (basin with a moulded lip and a
+  sloped step, two bowls, a finial jet; `M_FountainBasinWater` water, 92 falling streams of `M_FountainJetWater`; its
+  splash looping, `SFX_FeyFalls_00`), two dark granite rings in the paving, eight lamp posts and six benches round it,
+  seven maples in round raised planters ringed with shrubs, and granite arcades over warm glass on every front facing it.
+  The blocks round it front the plaza; a lane leaves it east toward D4 and breaks off into the Astral 40 m on. New spot
+  City Day Plaza.
+- By day the leaves have their own brighter instance (`Dim` 1.25) and the iron is painted black (the metal kind's rust
+  read as orange blotches).
+- Not yet: climbing on any of it (the bridge deck and the colonnade top are reachable only by a jump from nothing), the
+  lady in red, people, traffic, the clock tower summit over the arch.
+
 **Building order:** 1. the climb out, the daylight switch and D1; 2. D2 and D3 with the arch and fountain; 3. D4's
 scaffold climbing and the rooftop links; 4. the summits; 5. people, traffic, cigarettes; 6. Animal Control and police;
 7. D5; 8. D6 and the tear.

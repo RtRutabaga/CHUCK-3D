@@ -80,6 +80,13 @@ namespace City
     /** Where he climbs out of the sewer (day-local, the manhole on D1's south sidewalk) and the first day spot. */
     const FVector DayManhole(-6000.f, -1250.f, CurbH);
     const FVector DaySpotAt(-5700.f, -1250.f, CurbH);
+    // (2026-12-11) D2 and D3: the civic building and its terrace on D2's east; the double arch across D2's north end; the plaza
+    // north of it round its fountain; the lane east out of the plaza toward D4 (the Astral past DLaneEndX until D4 is built)
+    constexpr float DCivicX0 = 3600.f, DCivicX1 = 8200.f, DTerraceY0 = 2300.f, DTerraceY1 = 7000.f, DTerraceZ = 165.f;
+    constexpr float DArchY0 = 7900.f, DArchY1 = 8700.f, DPlazaHalf = 4000.f, DPlazaY1 = 14000.f;
+    constexpr float DLaneY0 = 10600.f, DLaneY1 = 12400.f, DLaneEndX = 8000.f;
+    const FVector DayFountain(0.f, 11400.f, CurbH);
+    const FVector DayPlazaSpot(0.f, 9500.f, CurbH);
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
 }
 
@@ -171,7 +178,8 @@ private:
     int32 DayLots = 0, ClimbOuts = 0;
     float ClimbOutAt = -1.f;
     /** (2026-12-10, CityDay.cpp) The day city: D1 and the first of D2, its towers, the skybridge, the Astral breaks. */
-    void BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Leaves, FMapSurf& Astral);
+    void BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Leaves, FMapSurf& Astral, FMapSurf& Water, FMapSurf& Falls);
+    FVector FountainAt = FVector::ZeroVector;
     void TickDay(float Dt);
     UPROPERTY() UMaterialInterface* Street = nullptr;
     UPROPERTY() UMaterialInstanceDynamic* StreetMid = nullptr;

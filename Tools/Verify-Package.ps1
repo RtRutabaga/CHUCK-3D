@@ -645,13 +645,14 @@ if($trikeProcess.ExitCode -or
 }
 }
 # (2026-12-10, CITY.md "Day city layout") The climb out of the sewer into the day city: S4's lid ladder, the day's light and
-# track on D1, a fall off its west end into the Astral and back at the day's spot, still in the day.
+# track on D1, (2026-12-11) a run up D2 through the arch into D3's plaza, a fall off D1's west end into the Astral and back
+# at the day's spot, still in the day.
 Step 'cityDay' {
 $dayLog=Join-Path $evidence ('verify-city-day-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $dayProcess=Start-Game @('-ChuckChultTest','-ChuckCityDayTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$dayLog+'"'))
 if($dayProcess.ExitCode -or
-   !(Select-String -LiteralPath $dayLog -Pattern 'CHUCK_CITY_DAY_TEST failures=0 climbed=1 day=1 music=1 ground=1 fell=1 back=1 ' -Quiet) -or
-   !(Test-AtLeast $dayLog 'CHUCK_CITY_DAY_BUILT lots=(\d+) posts=(\d+) trees=(\d+)' @{1=30;2=10;3=8})) {
+   !(Select-String -LiteralPath $dayLog -Pattern 'CHUCK_CITY_DAY_TEST failures=0 climbed=1 day=1 music=1 ground=1 fell=1 back=1 lots=\d+ plaza=1' -Quiet) -or
+   !(Test-AtLeast $dayLog 'CHUCK_CITY_DAY_BUILT lots=(\d+) posts=(\d+) trees=(\d+) .* banners=(\d+) arcades=(\d+)' @{1=30;2=25;3=20;4=6;5=3})) {
     throw "City day verification failed. Inspect $dayLog"
 }
 }

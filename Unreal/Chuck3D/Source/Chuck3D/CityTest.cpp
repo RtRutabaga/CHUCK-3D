@@ -1740,7 +1740,7 @@ void ReviewCityDay(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
     const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CitySewerReach"));
     struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Shot = 0, Deaths0 = 0;
-                  bool bDone = false, bClimbed = false, bDay = false, bMusic = false, bGround = false, bFell = false, bBack = false; ACameraActor* Cam = nullptr; };
+                  bool bDone = false, bClimbed = false, bDay = false, bMusic = false, bGround = false, bFell = false, bBack = false, bPlaza = false; ACameraActor* Cam = nullptr; };
     auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
@@ -1811,6 +1811,14 @@ void ReviewCityDay(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {TEXT("Day_4_D2Mouth"), FVector(-300.f, -1350.f, 190.f), FVector(200.f, 6000.f, 400.f)},
                 {TEXT("Day_5_High"), FVector(-9500.f, -1300.f, 2600.f), FVector(6000.f, 300.f, 700.f)},
                 {TEXT("Day_6_Exit"), FVector(-6250.f, -1700.f, 120.f), FVector(-5950.f, -1250.f, 40.f)},
+                // (2026-12-11) D2 and D3, after References/City/day-arch-street.png and day-fountain-plaza.png
+                {TEXT("Day_7_ArchStreet"), FVector(-1350.f, 1900.f, 170.f), FVector(-200.f, 8300.f, 700.f)},
+                {TEXT("Day_8_Terrace"), FVector(-700.f, 3000.f, 260.f), FVector(3300.f, 5200.f, 600.f)},
+                {TEXT("Day_9_Arch"), FVector(400.f, 5600.f, 220.f), FVector(-300.f, 8300.f, 900.f)},
+                {TEXT("Day_10_Plaza"), FVector(-2600.f, 9200.f, 180.f), FVector(600.f, 11800.f, 260.f)},
+                {TEXT("Day_11_Fountain"), FVector(1400.f, 9800.f, 120.f), FVector(0.f, 11400.f, 230.f)},
+                {TEXT("Day_12_PlazaNorth"), FVector(0.f, 13300.f, 260.f), FVector(-200.f, 8000.f, 500.f)},
+                {TEXT("Day_13_HighPlaza"), FVector(3000.f, 7600.f, 2600.f), FVector(-300.f, 11800.f, 100.f)},
             };
             if (W->Shot < UE_ARRAY_COUNT(Views))
             {
@@ -1819,6 +1827,25 @@ void ReviewCityDay(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 return;
             }
             if (PC) PC->SetViewTarget(Chuck);
+            // (2026-12-11) up D2 on the setts, under the arch's west opening, up its ramp into the plaza
+            Chuck->SetActorLocation(Dw(-750.f, 5200.f, Half + 2.f), false, nullptr, ETeleportType::TeleportPhysics); Chuck->SetActorRotation(FRotator(0, 90, 0)); Chuck->Recenter();
+            W->Phase = 5; W->StepAt = Now; return;
+        }
+        if (W->Phase == 5)
+        {
+            const FVector L = CityLocal(Chuck->GetActorLocation()) - DayAt;
+            Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(FVector(0, 1, 0));
+            if (FMath::Fmod(T, 2.0) < 1.0 / 60.0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_WALK t=%.1f at=%s speed=%.0f gait=%s"), T, *L.ToCompactString(), Chuck->GetVelocity().Size2D(), Chuck->GetGaitName());
+            if (L.Y < 9300.f && T < 40.0) return;
+            Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false);
+            W->bPlaza = L.Y >= 9300.f && Chuck->GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(L.Z - Half - CurbH) < 6.f && InCityDay(Chuck->GetActorLocation()) && S->IsDay();
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_PLAZA reached=%d at=%s seconds=%.1f gait=%s"), W->bPlaza, *L.ToCompactString(), T, Chuck->GetGaitName());
+            W->Failures += !W->bPlaza;
+            Shot(TEXT("Day_14_HimInPlaza")); W->Hold = 30;
+            W->Phase = 6; W->StepAt = Now; return;
+        }
+        if (W->Phase == 6)
+        {
             // to the avenue's west end, walking off it into the Astral
             W->Deaths0 = Chuck->GetFallDeaths();
             Chuck->SetActorLocation(Dw(D1X0 + 400.f, -300.f, Half + 2.f), false, nullptr, ETeleportType::TeleportPhysics); Chuck->SetActorRotation(FRotator(0, 180, 0)); Chuck->Recenter();
@@ -1837,7 +1864,7 @@ void ReviewCityDay(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 W->bBack = Off < 150.f && S->IsDay();
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_RESPAWN off=%.0f day=%d at=%s t=%.1f"), Off, S->IsDay(), *(CityLocal(Chuck->GetActorLocation()) - DayAt).ToCompactString(), T);
                 W->Failures += !W->bBack;
-                Quit(FString::Printf(TEXT("climbed=%d day=%d music=%d ground=%d fell=%d back=%d lots=%d"), W->bClimbed, W->bDay, W->bMusic, W->bGround, W->bFell, W->bBack, S->GetDayLots()));
+                Quit(FString::Printf(TEXT("climbed=%d day=%d music=%d ground=%d fell=%d back=%d lots=%d plaza=%d"), W->bClimbed, W->bDay, W->bMusic, W->bGround, W->bFell, W->bBack, S->GetDayLots(), W->bPlaza));
             }
             else if (!W->bFell && T > 15.0) { W->Failures++; Quit(FString::Printf(TEXT("fell=0 at=%s gait=%s"), *(CityLocal(Chuck->GetActorLocation()) - DayAt).ToCompactString(), Chuck->GetGaitName())); }
         }

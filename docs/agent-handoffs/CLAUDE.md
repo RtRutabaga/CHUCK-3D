@@ -2,6 +2,34 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 11 (day) — Day city slice 2: the arch street and the fountain plaza (Claude)
+
+- **Asked:** "Proceed" (continue the day city in CITY.md's building order).
+- **Source:** `main` at d4af8452.
+- **Done:**
+  - `CityDay.cpp`: D2 (setts, banner posts with a white star, maples, the civic building's raised terrace with a stair over
+    a hidden ramp, brass rails, planters and a nine-pillar colonnade; shopfronts under a maroon awning with gooseneck
+    lamps; the double arch with its balustraded bridge, lanterns and pier banners; a ramp up to the plaza) and D3 (the
+    three-tier fountain with water, 92 falling streams and its looping splash; dark granite rings; lamp posts, benches,
+    maples in round raised planters; arcades over warm glass on every front facing the plaza; a lane east breaking into
+    the Astral toward D4). The north blocks now front the plaza (`FRow.bAlongY`). Helpers `DArchWall` (round-arched walls
+    with collision) and `DStar`; the post, maple, bench and planter code is now lambdas. Day leaves get a brighter
+    instance (`Dim` 1.25); day iron is painted black.
+  - `CitySetting.h/.cpp`: D2/D3 constants, `FountainAt`, spot City Day Plaza, `CityDayWater`/`CityDayFalls` surfaces.
+  - `CityTest.cpp`: the day trial runs up D2 under the arch into the plaza (`plaza=1`) and takes 8 new stills;
+    Verify-Package `cityDay` requires it and counts banners and arcades.
+- **Contract:** no rig, scale, clip or control change.
+- **Tests actually run:** editor: day trial 0 failures (plaza reached 18.5 s); city tour 0 failures (new spot passes).
+  Package `Builds/PlazaCandidate`: the first full run failed smoke twice on unrelated motion-timing checks (walk-stop
+  brake, flurry release) with swing passing on its retry; a second full run on the same package
+  (`Local/verify-package-20261211-110402.log`): 64 steps, VERIFIED_ALL, smoke passed on its retry (first try: the tavern
+  keeper's tankard checks). Promoted as **ArchPlaza**.
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CityDay/Day_7..14_*.png`.
+- **Not tested, and known flaws:** nothing played by hand. No climbing route yet (bridge deck, colonnade top, fountain
+  tiers only by jumping); the fountain's streams are flat strips; the shop glass is a flat warm panel; the runs on setts
+  are slow-looking (2.25 m/s with run held, as elsewhere); no people, traffic or the lady in red. Smoke's motion checks
+  failed on a loaded machine this session; worth watching.
+
 ## December 11 (night) — Night revisions, the S4 alligator, the tricycle and the day city's first slice (Claude)
 
 - **Asked:** the user's night-city revisions; S4 with the radioactive alligator and the way up; then: the billboard
