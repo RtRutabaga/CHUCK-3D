@@ -2,6 +2,50 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 11 (night) — Night revisions, the S4 alligator, the tricycle and the day city's first slice (Claude)
+
+- **Asked:** the user's night-city revisions; S4 with the radioactive alligator and the way up; then: the billboard
+  ladder they meant is the wall ladder under the board (hidden behind wall dressing), not one on the board's face (one
+  off to its side is welcome); a tricycle "mount" in the city alley, a little slower than the running hare, with a
+  pedalling animation and quiet squeaky-wheel sounds; then start the day city from the reference images, answering any
+  questions with my own suggestions (the user asleep).
+- **Source:** `main` at cf38ca47.
+- **Done:**
+  - Revisions (CitySetting/CityDressing/CitySewer): benches and planters on the jazz sidewalk, nicer planters, quieter
+    hum, sewer tags fitted to the walls, the toxic works brighter, floor cigarettes, sewer music below -1.5 m. The
+    billboard building's wall ladder stands 14 cm off its corner pier with brackets, clear of the window panel; the
+    board's own ladder is at its end off a catwalk extension.
+  - S4 (`CitySewer.cpp` BuildReach): the sludge channel hall, broken bridge, slabs, the shaft under a shut manhole, spot
+    City Sewer Reach; `ACityAlligator` (CityAlligator.cpp, `Tools/build_city_alligator.py` + `import_city_alligator.py`),
+    trial `cityGator`.
+  - The tricycle (`CityTrike.h/.cpp`, `ACityTrike`): a child's trike in N3's east alley facing up it; F "Ride" or a jump
+    onto it mounts; 240 cm/s pedalling, 470 with run held (the running hare is about 520); steers on a turning circle,
+    stops at drops; Dodge, Interact or Jump dismounts; it goes home when he dies. Chuck gait `Trike`, clip
+    `AS_Chuck_TrikePedal` (Chuck_V1.blend + manifest; hands on the grips, feet on the pedals); squeaks each half crank
+    turn (.13-.2) and a low roll loop (≤ .09) from CC0 BigSoundBank recordings (`Tools/Fetch-TrikeSounds.ps1`,
+    `build_city_trike_sfx.py`, `import_city_trike_sfx.py`; downloads not committed). Trial `cityTrike`.
+  - The day city plan, my own (CITY.md "Day city layout"): downtown 2.4 km west of the night city, D1 avenue, D2 arch
+    street, D3 fountain plaza, D4 scaffold quarter, D5 broken overpass, D6 collided street, five summits; building order.
+  - Slice 1 (`CityDay.cpp`): the climb out (a short ladder under S4's lid, a .45 s dim, he stands by the open manhole on
+    D1; no prompt), `SetDay` daylight (light, sky light, fog, exposure, `M_CitySky`/`M_CityFar` `Day`, a less glossy
+    road), D1 with 40 granite towers (new lot style 3), lamp posts, maples, grand doors, planters, benches, the
+    skybridge, Astral at both ends; the day track; spot City Day Avenue, falls respawn there. `FCityLot` moved to
+    CitySetting.h; the post-process member renamed `PostFx`.
+  - `FeyMapTest.cpp`: the jellyfish bite step uses the third jellyfish (the second waits by the bog, whose hands took him
+    first; feyLife had failed that step every run since 12-10 evening).
+  - Verify-Package: steps `cityGator`, `cityTrike`, `cityDay` (64 steps).
+- **Contract:** new gait `Trike` and clip `TrikePedal` appended (enum order kept); no rig or scale change.
+- **Tests actually run:** editor: trike 0 failures (pedal 240, run 470, 34 squeaks, jump-on, roll-off, reset); day
+  0 failures (climbed, day, track, ground, fell, back); tour 0 failures (lots 120, ladders 70). Package
+  `Builds/DayCandidate` (`Local/verify-package-20261211-020612.log`): 64 steps, 182 passes, VERIFIED_ALL; sound-Chult
+  passed on its retry. Promoted as **TrikeDay** (receipt names cf38ca4: built from the working tree; this commit holds
+  the packaged sources).
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CityTrike/`, `.../CityDay/Day_*.png`.
+- **Not tested, and known flaws:** nothing played by hand. The day towers are plain boxes (no climbing route yet), no
+  people, traffic, cigarettes, Animal Control or police by day; the maples read thin; the daylight is overcast-grey and
+  not yet matched closely to `References/City/day-*`; the alligator's arms and the trike's steering feel are judged
+  only from trials and stills. Next: day slice 2 (D2 arch street, D3 fountain plaza).
+
 ## December 10 (evening) — The night city's look pass (Claude)
 
 - **Asked:** dev checkpoint names in full; the city darker, lighter rain, realistic rain and puddles; door and window

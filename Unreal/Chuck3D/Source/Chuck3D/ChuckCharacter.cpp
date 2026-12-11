@@ -27,6 +27,7 @@
 #include "ChuckBreakable.h"
 #include "EnemyRat.h"
 #include "CityRaccoon.h"
+#include "CityAlligator.h"
 #include "AstralSummon.h"
 #include "DockNPC.h"
 #include "FallCutscene.h"
@@ -66,6 +67,7 @@
 #include "PhlegethosFall.h"
 #include "FeyHare.h"
 #include "FeyJelly.h"
+#include "CityTrike.h"
 
 AChuckCharacter::AChuckCharacter()
 {
@@ -102,7 +104,7 @@ AChuckCharacter::AChuckCharacter()
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetAnimInstanceClass(UChuckAnimInstance::StaticClass());
     Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-    static const TCHAR* ClipNames[] = {TEXT("Idle"), TEXT("WalkStart"), TEXT("WalkLoop"), TEXT("WalkStop"), TEXT("TurnLeft90"), TEXT("TurnRight90"), TEXT("JumpStart"), TEXT("JumpLoop"), TEXT("JumpLand"), TEXT("Roll"), TEXT("SideJumpLeft"), TEXT("SideJumpRight"), TEXT("RunLoop"), TEXT("RunJump"), TEXT("SlashRight"), TEXT("SlashLeft"), TEXT("WallRun"), TEXT("WallKick"), TEXT("Hang"), TEXT("PullUp"), TEXT("Mantle"), TEXT("ShimmyLeft"), TEXT("ShimmyRight"), TEXT("StrafeLeft"), TEXT("StrafeRight"), TEXT("StrafeRunLeft"), TEXT("StrafeRunRight"), TEXT("SlashLowRight"), TEXT("SlashLowLeft"), TEXT("Summon"), TEXT("SpeedVault"), TEXT("SprintLoop"), TEXT("SprintLeap"), TEXT("Swing"), TEXT("SwingLeapLeft"), TEXT("SwingLeapRight"), TEXT("Crawl"), TEXT("SwingSlip"), TEXT("FallFlail"), TEXT("HeldLeg"), TEXT("Tumble"), TEXT("CrashLand"), TEXT("WallSlam"), TEXT("RideSit"), TEXT("RideBound"), TEXT("Mount"), TEXT("RiverStruggle")};
+    static const TCHAR* ClipNames[] = {TEXT("Idle"), TEXT("WalkStart"), TEXT("WalkLoop"), TEXT("WalkStop"), TEXT("TurnLeft90"), TEXT("TurnRight90"), TEXT("JumpStart"), TEXT("JumpLoop"), TEXT("JumpLand"), TEXT("Roll"), TEXT("SideJumpLeft"), TEXT("SideJumpRight"), TEXT("RunLoop"), TEXT("RunJump"), TEXT("SlashRight"), TEXT("SlashLeft"), TEXT("WallRun"), TEXT("WallKick"), TEXT("Hang"), TEXT("PullUp"), TEXT("Mantle"), TEXT("ShimmyLeft"), TEXT("ShimmyRight"), TEXT("StrafeLeft"), TEXT("StrafeRight"), TEXT("StrafeRunLeft"), TEXT("StrafeRunRight"), TEXT("SlashLowRight"), TEXT("SlashLowLeft"), TEXT("Summon"), TEXT("SpeedVault"), TEXT("SprintLoop"), TEXT("SprintLeap"), TEXT("Swing"), TEXT("SwingLeapLeft"), TEXT("SwingLeapRight"), TEXT("Crawl"), TEXT("SwingSlip"), TEXT("FallFlail"), TEXT("HeldLeg"), TEXT("Tumble"), TEXT("CrashLand"), TEXT("WallSlam"), TEXT("RideSit"), TEXT("RideBound"), TEXT("Mount"), TEXT("RiverStruggle"), TEXT("TrikePedal")};
     for (const TCHAR* Name : ClipNames)
     {
         ConstructorHelpers::FObjectFinder<UAnimSequence> Clip(*FString::Printf(TEXT("/Game/Characters/Chuck/V1/Animations/AS_Chuck_%s.AS_Chuck_%s"), Name, Name));
@@ -276,8 +278,8 @@ UChuckAnimInstance* AChuckCharacter::GetChuckAnim() const { return Cast<UChuckAn
 int32 AChuckCharacter::GetGroomCount() const { return Grooms.Num(); }
 const TCHAR* AChuckCharacter::GetGaitName() const
 {
-    static const TCHAR* Names[] = {TEXT("Idle"), TEXT("Start"), TEXT("Loop"), TEXT("Stop"), TEXT("Turn"), TEXT("Air"), TEXT("Land"), TEXT("Roll"), TEXT("SideJump"), TEXT("Slash"), TEXT("WallRun"), TEXT("Hang"), TEXT("Climb"), TEXT("Strafe"), TEXT("Astral"), TEXT("WallSide"), TEXT("Ladder"), TEXT("Vault"), TEXT("Swing"), TEXT("SwingLeap"), TEXT("Held"), TEXT("Crawl"), TEXT("Thrown"), TEXT("Ride"), TEXT("JellyHang"), TEXT("Vortex")};
-    static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(EGait::Vortex) + 1, "a name for every gait");
+    static const TCHAR* Names[] = {TEXT("Idle"), TEXT("Start"), TEXT("Loop"), TEXT("Stop"), TEXT("Turn"), TEXT("Air"), TEXT("Land"), TEXT("Roll"), TEXT("SideJump"), TEXT("Slash"), TEXT("WallRun"), TEXT("Hang"), TEXT("Climb"), TEXT("Strafe"), TEXT("Astral"), TEXT("WallSide"), TEXT("Ladder"), TEXT("Vault"), TEXT("Swing"), TEXT("SwingLeap"), TEXT("Held"), TEXT("Crawl"), TEXT("Thrown"), TEXT("Ride"), TEXT("JellyHang"), TEXT("Vortex"), TEXT("Trike")};
+    static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(EGait::Trike) + 1, "a name for every gait");
     return Names[static_cast<int32>(Gait)];
 }
 void AChuckCharacter::SetupPlayerInputComponent(UInputComponent* Input)
@@ -311,6 +313,7 @@ void AChuckCharacter::Dodge()
 {
     if (Gait == EGait::Vortex) return;   // (held, it lowers him in the wind: UpdateVortex)
     if (IsJellyHanging()) { if (JellyMount.IsValid()) JellyMount->Release(false); return; }   // (Roll: he lets go of the jellyfish)
+    if (Gait == EGait::Trike) { if (!IsTrikeMounting() && TrikeMount.IsValid()) TrikeMount->Dismount(); return; }
     if (IsRiding()) { if (!IsRideMounting() && RideMount.IsValid()) RideMount->Dismount(); return; }   // (Roll: he slides off)
     // Action events dispatch before this frame's axis events: read the stick
     // directly so a direction pressed together with C counts.
@@ -353,7 +356,7 @@ void AChuckCharacter::UpdateCamera(float DeltaSeconds)
     // behind Chuck while he walks away from the camera. Strafing or walking
     // toward the lens leaves it alone.
     LookIdle += DeltaSeconds;
-    const FVector Velocity = IsJellyHanging() && JellyMount.IsValid() ? JellyMount->GetDriftVelocity() : IsRiding() && RideMount.IsValid() ? RideMount->GetRideVelocity() : GetVelocity();
+    const FVector Velocity = IsJellyHanging() && JellyMount.IsValid() ? JellyMount->GetDriftVelocity() : IsRiding() && RideMount.IsValid() ? RideMount->GetRideVelocity() : Gait == EGait::Trike && TrikeMount.IsValid() ? TrikeMount->GetVelocity() : GetVelocity();
     const float Speed = Velocity.Size2D();
     if (DeltaSeconds > 0 && LookIdle > AutoFollowDelay && Speed > 10.f && (GetCharacterMovement()->IsMovingOnGround() || IsRiding()))
     {
@@ -466,6 +469,7 @@ void AChuckCharacter::ResetAtLocation(const FVector& Location)
     ++ResetGeneration;
     TestHold = FVector::ZeroVector;
     if (Gait == EGait::Ride || RideMount.IsValid()) { if (RideMount.IsValid()) RemoveTickPrerequisiteActor(RideMount.Get()); RideMount.Reset(); SetActorEnableCollision(true); RideDraw = 0; }
+    if (Gait == EGait::Trike || TrikeMount.IsValid()) { if (TrikeMount.IsValid()) RemoveTickPrerequisiteActor(TrikeMount.Get()); TrikeMount.Reset(); SetActorEnableCollision(true); RideDraw = 0; }
     if (Gait == EGait::JellyHang || JellyMount.IsValid()) { if (JellyMount.IsValid()) RemoveTickPrerequisiteActor(JellyMount.Get()); JellyMount.Reset(); SetActorEnableCollision(true); RideDraw = 0; }
     bRideThrown = false;
     GetCharacterMovement()->RemoveRootMotionSource(TEXT("ZombieImpact"));
@@ -558,7 +562,7 @@ float AChuckCharacter::Period(EClip Clip) const
     // The importer keeps the full loop period (Idle 2.0 s, WalkLoop 0.3 s,
     // JumpLoop 0.4 s; logged as CHUCK_CLIP) and interpolates back to frame 0.
     const bool bLoop = Clip == EClip::Idle || Clip == EClip::WalkLoop || Clip == EClip::RunLoop || Clip == EClip::JumpLoop || Clip == EClip::WallRun || Clip == EClip::Hang || Clip == EClip::ShimmyLeft || Clip == EClip::ShimmyRight
-        || Clip == EClip::StrafeLeft || Clip == EClip::StrafeRight || Clip == EClip::StrafeRunLeft || Clip == EClip::StrafeRunRight || Clip == EClip::Crawl || Clip == EClip::FallFlail || Clip == EClip::HeldLeg || Clip == EClip::Tumble || Clip == EClip::RideSit || Clip == EClip::RideBound || Clip == EClip::RiverStruggle;
+        || Clip == EClip::StrafeLeft || Clip == EClip::StrafeRight || Clip == EClip::StrafeRunLeft || Clip == EClip::StrafeRunRight || Clip == EClip::Crawl || Clip == EClip::FallFlail || Clip == EClip::HeldLeg || Clip == EClip::Tumble || Clip == EClip::RideSit || Clip == EClip::RideBound || Clip == EClip::RiverStruggle || Clip == EClip::TrikePedal;
     const UAnimSequence* Sequence = Clips[static_cast<int32>(Clip)];
     return bLoop && Sequence ? Sequence->GetPlayLength() : 0.f;
 }
@@ -668,6 +672,7 @@ namespace
 void AChuckCharacter::DodgeToward(FVector2D Stick)
 {
     if (IsJellyHanging()) { if (JellyMount.IsValid()) JellyMount->Release(false); return; }
+    if (Gait == EGait::Trike) { if (!IsTrikeMounting() && TrikeMount.IsValid()) TrikeMount->Dismount(); return; }
     if (IsRiding()) { if (!IsRideMounting() && RideMount.IsValid()) RideMount->Dismount(); return; }   // (Roll on the hare: he slides off)
     auto* Movement = GetCharacterMovement();
     // Held or flung: nothing, and nothing kept for after (before, a press in the flight went off on the crash landing,
@@ -806,6 +811,7 @@ void AChuckCharacter::JumpPressed()
     bJumpDown = true;
     auto* Movement = GetCharacterMovement();
     const float Now = GetWorld()->GetTimeSeconds();
+    if (Gait == EGait::Trike) { if (!IsTrikeMounting() && TrikeMount.IsValid()) TrikeMount->Dismount(); return; }   // (off the tricycle)
     if (IsRiding()) { if (RideMount.IsValid()) RideMount->Leap(); return; }   // (the hare's long leap)
     if (Gait == EGait::Vortex) return;   // (held, it lifts him in the wind: UpdateVortex)
     if (IsHelpless()) { AirJumpPressedAt = -1e3f; ++BlockedInputs; return; }   // (a crash landing is on the ground: no jump out of it)
@@ -890,6 +896,7 @@ bool AChuckCharacter::TryJumpMount()
     };
     if (AFeyHare* Hare = AFeyHare::MountPrompt(this)) if (Toward(Hare->GetActorLocation()) && Hare->Mount(this)) { ++JumpMounts; JumpMountUntil = -1.f; UE_LOG(LogTemp, Display, TEXT("CHUCK_JUMP_MOUNT hare=1")); return true; }
     if (AFeyJelly* Jelly = AFeyJelly::HoldPrompt(this)) if (Toward(Jelly->GetGrip()) && Jelly->Hold(this)) { ++JumpMounts; JumpMountUntil = -1.f; UE_LOG(LogTemp, Display, TEXT("CHUCK_JUMP_MOUNT jelly=1")); return true; }
+    if (ACityTrike* Trike = ACityTrike::MountPrompt(this)) if (Toward(Trike->GetActorLocation()) && Trike->Mount(this)) { ++JumpMounts; JumpMountUntil = -1.f; UE_LOG(LogTemp, Display, TEXT("CHUCK_JUMP_MOUNT trike=1")); return true; }
     return false;
 }
 bool AChuckCharacter::TryEnterWallRun()
@@ -2193,6 +2200,16 @@ void AChuckCharacter::SlashHit()
         Raccoon->TakeSlash(Swing);
         ++SlashRatHits;
     }
+    // (2026-12-10) The sewer's alligator: anywhere along its long body, snout to tail.
+    for (const TWeakObjectPtr<ACityAlligator>& Entry : ACityAlligator::All())
+    {
+        ACityAlligator* Gator = Entry.Get();
+        if (!Gator || Gator->IsDead()) continue;
+        const float Reach = Gator->BodyGap(Location);
+        if (Reach > SlashReach || FMath::Abs(Gator->GetActorLocation().Z - Location.Z) > 90.f) continue;
+        Gator->TakeSlash(Swing);
+        ++SlashRatHits;
+    }
     // The raptor: a scratch at its legs (it stands far taller than his reach).
     for (const TWeakObjectPtr<AChultRaptor>& Entry : AChultRaptor::All())
     {
@@ -2607,6 +2624,7 @@ void AChuckCharacter::Interact()
 {
     // On the great hare: the talk key slides him off (once he is up).
     if (IsJellyHanging()) { if (JellyMount.IsValid()) JellyMount->Release(false); return; }   // (the jellyfish: he lets go)
+    if (Gait == EGait::Trike) { if (!IsTrikeMounting() && TrikeMount.IsValid()) TrikeMount->Dismount(); return; }
     if (IsRiding()) { if (!IsRideMounting() && RideMount.IsValid()) RideMount->Dismount(); return; }
     if (IsHelpless()) { ++BlockedInputs; return; }
     if (IsTalking())
@@ -2632,6 +2650,8 @@ void AChuckCharacter::Interact()
     if (AFeyHare* Hare = GetMountPrompt()) { Hare->Mount(this); return; }
     // A Deepwood jellyfish over him (2026-11-26): he takes hold of its arms.
     if (AFeyJelly* Jelly = GetJellyPrompt()) { Jelly->Hold(this); return; }
+    // The city's tricycle (2026-12-10): onto its saddle.
+    if (ACityTrike* Trike = GetTrikePrompt()) { Trike->Mount(this); return; }
     // The captain's chest aboard the ship (2026-11-03): interacting opens it, as scratching it does.
     if (AShipChest* Chest = AShipChest::Get(GetWorld()))
         if (Chest->CanInteract(this)) { Chest->Open(); return; }
@@ -2926,6 +2946,11 @@ bool AChuckCharacter::LowTargetInReach() const
         const FVector To = Raccoon->GetActorLocation() - Location;
         const float Reach = static_cast<float>(To.Size2D()) - ACityRaccoon::HitRadius;
         if (Reach <= SlashReach + 10.f && (FVector::DotProduct(To.GetSafeNormal2D(), Ahead) >= .3f || Reach <= 5.f) && FMath::Abs(To.Z) < 50.f) return true;
+    }
+    for (const TWeakObjectPtr<ACityAlligator>& Entry : ACityAlligator::All())
+    {
+        const ACityAlligator* Gator = Entry.Get();
+        if (Gator && !Gator->IsDead() && Gator->BodyGap(Location) <= SlashReach + 10.f && FMath::Abs(Gator->GetActorLocation().Z - Location.Z) < 90.f) return true;
     }
     // The temple snakes lie on the floor: the low rake.
     for (const TWeakObjectPtr<ATempleSnake>& Entry : ATempleSnake::All())
@@ -4299,6 +4324,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
     // When collision pulls the lens inside Chuck, avoid an obstructing head/jacket.
     GetMesh()->SetVisibility(!bAstralHidden && FVector::Dist(Camera->GetComponentLocation(),GetActorLocation()) > FMath::Lerp(70.f, 30.f, CrawlCam),true);
     if (Gait == EGait::Ride) { UpdateRide(DeltaSeconds); return; }   // (on the great hare: it moves him)
+    if (Gait == EGait::Trike) { UpdateTrike(DeltaSeconds); return; }   // (on the city's tricycle: it carries him)
     if (Gait == EGait::JellyHang) { UpdateJellyHang(DeltaSeconds); return; }   // (hanging from a jellyfish: it carries him)
     if (Gait != EGait::Vortex && CanEnterVortex()) BeginVortex();
     if (Gait == EGait::Vortex) { UpdateVortex(DeltaSeconds); UpdateExhale(DeltaSeconds); return; }   // (Zephyros' tower: the wind carries him)
@@ -4360,7 +4386,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
 // ------------------------------------------------------------------ riding the great hare (2026-11-25; FeyHare.h)
 bool AChuckCharacter::CanBeginRide() const
 {
-    if (bCutscene || bSceneHold || bDemoEnded || IsTalking() || IsAstral() || bPendingVanish || RideMount.IsValid() || JellyMount.IsValid()) return false;
+    if (bCutscene || bSceneHold || bDemoEnded || IsTalking() || IsAstral() || bPendingVanish || RideMount.IsValid() || JellyMount.IsValid() || TrikeMount.IsValid()) return false;
     // (2026-12-06, the user: "make it for our fey wild mounts where jumping at them also lets you mount them") In the air
     // from his own jump, for a moment: a calm hare or a jellyfish he jumps at takes him there.
     if (Gait == EGait::Air && GetCharacterMovement()->IsFalling() && GetWorld() && GetWorld()->GetTimeSeconds() < JumpMountUntil && !bWallJumpFlight) return true;
@@ -4501,6 +4527,89 @@ void AChuckCharacter::UpdateRidePose(float DeltaSeconds)
         P.ClipRun = Bound; P.PeriodRun = Bound->GetPlayLength(); P.TimeRun = RideMount->GetPhase() * P.PeriodRun;
         P.WeightRun = FMath::Clamp(RideMount->GetBoundWeight() * 1.2f, 0.f, 1.f); P.bRunOnA = true;
     }
+}
+
+// ------------------------------------------------------------------ the city's tricycle (2026-12-10; CityTrike.h)
+ACityTrike* AChuckCharacter::GetTrikePrompt() const
+{
+    return CanBeginRide() ? ACityTrike::MountPrompt(this) : nullptr;
+}
+bool AChuckCharacter::BeginTrike(ACityTrike* Trike)
+{
+    if (!Trike || !CanBeginRide()) return false;
+    auto* Movement = GetCharacterMovement();
+    if (IsSprinting()) EndSprint(false);
+    LayerTime = FadingLayerTime = -1; SlashHitAt = -1; bSlashQueued = bSlashHeld = false; RunWeight = SprintWeight = 0;
+    Movement->StopMovementImmediately();
+    Movement->DisableMovement();
+    SetActorEnableCollision(false);
+    TrikeMount = Trike; RideClock = 0.f; RideIdle = 0.f; bRunHeld = false;
+    RideFrom = GetMesh()->GetComponentLocation();
+    RideStartYaw = static_cast<float>(GetActorRotation().Yaw);
+    AddTickPrerequisiteActor(Trike);
+    Gait = EGait::Trike;
+    SetClip(EClip::TrikePedal, Trike->GetCrankPhase() * Period(EClip::TrikePedal), .25f);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_TRIKE_BEGIN at=%s"), *GetActorLocation().ToCompactString());
+    return true;
+}
+void AChuckCharacter::EndTrike()
+{
+    if (Gait != EGait::Trike) return;
+    ACityTrike* Trike = TrikeMount.Get();
+    if (Trike) RemoveTickPrerequisiteActor(Trike);
+    TrikeMount.Reset();
+    auto* Movement = GetCharacterMovement();
+    const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    SetActorEnableCollision(true);
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -Half), FRotator::ZeroRotator);
+    bRunJump = bSprintLeap = false; RunWeight = SprintWeight = 0; bRunHeld = false;
+    // Off onto his feet beside it (its left, else its right, else behind it), where he fits.
+    FVector At = GetActorLocation();
+    if (Trike)
+    {
+        const FVector Centre = Trike->GetActorLocation();
+        const FVector Left = -Trike->GetActorRightVector(), Back = -Trike->GetActorForwardVector();
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(ChuckTrikeOff), false, this); Q.AddIgnoredActor(Trike);
+        for (const FVector& Way : {Left, -Left, Back, Left + Back})
+        {
+            const FVector Try = Centre + Way.GetSafeNormal2D() * (ACityTrike::Radius + GetCapsuleComponent()->GetScaledCapsuleRadius() + 12.f);
+            FHitResult Floor;
+            if (!GetWorld()->LineTraceSingleByChannel(Floor, Try + FVector(0, 0, 60.f), Try - FVector(0, 0, 120.f), ECC_Visibility, Q) || Floor.ImpactNormal.Z < .6f) continue;
+            const FVector Stand = Floor.ImpactPoint + FVector(0, 0, Half + 2.f);
+            if (GetWorld()->OverlapAnyTestByChannel(Stand, FQuat::Identity, ECC_Pawn, GetCapsuleComponent()->GetCollisionShape(), Q)) continue;
+            At = Stand; break;
+        }
+    }
+    SetActorLocationAndRotation(At, FRotator(0, GetActorRotation().Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+    Movement->SetMovementMode(MOVE_Falling);
+    Movement->Velocity = FVector::ZeroVector;
+    Gait = EGait::Air;
+    SetClip(EClip::JumpLoop, 0, .12f);
+    PreviousMotionLocation = GetActorLocation();
+    RideDraw = 0.f;
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_TRIKE_OFF at=%s"), *At.ToCompactString());
+}
+void AChuckCharacter::UpdateTrike(float DeltaSeconds)
+{
+    ACityTrike* Trike = TrikeMount.Get();
+    const float Now = GetWorld()->GetTimeSeconds();
+    if (!Trike || (bPendingVanish && Now >= PendingVanishAt)) { if (Trike) Trike->Dismount(); else EndTrike(); return; }
+    RideClock += DeltaSeconds;
+    const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    const FTransform Seat = Trike->GetSeatTransform();
+    // onto the saddle in a short hop (a leg over), then carried on it
+    const float Take = FMath::SmoothStep(0.f, TrikeMountTime, RideClock);
+    FVector P = FMath::Lerp(RideFrom, Seat.GetLocation(), Take); P.Z += 10.f * FMath::Sin(PI * Take);
+    const FQuat R = FQuat::Slerp(FRotator(0, RideStartYaw, 0).Quaternion(), Seat.GetRotation(), Take);
+    SetActorLocationAndRotation(Seat.GetLocation() + FVector(0, 0, Half), FRotator(0, Trike->GetActorRotation().Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+    GetMesh()->SetWorldLocationAndRotation(P, R);
+    BaseTime = Trike->GetCrankPhase() * Period(EClip::TrikePedal);
+    // Letting go of the stick a moment ends the run (as his own run ends when he stops).
+    if (StickWorld().Size() < .1f) { RideIdle += DeltaSeconds; if (RideIdle > .4f) bRunHeld = false; } else RideIdle = 0.f;
+    UpdateRidePose(DeltaSeconds);
+    // (the falls a ride would skip: off the world, into the sewer's water)
+    const FVector Feet = GetActorLocation() - FVector(0, 0, Half);
+    if ((GetActorLocation().Z < -100 && !InCitySewer(GetActorLocation())) || CitySewerWaterSwallows(Feet)) { Trike->Dismount(); FallToDeath(); }
 }
 
 // ------------------------------------------------------------------ hanging from a Deepwood jellyfish (2026-11-26; FeyJelly.h)

@@ -10,7 +10,20 @@ class UMaterialInstanceDynamic;
 class UPointLightComponent;
 class UAudioComponent;
 struct FMapSurf;
-struct FCityLot;
+/** (one building's lot, CitySetting.cpp's BuildLot; 2026-12-10: here, for the day city's CityDay.cpp too) */
+struct FCityLot
+{
+    FVector2D Min = FVector2D::ZeroVector, Max = FVector2D::ZeroVector;
+    int32 Front = 0;          // 0 +X, 1 -X, 2 +Y, 3 -Y
+    float H = 2000.f;         // its roof (the parapet stands on it)
+    int32 Rows = 3;           // floors of windows over the shop floor
+    float Floor = 350.f;
+    int32 Style = 0;          // 0 brick, 1 stone, 2 render
+    bool bInner = true;
+    bool bFireEscape = false;
+    bool bLadder = false;     // a plain wall ladder from the ground to its roof (the low sheds and annexes)
+    bool bShops = true;       // a shopfront, a shutter or a door at its foot (not on the annexes)
+};
 
 /**
  * The rainy city's first street (Claude, 2026-12-08; docs/regions/CITY.md): the night street Zephyros' throw lands Chuck in,
@@ -55,13 +68,29 @@ namespace City
     // and the downtown landmarks 2-3 km west where the day city will stand.
     constexpr float RiverX0 = -112000.f, RiverX1 = -80000.f, BayY = -272000.f, RailY = 56000.f, MetroRadius = 560000.f;
     const FVector2D DowntownAt(-260000.f, 0.f), SpireAt(-248000.f, 20000.f), ClockAt(-188000.f, -36000.f);
-    const FVector2D GlassAt[3] = {FVector2D(-212000.f, 28000.f), FVector2D(-228000.f, -12000.f), FVector2D(-276000.f, -28000.f)};
+    // (2026-12-10: the middle glass tower moved 160 m south, out of the day city's footprint)
+    const FVector2D GlassAt[3] = {FVector2D(-212000.f, 28000.f), FVector2D(-228000.f, -28000.f), FVector2D(-276000.f, -28000.f)};
+    // (2026-12-10, CITY.md "Day city layout") The day city: downtown, its day-local frame at DayAt (X east along D1, Y north,
+    // Z up from the road), its footprint DayX0..DayX1 by DayY0..DayY1 (the metropolis leaves it clear). D1, the avenue: four
+    // lanes (DRoadHalf), 7 m sidewalks to DWalkOut, from D1X0 to D1X1, its stone skybridge at D1BridgeX; D2 north off it at X 0.
+    const FVector DayAt(-240000.f, 0.f, 0.f);
+    constexpr float DayX0 = -20000.f, DayX1 = 20000.f, DayY0 = -16000.f, DayY1 = 16000.f;
+    constexpr float DRoadHalf = 900.f, DWalkOut = 1600.f, D1X0 = -12000.f, D1X1 = 12000.f, D1BridgeX = 9000.f;
+    constexpr float DRowX0 = -15000.f, DRowX1 = 15000.f, DInnerY = 7600.f;
+    /** Where he climbs out of the sewer (day-local, the manhole on D1's south sidewalk) and the first day spot. */
+    const FVector DayManhole(-6000.f, -1250.f, CurbH);
+    const FVector DaySpotAt(-5700.f, -1250.f, CurbH);
+    inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
 }
 
 FVector CityOrigin();
 inline FVector CityWorld(const FVector& Local) { return CityOrigin() + Local; }
 inline FVector CityLocal(const FVector& World) { return World - CityOrigin(); }
 bool InCity(const FVector& World);
+/** (2026-12-10) In the day city's footprint (CITY.md "Day city layout"). */
+bool InCityDay(const FVector& World);
+/** (2026-12-10) Up the short ladder from S4's landing to the manhole's lid: he pushes it up and climbs out into the day. */
+bool CitySewerExitClimbed(const FVector& World);
 /** (2026-12-09) Down the works pit's open shaft or in the tunnel under it: below the void's height, and not a fall to death. */
 bool InCitySewer(const FVector& World);
 /** (2026-12-09) In the sewer and under its walks' level: in its water (a fall, CITY.md). Feet in world space. */
@@ -127,8 +156,23 @@ public:
     void SetRain(float Strength);
     /** (the throw's flight high over it) The street's fog, rain and rain's sound off, or back on. */
     void SetStreetVisible(bool bShow);
+    /** (2026-12-10) The day city's light (an overcast grey day) or the night's. */
+    void SetDay(bool bOn);
+    bool IsDay() const { return bDay; }
+    int32 GetDayLots() const { return DayLots; }
+    int32 GetClimbOuts() const { return ClimbOuts; }
 private:
     UPROPERTY() class UExponentialHeightFogComponent* Fog = nullptr;
+    UPROPERTY() class UDirectionalLightComponent* Moon = nullptr;
+    UPROPERTY() class USkyLightComponent* Sky = nullptr;
+    UPROPERTY() class UPostProcessComponent* PostFx = nullptr;
+    UPROPERTY() UMaterialInstanceDynamic* SkyMid = nullptr;
+    bool bDay = false;
+    int32 DayLots = 0, ClimbOuts = 0;
+    float ClimbOutAt = -1.f;
+    /** (2026-12-10, CityDay.cpp) The day city: D1 and the first of D2, its towers, the skybridge, the Astral breaks. */
+    void BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Leaves, FMapSurf& Astral);
+    void TickDay(float Dt);
     UPROPERTY() UMaterialInterface* Street = nullptr;
     UPROPERTY() UMaterialInstanceDynamic* StreetMid = nullptr;
     UPROPERTY() UInstancedStaticMeshComponent* Rain = nullptr;
@@ -159,6 +203,9 @@ private:
     /** (2026-12-10) S3: the stair down from hall 2, the toxic works and the Astral cistern (CitySewer.cpp). */
     void BuildToxicWorks(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge, FMapSurf& Deep);
     void PlaceSewerRats();
+    /** (2026-12-10, CITY.md S4) The alligator's reach east of the cistern (CitySewer.cpp BuildReach), and its alligator. */
+    void BuildReach(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge);
+    void PlaceGator();
     void TickSludge(float Dt);
 public:
     /** The sewer's way through (local, on the walks), for the tests: bJump where he jumps a gap to reach it. */
@@ -167,6 +214,12 @@ public:
     int32 GetSewerRats() const { return SewerRats.Num(); }
     /** (2026-12-10) The works' way through and the cistern's jumps (local; bJump: jump to reach it), for the tests. */
     const TArray<FSewerWay>& GetWorksRoute() const { return WorksRoute; }
+    /** The reach's way through: the landing, the south walk, the broken bridge (its gap jumped), the north walk to the
+     *  ladder's foot (local); and the stepping stones' way across (south walk to north walk). */
+    const TArray<FSewerWay>& GetReachRoute() const { return ReachRoute; }
+    const TArray<FSewerWay>& GetStonesRoute() const { return StonesRoute; }
+    class ACityAlligator* GetGator() const { return Gator; }
+    class ACityTrike* GetTrike() const { return Trike; }
     /** (2026-12-10) Each fire escape's way up (local): from the street to its drop ladder, up the stairs landing by landing, to
      *  its roof ladder and onto the roof. A step with LadderOut set is a ladder whose foot is P, climbed to Top. */
     struct FEscapeStep { FVector P = FVector::ZeroVector; FVector LadderOut = FVector::ZeroVector; float Top = 0.f; };
@@ -175,6 +228,7 @@ public:
 private:
     TArray<FSewerWay> SewerRoute;
     TArray<FSewerWay> WorksRoute;
+    TArray<FSewerWay> ReachRoute, StonesRoute;
     TArray<TArray<FEscapeStep>> EscapeRoutes;
     TArray<FVector> SewerSounds;
     TArray<FVector> SludgeSounds;
@@ -182,6 +236,8 @@ private:
     int32 SludgeBurns = 0;
     UPROPERTY() TArray<class UAudioComponent*> SewerSpills;
     UPROPERTY() TArray<class AEnemyRat*> SewerRats;
+    UPROPERTY() class ACityAlligator* Gator = nullptr;
+    UPROPERTY() class ACityTrike* Trike = nullptr;
     UPROPERTY() class ACityTraffic* Traffic = nullptr;
     UPROPERTY() class ACityAwnings* Awnings = nullptr;
     TArray<FVector> CigPockets;   // (local, on the surface)
@@ -245,5 +301,8 @@ void ReviewCityAwnings(AActor* Owner, class AChuckCharacter* Chuck, int32 Failur
 void ReviewCitySewer(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCitySewerWalk(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCitySewerToxic(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityGator(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityTrike(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityDay(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityRoofs(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityEscapes(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);   // (2026-12-10) whole fire escapes, street to roof   // (2026-12-10) every raised ladder up onto its roof

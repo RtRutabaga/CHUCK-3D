@@ -6,6 +6,8 @@
 #include "Components/CapsuleComponent.h"
 #include "DockNPC.h"
 #include "CityRaccoon.h"
+#include "CityAlligator.h"
+#include "CityTrike.h"
 #include "CityTraffic.h"
 #include "CityAwnings.h"
 #include "CigarettePickup.h"
@@ -223,11 +225,14 @@ void ReviewCityTour(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             // a wall ladder from the sidewalk to a roof (the lowest, nearest the arrival)
             const TArray<FChuckClimbable>& All = GetChuckClimbables();
             float Best = 1e30f;
+            // (-ChuckTourLadderX= / Y=: the one nearest that city point instead, to check a particular ladder)
+            float NearX = 0.f, NearY = 0.f;
+            FParse::Value(FCommandLine::Get(), TEXT("ChuckTourLadderX="), NearX); FParse::Value(FCommandLine::Get(), TEXT("ChuckTourLadderY="), NearY);
             for (int32 I = 0; I < All.Num(); ++I)
             {
                 const FVector L = CityLocal(All[I].Foot);
                 if (!InCity(All[I].Foot) || FMath::Abs(L.Z - City::CurbH) > 1.f || All[I].TopZ - All[I].Foot.Z < 300.f) continue;
-                const float D = static_cast<float>(L.Size2D());
+                const float D = static_cast<float>(FVector2D::Distance(FVector2D(L), FVector2D(NearX, NearY)));
                 if (D < Best) { Best = D; W->Ladder = I; }
             }
             if (W->Ladder < 0) { W->Failures++; Quit(TEXT("ladder=none")); return; }
@@ -1385,5 +1390,456 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE route=%d reached=0 stuck_step=%d of=%d want=%s at=%s gait=%s"), W->Todo[W->Route], W->Step, Way.Num(), *St.P.ToCompactString(), *L.ToCompactString(), Chuck->GetGaitName());
         if (W->Shots < 6) { ++W->Shots; FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("CityRoofs/EscapeStuck%d.png"), W->Todo[W->Route]), true, false); }
         W->Phase = 1;
+    }, 1.f / 60.f, true);
+}
+
+// -ChuckChultTest -ChuckCityGatorTest (Claude, 2026-12-10; CITY.md S4): the alligator's reach. With the alligator held still:
+// from the cistern's passage over the landing and the south walk, across the broken bridge (its gap jumped at a run), along
+// the north walk and up the maintenance ladder to the landing under the manhole; then the other way across, the fallen
+// slabs. Then the alligator: he stands on the south walk by its home; it must notice him, come for him, give its tell
+// (the jaws wide) and bite (two Sanity). He runs back west out of its stretch at a run: it must not keep up, and it must
+// give up and go back. Fourteen slashes kill it; when he dies it is home and alive.
+void ReviewCityGator(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    using namespace City;
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CitySewerReach"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0, WayAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Way = 0, Reached = 0, Deaths0 = 0, Jumps = 0, Sanity0 = 0;
+                  bool bDone = false, bJumped = false, bClimbed = false, bStones = false, bNoticed = false, bWindup = false, bBitten = false, bEscaped = false, bGaveUp = false, bKilled = false, bReset = false, bMusic = false;
+                  float GatorLandMax = 0, Fps = 0; int32 Frames = 0; TArray<ACitySetting::FSewerWay> Route; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        ACitySetting* S = ACitySetting::Get(World);
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CitySewer/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W, Chuck](const FString& Note)
+        {
+            W->bDone = true; Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        if (!S) { if (T > 20) { W->Failures++; Quit(TEXT("city=0")); } return; }
+        ACityAlligator* G = S->GetGator();
+        const FVector L = CityLocal(Chuck->GetActorLocation());
+        const float Half = Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        const float Feet = static_cast<float>(L.Z) - Half;
+        auto Walk = [&](int32 NextPhase, const TCHAR* Tag) -> bool   // along W->Route at a run; true when done or failed
+        {
+            if (Chuck->GetFallDeaths() != W->Deaths0 || Chuck->IsAstral())
+            {
+                W->Failures++; Quit(FString::Printf(TEXT("%s reached=%d of=%d fell=1 at=%s"), Tag, W->Reached, W->Route.Num(), *L.ToCompactString())); return true;
+            }
+            if (W->Way >= W->Route.Num()) { Chuck->SetTestHoldWorld(FVector::ZeroVector); W->Phase = NextPhase; W->StepAt = Now; return true; }
+            const auto& Way = W->Route[W->Way];
+            FVector D = Way.P - L; D.Z = 0;
+            Chuck->SetTestHoldWorld(D.GetSafeNormal()); Chuck->SetRunHeld(true);
+            if (Way.bJump && D.Size() < Way.JumpFrom && !W->bJumped && Chuck->GetCharacterMovement()->IsMovingOnGround()) { Chuck->Jump(); W->bJumped = true; ++W->Jumps; }
+            if (D.Size() < 45.f && FMath::Abs(Feet - Way.P.Z) < 40.f && Chuck->GetCharacterMovement()->IsMovingOnGround())
+            {
+                ++W->Reached; ++W->Way; W->bJumped = false; W->WayAt = Now;
+                if (W->Way < W->Route.Num())
+                {
+                    const FVector Next = (W->Route[W->Way].P - Way.P).GetSafeNormal2D();
+                    if (FVector::DotProduct(Next, Chuck->GetVelocity().GetSafeNormal2D()) < .7f) { Chuck->SetTestHoldWorld(FVector::ZeroVector); W->Hold = 25; }
+                }
+                return false;
+            }
+            if (Now - W->WayAt > 20.0)
+            {
+                Shot(FString::Printf(TEXT("Gator_Stuck_%s"), Tag));
+                W->Failures++; Quit(FString::Printf(TEXT("%s reached=%d of=%d stuck=1 way=%d target=%s at=%s"), Tag, W->Reached, W->Route.Num(), W->Way, *Way.P.ToCompactString(), *L.ToCompactString())); return true;
+            }
+            return false;
+        };
+        if (W->Phase == 0)   // built: the alligator in its channel, held still for the walk; the rats away
+        {
+            if (T < 3.0) return;
+            const TArray<TWeakObjectPtr<AEnemyRat>> RatsNow = AEnemyRat::All();
+            for (const TWeakObjectPtr<AEnemyRat>& R : RatsNow) if (R.IsValid() && InCitySewer(R->GetActorLocation())) R->Destroy();
+            W->bMusic = CityMusicPart(Chuck->GetActorLocation()) == 1;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_START route=%d stones=%d gator=%d in_water=%d state=%s music_part=%d at=%s"), S->GetReachRoute().Num(), S->GetStonesRoute().Num(),
+                   G != nullptr, G && G->IsInWater(), G ? G->GetStateName() : TEXT("none"), CityMusicPart(Chuck->GetActorLocation()), *L.ToCompactString());
+            W->Failures += !G || !G->IsInWater() || S->GetReachRoute().Num() < 9 || S->GetStonesRoute().Num() < 6 || !W->bMusic;
+            if (!G) { Quit(TEXT("gator=0")); return; }
+            G->SetActorTickEnabled(false);
+            W->Route = S->GetReachRoute(); W->Deaths0 = Chuck->GetFallDeaths();
+            Chuck->ResetAtLocation(CityWorld(FVector(12100.f, 6190.f, -1300.f + Half + 2.f))); Chuck->SetActorRotation(FRotator(0, 0, 0)); Chuck->Recenter();
+            W->Phase = 1; W->StepAt = W->WayAt = Now; return;
+        }
+        if (W->Phase == 1)   // the reach's way through, the bridge's gap jumped
+        {
+            W->Fps += 1.f / FMath::Max(World->GetDeltaSeconds(), .001f); ++W->Frames;
+            if (W->Way == 3 && T > .1 && !W->bJumped && W->Reached == 3) { Shot(TEXT("Gator_Bridge")); }
+            if (Walk(2, TEXT("route")))
+            {
+                if (W->bDone) return;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_WALK reached=%d of=%d jumps=%d fps=%.0f at=%s"), W->Reached, W->Route.Num(), W->Jumps, W->Frames ? W->Fps / W->Frames : 0.f, *L.ToCompactString());
+                Shot(TEXT("Gator_LadderFoot")); W->Hold = 3;
+            }
+            return;
+        }
+        if (W->Phase == 2)   // up the maintenance ladder (on the landing block's south face) to the landing under the manhole
+        {
+            Chuck->SetTestHoldWorld(FVector(0, 1, 0));
+            if (T > 4.0 && T < 4.05) Shot(TEXT("Gator_Ladder"));
+            W->bClimbed = !Chuck->IsOnLadder() && Chuck->GetCharacterMovement()->IsMovingOnGround() && Feet > -350.f && L.Y > 7700.f;
+            if (W->bClimbed || T > 30.0)
+            {
+                Chuck->SetTestHoldWorld(FVector::ZeroVector);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_LADDER climbed=%d feet=%.0f at=%s seconds=%.1f music_part=%d"), W->bClimbed, Feet, *L.ToCompactString(), T, CityMusicPart(Chuck->GetActorLocation()));
+                W->Failures += !W->bClimbed || CityMusicPart(Chuck->GetActorLocation()) != 1;
+                Chuck->SetActorRotation(FRotator(0, 90.f, 0)); Shot(TEXT("Gator_Manhole")); W->Hold = 3;
+                W->Route = S->GetStonesRoute(); W->Way = 0; W->Reached = 0; W->Deaths0 = Chuck->GetFallDeaths();
+                const FVector P0 = W->Route[0].P;
+                Chuck->ResetAtLocation(CityWorld(P0 + FVector(0, -150.f, Half + 2.f))); Chuck->SetActorRotation(FRotator(0, 90.f, 0)); Chuck->Recenter();
+                W->Phase = 3; W->StepAt = W->WayAt = Now;
+            }
+            return;
+        }
+        if (W->Phase == 3)   // the other way across: the fallen slabs
+        {
+            if (T < .5) return;
+            if (Walk(4, TEXT("stones")))
+            {
+                if (W->bDone) return;
+                W->bStones = true;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_STONES reached=%d of=%d at=%s"), W->Reached, W->Route.Num(), *L.ToCompactString());
+                // the alligator: let go; he stands on the south walk over its home
+                G->SetActorTickEnabled(true);
+                Chuck->SetSanity(AChuckCharacter::MaxSanity); W->Sanity0 = Chuck->GetSanity();
+                Chuck->ResetAtLocation(CityWorld(FVector(15700.f, 5250.f, -1300.f + Half + 2.f))); Chuck->SetActorRotation(FRotator(0, 90.f, 0)); Chuck->Recenter();
+                W->Deaths0 = Chuck->GetFallDeaths();
+            }
+            return;
+        }
+        if (W->Phase == 4)   // it comes for him: noticed, the tell, the bite
+        {
+            if (T < 1.0) return;
+            const ACityAlligator::EState St = G->GetState();
+            W->bNoticed |= St != ACityAlligator::EState::Lurk && St != ACityAlligator::EState::Return;
+            if (St == ACityAlligator::EState::Windup && !W->bWindup) { W->bWindup = true; Shot(TEXT("Gator_Tell")); }
+            if (FMath::Fmod(T, 1.0) < 1.0 / 60.0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_TRACE t=%.1f state=%s water=%d gator=%s sanity=%d"), T, G->GetStateName(), G->IsInWater(), *CityLocal(G->GetActorLocation()).ToCompactString(), Chuck->GetSanity());
+            W->bBitten = G->GetBites() > 0;
+            if (W->bBitten || T > 20.0)
+            {
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_BITE noticed=%d windup=%d bitten=%d sanity=%d->%d haul_outs=%d snaps=%d seconds=%.1f"), W->bNoticed, W->bWindup, W->bBitten, W->Sanity0, Chuck->GetSanity(), G->GetHaulOuts(), G->GetSnaps(), T);
+                W->Failures += !W->bNoticed || !W->bWindup || !W->bBitten || Chuck->GetSanity() != W->Sanity0 - ACityAlligator::Bite;
+                Chuck->SetSanity(AChuckCharacter::MaxSanity);
+                W->Phase = 5; W->StepAt = Now;
+            }
+            return;
+        }
+        if (W->Phase == 5)   // away west at a run, out of its stretch; it must not keep up, and must give up
+        {
+            const bool bOut = L.X < 12300.f;
+            if (!bOut) { FVector D = FVector(L.X > 13000.f ? 12900.f : 12100.f, L.X > 13000.f ? 5200.f : 6190.f, 0.f) - L; D.Z = 0; Chuck->SetTestHoldWorld(D.GetSafeNormal()); Chuck->SetRunHeld(true); }
+            else Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            if (!G->IsInWater() && G->GetCharacterMovement()->IsMovingOnGround() && G->GetState() == ACityAlligator::EState::Chase)
+                W->GatorLandMax = FMath::Max(W->GatorLandMax, static_cast<float>(G->GetVelocity().Size2D()));
+            W->bEscaped |= bOut && Chuck->GetSanity() > 0 && !Chuck->IsAstral();
+            const ACityAlligator::EState St = G->GetState();
+            W->bGaveUp = W->bEscaped && (St == ACityAlligator::EState::Return || St == ACityAlligator::EState::Lurk);
+            if (W->bGaveUp || T > 30.0)
+            {
+                if (W->bGaveUp) { Shot(TEXT("Gator_GaveUp")); W->Hold = 3; }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_ESCAPE escaped=%d gave_up=%d land_speed=%.0f sanity=%d state=%s seconds=%.1f"), W->bEscaped, W->bGaveUp, W->GatorLandMax, Chuck->GetSanity(), G->GetStateName(), T);
+                W->Failures += !W->bEscaped || !W->bGaveUp || W->GatorLandMax > ACityAlligator::LandSpeed + 20.f;
+                W->Phase = 6; W->StepAt = Now;
+            }
+            return;
+        }
+        if (W->Phase == 6)   // fourteen slashes; then he dies, and it is home and alive
+        {
+            if (T < 1.0) return;
+            if (!W->bKilled)
+            {
+                for (int32 I = 0; I < ACityAlligator::Health; ++I) G->TakeSlash(FVector(1, 0, 0));
+                W->bKilled = G->IsDead();
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_KILL dead=%d hits=%d"), W->bKilled, G->GetHitsTaken());
+                Chuck->RespawnAtAreaStart();
+                W->StepAt = Now; return;
+            }
+            W->bReset = !G->IsDead() && FVector::Dist2D(G->GetActorLocation(), G->GetHome()) < 80.f;
+            W->Failures += !W->bKilled || !W->bReset;
+            Quit(FString::Printf(TEXT("walked=%d climbed=%d stones=%d noticed=%d windup=%d bitten=%d escaped=%d gave_up=%d killed=%d reset=%d music=%d"),
+                 W->Route.Num() > 0, W->bClimbed, W->bStones, W->bNoticed, W->bWindup, W->bBitten, W->bEscaped, W->bGaveUp, W->bKilled, W->bReset, W->bMusic));
+        }
+    }, 1.f / 60.f, true);
+}
+
+// -ChuckChultTest -ChuckCityTrikeTest (Claude, 2026-12-10): the tricycle in N3's east alley. He walks to it and gets on (F);
+// pedals up the alley (about 240 cm/s, the pedals turning his clip, squeaking), with Run (faster, under the hare's 550),
+// turns round a circle, stops; stills from beside him at rest and riding; then off beside it (F); then onto it with a jump
+// at it, off with a roll; then he dies and it is back where it stood.
+void ReviewCityTrike(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    using namespace City;
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityArrival"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Squeaks0 = 0;
+                  bool bDone = false, bPrompt = false, bMounted = false, bOff = false, bJumpOn = false, bRollOff = false, bReset = false;
+                  float Pedal = 0, Run = 0, Turned = 0, Yaw0 = 0, SeatErr = 0; FVector Home = FVector::ZeroVector; ACameraActor* Cam = nullptr; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        auto* PC = Cast<APlayerController>(Chuck->GetController());
+        ACitySetting* S = ACitySetting::Get(World);
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CityTrike/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W, Chuck](const FString& Note)
+        {
+            W->bDone = true; Chuck->SetTestHoldWorld(FVector::ZeroVector); ACityTrike::bTestStick = false;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        auto Look = [W, PC, World](const FVector& From, const FVector& At)
+        {
+            if (!W->Cam)
+            {
+                FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                W->Cam = World->SpawnActor<ACameraActor>(P);
+                W->Cam->GetCameraComponent()->SetFieldOfView(45.f); W->Cam->GetCameraComponent()->bConstrainAspectRatio = false;
+            }
+            W->Cam->SetActorLocationAndRotation(From, (At - From).Rotation());
+            if (PC) PC->SetViewTarget(W->Cam);
+        };
+        if (!S) { if (T > 20) { W->Failures++; Quit(TEXT("city=0")); } return; }
+        ACityTrike* Tk = S->GetTrike();
+        const float Half = Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        if (W->Phase == 0)   // placed: the raccoons away; he stands 2 m behind it
+        {
+            if (T < 3.0) return;
+            if (!Tk) { W->Failures++; Quit(TEXT("trike=0")); return; }
+            for (const TWeakObjectPtr<ACityRaccoon>& R : TArray<TWeakObjectPtr<ACityRaccoon>>(S->GetRaccoons())) if (R.IsValid()) R->Destroy();
+            W->Home = Tk->GetActorLocation(); W->Yaw0 = static_cast<float>(Tk->GetActorRotation().Yaw);
+            const FVector F = Tk->GetActorForwardVector();
+            Chuck->ResetAtLocation(Tk->GetActorLocation() - F * 200.f + FVector(0, 0, Half - ACityTrike::HalfHeight + 4.f)); Chuck->SetActorRotation(F.Rotation()); Chuck->Recenter();
+            const FVector R = Tk->GetActorLocation();
+            Look(R + Tk->GetActorRightVector() * 140.f + F * 60.f + FVector(0, 0, 10.f), R - FVector(0, 0, 8.f)); Shot(TEXT("Trike_Alone")); W->Hold = 3;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE_START at=%s yaw=%.0f"), *CityLocal(R).ToCompactString(), W->Yaw0);
+            W->Phase = 1; W->StepAt = Now; return;
+        }
+        if (W->Phase == 1)   // walks up to it; the prompt; F
+        {
+            if (PC) PC->SetViewTarget(Chuck);
+            FVector D = Tk->GetActorLocation() - Chuck->GetActorLocation(); D.Z = 0;
+            Chuck->SetTestHoldWorld(D.Size() > 70.f ? D.GetSafeNormal() : FVector::ZeroVector);
+            W->bPrompt |= Chuck->GetTrikePrompt() == Tk;
+            if (W->bPrompt && D.Size() < 80.f) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->Interact(); W->Phase = 2; W->StepAt = Now; }
+            else if (T > 8.0) { W->Failures++; Quit(FString::Printf(TEXT("prompt=%d dist=%.0f"), W->bPrompt, D.Size())); }
+            return;
+        }
+        if (W->Phase == 2)   // on: seated (his mesh at the saddle), pedalling, a still from beside him at rest
+        {
+            if (T < 1.0) return;
+            W->bMounted = Chuck->GetTrikeMount() == Tk && Tk->GetRider() == Chuck;
+            W->SeatErr = static_cast<float>(FVector::Dist(Chuck->GetMesh()->GetComponentLocation(), Tk->GetSeatTransform().GetLocation()));
+            const FVector R = Tk->GetActorLocation();
+            Look(R + Tk->GetActorRightVector() * 150.f + Tk->GetActorForwardVector() * 40.f + FVector(0, 0, 15.f), R + FVector(0, 0, 0.f)); Shot(TEXT("Trike_Seated"));
+            Look(R + Tk->GetActorForwardVector() * 150.f + Tk->GetActorRightVector() * 50.f + FVector(0, 0, 25.f), R); W->Hold = 3;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE_ON mounted=%d gait=%s seat_err=%.1f"), W->bMounted, Chuck->GetGaitName(), W->SeatErr);
+            W->Failures += !W->bMounted || W->SeatErr > 2.f;
+            W->Squeaks0 = ACityTrike::Squeaks;
+            W->Phase = 3; W->StepAt = Now; return;
+        }
+        if (W->Phase == 3)
+        {
+            if (T < .2) { Shot(TEXT("Trike_Front")); return; }
+            if (PC) PC->SetViewTarget(Chuck);
+            // up the alley pedalling (4 s), then with Run (3 s)
+            ACityTrike::bTestStick = true; ACityTrike::TestStick = FRotator(0, W->Yaw0, 0).Vector(); ACityTrike::bTestRun = T > 4.0;
+            const float V = static_cast<float>(Tk->GetVelocity().Size2D());
+            if (T > 3.0 && T < 4.0) W->Pedal = FMath::Max(W->Pedal, V);
+            if (T > 6.0) W->Run = FMath::Max(W->Run, V);
+            if (FMath::IsNearlyEqual(T, 2.5, .02))
+            {
+                const FVector R = Tk->GetActorLocation();
+                Look(R + Tk->GetActorRightVector() * 160.f + Tk->GetActorForwardVector() * 120.f + FVector(0, 0, 20.f), R); Shot(TEXT("Trike_Pedalling"));
+            }
+            if (T > 2.6 && T < 2.7 && PC) PC->SetViewTarget(Chuck);
+            if (T < 7.0) return;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE_SPEED pedal=%.0f run=%.0f squeaks=%d clip_ok=%d at=%s"), W->Pedal, W->Run, ACityTrike::Squeaks - W->Squeaks0, 1, *CityLocal(Tk->GetActorLocation()).ToCompactString());
+            W->Failures += W->Pedal < 200.f || W->Pedal > 260.f || W->Run < 430.f || W->Run >= 550.f || ACityTrike::Squeaks - W->Squeaks0 < 10;
+            W->Phase = 4; W->StepAt = Now; return;
+        }
+        if (W->Phase == 4)   // round a turn: the stick to his right; then let go and roll to a stop
+        {
+            const float Yaw = static_cast<float>(Tk->GetActorRotation().Yaw);
+            if (T < 2.0) { ACityTrike::TestStick = FRotator(0, W->Yaw0 + 120.f, 0).Vector(); ACityTrike::bTestRun = false; W->Turned = FMath::Abs(FMath::FindDeltaAngleDegrees(W->Yaw0, Yaw)); Shot(TEXT("Trike_Turn")); return; }
+            ACityTrike::TestStick = FVector::ZeroVector;
+            if (Tk->GetVelocity().Size2D() > 5.f && T < 6.0) return;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE_TURN turned=%.0f stopped=%d brinks=%d"), W->Turned, Tk->GetVelocity().Size2D() <= 5.f, ACityTrike::Brinks);
+            W->Failures += W->Turned < 40.f;
+            ACityTrike::bTestStick = false;
+            Chuck->Interact();   // off
+            W->Phase = 5; W->StepAt = Now; return;
+        }
+        if (W->Phase == 5)   // off beside it; then a jump at it takes him on; a roll puts him off
+        {
+            if (T < 1.0) return;
+            if (!W->bOff)
+            {
+                W->bOff = Chuck->GetTrikeMount() == nullptr && !Tk->GetRider() && Chuck->GetCharacterMovement()->IsMovingOnGround() && FVector::Dist2D(Chuck->GetActorLocation(), Tk->GetActorLocation()) < 120.f;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE_OFF off=%d gait=%s dist=%.0f"), W->bOff, Chuck->GetGaitName(), FVector::Dist2D(Chuck->GetActorLocation(), Tk->GetActorLocation()));
+                // two metres behind it, facing it: run at it and jump
+                const FVector F = Tk->GetActorForwardVector();
+                // (not ResetAtLocation: that counts as a death and the trike goes home)
+                Chuck->SetActorLocationAndRotation(Tk->GetActorLocation() - F * 160.f + FVector(0, 0, Half - ACityTrike::HalfHeight + 4.f), F.Rotation(), false, nullptr, ETeleportType::TeleportPhysics); Chuck->Recenter();
+                W->StepAt = Now; return;
+            }
+            if (!W->bJumpOn)
+            {
+                FVector D = Tk->GetActorLocation() - Chuck->GetActorLocation(); D.Z = 0;
+                Chuck->SetTestHoldWorld(D.GetSafeNormal());
+                if (D.Size() < 120.f && Chuck->GetCharacterMovement()->IsMovingOnGround()) Chuck->JumpPressed();
+                W->bJumpOn = Chuck->GetTrikeMount() == Tk;
+                if (FMath::Frac(T * 4.0) < .02) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE_JUMPING d=%.0f gait=%s ground=%d prompt=%d dz=%.0f"), D.Size(), Chuck->GetGaitName(), Chuck->GetCharacterMovement()->IsMovingOnGround(), ACityTrike::MountPrompt(Chuck) == Tk, Chuck->GetActorLocation().Z - Tk->GetActorLocation().Z);
+                if (W->bJumpOn) { Chuck->SetTestHoldWorld(FVector::ZeroVector); W->StepAt = Now; }
+                else if (T > 6.0) { W->Failures++; Quit(TEXT("jump_on=0")); }
+                return;
+            }
+            if (T < 1.0) return;
+            Chuck->TestDodge();
+            W->bRollOff = true; W->Phase = 6; W->StepAt = Now; return;
+        }
+        if (W->Phase == 6)   // he dies: it is back where it stood
+        {
+            if (T < 1.0) return;
+            W->bRollOff = Chuck->GetTrikeMount() == nullptr;
+            if (!W->bReset && T < 1.1) { Chuck->RespawnAtAreaStart(); return; }
+            if (T < 2.0) return;
+            W->bReset = FVector::Dist2D(Tk->GetActorLocation(), W->Home) < 5.f && !Tk->GetRider();
+            W->Failures += !W->bOff || !W->bJumpOn || !W->bRollOff || !W->bReset;
+            Quit(FString::Printf(TEXT("prompt=%d mounted=%d pedal=%.0f run=%.0f turned=%.0f off=%d jump_on=%d roll_off=%d reset=%d"), W->bPrompt, W->bMounted, W->Pedal, W->Run, W->Turned, W->bOff, W->bJumpOn, W->bRollOff, W->bReset));
+        }
+    }, 1.f / 60.f, true);
+}
+
+// -ChuckChultTest -ChuckCityDayTest (Claude, 2026-12-10; CITY.md "Day city layout", building order 1): on S4's landing he
+// climbs the short ladder under the manhole's lid and comes out on D1 in the day (no prompt: the view dims a moment); the
+// day's light, the day track; stills down the avenue both ways, the skybridge, D2's mouth and from high over it; then off
+// the avenue's west end into the Astral, and back at the day's spot, still in the day.
+void ReviewCityDay(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    using namespace City;
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CitySewerReach"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Shot = 0, Deaths0 = 0;
+                  bool bDone = false, bClimbed = false, bDay = false, bMusic = false, bGround = false, bFell = false, bBack = false; ACameraActor* Cam = nullptr; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        auto* PC = Cast<APlayerController>(Chuck->GetController());
+        ACitySetting* S = ACitySetting::Get(World);
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CityDay/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W, Chuck](const FString& Note)
+        {
+            W->bDone = true; Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        auto Look = [W, PC, World](const FVector& From, const FVector& At)
+        {
+            if (!W->Cam)
+            {
+                FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                W->Cam = World->SpawnActor<ACameraActor>(P);
+                W->Cam->GetCameraComponent()->SetFieldOfView(70.f); W->Cam->GetCameraComponent()->bConstrainAspectRatio = false;
+            }
+            W->Cam->SetActorLocationAndRotation(From, (At - From).Rotation());
+            if (PC) PC->SetViewTarget(W->Cam);
+        };
+        auto Dw = [](float X, float Y, float Z) { return CityWorld(DayLocal(X, Y, Z)); };
+        if (!S) { if (T > 20) { W->Failures++; Quit(TEXT("city=0")); } return; }
+        const float Half = Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        if (W->Phase == 0)   // on the landing under the lid, facing the short ladder on its north wall
+        {
+            if (T < 3.0) return;
+            for (const TWeakObjectPtr<ACityRaccoon>& R : TArray<TWeakObjectPtr<ACityRaccoon>>(S->GetRaccoons())) if (R.IsValid()) R->Destroy();
+            Chuck->ResetAtLocation(CityWorld(FVector(17450.f, 7880.f, -330.f + Half + 2.f))); Chuck->SetActorRotation(FRotator(0.f, 90.f, 0.f)); Chuck->Recenter();
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_START day_lots=%d day=%d"), S->GetDayLots(), S->IsDay());
+            W->Failures += S->GetDayLots() < 30 || S->IsDay();
+            W->Phase = 1; W->StepAt = Now; return;
+        }
+        if (W->Phase == 1)   // push into the ladder and climb
+        {
+            Chuck->SetTestHoldWorld(FVector(0, 1, 0));
+            W->bClimbed = S->GetClimbOuts() > 0;
+            if (W->bClimbed) { Chuck->SetTestHoldWorld(FVector::ZeroVector); W->Phase = 2; W->StepAt = Now; return; }
+            if (T > 12.0) { W->Failures++; Quit(FString::Printf(TEXT("climbed=0 gait=%s at=%s"), Chuck->GetGaitName(), *CityLocal(Chuck->GetActorLocation()).ToCompactString())); }
+            return;
+        }
+        if (W->Phase == 2)   // out in the day: his own view, then the stills
+        {
+            if (T < 2.5) return;
+            const FVector L = CityLocal(Chuck->GetActorLocation()) - DayAt;
+            W->bDay = S->IsDay() && InCityDay(Chuck->GetActorLocation());
+            W->bMusic = CityMusicPart(Chuck->GetActorLocation()) == 2;
+            W->bGround = Chuck->GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(L.Z - Half - CurbH) < 5.f;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_OUT day=%d music=%d ground=%d at=%s sanity=%d"), W->bDay, W->bMusic, W->bGround, *L.ToCompactString(), Chuck->GetSanity());
+            W->Failures += !W->bDay || !W->bMusic || !W->bGround;
+            Shot(TEXT("Day_0_HisView")); W->Hold = 30;
+            W->Phase = 3; W->StepAt = Now; return;
+        }
+        if (W->Phase == 3)
+        {
+            struct FView { const TCHAR* Name; FVector From, At; };
+            const FView Views[] = {
+                {TEXT("Day_1_AvenueEast"), FVector(-5200.f, -1300.f, 170.f), FVector(9000.f, 100.f, 900.f)},
+                {TEXT("Day_2_AvenueWest"), FVector(-3500.f, 1250.f, 220.f), FVector(-14000.f, -200.f, -150.f)},
+                {TEXT("Day_3_Bridge"), FVector(5600.f, -1350.f, 160.f), FVector(9000.f, 200.f, 1150.f)},
+                {TEXT("Day_4_D2Mouth"), FVector(-300.f, -1350.f, 190.f), FVector(200.f, 6000.f, 400.f)},
+                {TEXT("Day_5_High"), FVector(-9500.f, -1300.f, 2600.f), FVector(6000.f, 300.f, 700.f)},
+                {TEXT("Day_6_Exit"), FVector(-6250.f, -1700.f, 120.f), FVector(-5950.f, -1250.f, 40.f)},
+            };
+            if (W->Shot < UE_ARRAY_COUNT(Views))
+            {
+                const FView& V = Views[W->Shot++];
+                Look(Dw(V.From.X, V.From.Y, V.From.Z), Dw(V.At.X, V.At.Y, V.At.Z)); Shot(V.Name); W->Hold = 30;
+                return;
+            }
+            if (PC) PC->SetViewTarget(Chuck);
+            // to the avenue's west end, walking off it into the Astral
+            W->Deaths0 = Chuck->GetFallDeaths();
+            Chuck->SetActorLocation(Dw(D1X0 + 400.f, -300.f, Half + 2.f), false, nullptr, ETeleportType::TeleportPhysics); Chuck->SetActorRotation(FRotator(0, 180, 0)); Chuck->Recenter();
+            W->Phase = 4; W->StepAt = Now; return;
+        }
+        if (W->Phase == 4)
+        {
+            Chuck->SetTestHoldWorld(W->bFell ? FVector::ZeroVector : FVector(-1, 0, 0));
+            if (!W->bFell && Chuck->IsHanging()) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->TestDodge(); }   // (he catches the broken edge: let go)
+            if (!W->bFell && (Chuck->GetFallDeaths() > W->Deaths0 || Chuck->IsAstral())) { W->bFell = true; W->StepAt = Now; }
+            if (W->bFell && T > 4.0 && (Chuck->IsAstral() || !Chuck->GetCharacterMovement()->IsMovingOnGround()) && T < 14.0) return;
+            if (W->bFell && T > 4.0)
+            {
+                const FVector Spot = CitySpotWorld(CitySpotOf(TEXT("CityDayAvenue")));
+                const float Off = static_cast<float>(FVector::Dist2D(Chuck->GetActorLocation(), Spot));
+                W->bBack = Off < 150.f && S->IsDay();
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_RESPAWN off=%.0f day=%d at=%s t=%.1f"), Off, S->IsDay(), *(CityLocal(Chuck->GetActorLocation()) - DayAt).ToCompactString(), T);
+                W->Failures += !W->bBack;
+                Quit(FString::Printf(TEXT("climbed=%d day=%d music=%d ground=%d fell=%d back=%d lots=%d"), W->bClimbed, W->bDay, W->bMusic, W->bGround, W->bFell, W->bBack, S->GetDayLots()));
+            }
+            else if (!W->bFell && T > 15.0) { W->Failures++; Quit(FString::Printf(TEXT("fell=0 at=%s gait=%s"), *(CityLocal(Chuck->GetActorLocation()) - DayAt).ToCompactString(), Chuck->GetGaitName())); }
+        }
     }, 1.f / 60.f, true);
 }

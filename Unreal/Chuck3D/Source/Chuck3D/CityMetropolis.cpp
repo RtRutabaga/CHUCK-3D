@@ -98,7 +98,9 @@ namespace
 
     bool InCityHole(float X0, float Y0, float X1, float Y1)
     {
-        return X1 > MinX - 8000.f && X0 < EastX + 8000.f && Y1 > OuterS - 8000.f && Y0 < OuterN + 8000.f;
+        // (2026-12-10) and the day city's footprint downtown (CityDay.cpp builds it)
+        const bool bDay = X1 > DayAt.X + DayX0 && X0 < DayAt.X + DayX1 && Y1 > DayAt.Y + DayY0 && Y0 < DayAt.Y + DayY1;
+        return bDay || (X1 > MinX - 8000.f && X0 < EastX + 8000.f && Y1 > OuterS - 8000.f && Y0 < OuterN + 8000.f);
     }
     bool InRiver(float X) { return X > RiverX0 && X < RiverX1; }
 }

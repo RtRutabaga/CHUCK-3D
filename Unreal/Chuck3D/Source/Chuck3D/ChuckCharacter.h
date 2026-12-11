@@ -18,6 +18,7 @@ class UInstancedStaticMeshComponent;
 class ADockNPC;
 class AFeyHare;
 class AFeyJelly;
+class ACityTrike;
 
 UCLASS()
 class CHUCK3D_API AChuckCharacter : public ACharacter
@@ -498,7 +499,7 @@ public:
     bool BeginRide(AFeyHare* Hare);
     void EndRide(bool bThrown, const FVector& Velocity);
     /** On a mount: the great hare, or hanging from a Deepwood jellyfish (2026-11-26). */
-    bool IsRiding() const { return Gait == EGait::Ride || Gait == EGait::JellyHang; }
+    bool IsRiding() const { return Gait == EGait::Ride || Gait == EGait::JellyHang || Gait == EGait::Trike; }
     // Hanging from the Deepwood's jellyfish (2026-11-26; FeyJelly.h).
     bool BeginJellyHang(AFeyJelly* Jelly);
     void EndJellyHang(bool bShaken);
@@ -523,6 +524,14 @@ public:
     bool IsRunToggled() const { return bRunHeld; }
     /** The calm hare in reach (the HUD's "Ride" prompt). */
     AFeyHare* GetMountPrompt() const;
+    // The city's tricycle (2026-12-10; CityTrike.h): BeginTrike seats him on it (pedalling, TrikePedal at its pedals' angle),
+    // EndTrike puts him off beside it.
+    bool BeginTrike(ACityTrike* Trike);
+    void EndTrike();
+    ACityTrike* GetTrikeMount() const { return Gait == EGait::Trike ? TrikeMount.Get() : nullptr; }
+    ACityTrike* GetTrikePrompt() const;
+    bool IsTrikeMounting() const { return Gait == EGait::Trike && RideClock < TrikeMountTime; }
+    static constexpr float TrikeMountTime = .4f;
     /** Which of the NPC's lines is showing (0 first). */
     int32 GetTalkLine() const { return TalkLine; }
     /** Who Chuck is talking to (they gesture while he listens). */
@@ -598,9 +607,9 @@ private:
     bool bFollowReady = false;
 
     // v1 clips (docs/RIG-CONTRACT-V1.md, SourceAssets/Chuck/V1/Animations/manifest.json).
-    enum class EClip : uint8 { Idle, WalkStart, WalkLoop, WalkStop, TurnLeft90, TurnRight90, JumpStart, JumpLoop, JumpLand, Roll, SideJumpLeft, SideJumpRight, RunLoop, RunJump, SlashRight, SlashLeft, WallRun, WallKick, Hang, PullUp, Mantle, ShimmyLeft, ShimmyRight, StrafeLeft, StrafeRight, StrafeRunLeft, StrafeRunRight, SlashLowRight, SlashLowLeft, Summon, SpeedVault, SprintLoop, SprintLeap, Swing, SwingLeapLeft, SwingLeapRight, Crawl, SwingSlip, FallFlail, HeldLeg, Tumble, CrashLand, WallSlam, RideSit, RideBound, Mount, RiverStruggle, Num };
+    enum class EClip : uint8 { Idle, WalkStart, WalkLoop, WalkStop, TurnLeft90, TurnRight90, JumpStart, JumpLoop, JumpLand, Roll, SideJumpLeft, SideJumpRight, RunLoop, RunJump, SlashRight, SlashLeft, WallRun, WallKick, Hang, PullUp, Mantle, ShimmyLeft, ShimmyRight, StrafeLeft, StrafeRight, StrafeRunLeft, StrafeRunRight, SlashLowRight, SlashLowLeft, Summon, SpeedVault, SprintLoop, SprintLeap, Swing, SwingLeapLeft, SwingLeapRight, Crawl, SwingSlip, FallFlail, HeldLeg, Tumble, CrashLand, WallSlam, RideSit, RideBound, Mount, RiverStruggle, TrikePedal, Num };
     UPROPERTY() TArray<UAnimSequence*> Clips;
-    enum class EGait : uint8 { Idle, Start, Loop, Stop, Turn, Air, Land, Roll, SideJump, Slash, WallRun, Hang, Climb, Strafe, Astral, WallSide, Ladder, Vault, Swing, SwingLeap, Held, Crawl, Thrown, Ride, JellyHang, Vortex };
+    enum class EGait : uint8 { Idle, Start, Loop, Stop, Turn, Air, Land, Roll, SideJump, Slash, WallRun, Hang, Climb, Strafe, Astral, WallSide, Ladder, Vault, Swing, SwingLeap, Held, Crawl, Thrown, Ride, JellyHang, Vortex, Trike };
     EGait Gait = EGait::Idle;
     EClip Base = EClip::Idle;
     float BaseTime = 0;
@@ -646,7 +655,7 @@ private:
     float RunupLength = 0;
     float SprintAirTime = 0;   // off the ground at a sprint, not leaping
     int32 SprintLeaps = 0;
-    void SprintPressed() { if (Gait == EGait::Ride) { bRunHeld = true; return; } TrySprint(); }
+    void SprintPressed() { if (Gait == EGait::Ride || Gait == EGait::Trike) { bRunHeld = true; return; } TrySprint(); }
     uint32 ResetGeneration = 0;
     float StaminaLockUntil = -1.f;
     void SpendStamina(float Cost);
@@ -931,6 +940,8 @@ private:
     // Riding the Feywild's great hare (2026-11-25, FeyHare.h): seated on its back, the stick and Run steering it.
     TWeakObjectPtr<AFeyHare> RideMount;
     TWeakObjectPtr<AFeyJelly> JellyMount;
+    TWeakObjectPtr<ACityTrike> TrikeMount;
+    void UpdateTrike(float DeltaSeconds);
     void UpdateJellyHang(float DeltaSeconds);
     bool CanEnterVortex() const;
     void BeginVortex();

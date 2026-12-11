@@ -51,8 +51,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     autumn maples, graffiti, AC units, drainpipes, bin bags and steam vents; every fire escape climbs to its roof (roof
     ladder at the top stair's end; trial step `cityEscape`); the sewer dimmer and greener with graffiti, and silent of
     rain and traffic. Dev checkpoint names show in full. Package verified (`Local/verify-package-20261210-110411.log`: 61 steps, VERIFIED_ALL, none retried) and promoted as **CityLook**. Not played by hand.
-  - **Not yet built:** the alligator and the way up (S4), and the day city (at least Chult up to the canyon's size: the
-    user, December 9).
+  - **S4, the tricycle and the day city's first slice (December 11):** the alligator in the sludge reach (CityAlligator)
+    and a ladder up through the lid into the day city (a short dim, no prompt); a rideable tricycle in N3's east alley
+    (CityTrike, pedalling clip, quiet CC0 squeaks); the day city plan in CITY.md ("Day city layout", Claude's) and D1
+    built (CityDay.cpp: daylight, 240 m granite avenue, skybridge, Astral ends, spot City Day Avenue). Package verified
+    (`Local/verify-package-20261211-020612.log`: 64 steps, VERIFIED_ALL; sound-Chult passed on its retry) and promoted
+    as **TrikeDay**. Not played by hand.
+  - **Not yet built:** day city D2-D6, its climbing, people, traffic, Animal Control, police and summits.
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
     on its retry) and promoted as **SewerCanal**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).

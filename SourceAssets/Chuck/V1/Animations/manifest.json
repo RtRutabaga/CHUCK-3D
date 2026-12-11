@@ -2108,6 +2108,43 @@
     "foot_R": []
    },
    "notes": "In fast water, struggling to keep his head up (loop, 3.2 s): tipped forward, chin up, quick uneven dog-paddle strokes at and under the surface, a lunge with both forepaws up and slapped down, tiring strokes as he tips upright, the burst again. stroke_entries_s/slap_s: when a forepaw meets the water (the runtime plays splashes there)."
+  },
+  {
+   "name": "TrikePedal",
+   "file": "Animations/AS_Chuck_TrikePedal.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 23,
+   "frame_count": 24,
+   "duration_s": 0.8,
+   "loop": true,
+   "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
+   "root_motion": false,
+   "max_leg_reach_ratio": 0.7799,
+   "crank_cm": [
+    9.0,
+    0.0,
+    10.0
+   ],
+   "crank_r_cm": 4.5,
+   "pedal_y_cm": 7.6,
+   "grip_cm": {
+    "L": [
+     14.0,
+     10.0,
+     31.0
+    ],
+    "R": [
+     14.0,
+     -10.0,
+     31.0
+    ]
+   },
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "notes": "One turn of a tricycle's pedals (phase 0: the left pedal at the top, turning forward), seated, paws on the grips; the runtime plays it at the pedals' angle. Origin: the tricycle's ground point under the seat."
   }
  ]
 }

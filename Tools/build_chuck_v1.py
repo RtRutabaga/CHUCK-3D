@@ -2616,6 +2616,52 @@ author('RiverStruggle', SWIM_FRAMES, river_struggle, True, {
     'stance_intervals_s': {'foot_L': [], 'foot_R': []},
     'notes': 'In fast water, struggling to keep his head up (loop, 3.2 s): tipped forward, chin up, quick uneven dog-paddle strokes at and under the surface, a lunge with both forepaws up and slapped down, tiring strokes as he tips upright, the burst again. stroke_entries_s/slap_s: when a forepaw meets the water (the runtime plays splashes there).'}, ground=False)
 
+# TrikePedal (loop, one turn of the pedals, 0.8 s; Claude, 2026-12-10, the user: "build a tricycle mount for Chuck in
+# city alley ... make animation for Chuck pedaling it"). Seated on a toddler's tricycle sized to him (CityTrike.cpp):
+# upright, leaning a little over the handlebar, forepaws on its grips, his feet on the pedals of the front wheel's hub
+# turning round it; each push down rocks his hips and shoulders a little toward that side, his head steady and looking
+# ahead, the tail hanging over the back of the seat. The runtime plays it at the pedals' own angle (phase 0: the left
+# pedal at the top), so stopped he sits still with his feet where the pedals are. His mesh origin is the tricycle's
+# ground point under the seat (TRIKE_* below, the runtime's constants).
+TRIKE_CRANK = Vector((9., 0., 10.))    # the front hub (the pedals' axle), from his origin
+TRIKE_CRANK_R = 4.5                    # the cranks' length
+TRIKE_PEDAL_Y = 7.6                    # each pedal out from the middle
+TRIKE_GRIP = {'L': Vector((14., 10., 31.)), 'R': Vector((14., -10., 31.))}   # the handlebar's grips (wrists)
+TRIKE_FRAMES = 24
+
+def trike_pedal(phase, f):
+    w = TAU * phase
+    push = math.sin(w)                                  # >0 while the left foot goes forward and down
+    poser.rotate('pelvis', 'Y', 6.)
+    poser.rotate('pelvis', 'X', -2.2 * push)            # the hips rock toward the pushing side
+    poser.rotate('spine_01', 'Y', 4.)
+    poser.rotate('spine_02', 'Y', 4.)
+    poser.rotate('chest', 'Y', 3.)
+    poser.rotate('chest', 'X', 1.6 * push)              # the shoulders against them
+    poser.rotate('neck', 'Y', -6.)
+    poser.rotate('head', 'Y', -5. + .8 * math.sin(2 * w))
+    poser.rotate('head', 'X', -.8 * push)
+    for side in 'LR':
+        poser.rotate(f'ear_{side}', 'X', (1 if side == 'L' else -1) * 1.5 * math.sin(2 * w + (0 if side == 'L' else 1.)))
+    smooth_tail(2 * w, -22., -6., 3., .6)               # down over the seat's back, swaying a little
+    poser.update()
+    r = 0.
+    for s, sg, ph in (('L', 1, 0.), ('R', -1, math.pi)):
+        a = w + ph                                      # 0 top, a quarter forward, a half bottom
+        ball = TRIKE_CRANK + Vector((TRIKE_CRANK_R * math.sin(a), sg * TRIKE_PEDAL_Y, TRIKE_CRANK_R * math.cos(a)))
+        heel = 18. + 10. * math.cos(a)                  # heel up over the top, flatter pushing down
+        r = max(r, poser.leg(s, ball, heel, -heel * .6, pole=(1., sg * .25, .55)))
+        wrist = TRIKE_GRIP[s] + Vector((0., 0., .4 * sg * push))
+        r = max(r, poser.arm(s, wrist, pole=(-.2, sg * 1., -.6)))
+        curl(s, 64.)
+    ik_goals()
+    return r
+
+author('TrikePedal', TRIKE_FRAMES, trike_pedal, True, {
+    'crank_cm': list(TRIKE_CRANK), 'crank_r_cm': TRIKE_CRANK_R, 'pedal_y_cm': TRIKE_PEDAL_Y,
+    'grip_cm': {s: list(v) for s, v in TRIKE_GRIP.items()}, 'stance_intervals_s': {'foot_L': [], 'foot_R': []},
+    'notes': 'One turn of a tricycle\'s pedals (phase 0: the left pedal at the top, turning forward), seated, paws on the grips; the runtime plays it at the pedals\' angle. Origin: the tricycle\'s ground point under the seat.'}, ground=False)
+
 # ---------------------------------------------------------------- export
 FBX = dict(apply_unit_scale=True, axis_forward='-Y', axis_up='Z', add_leaf_bones=False,
            primary_bone_axis='Y', secondary_bone_axis='X', use_armature_deform_only=False,

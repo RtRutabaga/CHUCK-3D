@@ -2019,7 +2019,7 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 }
                 case 107:   // under another: hold on; a bite, he holds on; Roll lets go; the talk key takes hold again
                 {
-                    AFeyJelly* J = Js[Js.Num() > 1 ? 1 : 0];
+                    AFeyJelly* J = Js[Js.Num() > 2 ? 2 : Js.Num() - 1];   // (2026-12-11: the third: the second waits by the bog, whose hands could take him before he held on)
                     if (!R->bPlaced)
                     {
                         AFeyJelly::bTestStick = false;

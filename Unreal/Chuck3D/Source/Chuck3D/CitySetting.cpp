@@ -2,6 +2,8 @@
 #include "CityTraffic.h"
 #include "CityAwnings.h"
 #include "CigarettePickup.h"
+#include "CityAlligator.h"
+#include "CityTrike.h"
 #include "FeyMesh.h"
 #include "FallCutscene.h"
 #include "ChuckCharacter.h"
@@ -89,10 +91,10 @@ FVector CityOrigin() { return AFallCutscene::LandingSpot() + FVector(0, -4800000
 bool InCity(const FVector& World)
 {
     const FVector L = CityLocal(World);
-    return FMath::Abs(L.Y) < 60000.f && L.X > -60000.f && L.X < 60000.f && L.Z > -20000.f && L.Z < 400000.f;
+    return (FMath::Abs(L.Y) < 60000.f && L.X > -60000.f && L.X < 60000.f && L.Z > -20000.f && L.Z < 400000.f) || InCityDay(World);
 }
 // (2026-12-08) The night city (0); the sewer (1, since 2026-12-09: under ground in its bounds); the day city (2) when it is built.
-int32 CityMusicPart(const FVector& World) { return InCitySewer(World) && CityLocal(World).Z < -400.f ? 1 : InCity(World) ? 0 : -1; }
+int32 CityMusicPart(const FVector& World) { return InCityDay(World) ? 2 : InCitySewer(World) && CityLocal(World).Z < -150.f ? 1 : InCity(World) ? 0 : -1; }
 FVector CitySpawn() { return CityWorld(SpotAt + FVector(0, 0, 34.65f + 2.f)); }
 float CitySpawnYaw() { return SpotYaw; }
 
@@ -190,12 +192,16 @@ void ACitySetting::Build()
     FMapSurf Sewer, SewerLook, SewerWater, SewerFalls, SewerSludge, SewerDeep;
     BuildSewer(Sewer, SewerLook, SewerWater, SewerFalls);
     BuildToxicWorks(Sewer, SewerLook, SewerSludge, SewerDeep);   // (2026-12-10, S3)
-    AddSewerTags(TagSurf);
+    BuildReach(Sewer, SewerLook, SewerSludge);                   // (2026-12-10, S4: the alligator's reach)
+    // (2026-12-10, the user: the works "too dark to complete") a soft warm fill over every third point of the way through the
+    // works and the cistern's landings, so each next landing reads
+    for (int32 I = 0; I < WorksRoute.Num(); I += 3) { AddColorLamp(WorksRoute[I].P + FVector(0, 0, 280.f), FLinearColor(1.f, .82f, .6f), 22.f, 950.f); Lamps.Last()->SetSourceRadius(0.f); Lamps.Last()->SetSpecularScale(0.f); }
     Emit(TEXT("CityBuildings"), Walls, Mat, false, true);
     Emit(TEXT("CityBuildingBlock"), Solid, Mat, true, false)->SetVisibility(false);
     Emit(TEXT("CityGround"), Ground, Mat, true, true);
     Emit(TEXT("CityProps"), Props, Mat, true, true);
     Emit(TEXT("CitySewer"), Sewer, Mat, true, true);
+    AddSewerTags(TagSurf);   // (after the sewer's collision exists: each tag is fitted to its wall by traces)
     {
         auto Load = [](const TCHAR* Path) { return LoadObject<UMaterialInterface>(nullptr, Path); };   // (Emit counts a missing one)
         Emit(TEXT("CityNeon"), Neon, Load(TEXT("/Game/Art/City/M_CityNeon.M_CityNeon")), false, false);
@@ -210,6 +216,17 @@ void ACitySetting::Build()
         Emit(TEXT("CitySewerFalls"), SewerFalls, Spill, false, false);
         Emit(TEXT("CitySewerSludge"), SewerSludge, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CitySludge.M_CitySludge")), false, false);
         Emit(TEXT("CitySewerDeep"), SewerDeep, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth")), false, false);
+    }
+    // (2026-12-10, CityDay.cpp) The day city downtown: after the dressing, which is the night's alone
+    {
+        FMapSurf DWalls, DSolid, DGround, DProps, DLeaves, DAstral;
+        BuildDay(DWalls, DSolid, DGround, DProps, DLeaves, DAstral);
+        Emit(TEXT("CityDayBuildings"), DWalls, Mat, false, true);
+        Emit(TEXT("CityDayBlock"), DSolid, Mat, true, false)->SetVisibility(false);
+        Emit(TEXT("CityDayGround"), DGround, Mat, true, true);
+        Emit(TEXT("CityDayProps"), DProps, Mat, true, true);
+        Emit(TEXT("CityDayLeaves"), DLeaves, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityLeaf.M_CityLeaf")), false, true);
+        Emit(TEXT("CityDayAstral"), DAstral, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth")), false, false);
     }
     BuildMetropolis();
     // The Astral breaks where a street runs out of the city (M_AstralDepth). No hidden walls: buildings or the Astral close it.
@@ -231,17 +248,30 @@ void ACitySetting::Build()
                 Grid[I].Add(Dome.Vert(D * Rad, -D, FVector2D::ZeroVector, FColor::White));
             }
         for (int32 I = 0; I < Bands; ++I) for (int32 J = 0; J < Segs; ++J) Dome.Quad(Grid[I][J], Grid[I][J + 1], Grid[I + 1][J + 1], Grid[I + 1][J]);
-        auto* Mesh = Emit(TEXT("CitySky"), Dome, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CitySky.M_CitySky")), false, false);
+        UMaterialInterface* SkyMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CitySky.M_CitySky"));
+        if (SkyMat) SkyMid = UMaterialInstanceDynamic::Create(SkyMat, this);   // (2026-12-10: its Day for the day city)
+        auto* Mesh = Emit(TEXT("CitySky"), Dome, SkyMid ? static_cast<UMaterialInterface*>(SkyMid) : SkyMat, false, false);
         Mesh->SetBoundsScale(4.f);
     }
     BuildLight();
     BuildPeople();
     BuildRaccoons();
     PlaceSewerRats();
+    PlaceGator();
+    // (2026-12-10, the user: "build a tricycle 'mount' for Chuck in city ally") a child's tricycle left in N3's east alley,
+    // near its N1 end, facing up the alley
+    Trike = ACityTrike::PlaceAt(GetWorld(), CityWorld(FVector(3000.f - 60.f, WalkOut + 420.f, CurbH + 200.f)), 90.f);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"));
     // (2026-12-09) The night city's single cigarettes: fire-escape tops, each summit's top, the awning chain's roof, the tunnel.
     for (const FCitySummit& Sm : Summits) CigPockets.Add(Sm.Stand + FVector(0, 0, 0));
     for (const FVector& P : CigPockets)
-        if (ACigarettePickup* Cg = ACigarettePickup::Spawn(GetWorld(), CityWorld(P + FVector(0, 0, 30.f)), FVector::ZeroVector, static_cast<float>(CityWorld(P).Z))) Cigarettes.Add(Cg);
+        // (2026-12-10, the user: cigarettes "float off of the ground") spawned with no throw they count as landed where they
+        // appear, so they appear on the spot itself (they were 30 cm over it), lying flat
+        if (ACigarettePickup* Cg = ACigarettePickup::Spawn(GetWorld(), CityWorld(P + FVector(0, 0, .8f)), FVector::ZeroVector, static_cast<float>(CityWorld(P).Z)))
+        {
+            Cg->SetActorRotation(FRotator(0.f, FMath::Fmod(FMath::Abs(static_cast<float>(P.X) * .37f + static_cast<float>(P.Y) * .61f), 360.f), 0.f));
+            Cigarettes.Add(Cg);
+        }
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CIGARETTES placed=%d of=%d"), Cigarettes.Num(), CigPockets.Num());
     // (2026-12-09, building order 6) The highway's traffic.
     {
@@ -280,12 +310,13 @@ void ACitySetting::BuildLight()
         C->SetupAttachment(RootComponent); C->SetRelativeLocationAndRotation(At, Rot); C->RegisterComponent();
     };
     // The night: a faint cold light from the cloud, the street lit by its lamps and windows.
-    auto* Moon = NewObject<UDirectionalLightComponent>(this);
+    Moon = NewObject<UDirectionalLightComponent>(this);
     Moon->SetMobility(EComponentMobility::Movable); Moon->SetAtmosphereSunLight(false); Moon->SetForwardShadingPriority(1);
     Moon->SetIntensity(.12f);   // (2026-12-10: .18, "a bit too bright")
     Moon->SetLightColor(FLinearColor(.55f, .66f, 1.f)); Moon->DynamicShadowDistanceMovableLight = 6000;
     Attach(Moon, FVector::ZeroVector, FRotator(-62.f, 35.f, 0.f));
     auto* SkyLight = NewObject<USkyLightComponent>(this);
+    Sky = SkyLight;
     SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->bRealTimeCapture = false; SkyLight->SourceType = ESkyLightSourceType::SLS_CapturedScene; SkyLight->SkyDistanceThreshold = 150000.f;
     SkyLight->SetIntensity(.7f); SkyLight->SetLightColor(FLinearColor(.75f, .82f, 1.f));
     SkyLight->SetLowerHemisphereColor(FLinearColor(.02f, .02f, .025f)); SkyLight->bLowerHemisphereIsBlack = true;
@@ -297,7 +328,8 @@ void ACitySetting::BuildLight()
     Fog->SetVolumetricFog(true); Fog->SetVolumetricFogScatteringDistribution(.6f); Fog->SetVolumetricFogExtinctionScale(.6f); Fog->SetVolumetricFogDistance(6000.f);
     Fog->SetVolumetricFogAlbedo(FColor(120, 124, 132));
     Attach(Fog, FVector(0, 0, -200));
-    auto* Post = NewObject<UPostProcessComponent>(this);
+    PostFx = NewObject<UPostProcessComponent>(this);
+    UPostProcessComponent* Post = PostFx;
     Post->bUnbound = true; Post->Priority = 50.f;
     FPostProcessSettings& P = Post->Settings;
     P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Histogram;
@@ -341,19 +373,6 @@ void ACitySetting::AddLamp(const FVector& Local, float Intensity, float Radius, 
 // A building on its lot (CITY.md "Night city layout"): the rectangle it stands on, the way its front looks (onto its street,
 // alley or yard), its height and look. Inner lots (the blocks he climbs about) get fire escapes, roof ladders and a parapet
 // he can mantle; the outer rows are taller, plain masses that close the city in.
-struct FCityLot
-{
-    FVector2D Min = FVector2D::ZeroVector, Max = FVector2D::ZeroVector;
-    int32 Front = 0;          // 0 +X, 1 -X, 2 +Y, 3 -Y
-    float H = 2000.f;         // its roof (the parapet stands on it)
-    int32 Rows = 3;           // floors of windows over the shop floor
-    float Floor = 350.f;
-    int32 Style = 0;          // 0 brick, 1 stone, 2 render
-    bool bInner = true;
-    bool bFireEscape = false;
-    bool bLadder = false;     // a plain wall ladder from the ground to its roof (the low sheds and annexes)
-    bool bShops = true;       // a shopfront, a shutter or a door at its foot (not on the annexes)
-};
 
 namespace
 {
@@ -422,7 +441,9 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
     const FColor Doors[] = {K(KPaint, .05f, .14f, .08f), K(KPaint, .32f, .05f, .04f), K(KPaint, .04f, .05f, .07f), K(KPaint, .2f, .12f, .06f)};
     const FColor Shutter = K(KPaint, .3f, .31f, .32f), Awning[] = {K(KPaint, .35f, .05f, .06f), K(KPaint, .06f, .12f, .25f), K(KPaint, .1f, .2f, .12f)};
     const FColor Roof = K(KRender, .2f, .2f, .21f);
-    const FColor Wall = L.Style == 0 ? Bricks[R.RandRange(0, 3)] : L.Style == 1 ? Stones[R.RandRange(0, 2)] : Renders[R.RandRange(0, 2)];
+    // (2026-12-10) 3: the day city's pale granite (References/City/day-*.png), warm to cool greys
+    const FColor Granites[] = {K(KStone, 1.f, .97f, .92f), K(KStone, .9f, .89f, .87f), K(KStone, .96f, .92f, .86f), K(KStone, .8f, .8f, .8f)};
+    const FColor Wall = L.Style == 0 ? Bricks[R.RandRange(0, 3)] : L.Style == 1 ? Stones[R.RandRange(0, 2)] : L.Style == 3 ? Granites[R.RandRange(0, 3)] : Renders[R.RandRange(0, 2)];
     const FColor Trim = L.Style == 0 ? CurbStone : Wall;
     const FLotFrame F = FrameOf(L);
     const float W = F.W, H = L.H, Um = W * .5f;
@@ -797,8 +818,14 @@ void ACitySetting::BuildSummits(FMapSurf& S, FMapSurf& Solid)
         {
             const float H = Corner->H;
             // its own wall ladder up from N1's sidewalk (whatever else climbs it)
-            const float Lx = Corner->Max.X - 300.f;
-            AddLadder(S, FVector(Lx, Corner->Min.Y - 20.5f, CurbH), FVector(0, -1, 0), H + Parapet, FVector(Lx, Corner->Min.Y, H + Parapet));
+            const float Lx = Corner->Max.X - 110.f;   // (on the brick pier by the corner, clear of the door and its lantern)
+            // (2026-12-10: it stood flush with the wall, and the front's window panel, 3 cm proud, and its sills hid it from the
+            // first floor up, the user: "vanishes behind dressing on the wall": now 14 cm off the wall on brackets)
+            constexpr float Stand = 14.f;
+            AddLadder(S, FVector(Lx, Corner->Min.Y - 20.5f - Stand, CurbH), FVector(0, -1, 0), H + Parapet, FVector(Lx, Corner->Min.Y, H + Parapet));
+            for (float Z = 150.f; Z < H + Parapet; Z += 300.f)
+                for (const float Sd : {-22.f, 22.f})
+                    Bar(S, FVector(Lx + Sd, Corner->Min.Y + 1.f, Z), FVector(Lx + Sd, Corner->Min.Y - Stand, Z), 2.5f, Iron);
             // (2026-12-09) The awning bounce chain up its N4 face (CITY.md: "an awning bounce chain"): a market stall on the
             // sidewalk, reached up a pile of produce crates, then awnings on the wall zigzagging up, each a bounce higher,
             // the last throwing him above the roof's parapet. Jump held on each bounce: without it the next is out of reach.
@@ -891,7 +918,17 @@ void ACitySetting::BuildSummits(FMapSurf& S, FMapSurf& Solid)
             AddLamp(B + Nb * (Walk + 120.f) + FVector(0, 0, CatZ + 120.f), 260.f, 1300.f, false);
             // from the roof to the catwalk (at its front edge), then up the board's face to its top
             AddLadder(S, B + Tb * LadU + Nb * (Walk + 20.5f), Nb, H + CatZ, B + Tb * LadU + Nb * Walk + FVector(0, 0, CatZ));
-            Summit(TEXT("Billboard"), B + Tb * (Half - 260.f) + Nb * 20.5f + FVector(0, 0, CatZ), Nb, H + Z1 + 8.f, B + Tb * (Half - 260.f) + FVector(0, 0, Z1 + 8.f), B + Nb * -60.f + FVector(0, 0, Z1 + 8.f));
+            // (2026-12-10, the user: no ladder on the board's face, "off to the side like a real billboard": the catwalk runs on
+            // 90 cm past the board's end, and the ladder climbs the end's frame to the walk along the top)
+            constexpr float Ext = 90.f, LadN = -15.f;
+            OBox(Half, Half + Ext, -Board - 10.f, Walk, CatZ - 8.f, CatZ, Iron, true);
+            for (const float Hz : {50.f, 100.f})
+            {
+                Bar(S, B + Tb * (Half + Ext - 3.f) + Nb * (-Board - 10.f) + FVector(0, 0, CatZ + Hz), B + Tb * (Half + Ext - 3.f) + Nb * Walk + FVector(0, 0, CatZ + Hz), 3.f, Iron);
+                Bar(S, B + Tb * Half + Nb * Walk + FVector(0, 0, CatZ + Hz), B + Tb * (Half + Ext) + Nb * Walk + FVector(0, 0, CatZ + Hz), 3.f, Iron);
+            }
+            Bar(S, B + Tb * (Half + Ext - 3.f) + Nb * Walk + FVector(0, 0, CatZ), B + Tb * (Half + Ext - 3.f) + Nb * Walk + FVector(0, 0, CatZ + 100.f), 3.f, Iron);
+            Summit(TEXT("Billboard"), B + Tb * (Half + 20.5f) + Nb * LadN + FVector(0, 0, CatZ), Tb, H + Z1 + 8.f, B + Tb * Half + Nb * LadN + FVector(0, 0, Z1 + 8.f), B + Nb * -60.f + FVector(0, 0, Z1 + 8.f));
         }
     }
 
@@ -1237,6 +1274,10 @@ const TArray<FCitySpot>& CitySpots()
         // (2026-12-10) S3's: the foot of the ramp into the toxic works, and by the cistern's door
         {TEXT("CitySewerToxic"), TEXT("City Sewer Toxic Works"), FVector(12150.f, 10100.f, -1250.f), 180.f},
         {TEXT("CitySewerJumps"), TEXT("City Sewer Cistern"), FVector(10000.f, 8700.f, -1250.f), -90.f},
+        // (2026-12-10) S4's: inside the alligator's reach, on its landing by the cistern's passage
+        {TEXT("CitySewerReach"), TEXT("City Sewer Reach"), FVector(12800.f, 5200.f, -1300.f), 0.f},
+        // (2026-12-10) the day city's (CityDay.cpp): D1, by the manhole he climbs out of
+        {TEXT("CityDayAvenue"), TEXT("City Day Avenue"), DayAt + DaySpotAt, 0.f},
     };
     return Spots;
 }
@@ -1256,11 +1297,22 @@ FVector CityRespawn(const FVector& World)
     // The place he was in: past the highway, the yard; on it, its west side; otherwise the nearest spot this side of it.
     const FVector L = CityLocal(World);
     const TArray<FCitySpot>& Every = CitySpots();
+    // (2026-12-10) in the day city: its nearest spot
+    if (InCityDay(World))
+    {
+        int32 Near = CitySpotOf(TEXT("CityDayAvenue")); double NearD = 1e30;
+        for (int32 I = 0; I < Every.Num(); ++I)
+            if (InCityDay(CityWorld(Every[I].At))) { const double D = FVector::DistSquared2D(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
+        return CitySpotWorld(Near);
+    }
     // (2026-12-09) in the sewer: its nearest spot (they lie along its one way through)
     if (InCitySewer(World) || UnderCitySewer(World))   // (2026-12-10: or fallen out of it into the Astral under the cistern)
     {
         int32 Near = CitySpotOf(TEXT("CitySewerCanal")); double NearD = 1e30;
-        for (int32 I = 0; I < Every.Num(); ++I) if (Every[I].At.Z < -200.f) { const double D = FVector::DistSquared(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
+        // (the reach's spot only for the reach: a fall at the cistern's exit ledge goes back to the cistern's door)
+        const int32 ReachSpot = CitySpotOf(TEXT("CitySewerReach"));
+        for (int32 I = 0; I < Every.Num(); ++I)
+            if (Every[I].At.Z < -200.f && (I != ReachSpot || L.X > 12400.f)) { const double D = FVector::DistSquared(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
         return CitySpotWorld(Near);
     }
     if (L.X > HwyX1) return CitySpotWorld(CitySpotOf(TEXT("CitySewerWorks")));
@@ -1509,6 +1561,7 @@ void ACitySetting::Tick(float DeltaSeconds)
     TickTrain(FMath::Min(DeltaSeconds, .1f));
     TickSludge(FMath::Min(DeltaSeconds, .1f));
     TickSteam(FMath::Min(DeltaSeconds, .1f));
+    TickDay(FMath::Min(DeltaSeconds, .1f));
 }
 
 // (2026-12-09, CITY.md traffic: "they enter and leave out of sight at the street's ends") The highway runs into a tunnel at

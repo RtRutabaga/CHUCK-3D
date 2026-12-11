@@ -278,13 +278,20 @@ float3 top=lerp(float3(.012,.016,.028),float3(.04,.045,.06),cloud);
 float3 low=lerp(float3(.11,.07,.05),float3(.2,.12,.07),cloud);
 float3 c=lerp(top,low,glowLow);
 c=lerp(c,float3(.05,.06,.08),saturate(-el*3.));  // under the horizon: the far city's haze
+// (2026-12-10) the day city: an even pale grey overcast (References/City/day-*.png), darker grey drifts of cloud, brightest
+// low toward the horizon, a faint warm-lavender cast
+float3 dtop=lerp(float3(.62,.64,.7),float3(.44,.46,.52),cloud);
+float3 dlow=lerp(float3(.8,.79,.8),float3(.66,.66,.69),cloud*.7);
+float3 dc=lerp(dtop,dlow,exp(-max(el,0.)*3.5));
+dc=lerp(dc,float3(.5,.52,.56),saturate(-el*3.));
+c=lerp(c,dc,Day);
 return c*Bright;
 '''
 
 
 def sky(m):
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True)
-    c = custom(m, SKY, {'D': node(m, unreal.MaterialExpressionVertexNormalWS), 'T': node(m, unreal.MaterialExpressionTime), 'Bright': scalar(m, 'Bright', 1.)})
+    c = custom(m, SKY, {'D': node(m, unreal.MaterialExpressionVertexNormalWS), 'T': node(m, unreal.MaterialExpressionTime), 'Bright': scalar(m, 'Bright', 1.), 'Day': scalar(m, 'Day', 0.)})
     out(c, P.MP_EMISSIVE_COLOR)
 
 
@@ -339,8 +346,12 @@ else if(kind<1.5){ // windows
  float fr=step(.14,f.x)*step(f.x,.86)*step(.2,f.y)*step(f.y,.84);
  float3 room=lerp(float3(1.,.64,.32),float3(.8,.88,1.),step(.82,F.H(id+3.)));
  float g=lerp(lit*fr,saturate(share)*.47,far);
- glow=room*g*1.15*night;
- c=lerp(tint*.03,tint*.3+float3(.04,.05,.06)*(1.-far*.5)*lerp(1.,fr,1.-far),Day);}
+ glow=room*g*1.15*(night+.4*Day);   // (2026-12-10: by day the lit offices still show warm, References/City/day-avenue.png)
+ // (2026-12-10) by day the walls are stone and glass greys, the seed (a random colour) only shading them: it had painted
+ // whole towers purple and pink in the day city
+ float3 stone=lerp(float3(.3,.31,.33),float3(.46,.44,.41),tint.r)*lerp(.85,1.1,tint.g);
+ float3 glass=lerp(float3(.2,.23,.27),float3(.3,.33,.37),tint.b);
+ c=lerp(tint*.03,lerp(stone,glass,lerp(1.,fr,1.-far)*.7)*(1.-far*.25),Day);}
 else if(kind<2.5){glow=tint*2.6*lerp(1.,.35,Day);c=tint*lerp(.1,.6,Day);}
 else if(kind<3.5){float b=step(.5,frac(T*.55+F.H(floor(L.xy/500.))));glow=float3(1.,.05,.02)*7.*b*lerp(1.,.6,Day);c=float3(.08,.01,.01);}
 else if(kind<4.5){ // water: dark, the city's light broken in it
@@ -473,6 +484,16 @@ float3 col=Texture2DSample(Col,ColSampler,auv).rgb;
 // a card's leaves toward red, or toward ochre, a few still green-gold; darker under the crown
 float3 warm=lerp(float3(1.1,.75,.6),float3(1.,1.,.7),F.H(sd));
 col*=warm*lerp(.55,1.,saturate(VC.b*1.4))*Dim;
+// (2026-12-10, the planters) vertex alpha picks the plant: 255 autumn maple (above), ~150 autumn mums (the leaf's shape, packed
+// and small, in one of rust, gold, burgundy or cream by G), ~60 evergreen (the leaf's light, deep green, densely kept)
+float lum=dot(Texture2DSample(Col,ColSampler,auv).rgb,float3(.3,.59,.11));
+if(VA<.8){
+ if(VA>.4){float k=floor(VC.g*3.99);
+  float3 mum=k<1.?float3(.75,.22,.06):k<2.?float3(.95,.62,.1):k<3.?float3(.42,.04,.08):float3(.9,.82,.62);
+  col=mum*lerp(.8,1.5,lum*2.)*Dim;op=Texture2DSample(Op,OpSampler,auv).r*inside*step(.1,h);}
+ else{col=float3(.09,.3,.1)*lerp(.6,1.6,lum*2.)*lerp(.7,1.1,F.H(id+sd))*Dim;
+  op=Texture2DSample(Op,OpSampler,auv).r*inside*step(.12,h);}
+}
 Mask=op;
 return col;
 """
@@ -482,7 +503,7 @@ def leaf(m):
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('two_sided', True)
     vc = node(m, unreal.MaterialExpressionVertexColor)
-    c = custom(m, LEAF, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'VC': vc, 'Dim': scalar(m, 'Dim', .7),
+    c = custom(m, LEAF, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'VC': vc, 'VA': (vc, 'A'), 'Dim': scalar(m, 'Dim', .7),
                          'Col': tobj(m, atlas('LeafSet028_2K-PNG_Color.png', 'T_LeafSet028_Color', 'color')),
                          'Op': tobj(m, atlas('LeafSet028_2K-PNG_Opacity.png', 'T_LeafSet028_Opacity', 'opacity'), mask=True)},
                extra=[('Mask', F1)])

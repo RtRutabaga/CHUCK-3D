@@ -2,6 +2,7 @@
 #include "ChuckCharacter.h"
 #include "ChuckClimbable.h"
 #include "EnemyRat.h"
+#include "CityAlligator.h"
 #include "FeyMesh.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/AudioComponent.h"
@@ -95,7 +96,18 @@ namespace
     constexpr float GateX = 13680.f, RampTop = 13300.f, RampFoot = 12400.f;
     const FRect2 Works = {9000.f, 8400.f, 12000.f, 11200.f};
     const FRect2 Cistern = {9000.f, 5600.f, 11600.f, 8400.f};
-    constexpr float ExitY = 6190.f, ExitX1 = 12400.f;  // the cistern's way out east (to S4, not built: a shut gate)
+    constexpr float ExitY = 6190.f, ExitX1 = 12400.f;  // the cistern's way out east (to S4: its gate open since 2026-12-10)
+    // S4 (2026-12-10): the alligator's reach, a long flooded hall east of the cistern's passage: a channel of deep sludge
+    // down its length (the alligator's), a walk each side, a landing at its west end; a shaft up from its north-east corner
+    const FRect2 ReachRect = {12440.f, 4900.f, 17640.f, 7500.f};
+    constexpr float RLow = Lo2 - 50.f, RWater = RLow - 55.f, RBed = RLow - 110.f, RH = 900.f;
+    constexpr float ChanY0 = 5500.f, ChanY1 = 6700.f, NWalkX0 = 13800.f, LandX1 = 13200.f;
+    constexpr float BridgeX = 14800.f, GapY0 = 6000.f, GapY1 = 6110.f, StonesX = 16500.f;
+    constexpr float ShaftX0 = 17300.f, ShaftX1 = 17600.f, ShaftY1 = 7700.f, LandingY1 = 8000.f, LandingZ = -330.f, LidZ = -160.f;
+    bool InReachWater(float X, float Y)
+    {
+        return (X > LandX1 && X < ReachRect.X1 && Y > ChanY0 && Y < ChanY1) || (X > ReachRect.X0 && X < NWalkX0 && Y >= ChanY1 && Y < ReachRect.Y1);
+    }
 
     // The sludge (CITY.md "Toxic sludge"): lines of film on the floor (half widths), pools (rects), each at its surface's
     // height; plates laid over it are safe. Function-local statics (a namespace-scope static is a packaging risk).
@@ -117,9 +129,18 @@ namespace City
 }
 
 bool InCitySewer(const FVector& World) { return City::InSewerBounds(CityLocal(World)); }
+bool CitySewerExitClimbed(const FVector& World)
+{
+    const FVector L = CityLocal(World);
+    return L.X > ShaftX0 && L.X < ShaftX1 && L.Y > ShaftY1 && L.Y < LandingY1 + 10.f && L.Z > LandingZ + 34.65f + 40.f && L.Z < LidZ + 40.f;
+}
 bool CitySewerWaterSwallows(const FVector& FeetWorld)
 {
     const FVector L = CityLocal(FeetWorld);
+    // (2026-12-10) the reach's channel of deep sludge takes him as the canals' water does; the rest of the reach (it lies
+    // under the canals' part, deeper) is floor
+    if (ReachRect.Has(L.X, L.Y) || (L.X > ShaftX0 - 40.f && L.X < ShaftX1 + 40.f && L.Y >= ReachRect.Y1 && L.Y < LandingY1 + 40.f))
+        return InReachWater(L.X, L.Y) && L.Z < RLow - 35.f;
     return L.X > CanalsX0 && City::InSewerBounds(L + FVector(0, 0, 60.f)) && L.Z < Lo - 100.f;   // (the canals' water: S3 lies deeper)
 }
 float CitySewerWalkZ() { return Lo; }
@@ -576,7 +597,7 @@ void ACitySetting::PlaceSewerRats()
 // rails, a ladder, valve wheels, a radiation sign, floor grates, barrels and pallets; a round grate in the roof with the
 // street's light through it. South of it the cistern, whose floor has fallen into the Astral: the way on is a run of
 // committed jumps between the tops of broken pillars and pipe stubs, three rests and three turns, to a ledge in its east
-// wall and a passage on (to S4, the alligator's reach: not built, shut by a gate). A fall is an Astral death; he re-forms at
+// wall and a passage on (to S4, the alligator's reach: its gate open since 2026-12-10). A fall is an Astral death; he re-forms at
 // the works' spot by the cistern's door.
 // ======================================================================================================================
 
@@ -688,7 +709,8 @@ void ACitySetting::BuildToxicWorks(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge
         for (int32 I = 0; I < 4; ++I) { const float A = I * HALF_PI; Bar(Look, G + FVector(FMath::Cos(A) * 11.f, FMath::Sin(A) * 11.f, -16.f), G + FVector(FMath::Cos(A) * 11.f, FMath::Sin(A) * 11.f, 14.f), 2.f, Iron); }
         // (2026-12-10, the user: "much dimmer and rougher looking ... a real vibe of a TNMT sewer") dimmer (was 90 cd), a low green
         // glow off the water under every other lamp, a tag or two on the wall beside it
-        AddLamp(G + Out * 30.f, 38.f * Bright, 900.f * FMath::Sqrt(Bright), true); ++Lights;
+        // (2026-12-10, the user: the works "too dark to complete") the works' lamps brighter than the canals' (were 90 cd, then 38)
+        AddLamp(G + Out * 30.f, 140.f * Bright, 1400.f * FMath::Sqrt(Bright), true); ++Lights;
         const FVector Side = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
         FRandomStream Tr(static_cast<int32>(Wall.X * 3.f + Wall.Y * 11.f));
         if (Lights % 2 == 0) AddColorLamp(Wall + Out * 160.f - FVector(0, 0, 230.f), FLinearColor(.35f, 1.f, .4f), 9.f, 650.f);
@@ -910,10 +932,14 @@ void ACitySetting::BuildToxicWorks(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge
         Block(S, FVector(C.X1, ExitY - 200.f, Low - 40.f), FVector(ExitX1, ExitY + 200.f, Low), WConc);
         for (const float Sd : {-1.f, 1.f}) Block(S, FVector(C.X1 + 40.f, ExitY + Sd * 200.f + (Sd > 0 ? 0.f : -40.f), Low - 40.f), FVector(ExitX1 + 40.f, ExitY + Sd * 200.f + (Sd > 0 ? 40.f : 0.f), Low + 420.f), OldBrick);
         Block(S, FVector(C.X1 + 40.f, ExitY - 240.f, Low + 400.f), FVector(ExitX1 + 40.f, ExitY + 240.f, Low + 440.f), OldBrick);
-        // the shut gate at the passage's end (S4 beyond)
-        Block(S, FVector(ExitX1, ExitY - 200.f, Low - 40.f), FVector(ExitX1 + 40.f, ExitY + 200.f, Low + 420.f), Murk);
-        for (float Y = ExitY - 190.f; Y < ExitY + 195.f; Y += 18.f) Bar(S, FVector(ExitX1 - 20.f, Y, Low), FVector(ExitX1 - 20.f, Y, Low + 330.f), 4.f, Iron);
-        for (const float Z : {Low + 40.f, Low + 170.f, Low + 300.f}) Bar(S, FVector(ExitX1 - 20.f, ExitY - 200.f, Z), FVector(ExitX1 - 20.f, ExitY + 200.f, Z), 7.f, Iron);
+        // the gate at the passage's end (2026-12-10, S4 built): standing open, its leaf swung back against the passage's
+        // south wall into the reach, its bolt torn out of the frame
+        {
+            const float Hx = ExitX1 + 20.f, Hy = ExitY - 182.f;
+            for (float X = Hx; X < Hx + 395.f; X += 18.f) Bar(Look, FVector(X, Hy, Low), FVector(X, Hy, Low + 330.f), 4.f, Iron);
+            for (const float Z : {Low + 40.f, Low + 170.f, Low + 300.f}) Bar(Look, FVector(Hx, Hy, Z), FVector(Hx + 400.f, Hy, Z), 7.f, Iron);
+            Bar(Look, FVector(ExitX1 - 20.f, ExitY + 196.f, Low + 160.f), FVector(ExitX1 - 20.f, ExitY + 196.f, Low + 200.f), 8.f, Rust);   // the bent strike plate
+        }
         Lamp(FVector(11950.f, ExitY + 200.f, Low + 230.f), FVector(0, -1, 0), 1.6f);
 
         // the landings: a pillar (square, 120 cm) or a pipe stub (round), rests 220 cm square; tops at the floor's level for
@@ -1036,4 +1062,210 @@ void ACitySetting::TickSludge(float Dt)
             UGameplayStatics::PlaySoundAtLocation(this, Hiss, Feet, .5f, 1.3f);
         UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SLUDGE_BURN sanity=%d at=%s"), Chuck->GetSanity(), *CityLocal(Feet).ToCompactString());
     }
+}
+
+// ======================================================================================================================
+// S4 (2026-12-10; CITY.md S4, the 2D game's City Sewer 3-4: "an 84x40 flooded hall running east to west, with the region's
+// single crocodile in its sludge channel and two ways across it", and the maintenance ladder). East of the cistern's
+// passage, through its gate (open now), the alligator's reach: a long hall whose floor is a channel of deep glowing sludge
+// between two walks. He comes in on a landing at its west end and along the south walk; the way on is on the north side,
+// across the channel: a catwalk bridge whose middle has fallen (a gap to jump), or further on a line of fallen slabs
+// through the sludge to hop. The channel takes him as the canals' water does. The alligator lies in it. In the north-east
+// corner a maintenance shaft: an iron ladder up 9.7 m to a landing under a manhole, shut (the day city is not built).
+// ======================================================================================================================
+
+void ACitySetting::BuildReach(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge)
+{
+    ReachRoute.Reset(); StonesRoute.Reset();
+    const FRect2& R = ReachRect;
+    const float FZ = RLow, Bottom = RLow - 200.f;
+    int32 Lights = 0;
+    FRandomStream Rs(404);
+    // the room: brick, the cistern's passage in its west wall, the shaft's notch in its north wall
+    WorksRoom(S, R, FZ, RH, Bottom, {{2, ExitY, 200.f, 400.f}, {1, (ShaftX0 + ShaftX1) * .5f, (ShaftX1 - ShaftX0) * .5f, RH + 10.f}}, OldBrick);
+    // the floor: the landing and the two walks to the walks' level, the channel's bed 110 cm under them
+    Block(S, FVector(R.X0, R.Y0, Bottom), FVector(LandX1, ChanY1, FZ), WConc);                       // the landing
+    Block(S, FVector(LandX1, R.Y0, Bottom), FVector(R.X1, ChanY0, FZ), WConc);                       // the south walk
+    Block(S, FVector(NWalkX0, ChanY1, Bottom), FVector(R.X1, R.Y1, FZ), WConc);                      // the north walk
+    Block(S, FVector(LandX1, ChanY0, Bottom), FVector(R.X1, ChanY1, RBed), Murk);                    // the channel's bed
+    Block(S, FVector(ExitX1 - 5.f, ExitY - 200.f, Bottom), FVector(R.X0 + 5.f, ExitY + 200.f, FZ), WConc);       // the door's sill
+    Block(S, FVector(R.X0, ChanY1, Bottom), FVector(NWalkX0, R.Y1, RBed), Murk);                     // (its west arm)
+    // kerbs of dressed stone along the channel's edges, a hazard stripe on the landing's
+    Block(S, FVector(LandX1, ChanY0 - 18.f, FZ), FVector(R.X1, ChanY0, FZ + 3.f), Kerb);
+    Block(S, FVector(NWalkX0, ChanY1, FZ), FVector(R.X1, ChanY1 + 18.f, FZ + 3.f), Kerb);
+    Block(S, FVector(LandX1 - 18.f, ChanY0, FZ), FVector(LandX1, ChanY1, FZ + 3.f), Kerb);
+    Block(S, FVector(R.X0, ChanY1 - 18.f, FZ), FVector(LandX1, ChanY1, FZ + 3.f), Kerb);
+    Block(S, FVector(NWalkX0, ChanY1, FZ), FVector(NWalkX0 + 18.f, R.Y1, FZ + 3.f), Kerb);
+    for (float Y = ChanY0 + 10.f; Y < ChanY1; Y += 60.f) Block(Look, FVector(LandX1 - 60.f, Y, FZ), FVector(LandX1 - 30.f, Y + 30.f, FZ + .4f), WHazard);
+    // the sludge: the channel's surface (no hazard lines: the channel is a fall)
+    auto Sheet = [&](float X0, float Y0, float X1, float Y1)
+    {
+        for (float X = X0; X < X1 - 1.f; X += 400.f)
+        {
+            const float Xe = FMath::Min(X1, X + 400.f);
+            Sludge.Face(FVector(X, Y0, RWater), FVector(Xe, Y0, RWater), FVector(Xe, Y1, RWater), FVector(X, Y1, RWater), FVector::UpVector, FColor::White, 120.f);
+        }
+    };
+    Sheet(LandX1, ChanY0, R.X1, ChanY1);
+    Sheet(R.X0, ChanY1, NWalkX0, R.Y1);
+
+    // ---- crossing 1: the catwalk bridge, its middle fallen (a gap to jump), its rails broken there; the alligator can snap
+    // at him on it from the water
+    {
+        const float X0 = BridgeX - 70.f, X1 = BridgeX + 70.f;
+        for (const FVector2D Span : {FVector2D(ChanY0 - 30.f, GapY0), FVector2D(GapY1, ChanY1 + 30.f)})
+        {
+            Block(S, FVector(X0, Span.X, FZ - 10.f), FVector(X1, Span.Y, FZ), Iron);
+            for (float Y = Span.X + 6.f; Y < Span.Y - 4.f; Y += 16.f) Block(Look, FVector(X0 + 4.f, Y, FZ + .2f), FVector(X1 - 4.f, Y + 3.f, FZ + .8f), Rust);
+            for (const float Sx : {X0 + 3.f, X1 - 3.f})
+            {
+                Bar(S, FVector(Sx, Span.X, FZ + 100.f), FVector(Sx, Span.Y - (Span.Y < GapY1 ? 30.f : 0.f), FZ + 100.f), 4.f, Rust);
+                for (float Y = Span.X + 20.f; Y < Span.Y - 20.f; Y += 120.f) Bar(Look, FVector(Sx, Y, FZ), FVector(Sx, Y, FZ + 100.f), 3.f, Rust);
+            }
+            // its legs, down into the sludge
+            for (const float Y : {Span.X + 120.f, Span.Y - 120.f})
+                if (Y > ChanY0 && Y < ChanY1) for (const float Sx : {X0 + 8.f, X1 - 8.f}) Bar(S, FVector(Sx, Y, RBed), FVector(Sx, Y, FZ - 10.f), 8.f, Rust);
+        }
+        // the fallen piece, tipped into the sludge under the gap; a twisted rail hanging from the north half's end
+        Look.Box(FVector(BridgeX + 20.f, (GapY0 + GapY1) * .5f, RWater - 8.f), FVector(70.f, 60.f, 5.f), 18.f, Iron);
+        Bar(Look, FVector(X0 + 3.f, GapY1, FZ + 100.f), FVector(X0 + 15.f, GapY1 - 50.f, FZ + 30.f), 4.f, Rust);
+        ReachRoute.Add({FVector(BridgeX, ChanY0 - 60.f, FZ), false});
+        ReachRoute.Add({FVector(BridgeX, GapY0 - 40.f, FZ), false});
+        ReachRoute.Add({FVector(BridgeX, GapY1 + 90.f, FZ), true, 230.f});   // (taken off before the gap's edge)
+        ReachRoute.Add({FVector(BridgeX, ChanY1 + 80.f, FZ), false});
+    }
+    // ---- crossing 2: fallen slabs through the sludge, 120 cm across with 100 cm between, a little under the walks
+    {
+        int32 K = 0;
+        StonesRoute.Add({FVector(StonesX, ChanY0 - 60.f, FZ), false});
+        for (float Y = ChanY0 + 160.f; Y < ChanY1 - 50.f; Y += 220.f, ++K)
+        {
+            const float Z = FZ - 12.f + (K % 2 ? 6.f : 0.f), Off = Rs.FRandRange(-25.f, 25.f);
+            Block(S, FVector(StonesX + Off - 60.f, Y - 60.f, RBed), FVector(StonesX + Off + 60.f, Y + 60.f, Z), K == 2 ? Brick : WConc);
+            Look.Box(FVector(StonesX + Off + Rs.FRandRange(-40.f, 40.f), Y + Rs.FRandRange(-40.f, 40.f), Z + 4.f), FVector(Rs.FRandRange(8.f, 16.f), Rs.FRandRange(8.f, 16.f), 5.f), Rs.FRandRange(0.f, 90.f), Damp);
+            const FVector2D Rb(StonesX + Off + 55.f, Y - 40.f);
+            Bar(Look, FVector(Rb, Z - 2.f), FVector(Rb + FVector2D(20.f, -6.f), Z + 26.f), 2.f, Rust);   // a rebar
+            StonesRoute.Add({FVector(StonesX + Off, Y, Z), true, 170.f});
+        }
+        StonesRoute.Add({FVector(StonesX, ChanY1 + 40.f, FZ), true, 160.f});   // (off the last slab at its edge, as the others)
+    }
+    // the route: the gate, the landing, the south walk to the bridge (above), over, and the north walk to the ladder's foot
+    ReachRoute.Insert(FSewerWay{FVector(ExitX1 + 120.f, ExitY, FZ), false}, 0);
+    ReachRoute.Insert(FSewerWay{FVector(12900.f, 5200.f, FZ), false}, 1);
+    ReachRoute.Insert(FSewerWay{FVector(14400.f, 5200.f, FZ), false}, 2);
+    ReachRoute.Add({FVector(16000.f, 7100.f, FZ), false});
+    ReachRoute.Add({FVector((ShaftX0 + ShaftX1) * .5f, 7350.f, FZ), false});
+
+    // ---- the shaft: a notch in the north wall up to a landing under the manhole; the ladder on the landing block's face
+    {
+        const float Mx = (ShaftX0 + ShaftX1) * .5f;
+        Block(S, FVector(ShaftX0 - 40.f, R.Y1, Bottom), FVector(ShaftX0, LandingY1 + 40.f, LidZ + 40.f), OldBrick);     // its west wall
+        Block(S, FVector(ShaftX1, R.Y1, Bottom), FVector(ShaftX1 + 40.f, LandingY1 + 40.f, LidZ + 40.f), OldBrick);     // east
+        Block(S, FVector(ShaftX0, LandingY1, Bottom), FVector(ShaftX1, LandingY1 + 40.f, LidZ + 40.f), OldBrick);      // north
+        Block(S, FVector(ShaftX0, R.Y1, FZ + RH), FVector(ShaftX1, R.Y1 + 40.f, LidZ + 40.f), OldBrick);               // over the hall's ceiling
+        Block(S, FVector(ShaftX0, R.Y1, Bottom), FVector(ShaftX1, ShaftY1, FZ), WConc);                                // the notch's floor
+        Block(S, FVector(ShaftX0, ShaftY1, Bottom), FVector(ShaftX1, LandingY1, LandingZ), WConc);                     // the landing
+        Block(S, FVector(ShaftX0 - 40.f, R.Y1, LidZ), FVector(ShaftX1 + 40.f, LandingY1 + 40.f, LidZ + 40.f), WDark);  // its roof
+        // the manhole: a round iron lid in the roof over the landing, shut, the day's grey light round its rim
+        const FVector Lid(Mx, (ShaftY1 + LandingY1) * .5f, LidZ - .5f);
+        WorksDisc(Look, Lid, FVector::DownVector, 0.f, 33.f, 0.f, 2.f * PI, 20, Iron);
+        WorksDisc(Look, Lid - FVector(0, 0, .2f), FVector::DownVector, 33.f, 36.f, 0.f, 2.f * PI, 20, K(KGlow, .55f, .6f, .65f));
+        for (int32 I = 0; I < 5; ++I) Bar(Look, Lid + FVector(-28.f + I * 14.f, -26.f, -.6f), Lid + FVector(-28.f + I * 14.f, 26.f, -.6f), 3.f, Rust);
+        AddColorLamp(Lid - FVector(0, 0, 60.f), FLinearColor(.75f, .82f, 1.f), 14.f, 600.f);
+        // the ladder: up the landing block's south face, its top over the landing's edge
+        AddLadder(S, FVector(Mx, ShaftY1 - 20.5f, FZ), FVector(0, -1, 0), LandingZ, FVector(Mx, ShaftY1, LandingZ));
+        // (2026-12-10, the day city) and a short ladder on the north wall from the landing up under the lid: as he climbs it he
+        // pushes the lid up and climbs out into the day (ACitySetting::TickDay; CITY.md "Day city layout": no prompt)
+        AddLadder(S, FVector(Mx, LandingY1 - 20.5f, LandingZ), FVector(0, -1, 0), LidZ - 10.f, FVector(Mx, LandingY1 - 60.f, LidZ - 10.f));
+        // a caged lamp in the notch; pipes up the shaft
+        AddLamp(FVector(ShaftX0 + 40.f, ShaftY1 - 120.f, FZ + 600.f), 60.f, 900.f, false); ++Lights;
+        WorksTube(Look, FVector(ShaftX1 - 22.f, R.Y1 + 40.f, FZ), FVector(ShaftX1 - 22.f, R.Y1 + 40.f, LidZ), 9.f, 10, Rust);
+    }
+
+    // ---- the walls' pipes, the clutter on the walks, a crate stack he can get up on out of its reach
+    WorksTube(Look, FVector(LandX1, R.Y0 + 22.f, FZ + 420.f), FVector(R.X1, R.Y0 + 22.f, FZ + 420.f), 18.f, 12, Rust);
+    WorksTube(Look, FVector(LandX1, R.Y0 + 60.f, FZ + 520.f), FVector(R.X1, R.Y0 + 60.f, FZ + 520.f), 11.f, 10, Iron);
+    WorksTube(Look, FVector(NWalkX0, R.Y1 - 24.f, FZ + 380.f), FVector(ShaftX0 - 40.f, R.Y1 - 24.f, FZ + 380.f), 20.f, 12, Rust);
+    const int32 Sounds0 = SludgeSounds.Num();
+    for (float X = LandX1 + 400.f; X < R.X1; X += 900.f)   // brackets down to the walk
+        Bar(Look, FVector(X, R.Y0 + 22.f, FZ + 400.f), FVector(X, R.Y0 + 2.f, FZ + 380.f), 5.f, Iron);
+    // outfalls in the east wall pouring sludge into the channel's end
+    for (const float Y : {5800.f, 6400.f})
+    {
+        const FVector Pp(R.X1 + 20.f, Y, RWater + 160.f);
+        WorksTube(Look, Pp, Pp - FVector(120.f, 0, 0), 40.f, 14, Rust);
+        WorksDisc(Look, Pp - FVector(119.f, 0, 0), FVector(-1, 0, 0), 0.f, 36.f, 0.f, 2.f * PI, 14, Murk);
+        for (int32 I = 0; I < 6; ++I)
+        {
+            const float Z0 = RWater + 140.f - I * 24.f, Z1 = Z0 - 24.f;
+            const float X0 = R.X1 - 120.f - 30.f * FMath::Sqrt(I / 6.f), X1 = R.X1 - 120.f - 30.f * FMath::Sqrt((I + 1) / 6.f);
+            Sludge.Face(FVector(X0, Y - 26.f, Z0), FVector(X0, Y + 26.f, Z0), FVector(X1, Y + 26.f, Z1), FVector(X1, Y - 26.f, Z1), FVector(-1, 0, .4f).GetSafeNormal(), FColor::White, 80.f);
+        }
+        SludgeSounds.Add(FVector(R.X1 - 160.f, Y, RWater + 40.f));
+    }
+    // the clutter: drums and crates on the walks, the crate stack (150 cm: he gets up it from the low crate beside it; the
+    // alligator climbs nothing out of the water), pallets, a rusted shopping cart, a lifebuoy on the wall
+    auto Crate = [&](const FVector& Foot, float Sz) { Block(S, Foot + FVector(-Sz, -Sz, 0.f), Foot + FVector(Sz, Sz, Sz * 2.f), Wood); for (const float Z : {Sz * .5f, Sz * 1.5f}) Block(Look, Foot + FVector(-Sz - 1.f, -Sz - 1.f, Z - 3.f), Foot + FVector(Sz + 1.f, Sz + 1.f, Z + 3.f), K(KCard, .22f, .15f, .09f)); };
+    Crate(FVector(15300.f, 5110.f, FZ), 40.f); Crate(FVector(15380.f, 5180.f, FZ + 80.f), 36.f); Crate(FVector(15200.f, 5320.f, FZ), 22.f);
+    Crate(FVector(13600.f, 7300.f, FZ), 38.f);
+    for (const FVector& D : {FVector(13500.f, 5050.f, FZ), FVector(13580.f, 5110.f, FZ), FVector(16900.f, 5080.f, FZ), FVector(17300.f, 7000.f, FZ), FVector(15700.f, 7380.f, FZ)})
+    {
+        Can(S, D, 28.f, 88.f, 12, Rs.FRand() < .5f ? WDrumYellow : Barrel);
+        for (const float Z : {22.f, 66.f}) Can(Look, D + FVector(0, 0, Z), 29.5f, 4.f, 12, Rust);
+    }
+    for (const FVector& P : {FVector(13900.f, 5300.f, FZ), FVector(16200.f, 7350.f, FZ)})
+        for (int32 I = 0; I < 3; ++I) Block(S, P + FVector(-60.f, -50.f + I * 40.f, 0.f), P + FVector(60.f, -30.f + I * 40.f, 12.f), Wood);
+    // the radiation sign over the channel's east end, a warning stencil on the south wall
+    Block(Look, FVector(R.X1 - 2.f, 5950.f, FZ + 320.f), FVector(R.X1, 6250.f, FZ + 560.f), WYellow);
+    for (int32 I = 0; I < 3; ++I)
+    {
+        const float A = I * 2.f * PI / 3.f + PI / 2.f;
+        WorksDisc(Look, FVector(R.X1 - 2.5f, 6100.f, FZ + 440.f), FVector(-1, 0, 0), 18.f, 95.f, A - .5f, A + .5f, 6, WBlack);
+    }
+    WorksDisc(Look, FVector(R.X1 - 2.5f, 6100.f, FZ + 440.f), FVector(-1, 0, 0), 0.f, 13.f, 0.f, 2.f * PI, 12, WBlack);
+
+    // ---- light: caged lamps down both walls (the user: the works were "too dark to complete"; this hall reads all along),
+    // a sickly green off the sludge
+    for (float X = 13000.f; X < R.X1; X += 900.f)
+    {
+        for (const float Sd : {-1.f, 1.f})
+        {
+            if (Sd > 0.f && X < NWalkX0) continue;
+            const float Wy = Sd < 0.f ? R.Y0 : R.Y1;
+            const FVector G(X, Wy - Sd * 22.f, FZ + 300.f);
+            Bar(Look, FVector(X, Wy, FZ + 310.f), G + FVector(0, 0, 10.f), 4.f, Iron);
+            Can(Look, G - FVector(0, 0, 14.f), 9.f, 26.f, 8, Glass);
+            AddLamp(G - FVector(0, Sd * 30.f, 0), 95.f, 1200.f, (Lights % 3) == 0); ++Lights;
+            FRandomStream Tr(static_cast<int32>(X + Wy));
+            if (Tr.FRand() < .6f) { FSewerTag Tg; Tg.At = FVector(X + Tr.FRandRange(-320.f, 320.f), Wy - Sd * 1.2f, FZ + Tr.FRandRange(110.f, 170.f)); Tg.N = FVector(0, -Sd, 0); Tg.W = Tr.FRandRange(110.f, 170.f); SewerTags.Add(Tg); }
+        }
+        // (no source sphere or specular: the glossy sludge mirrored each as a glowing ball)
+        AddColorLamp(FVector(X + 450.f, (ChanY0 + ChanY1) * .5f, RWater + 90.f), FLinearColor(.4f, 1.f, .15f), 14.f, 900.f); ++Lights;
+        Lamps.Last()->SetSourceRadius(0.f); Lamps.Last()->SetSpecularScale(0.f);
+    }
+    // the outfalls' pour (the works' loop)
+    if (USoundWave* Pour = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_FeyFalls_00.SFX_FeyFalls_00")))
+    {
+        Pour->bLooping = true;
+        auto* Att = NewObject<USoundAttenuation>(this);
+        Att->Attenuation.bAttenuate = true; Att->Attenuation.bSpatialize = true;
+        Att->Attenuation.AttenuationShape = EAttenuationShape::Sphere; Att->Attenuation.AttenuationShapeExtents = FVector(200.f, 0, 0);
+        Att->Attenuation.FalloffDistance = 1600.f;
+        for (int32 I = Sounds0; I < SludgeSounds.Num(); ++I)
+            if (UAudioComponent* A = UGameplayStatics::SpawnSoundAttached(Pour, RootComponent, NAME_None, SludgeSounds[I], EAttachLocation::KeepRelativeOffset, false, .45f, .55f, 0.f, Att))
+                SewerSpills.Add(A);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_REACH_BUILT route=%d stones=%d lights=%d"), ReachRoute.Num(), StonesRoute.Num(), Lights);
+}
+
+void ACitySetting::PlaceGator()
+{
+    // home in the channel's middle, between the two crossings
+    Gator = ACityAlligator::PlaceAt(GetWorld(), CityWorld(FVector(15700.f, (ChanY0 + ChanY1) * .5f, RLow)), 180.f);
+    if (Gator)
+    {
+        const FVector A = CityWorld(FVector(ReachRect.X0, ReachRect.Y0, 0.f)), B = CityWorld(FVector(ReachRect.X1, ReachRect.Y1, 0.f));
+        Gator->SetWater(static_cast<float>(CityWorld(FVector(0, 0, RWater)).Z), FBox2D(FVector2D(FMath::Min(A.X, B.X) + 100.f, FMath::Min(A.Y, B.Y)), FVector2D(FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y))));
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR placed=%d at=%s"), Gator != nullptr, Gator ? *CityLocal(Gator->GetActorLocation()).ToCompactString() : TEXT("none"));
 }

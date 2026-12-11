@@ -623,6 +623,38 @@ if($escProcess.ExitCode -or
     throw "City fire escape verification failed. Inspect $escLog"
 }
 }
+# (2026-12-10, CITY.md S4) The alligator's reach: through it over the broken bridge and up the maintenance ladder, across
+# the fallen slabs, then the alligator: noticed, its tell, a two-Sanity bite, outrun at a run, given up, killed, reset.
+Step 'cityGator' {
+$gatorLog=Join-Path $evidence ('verify-city-gator-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$gatorProcess=Start-Game @('-ChuckChultTest','-ChuckCityGatorTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$gatorLog+'"'))
+if($gatorProcess.ExitCode -or
+   !(Select-String -LiteralPath $gatorLog -Pattern 'CHUCK_CITY_GATOR_TEST failures=0 walked=1 climbed=1 stones=1 noticed=1 windup=1 bitten=1 escaped=1 gave_up=1 killed=1 reset=1 music=1' -Quiet) -or
+   !(Test-AtLeast $gatorLog 'CHUCK_CITY_GATOR_START route=(\d+) stones=(\d+)' @{1=9;2=6})) {
+    throw "City alligator verification failed. Inspect $gatorLog"
+}
+}
+# (2026-12-10) The tricycle in N3's east alley: the prompt, on with F, pedalled at 240 and run at 470 (under the hare's 550)
+# with its squeaks, round a turn, off with F, on with a jump at it, off with a roll; back where it stood after his death.
+Step 'cityTrike' {
+$trikeLog=Join-Path $evidence ('verify-city-trike-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$trikeProcess=Start-Game @('-ChuckChultTest','-ChuckCityTrikeTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$trikeLog+'"'))
+if($trikeProcess.ExitCode -or
+   !(Select-String -LiteralPath $trikeLog -Pattern 'CHUCK_CITY_TRIKE_TEST failures=0 prompt=1 mounted=1 .* off=1 jump_on=1 roll_off=1 reset=1' -Quiet)) {
+    throw "City tricycle verification failed. Inspect $trikeLog"
+}
+}
+# (2026-12-10, CITY.md "Day city layout") The climb out of the sewer into the day city: S4's lid ladder, the day's light and
+# track on D1, a fall off its west end into the Astral and back at the day's spot, still in the day.
+Step 'cityDay' {
+$dayLog=Join-Path $evidence ('verify-city-day-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$dayProcess=Start-Game @('-ChuckChultTest','-ChuckCityDayTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$dayLog+'"'))
+if($dayProcess.ExitCode -or
+   !(Select-String -LiteralPath $dayLog -Pattern 'CHUCK_CITY_DAY_TEST failures=0 climbed=1 day=1 music=1 ground=1 fell=1 back=1 ' -Quiet) -or
+   !(Test-AtLeast $dayLog 'CHUCK_CITY_DAY_BUILT lots=(\d+) posts=(\d+) trees=(\d+)' @{1=30;2=10;3=8})) {
+    throw "City day verification failed. Inspect $dayLog"
+}
+}
 Step 'phleg' {
 $phlegLog=Join-Path $evidence ('verify-phlegethos-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $phlegProcess=Start-Game @('-ChuckChultTest','-ChuckPhlegethosTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$phlegLog+'"'))

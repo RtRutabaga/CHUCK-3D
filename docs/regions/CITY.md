@@ -55,7 +55,7 @@ as in the Feywild: one part stands at a time, and the next loads under a thresho
 2. **The sewer:**
    - **S1-S2:** the brick canal, long, narrow and winding.
    - **S3:** the toxic works, with sludge and the Astral jump challenge.
-   - **S4:** the alligator's reach, ending at the ladder up ("Climb up ladder?").
+   - **S4:** the alligator's reach, ending at the ladder up (no prompt: he climbs it).
 3. **Day city:**
    - **D1-D5:** the grand avenues, plaza and rooftops.
    - **D6:** the collided street and the portal out (as in the 2D game; the portal is a tear, see the answers).
@@ -208,6 +208,16 @@ awning is left off that face. Trial `-ChuckCityAwningTest` (package step `cityAw
     the Verify-Package step `cityEscape` runs both.
   - **Sewer:** lamps 38 cd (were 90), a low green glow off the water under every other lamp, graffiti by the lamps,
     castle brick and green slime at the waterline; no rain or highway sound underground.
+- **Revisions (2026-12-10, the user's review of the look pass):** the jazz street's benches and planters stand on the
+  sidewalk at the curb, between the lamps and the trees (they were in the road); the planters are iron boxes thick with
+  evergreen leaf cards, chrysanthemums (rust, gold, burgundy, cream) and trailing ivy (`M_CityLeaf` modes by vertex
+  alpha); the highway's hum is quieter (.34); the billboard building's wall ladder up from N1 (on its corner pier) was
+  hidden behind the window panel's sills and stands 14 cm off the wall now, on brackets every 3 m (the user meant this
+  one); the board's own ladder no longer climbs its lit face: it goes up its west end, off the catwalk carried round
+  that end, as a real billboard's would; sewer graffiti is fitted to the walls by traces (tags that hang
+  off a wall's end or float are dropped: 33 kept, 6 dropped); the toxic works and the cistern are brighter (lamps 140
+  cd and warm fill lights along the route); the sewer's cigarettes lie on the floor; the city track no longer returns on
+  the halls' catwalks and ladders (the sewer's music below -1.5 m, was -4 m).
 
 ### Night city layout (first build)
 
@@ -241,7 +251,8 @@ as Chult does: about 350 × 200 m. No district loading.
 1. The water tower stands at the back of the highest N3 roof with a fire escape: a ladder from the roof to its catwalk, then
    up the tank to its flat top.
 2. The billboard stands on the roof of the N1/N4 corner building, facing the crossing, lit from its catwalk. A wall ladder
-   comes up from N1's sidewalk; then a ladder to the catwalk, and up the board's face to the walk along its top. The awning
+   comes up from N1's sidewalk (on the corner pier, clear of the windows); then a ladder to the catwalk, round its west
+   end, and up the board's end to the walk along its top (2026-12-10: the face is left clear). The awning
    bounce chain comes with the awning bounce.
 3. A service tower on the highway's east walk (its ladder on the east face) has a bridge over the lanes onto the viaduct's
    east parapet. The signal mast stands on the deck; its rungs lead to the lamp platform (red, amber, green).
@@ -317,7 +328,8 @@ as Chult does: about 350 × 200 m. No district loading.
     drifting far below, glowing; Astral blocks broken through its walls up near the roof). From the ledge inside the
     door, 18 landings (brick pillars 1.2 m square, three rusted pipe stubs, three rests 2.2 m square) with 95 cm gaps
     lead in four legs and three turns to a ledge in the east wall; the second half is 50 cm lower; sludge covers the
-    third rest's far half and pours from a broken pipe past the second. A passage east ends at a shut gate (S4).
+    third rest's far half and pours from a broken pipe past the second. A passage east leads through a gate (open since
+    S4 was built) into the alligator's reach.
     - **Sludge** (`M_CitySludge`, `CitySewerSludgeAt`): on the ground in it he moves at .45 speed
       (`CityGroundSpeedScale`, beside the Feywild's pollen) and loses a Sanity point every 1.2 s with a hiss; each
       burn's flinch carries him on through, never back into it. It can kill.
@@ -330,7 +342,27 @@ as Chult does: about 350 × 200 m. No district loading.
       burns) and falls off the exit ledge.
     - Fixed on the way: every sewer block now has an underside (the halls' ceilings and the catwalks were open from
       below, showing the city overhead).
-- **S4:** the radioactive alligator, then the ladder up into day.
+- **S4 (built 2026-12-10, `CitySewer.cpp` `BuildReach`, `CityAlligator.cpp`):** the alligator's reach, a 52 x 26 m brick
+  hall east of the cistern's passage, 9 m high. A channel of deep glowing sludge, 12 m wide, runs its length with a west
+  arm; a walk each side, and a landing at the west end where he comes in. The channel takes him as the canals' water
+  does (he re-forms at the new spot City Sewer Reach on the landing; the cistern's exit ledge still sends him to the
+  cistern's door). Two ways over to the north walk: a catwalk bridge whose middle has fallen (an 1.1 m gap jumped at a
+  run), and further east five fallen slabs with 1 m gaps. Caged lamps down both walls (brighter than the works, as the
+  user asked), green glows off the sludge, outfalls pouring into its east end with their sound, pipes, drums, crates (a
+  stack he can get up on out of its reach), pallets, a radiation sign. In the north-east corner a shaft: an iron ladder up
+  9.7 m to a landing under a shut manhole with grey light round its rim (the day city is not built; no prompt there).
+  - **The alligator** (`Tools/build_city_alligator.py`, 3.3 m, 26 bones, imported by `Tools/import_city_alligator.py`;
+    `ACityAlligator`, posed in code like the raccoon): it lies in the channel with only its back, eyes and snout over the
+    surface, drifting about its home. When he comes within 9.5 m it comes for him: 240 cm/s through the sludge; it hauls
+    itself up the channel's side (up to 1.4 m) and follows along the walks at 165 cm/s, slower than his run (222). Within
+    2.15 m and facing him it opens its jaws wide with a hiss (half a second, the tell), then snaps: two Sanity and a
+    throw, as a zombie's blow. From the sludge it can snap at him on the bridge or a slab. Fourteen slashes kill it (a
+    zombie's); it rolls over and sinks. When he is out of its hall, 15 m away or up high for 2.5 s it gives up and goes
+    back to its home. When he dies it is home and whole. Green drips fall off it on land.
+  - Trial `cityGator` (Verify step): the way through with the bridge's gap jumped and the ladder climbed, the slabs, then
+    noticed, the tell, the bite (5 -> 3), outrun (its best on land 165 cm/s), given up, killed, reset.
+  - Not yet: its sprawled walk has only been seen in the trial's stills, not judged in motion by the user; it climbs only
+    the channel's side.
 
 ### Day city (cleaner, grander, jazzy)
 
@@ -347,6 +379,89 @@ as Chult does: about 350 × 200 m. No district loading.
     its rim, chunks of asphalt and earth hanging and turning in it, the forest beyond seen through it, uneven light and
     wind spilling out.
   - No ring, frame, runes or magic glow.
+
+### The tricycle (2026-12-10; `CityTrike.h/.cpp`)
+
+The user: "build a tricycle 'mount' for Chuck in city ally, it should be slightly slower than running hare, make
+animation for Chuck pedaling it, and download squeaky tricycle wheel audio for it (not too loud)".
+- A child's red tricycle (chrome bars, white-wall wheels, a black saddle, a ribbed step, streamers on the grips), built
+  in code on `M_CityCar`, left in N3's east alley near its N1 end, facing up the alley.
+- He gets on as onto the great hare: the "F   Ride" prompt and F, or a jump at it. Off with F, a roll or a jump, onto his
+  feet beside it.
+- The stick steers it round a turning circle (it cannot turn on the spot or slide sideways); pedalled at 240 cm/s, with
+  Run toggled at 470 (the hare bounds at 550). It will not ride off a drop. When he dies it is back where it stood.
+- His `TrikePedal` clip (`Tools/build_chuck_v1.py`: 24 frames, feet on the pedals round a 4.5 cm crank, hands on the
+  grips) plays at the pedals' own angle, so his feet stay on them; the front wheel turns with the cranks, the back wheels
+  at their true speed; the handlebar turns into a turn and the whole leans a little.
+- Sound: a squeak at each half turn of the pedals and a faint roll under it, both quiet (BigSoundBank CC0 "repetitive
+  squeaking" and a plastic pedal tractor: `Tools/Fetch-TrikeSounds.ps1`, cut by `Tools/build_city_trike_sfx.py` into
+  `SFX_TrikeSqueak_00-07` and `SFX_TrikeRoll_00`).
+- Trial `-ChuckCityTrikeTest` (package step `cityTrike`).
+
+### Day city layout (Claude's plan, 2026-12-10; the user: "if questions come up over this part of the phase just implement whatever you would suggest")
+
+**Where it stands.** Downtown, 2.4 km west of the night city in the shared frame (`City::DayAt` = local (-240000, 0)), among
+the metropolis's towers, which leave its footprint clear. The night city is real geometry seen 2.4 km east from the day
+city's summits (the old east side), as the plan wanted. Day-local frame: X east along D1, Y north, Z up from the road.
+Footprint about 400 × 320 m (day-local X -20000..20000, Y -16000..16000), a little over Chult to the canyon, since the
+day city is the more vertical part.
+
+**Getting there (S4's end).** The reach's shaft ladder ends on the landing under the shut manhole. A short ladder on the
+shaft wall goes on up to the lid: at its top he pushes the lid up, a short fade (no prompt, no load screen), and he
+climbs out of an open manhole on D1, the lid slid aside, into grey daylight and rain. The sewer has no way back up, as
+the 2D game. While he is in the day footprint the light is the day's (one switch, `ACitySetting::SetDay`): an overcast
+cold-white sky light and sun-less directional fill, the sky dome and the metropolis at `Day` 1, lighter grey fog, the
+day track.
+
+**The six places (the 2D game's City Day 1-6, as streets of one connected district):**
+- **D1, the avenue** (`day-avenue.png`): a broad granite avenue along X, four lanes, 7 m sidewalks; pale granite towers
+  40-90 m both sides with lit office windows, entrances up steps under metal canopies, trees in iron railings, lamp posts,
+  planters, wall lamps, a red awning; a stone skybridge across its east end. The manhole and the first spot are here.
+  Its west end breaks into the Astral.
+- **D2, the arch street** (`day-arch-street.png`): north off D1, a paved street of setts under a double stone arch
+  carrying a balustraded bridge, blue banners with a white star on the lamp posts and the colonnaded civic building with
+  its terrace and steps; benches. Traffic and its crossing (the night's car dodge) on D1 where D2 meets it.
+- **D3, the fountain plaza** (`day-fountain-plaza.png`): at D2's north end, a round plaza with a three-tier fountain,
+  benches, raised planters with steps, lamp posts and maples, arched granite fronts. The lady in red patrols here.
+- **D4, the scaffold quarter** (`day-rooftops.png`): east of D2, narrow lanes and an alley of crates under rendered
+  walk-ups with scaffolding (blue tarps, plank decks), fire escapes, balconies with plants, red and blue awnings
+  (bounces), AC units, pipes, a water tower. The richest climbing: the low roofs connect across planks.
+- **D5, the broken overpass**: south of D1, an elevated road that ends in the Astral; the committed jumps along it
+  (the 2D game's D5).
+- **D6, the collided street**: at the district's far end. Chult ground through the asphalt, raptors after businesspeople,
+  the big dinosaur, police firing, the damaged northern building, and the tear to the Douglas fir forest (CITY.md
+  answers: an accident of the collided worlds, no ring or glow).
+- Astral blocks grow toward D6 (the 2D game's density ratchet: each place at least as broken as the one before).
+
+**Five summits** (CITY.md "High points"), placed so each is a lookout over a different part: the clock tower over D2's
+arch, a glass office tower's maintenance cradle on D1, the plaza's monument (a column with a statue) in D3, a
+construction crane in D4 (its scaffolding the route up), the tallest skyscraper's spire north of D3 (the hardest; it
+replaces the metropolis's far spire, which stands at the same place).
+
+**People and hazards.** Businessmen and businesswomen on every street ("Ah! A rat!"), the lady in red on the plaza, no
+homeless man. Traffic on D1 and D2. Animal Control (nets, the four-second hold) from D2 on; police (aimed, telegraphed
+shots) from D3 on, and firing at the dinosaur in D6. Cigarettes as in the night city.
+
+**Built, building order 1 (2026-12-11; `CityDay.cpp`, trial `-ChuckCityDayTest`, package step `cityDay`):**
+- The climb out: a short ladder on the S4 landing's north wall under the lid; 40 cm up it the view dims (.45 s), and he
+  stands beside the open manhole on D1's south sidewalk, the lid slid aside (spot "City Day Avenue"). No way back down.
+- The daylight (`ACitySetting::SetDay`, switched whenever he is in the day footprint): the directional light 3.2 at a
+  steep angle, cold white; the sky light 2.4, recaptured; fog lighter and grey; exposure -.35; the sky dome
+  (`M_CitySky` gains `Day`: an even pale grey overcast with darker drifts) and the metropolis at `Day` 1 (`M_CityFar`'s
+  walls by day are stone and glass greys; the random window seeds had painted whole towers purple and pink); the road
+  less glossy by day (`Wet` .6, `Puddles` .45), so it reads dark and wet rather than white.
+- D1: 240 m of four-lane avenue with 7 m slab sidewalks, lane dashes, a double centre line and a zebra at D2's mouth;
+  40 granite towers (style 3, 40-115 m) in two rows each side, lit windows; 16 black lamp posts with lanterns, 13 maples
+  in iron railings, 4 grand doors up three granite steps with brass rails under a canopy with downlights, 36 granite
+  planters of shrubs, three benches; the stone skybridge over its east end (a deck at 10.4 m, balustrades, two
+  lanterns under it); the Astral past both ends and at the end of D2's first 30 m. The metropolis leaves the footprint
+  clear (its middle glass tower moved 160 m south, out of it).
+- Not yet: D2-D6, any climbing route (the towers are plain boxes), people, traffic, cigarettes, Animal Control, police,
+  the summits. The maples' crowns read thin by day.
+
+**Building order:** 1. the climb out, the daylight switch and D1; 2. D2 and D3 with the arch and fountain; 3. D4's
+scaffold climbing and the rooftop links; 4. the summits; 5. people, traffic, cigarettes; 6. Animal Control and police;
+7. D5; 8. D6 and the tear.
 
 ## People (lines only from the 2D game)
 

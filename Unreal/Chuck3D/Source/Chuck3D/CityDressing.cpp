@@ -322,37 +322,65 @@ void ACitySetting::BuildDressing(FMapSurf& S, FMapSurf& Solid, FMapSurf& Neon, F
             if (St == 2) AddColorLamp(Fa.P(Dc, 50.f, 270.f), FLinearColor(1.f, .62f, .32f), 35.f, 600.f);
         }
     }
-    // planters and benches along the jazz street's curbs, between the trees (below)
+    // planters and benches along the jazz street's curbs, in the long gaps between the lamp posts and the trees (below): the
+    // posts stand at N2X0 + 900 (south) / 2050 (north) every 2300, the trees at 2350 / 1200, so the gaps' middles are at
+    // 1625 (south) and 2775 (north). (2026-12-10, the user: "benches and such in the middle of the street" - they had been
+    // 450 cm off the centre line, in the road.)
     int32 Benches = 0, Planters = 0;
+    auto LeafCard = [&](const FVector& C, const FVector& Nn, float Hs, const FColor& Seed)
+    {
+        const FVector U = FVector::CrossProduct(Nn, FMath::Abs(Nn.Z) > .9f ? FVector::ForwardVector : FVector::UpVector).GetSafeNormal(), V = FVector::CrossProduct(Nn, U);
+        const int32 I0 = Leaves.Vert(C - U * Hs - V * Hs, Nn, FVector2D(0, 0), Seed), I1 = Leaves.Vert(C + U * Hs - V * Hs, Nn, FVector2D(1, 0), Seed);
+        const int32 I2 = Leaves.Vert(C + U * Hs + V * Hs, Nn, FVector2D(1, 1), Seed), I3 = Leaves.Vert(C - U * Hs + V * Hs, Nn, FVector2D(0, 1), Seed);
+        Leaves.Quad(I0, I1, I2, I3);
+    };
+    int32 Slot = 0;
     for (const float Sd : {-1.f, 1.f})
-        for (float X = N2X0 + 1500.f; X < HwyX0 - 800.f; X += 1150.f)
+        for (float X = N2X0 + (Sd > 0 ? 2775.f : 1625.f); X < HwyX0 - 600.f; X += 2300.f, ++Slot)
         {
-            if (FMath::Abs(X - N4X) < WalkOut + 500.f) continue;
-            const float Yc = N2Y + Sd * (WalkOut - 700.f);
+            if (FMath::Abs(X - N4X) < WalkOut + 450.f) continue;
+            const float Yc = N2Y + Sd * (RoadHalf + CurbW + 95.f);
             if (!Clear(FVector2D(X, Yc), 250.f)) continue;
-            const int32 Kind = FMath::Abs(static_cast<int32>(X / 1150.f) + (Sd > 0 ? 1 : 0)) % 3;
-            if (Kind == 0)   // a bench facing the shops: slats on iron ends
+            if (Slot % 2 == 0)   // a bench with its back to the road: slats on iron ends
             {
-                const FVector C(X, Yc, CurbH); const FVector Face(0, Sd, 0);
+                const FVector C(X, Yc, CurbH);
                 for (const float A : {-80.f, 80.f}) { DrBlock(S, C + FVector(A - 3.f, -22.f, 0.f), C + FVector(A + 3.f, 22.f, 44.f), DrIron); }
                 for (int32 K = 0; K < 4; ++K) DrBlock(S, C + FVector(-95.f, -22.f + K * 11.f, 42.f), C + FVector(95.f, -14.f + K * 11.f, 46.f), DrWood);
                 for (int32 K = 0; K < 3; ++K) DrBlock(S, C + FVector(-95.f, -Sd * 24.f - 2.f, 56.f + K * 12.f), C + FVector(95.f, -Sd * 24.f + 2.f, 64.f + K * 12.f), DrWood);
                 Solid.Box(C + FVector(0, 0, 23.f), FVector(95.f, 22.f, 23.f), 0.f, DrIron);
                 ++Benches;
             }
-            else if (Kind == 1)   // a wooden planter of dark shrubs and late flowers
+            else   // a painted iron planter: a rim, dark earth, a mound of evergreen leaves, autumn mums over it, ivy over the edge
             {
                 const FVector C(X, Yc, CurbH);
-                DrBlock(S, C + FVector(-70.f, -35.f, 0.f), C + FVector(70.f, 35.f, 55.f), DrWood);
-                DrBlock(S, C + FVector(-64.f, -29.f, 50.f), C + FVector(64.f, 29.f, 56.f), DrK(DrCard, .08f, .06f, .05f));
-                for (int32 K = 0; K < 5; ++K)
+                FRandomStream Pr(static_cast<int32>(X * 3.f + Yc));
+                const FColor Paint = DrIron;
+                DrBlock(S, C + FVector(-66.f, -32.f, 0.f), C + FVector(66.f, 32.f, 6.f), DrIron);                   // the plinth
+                DrBlock(S, C + FVector(-62.f, -28.f, 6.f), C + FVector(62.f, 28.f, 52.f), Paint);                   // the box
+                for (const float Z : {14.f, 44.f}) DrBlock(S, C + FVector(-63.f, -29.f, Z), C + FVector(63.f, 29.f, Z + 3.f), DrIron);   // bands
+                DrBlock(S, C + FVector(-66.f, -32.f, 52.f), C + FVector(66.f, 32.f, 57.f), Paint);                  // the rim
+                DrBlock(S, C + FVector(-60.f, -26.f, 50.f), C + FVector(60.f, 26.f, 55.f), DrK(DrCard, .05f, .04f, .03f));   // the earth
+                // evergreen leaves (M_CityLeaf mode by vertex alpha: 60 green, 150 flowers)
+                for (int32 K = 0; K < 90; ++K)   // a dome over the rim, spilling a little past it
                 {
-                    const FVector Sh = C + FVector(-48.f + K * 24.f, R.FRandRange(-8.f, 8.f), 54.f);
-                    const float Rb = R.FRandRange(14.f, 20.f);
-                    const FVector2D Bush[] = {{0.f, Rb * 1.8f}, {Rb * .7f, Rb * 1.6f}, {Rb, Rb}, {Rb * .8f, Rb * .3f}, {Rb * .3f, 0.f}};
-                    S.LatheSmooth(Sh, Bush, 9, K % 2 ? DrK(DrPaint, .05f, .12f, .05f) : DrK(DrPaint, .32f, .07f, .05f), 2);
+                    const float Ax = Pr.FRandRange(-1.f, 1.f), Ay = Pr.FRandRange(-1.f, 1.f);
+                    const float Dome = 1.f - .55f * (Ax * Ax + Ay * Ay * .5f);
+                    const FVector Lc = C + FVector(Ax * 62.f, Ay * 30.f, 56.f + Dome * Pr.FRandRange(14.f, 34.f));
+                    LeafCard(Lc, FVector(Ax * .6f + Pr.FRandRange(-.5f, .5f), Ay * .6f + Pr.FRandRange(-.5f, .5f), Pr.FRandRange(.3f, 1.f)).GetSafeNormal(), Pr.FRandRange(20.f, 27.f),
+                             FColor(uint8(Pr.RandRange(0, 255)), uint8(Pr.RandRange(0, 255)), 200, 60));
                 }
-                Solid.Box(C + FVector(0, 0, 28.f), FVector(70.f, 35.f, 28.f), 0.f, DrWood);
+                for (int32 K = 0; K < 34; ++K)   // the mums: one colour per planter, on the dome's top
+                {
+                    const float Ax = Pr.FRandRange(-.85f, .85f), Ay = Pr.FRandRange(-.7f, .7f);
+                    const FVector Lc = C + FVector(Ax * 60.f, Ay * 28.f, 56.f + (1.f - .55f * (Ax * Ax + Ay * Ay * .5f)) * 34.f + Pr.FRandRange(0.f, 5.f));
+                    LeafCard(Lc, FVector(Pr.FRandRange(-.4f, .4f), Pr.FRandRange(-.4f, .4f), 1.f).GetSafeNormal(), Pr.FRandRange(14.f, 18.f),
+                             FColor(uint8(Pr.RandRange(0, 255)), uint8(Slot * 37 % 256), 200, 150));
+                }
+                for (const float Sy : {-1.f, 1.f})   // ivy trailing over the long sides
+                    for (int32 K = 0; K < 7; ++K)
+                        LeafCard(C + FVector(-54.f + K * 18.f + Pr.FRandRange(-5.f, 5.f), Sy * 34.f, Pr.FRandRange(34.f, 48.f)), FVector(0, Sy, .15f).GetSafeNormal(), Pr.FRandRange(16.f, 22.f),
+                                 FColor(uint8(Pr.RandRange(0, 255)), uint8(Pr.RandRange(0, 255)), 120, 60));
+                Solid.Box(C + FVector(0, 0, 28.f), FVector(66.f, 32.f, 28.f), 0.f, DrWood);
                 ++Planters;
             }
         }
@@ -564,5 +592,31 @@ void ACitySetting::AddSewerTags(FMapSurf& TagSurf)
     // (2026-12-10, the user: the sewer "much dimmer and rougher looking, with more graffiti") tags near the sewer's lamps, where
     // they can be seen, low on the walls over the walks (BuildSewer and BuildToxicWorks recorded the places)
     FRandomStream R(613);
-    for (const FSewerTag& T : SewerTags) { DrTag(TagSurf, R, T.At, T.N, T.W); ++Graffiti; }
+    // (2026-12-10, the user: graffiti "hangs halfway off a wall or is suspended in the air") each fitted to its wall: the centre
+    // and four corners must all find the same flat wall face within a few cm, or it is dropped; it is laid 1.2 cm off the face.
+    UWorld* World = GetWorld();
+    const FVector Base = GetActorLocation();
+    int32 Kept = 0, Dropped = 0;
+    for (const FSewerTag& T : SewerTags)
+    {
+        if (!World) break;
+        const FVector U = -FVector::CrossProduct(FVector::UpVector, T.N).GetSafeNormal();
+        const float Hw = T.W * .5f;
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(CitySewerTag), true);
+        FHitResult Hit;
+        const FVector C = Base + T.At;
+        if (!World->LineTraceSingleByChannel(Hit, C + T.N * 40.f, C - T.N * 60.f, ECC_Visibility, Q) || FVector::DotProduct(Hit.ImpactNormal, T.N) < .95f) { ++Dropped; continue; }
+        const FVector Face = Hit.ImpactPoint;
+        bool bFlat = true;
+        for (const FVector2D Cn : {FVector2D(-1, -1), FVector2D(1, -1), FVector2D(1, 1), FVector2D(-1, 1)})
+        {
+            const FVector P = Face + U * Cn.X * Hw * .95f + FVector::UpVector * Cn.Y * Hw * .95f;
+            FHitResult H2;
+            if (!World->LineTraceSingleByChannel(H2, P + T.N * 15.f, P - T.N * 15.f, ECC_Visibility, Q) || FVector::DotProduct(H2.ImpactNormal, T.N) < .95f ||
+                FMath::Abs(FVector::DotProduct(H2.ImpactPoint - Face, T.N)) > 3.f) { bFlat = false; break; }
+        }
+        if (!bFlat) { ++Dropped; continue; }
+        DrTag(TagSurf, R, Face - Base + T.N * 1.2f, T.N, T.W); ++Graffiti; ++Kept;
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_TAGS kept=%d dropped=%d"), Kept, Dropped);
 }
