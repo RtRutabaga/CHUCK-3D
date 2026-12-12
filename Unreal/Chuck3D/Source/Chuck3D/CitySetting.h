@@ -22,6 +22,7 @@ struct FCityLot
     bool bInner = true;
     bool bFireEscape = false;
     bool bLadder = false;     // a plain wall ladder from the ground to its roof (the low sheds and annexes)
+    bool bBareRoof = false;   // (2026-12-11) no hatch, AC units or water tower on its roof (a rooftop route crosses it)
     bool bShops = true;       // a shopfront, a shutter or a door at its foot (not on the annexes)
 };
 
@@ -87,6 +88,10 @@ namespace City
     constexpr float DLaneY0 = 10600.f, DLaneY1 = 12400.f, DLaneEndX = 8000.f;
     const FVector DayFountain(0.f, 11400.f, CurbH);
     const FVector DayPlazaSpot(0.f, 9500.f, CurbH);
+    // (2026-12-11) D4, the scaffold quarter: east of the plaza's lane; its own lane on, an alley across it; the Astral past
+    // D4LaneEnd
+    constexpr float D4X0 = 8000.f, D4LaneY0 = 10800.f, D4LaneY1 = 12200.f, D4LaneEnd = 14200.f, D4AlleyX0 = 11000.f, D4AlleyX1 = 11500.f;
+    const FVector DayQuarterSpot(9000.f, 11500.f, CurbH);
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
 }
 
@@ -232,12 +237,13 @@ public:
      *  its roof ladder and onto the roof. A step with LadderOut set is a ladder whose foot is P, climbed to Top. */
     struct FEscapeStep { FVector P = FVector::ZeroVector; FVector LadderOut = FVector::ZeroVector; float Top = 0.f; };
     const TArray<TArray<FEscapeStep>>& GetEscapeRoutes() const { return EscapeRoutes; }
+    const TArray<TArray<FEscapeStep>>& GetDayRoutes() const { return DayRoutes; }   // (2026-12-11, D4's scaffolds and rooftop links)
     int32 GetSludgeBurns() const { return SludgeBurns; }
 private:
     TArray<FSewerWay> SewerRoute;
     TArray<FSewerWay> WorksRoute;
     TArray<FSewerWay> ReachRoute, StonesRoute;
-    TArray<TArray<FEscapeStep>> EscapeRoutes;
+    TArray<TArray<FEscapeStep>> EscapeRoutes, DayRoutes;
     TArray<FVector> SewerSounds;
     TArray<FVector> SludgeSounds;
     float SludgeClock = 0.f, NextBurn = 0.f;

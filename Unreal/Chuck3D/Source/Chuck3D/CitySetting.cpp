@@ -447,7 +447,8 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
     const FColor Frames[] = {K(KWindow, .08f, .09f, .1f), K(KWindow, .22f, .18f, .14f), K(KWindow, .5f, .48f, .42f), K(KWindow, .06f, .16f, .1f)};
     const FColor Doors[] = {K(KPaint, .05f, .14f, .08f), K(KPaint, .32f, .05f, .04f), K(KPaint, .04f, .05f, .07f), K(KPaint, .2f, .12f, .06f)};
     const FColor Shutter = K(KPaint, .3f, .31f, .32f), Awning[] = {K(KPaint, .35f, .05f, .06f), K(KPaint, .06f, .12f, .25f), K(KPaint, .1f, .2f, .12f)};
-    const FColor Roof = K(KRender, .2f, .2f, .21f);
+    // (2026-12-11) the day city's stone lots: roofs of dark concrete pavers (the render kind's grime read as rust by day)
+    const FColor Roof = L.Style == 3 ? K(KSlab, .42f, .42f, .43f) : K(KRender, .2f, .2f, .21f);
     // (2026-12-10) 3: the day city's pale granite (References/City/day-*.png), warm to cool greys
     const FColor Granites[] = {K(KStone, 1.f, .97f, .92f), K(KStone, .9f, .89f, .87f), K(KStone, .96f, .92f, .86f), K(KStone, .8f, .8f, .8f)};
     const FColor Wall = L.Style == 0 ? Bricks[R.RandRange(0, 3)] : L.Style == 1 ? Stones[R.RandRange(0, 2)] : L.Style == 3 ? Granites[R.RandRange(0, 3)] : Renders[R.RandRange(0, 2)];
@@ -635,6 +636,7 @@ void ACitySetting::BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRa
     else if (L.bLadder)
         AddLadder(S, F.P(W - 90.f, 20.5f, CurbH), F.Out, H + Parapet, F.P(W - 90.f, 0.f, H + Parapet));
     // on the roof: a stair hatch box, vents, an AC unit or two (solid: he climbs them); a water tower on some big ones
+    if (!L.bBareRoof)
     {
         const FVector Rc = F.P(Um + R.FRandRange(-W * .2f, W * .2f), -F.D * R.FRandRange(.35f, .65f), H);
         if (W > 700.f && F.D > 700.f)
@@ -1286,6 +1288,7 @@ const TArray<FCitySpot>& CitySpots()
         // (2026-12-10) the day city's (CityDay.cpp): D1, by the manhole he climbs out of
         {TEXT("CityDayAvenue"), TEXT("City Day Avenue"), DayAt + DaySpotAt, 0.f},
         {TEXT("CityDayPlaza"), TEXT("City Day Plaza"), DayAt + DayPlazaSpot, 90.f},   // (2026-12-11) D3, south of the fountain
+        {TEXT("CityDayQuarter"), TEXT("City Day Scaffolds"), DayAt + DayQuarterSpot, 0.f},   // (2026-12-11) D4, in its lane
     };
     return Spots;
 }

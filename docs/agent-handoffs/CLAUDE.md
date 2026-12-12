@@ -2,6 +2,35 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 11 (evening) — Day city slice 3: the scaffold quarter (Claude)
+
+- **Asked:** "Yes, slice 3" (CITY.md building order 3: D4's scaffold climbing and the rooftop links).
+- **Source:** `main` at 0b3e1621.
+- **Done:**
+  - `CityDay.cpp`: D4 after `References/City/day-rooftops.png`, east of the plaza along its lane (the plaza-east blocks
+    end at X 8000). 13 walk-ups of three to six floors (pale stone and brick, dark paver roofs) round a 14 m lane of
+    setts and a crate alley (crate stacks, dumpsters, drainpipes) closed at its north end; fire escapes on five, shops
+    with bouncing awnings on three, gooseneck lamps and AC units along the lane, roof planters and maples, a water tower.
+    The lane breaks into the Astral at X 14200 (the old lane break moved there).
+  - Three scaffolds (`Scaffold` lambda: decks every ~3.9 m, galvanised tubes, braces, toe boards, rails with gaps, blue
+    tarps; ladders against each deck's outer edge at alternate ends on a landing of the deck below; the top deck level
+    with the parapet). Three plank bridges (`Plank`: boards, a rail, wedges up onto each parapet) join four bare roofs
+    round the lane/alley crossing.
+  - `CitySetting`: `FCityLot.bBareRoof`; day climbs kept in `DayRoutes` (separate from the night `EscapeRoutes`, whose
+    trial picks 8); spot **City Day Scaffolds**; Style 3 lots get paver roofs. DAY_BUILT logs scaffolds, links, routes.
+  - `CityTest.cpp`: `-ChuckCityEscapeTest -ChuckEscapeDay` drives every day route (running between far points); day stills
+    Day_15_Lane .. Day_19_Plank. Verify-Package step **cityQuarter** (all routes reached, at least 3, scaffolds and links
+    at least 3). `Local/run-1208-city.ps1 quarter <tag>`.
+- **Contract:** no rig, scale, clip or control change.
+- **Tests actually run:** editor: quarter trial 3/3 routes (the long one: south-west scaffold to its roof and round all
+  four roofs, 18 steps); day trial 0 failures; roof-ladder trial 43/43 (was 32: D4's fire escapes join it); tour 0
+  failures. Package `Builds/QuarterCandidate` (`Local/verify-package-20261211-170817.log`): 65 steps, VERIFIED_ALL,
+  feyLife passed on its retry. Promoted as **ScaffoldQuarter**.
+- **Evidence:** `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CityDay/Day_15..19_*.png`.
+- **Not tested, and known flaws:** nothing played by hand. Roofs of different heights join only by jumps or fire escapes
+  (no step ladders); no balconies with plants; the scaffold tubes and planks are plain boxes; the alley is clean of
+  litter; the first-try failures were a trial waypoint inside the ladder line (fixed), not geometry.
+
 ## December 11 (day) — Day city slice 2: the arch street and the fountain plaza (Claude)
 
 - **Asked:** "Proceed" (continue the day city in CITY.md's building order).

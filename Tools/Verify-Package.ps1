@@ -656,6 +656,18 @@ if($dayProcess.ExitCode -or
     throw "City day verification failed. Inspect $dayLog"
 }
 }
+# (2026-12-11, CITY.md building order 3) D4's scaffolds and rooftop links: every scaffold from the lane or alley to its top
+# deck, and the long way up the south-west scaffold and round four roofs over three plank bridges.
+Step 'cityQuarter' {
+$quarterLog=Join-Path $evidence ('verify-city-quarter-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$quarterProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeDay','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$quarterLog+'"'))
+if($quarterProcess.ExitCode -or
+   !(Select-String -LiteralPath $quarterLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=(\d+) reached=\1' -Quiet) -or
+   !(Test-AtLeast $quarterLog 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=(\d+)' @{1=3}) -or
+   !(Test-AtLeast $quarterLog 'CHUCK_CITY_DAY_BUILT .* scaffolds=(\d+) links=(\d+)' @{1=3;2=3})) {
+    throw "City scaffold quarter verification failed. Inspect $quarterLog"
+}
+}
 Step 'phleg' {
 $phlegLog=Join-Path $evidence ('verify-phlegethos-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $phlegProcess=Start-Game @('-ChuckChultTest','-ChuckPhlegethosTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$phlegLog+'"'))

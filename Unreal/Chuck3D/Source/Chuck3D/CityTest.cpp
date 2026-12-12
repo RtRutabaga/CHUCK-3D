@@ -1311,9 +1311,11 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     UWorld* World = Owner->GetWorld();
     if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
-    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityArrival"));
-    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0; bool bDone = false, bOn = false; TArray<int32> Todo; };
-    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    // (2026-12-11) -ChuckEscapeDay: the day city's scaffolds and rooftop links (ACitySetting::DayRoutes), every one, at a run
+    const bool bDayRoutes = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeDay"));
+    const bool bStarted = Mode && Mode->StartFromMenu(bDayRoutes ? TEXT("CityDayQuarter") : TEXT("CityArrival"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0; bool bDone = false, bOn = false, bDay = false; TArray<int32> Todo; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted; W->bDay = bDayRoutes;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
         if (W->bDone) return;
@@ -1328,7 +1330,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
         };
         if (!S) { if (T > 10.0) { ++W->Failures; Quit(TEXT("city=0")); } return; }
-        const TArray<TArray<ACitySetting::FEscapeStep>>& Routes = S->GetEscapeRoutes();
+        const TArray<TArray<ACitySetting::FEscapeStep>>& Routes = W->bDay ? S->GetDayRoutes() : S->GetEscapeRoutes();
         if (W->Phase == 0)
         {
             if (T < 4.0) return;
@@ -1342,7 +1344,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 else UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE route=%d skipped=over_astral foot=%s"), I, *Routes[I][0].P.ToCompactString());
             }
             Order.Sort([&](int32 A, int32 B) { return Routes[A].Num() != Routes[B].Num() ? Routes[A].Num() < Routes[B].Num() : A < B; });
-            const int32 Want = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeAll")) ? Order.Num() : 8;   // (-ChuckEscapeAll: every one)
+            const int32 Want = (W->bDay || FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeAll"))) ? Order.Num() : 8;   // (-ChuckEscapeAll: every one)
             for (int32 K = 0; K < Want && Order.Num(); ++K) W->Todo.AddUnique(Order[FMath::Min(Order.Num() - 1, K * Order.Num() / Want)]);
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE_START routes=%d testing=%d"), Routes.Num(), W->Todo.Num());
             if (!W->Todo.Num()) { ++W->Failures; Quit(TEXT("routes=0")); return; }
@@ -1365,6 +1367,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         {
             const FVector D = (St.P - L).GetSafeNormal2D();
             W->bOn |= Chuck->IsOnLadder();
+            if (W->bDay) Chuck->SetRunHeld(false);
             Chuck->SetTestHoldWorld(W->bOn ? -St.LadderOut : (FVector::Dist2D(L, St.P) > 30.f ? D : -St.LadderOut));
             bNext = W->bOn && !Chuck->IsOnLadder() && Feet > St.Top - 8.f && Chuck->GetCharacterMovement()->IsMovingOnGround();
         }
@@ -1372,6 +1375,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         {
             const FVector D = St.P - L;
             Chuck->SetTestHoldWorld(D.Size2D() > 1.f ? D.GetSafeNormal2D() : FVector::ZeroVector);
+            if (W->bDay) Chuck->SetRunHeld(D.Size2D() > 140.f);   // (the rooftop links are long: at a run, slowing to each point)
             bNext = D.Size2D() < 28.f && FMath::Abs(Feet - static_cast<float>(St.P.Z)) < 30.f;
         }
         if (bNext)
@@ -1819,6 +1823,12 @@ void ReviewCityDay(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {TEXT("Day_11_Fountain"), FVector(1400.f, 9800.f, 120.f), FVector(0.f, 11400.f, 230.f)},
                 {TEXT("Day_12_PlazaNorth"), FVector(0.f, 13300.f, 260.f), FVector(-200.f, 8000.f, 500.f)},
                 {TEXT("Day_13_HighPlaza"), FVector(3000.f, 7600.f, 2600.f), FVector(-300.f, 11800.f, 100.f)},
+                // (2026-12-11) D4, after References/City/day-rooftops.png
+                {TEXT("Day_15_Lane"), FVector(8300.f, 11500.f, 180.f), FVector(14000.f, 11400.f, 900.f)},
+                {TEXT("Day_16_Alley"), FVector(11250.f, 8000.f, 170.f), FVector(11250.f, 12000.f, 900.f)},
+                {TEXT("Day_17_Scaffold"), FVector(10300.f, 11900.f, 300.f), FVector(10550.f, 10800.f, 1300.f)},
+                {TEXT("Day_18_Roofs"), FVector(13300.f, 9000.f, 2700.f), FVector(11200.f, 12000.f, 1800.f)},
+                {TEXT("Day_19_Plank"), FVector(12050.f, 10250.f, 2120.f), FVector(12050.f, 12600.f, 2000.f)},
             };
             if (W->Shot < UE_ARRAY_COUNT(Views))
             {

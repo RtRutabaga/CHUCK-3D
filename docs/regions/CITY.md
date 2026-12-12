@@ -478,6 +478,24 @@ shots) from D3 on, and firing at the dinosaur in D6. Cigarettes as in the night 
 - Not yet: climbing on any of it (the bridge deck and the colonnade top are reachable only by a jump from nothing), the
   lady in red, people, traffic, the clock tower summit over the arch.
 
+**Built, building order 3 (2026-12-11; `CityDay.cpp`, trial `-ChuckCityEscapeTest -ChuckEscapeDay`, package step
+`cityQuarter`):**
+- D4, the scaffold quarter (`day-rooftops.png`), east of the plaza along its lane: 13 walk-ups of three to six floors
+  (pale stone and brick, roofs of dark pavers) either side of a 14 m lane of setts, an alley of crates across it (crate
+  stacks, two dumpsters, drainpipes) closed at its north end; fire escapes on five (their roof ladders and the shops'
+  bouncing awnings as in the night city), gooseneck lamps and AC units along the lane, roof gardens, a water tower on
+  the six-floor walk-up. The lane breaks off into the Astral at its east end (X 14200).
+- Three scaffolds (decks every ~3.9 m out 1.3 m, galvanised tubes, braces, toe boards, rails, blue tarps; ladders against
+  each deck's outer edge at alternate ends, standing on a landing of the deck below): on the south-west walk-up's front,
+  on the low north-west one's front, and up the alley side of the south-east one. Their top decks are level with the
+  parapet, so he walks onto the roof.
+- Three plank bridges (boards, a rail on one side, timber wedges up onto each parapet) join four bare roofs round the
+  crossing: over the alley south, over the lane, over the alley north. The trial goes up the south-west scaffold and
+  round all four roofs.
+- New spot City Day Scaffolds. `FCityLot.bBareRoof` keeps hatches and AC units off a route's roofs.
+- Not yet: the crane summit (building order 4), balconies with plants, wall ladders between roofs of different
+  heights (the step-ups are jumps or the fire escapes).
+
 **Building order:** 1. the climb out, the daylight switch and D1; 2. D2 and D3 with the arch and fountain; 3. D4's
 scaffold climbing and the rooftop links; 4. the summits; 5. people, traffic, cigarettes; 6. Animal Control and police;
 7. D5; 8. D6 and the tear.

@@ -137,8 +137,8 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
         {DCivicX1, DWalkOut, DRowX1, DInnerY, 3, 9, 20, 1800.f, 3200.f, true, false},
         {DRowX0, DayY0, DRowX1, -DInnerY, 3, 13, 28, 2400.f, 4200.f, false, false},
         {DRowX0, DInnerY, -DPlazaHalf, DayY1, 0, 7, 16, 2400.f, 4000.f, false, true},
-        {DPlazaHalf, DInnerY, DRowX1, DLaneY0, 1, 7, 16, 2400.f, 3600.f, false, true},
-        {DPlazaHalf, DLaneY1, DRowX1, DayY1, 1, 7, 16, 2400.f, 3600.f, false, true},
+        {DPlazaHalf, DInnerY, D4X0, DLaneY0, 1, 7, 16, 2400.f, 3600.f, false, true},
+        {DPlazaHalf, DLaneY1, D4X0, DayY1, 1, 7, 16, 2400.f, 3600.f, false, true},
         {-DPlazaHalf, DPlazaY1, DPlazaHalf, DayY1, 3, 6, 12, 2400.f, 3400.f, false, false},
     };
     for (const FRow& Rw : Rows)
@@ -170,7 +170,7 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
     // Foundations under the rows where the ground has broken away beside them (the ends, D2's broken stretch): dark rock
     for (const FBox& F : {FBox(FVector(DRowX0, -DInnerY, -2600.f), FVector(D1X0, -DWalkOut, 0.f)), FBox(FVector(DRowX0, DWalkOut, -2600.f), FVector(D1X0, DInnerY, 0.f)),
                           FBox(FVector(D1X1, -DInnerY, -2600.f), FVector(DRowX1, -DWalkOut, 0.f)), FBox(FVector(D1X1, DWalkOut, -2600.f), FVector(DRowX1, DInnerY, 0.f)),
-                          FBox(FVector(DLaneEndX, DLaneY0 - 1000.f, -2600.f), FVector(DRowX1, DLaneY0, 0.f)), FBox(FVector(DLaneEndX, DLaneY1, -2600.f), FVector(DRowX1, DLaneY1 + 1000.f, 0.f))})
+                          FBox(FVector(D4LaneEnd, D4LaneY0 - 1000.f, -2600.f), FVector(DRowX1, D4LaneY0, 0.f)), FBox(FVector(D4LaneEnd, D4LaneY1, -2600.f), FVector(DRowX1, D4LaneY1 + 1000.f, 0.f))})
     {
         DBlock(Walls, D(F.Min.X, F.Min.Y, F.Min.Z), D(F.Max.X, F.Max.Y, F.Max.Z), DayDark);
         DBlock(Solid, D(F.Min.X, F.Min.Y, F.Min.Z), D(F.Max.X, F.Max.Y, F.Max.Z), DayDark);
@@ -213,9 +213,9 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
         for (const float Y : {-14.f, 14.f}) DBlock(Ground, D(Sp.X, Y - 5.f, 0.f), D(Sp.Y, Y + 5.f, .5f), DayLine);
     for (float Y = -DRoadHalf + 60.f; Y < DRoadHalf - 60.f; Y += 100.f) DBlock(Ground, D(1050.f, Y, 0.f), D(1450.f, Y + 50.f, .5f), DayLine);
 
-    // ---- the Astral where the streets run out: D1's two ends (past the skybridge in the east) and the lane east of the plaza
+    // ---- the Astral where the streets run out: D1's two ends (past the skybridge in the east) and D4's lane at its east end
     struct FBreak { float X0, Y0, X1, Y1; int32 Dir; float Edge; };   // Dir: 0 -X, 1 +X, 2 +Y
-    for (const FBreak& B : {FBreak{DRowX0, -DWalkOut, D1X0, DWalkOut, 0, D1X0}, FBreak{D1X1, -DWalkOut, DRowX1, DWalkOut, 1, D1X1}, FBreak{DLaneEndX, DLaneY0, DRowX1, DLaneY1, 1, DLaneEndX}})
+    for (const FBreak& B : {FBreak{DRowX0, -DWalkOut, D1X0, DWalkOut, 0, D1X0}, FBreak{D1X1, -DWalkOut, DRowX1, DWalkOut, 1, D1X1}, FBreak{D4LaneEnd, D4LaneY0, DRowX1, D4LaneY1, 1, D4LaneEnd}})
         for (float X = B.X0 + 150.f; X < B.X1; X += 300.f)
             for (float Y = B.Y0 + 150.f; Y < B.Y1; Y += 300.f)
             {
@@ -602,7 +602,7 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
         }
         for (const FVector2D& Tp : {FVector2D(-3300.f, 9700.f), FVector2D(3300.f, 9700.f), FVector2D(-3300.f, 11400.f), FVector2D(3300.f, 13100.f), FVector2D(-3300.f, 13100.f), FVector2D(-1700.f, 13350.f), FVector2D(1700.f, 13350.f)})
             Tree(D(Tp.X, Tp.Y, CurbH), 1);
-        // the lane east toward the scaffold quarter (D4), its lamp, until it breaks off into the Astral
+        // the lane east toward the scaffold quarter (D4), its lamp
         Post(D(5500.f, DLaneY0 + 250.f, CurbH), FVector::ZeroVector);
         // the arcaded fronts: every face round the plaza that looks into it gets a granite arcade over warm glass
         for (int32 I = Facades0; I < Facades.Num(); ++I)
@@ -628,6 +628,208 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
             ++Arcades;
         }
     }
+
+    // ---- D4, the scaffold quarter (References/City/day-rooftops.png; 2026-12-11, building order 3): east of the plaza along
+    // its lane. Rendered and brick walk-ups of three to six floors either side of the lane, an alley of crates across it;
+    // fire escapes, shopfronts with awnings (they bounce), three scaffolds (plank decks, blue tarps, ladders up through
+    // them), and plank bridges between four roofs round the lane and alley's crossing; the lane breaks off into the Astral at
+    // its east end. Everything he climbs here is in DayRoutes (the trial -ChuckCityEscapeTest -ChuckEscapeDay).
+    int32 Scaffolds = 0, Links = 0;
+    {
+        constexpr float Q0 = D4X0, AX0 = D4AlleyX0, AX1 = D4AlleyX1, LY0 = D4LaneY0, LY1 = D4LaneY1, QX1 = DRowX1, QY1 = DayY1, Fl = 340.f, Par = 30.f;
+        auto RoofH = [](int32 Rows) { return 480.f + Rows * 340.f + 110.f; };
+        struct FWalk { float X0, Y0, X1, Y1; int32 Front, Rows, Kind; };   // Kind: 0 shops, 1 a fire escape, 2 plain, 3 plain with a bare roof (a route crosses it)
+        const FWalk Walks[] = {
+            {Q0, DInnerY, 9100.f, LY0, 2, 4, 1}, {9100.f, DInnerY, 10000.f, LY0, 2, 3, 0}, {10000.f, DInnerY, AX0, LY0, 2, 4, 3},       // 0-2 south-west
+            {AX1, DInnerY, 12600.f, LY0, 2, 4, 3}, {12600.f, DInnerY, 13700.f, LY0, 2, 3, 0}, {13700.f, DInnerY, QX1, LY0, 2, 5, 1},  // 3-5 south-east
+            {Q0, LY1, 9200.f, QY1, 3, 5, 1}, {9200.f, LY1, 10100.f, QY1, 3, 3, 2}, {10100.f, LY1, AX0, QY1, 3, 4, 3},                // 6-8 north-west
+            {AX1, LY1, 12500.f, QY1, 3, 4, 3}, {12500.f, LY1, 13600.f, QY1, 3, 6, 1}, {13600.f, LY1, QX1, QY1, 3, 4, 0},             // 9-11 north-east
+            {AX0, 15600.f, AX1, QY1, 3, 4, 2},                                                                                      // 12 the alley's end
+        };
+        TArray<FFacade> QF;
+        for (int32 I = 0; I < UE_ARRAY_COUNT(Walks); ++I)
+        {
+            const FWalk& Wk = Walks[I];
+            FCityLot L;
+            L.Min = FVector2D(DayAt.X + Wk.X0, DayAt.Y + Wk.Y0); L.Max = FVector2D(DayAt.X + Wk.X1, DayAt.Y + Wk.Y1);
+            L.Front = Wk.Front; L.Style = (I % 3 == 1) ? 0 : 3;   // (brick and pale stone: the render kind's grime read as rust by day) L.bInner = true; L.bFireEscape = Wk.Kind == 1; L.bLadder = false; L.bShops = Wk.Kind == 0;
+            L.bBareRoof = Wk.Kind == 3; L.Rows = Wk.Rows; L.Floor = Fl; L.H = RoofH(Wk.Rows);
+            BuildLot(Walls, Solid, L, R);
+            QF.Add(Facades.Last());
+        }
+        // the ground: setts in the lane and the alley, at the sidewalks' height
+        DBlock(Ground, D(Q0 - 2.f, LY0, -300.f), D(D4LaneEnd, LY1, CurbH), DaySetts);
+        DBlock(Ground, D(AX0, DInnerY, -300.f), D(AX1, LY0, CurbH), DaySetts);
+        DBlock(Ground, D(AX0, LY1, -300.f), D(AX1, 15600.f, CurbH), DaySetts);
+
+        const FColor Galv = DK(DPaint, .24f, .25f, .26f), Board = DK(DCard, .46f, .33f, .19f), Tarp = DK(DPaint, .07f, .17f, .42f);
+        // A scaffold on the face Fa from U0 to U1, up to TopZ (its top deck level with the parapet): decks out 130 cm at even
+        // heights, each reached by a ladder against the deck's outer edge at alternate ends, standing on a short landing of the
+        // deck below (the street for the first); tube standards, ledgers and braces; toe boards and rails (gaps at the
+        // ladders); blue tarps on some bays. Its way up goes into DayRoutes (Way, to be continued by the caller).
+        auto Scaffold = [&](const FFacade& Fa, float U0, float U1, float TopZ, TArray<FEscapeStep>& Way)
+        {
+            constexpr float Dep = 130.f;
+            const int32 Decks = FMath::Max(2, FMath::RoundToInt((TopZ - CurbH) / 380.f));
+            auto Zk = [&](int32 K) { return K == 0 ? CurbH : CurbH + (TopZ - CurbH) * K / Decks; };
+            auto Uk = [&](int32 K) { return (K % 2) ? U1 - 55.f : U0 + 55.f; };   // ladder K, up to deck K
+            const FVector Z0(0, 0, 0);
+            // standards and their ledgers and transoms
+            for (float U = U0; U <= U1 + 1.f; U += (U1 - U0) / FMath::Max(1, FMath::RoundToInt((U1 - U0) / 210.f)))
+            {
+                for (const float O : {6.f, Dep - 4.f}) DBar(Props, Fa.P(U, O, 0.f), Fa.P(U, O, TopZ + 105.f), 5.f, Galv);
+                for (int32 K = 1; K <= Decks; ++K) DBar(Props, Fa.P(U, 6.f, Zk(K) - 8.f), Fa.P(U, Dep - 4.f, Zk(K) - 8.f), 4.f, Galv);
+            }
+            const int32 Bays = FMath::Max(1, FMath::RoundToInt((U1 - U0) / 210.f));
+            const float Bw = (U1 - U0) / Bays;
+            for (int32 K = 1; K <= Decks; ++K)
+            {
+                const float Z = Zk(K);
+                for (const float O : {6.f, Dep - 4.f}) DBar(Props, Fa.P(U0, O, Z - 8.f), Fa.P(U1, O, Z - 8.f), 4.f, Galv);
+                // the deck: boards along it, a toe board on its outer edge
+                for (float O = 2.f; O < Dep - 1.f; O += 26.f) DBlock(Props, Fa.P(U0 - 20.f, O, Z - 5.f), Fa.P(U1 + 20.f, FMath::Min(O + 24.f, Dep), Z), Board);
+                // the landing for the ladder up from here (out beyond the outer edge)
+                if (K < Decks) { const float U = Uk(K + 1); DBlock(Props, Fa.P(U - 48.f, Dep - 2.f, Z - 5.f), Fa.P(U + 48.f, Dep + 62.f, Z), Board); }
+                // rails on the outer edge, gaps where a ladder arrives and where one leaves
+                TArray<FVector2D> Gaps = {FVector2D(Uk(K) - 42.f, Uk(K) + 42.f)};
+                if (K < Decks) Gaps.Add(FVector2D(Uk(K + 1) - 42.f, Uk(K + 1) + 42.f));
+                Gaps.Sort([](const FVector2D& A, const FVector2D& B) { return A.X < B.X; });
+                float A = U0 - 20.f;
+                for (const FVector2D& G : Gaps)
+                {
+                    if (G.X - A > 20.f) for (const float H : {48.f, 98.f}) DBar(Props, Fa.P(A, Dep - 4.f, Z + H), Fa.P(G.X, Dep - 4.f, Z + H), 4.f, Galv);
+                    A = FMath::Max(A, G.Y);
+                }
+                if (U1 + 20.f - A > 20.f) for (const float H : {48.f, 98.f}) DBar(Props, Fa.P(A, Dep - 4.f, Z + H), Fa.P(U1 + 20.f, Dep - 4.f, Z + H), 4.f, Galv);
+                for (const float U : {U0 - 20.f, U1 + 20.f}) for (const float H : {48.f, 98.f}) DBar(Props, Fa.P(U, 0.f, Z + H), Fa.P(U, Dep, Z + H), 4.f, Galv);
+                DBlock(Walls, Fa.P(U0 - 20.f, Dep - 6.f, Z), Fa.P(U1 + 20.f, Dep - 3.f, Z + 15.f), Board);
+                // braces across some bays of the outer face; tarps over others
+                for (int32 B = 0; B < Bays; ++B)
+                {
+                    const float Ua = U0 + B * Bw, Ub = Ua + Bw;
+                    const bool bLadderBay = (Uk(K) > Ua - 50.f && Uk(K) < Ub + 50.f) || (K < Decks && Uk(K + 1) > Ua - 50.f && Uk(K + 1) < Ub + 50.f);
+                    if (K < Decks && !bLadderBay && (B * 3 + K) % 4 == 1)
+                    {
+                        const FVector P0 = Fa.P(Ua + 6.f, Dep + 2.f, Z + 112.f), P1 = Fa.P(Ub - 6.f, Dep + 2.f, Z + 112.f), P2 = Fa.P(Ub - 6.f, Dep + 6.f, Zk(K + 1) - 14.f), P3 = Fa.P(Ua + 6.f, Dep + 6.f, Zk(K + 1) - 14.f);
+                        Walls.Face(P0, P1, P2, P3, Fa.Out, Tarp); Walls.Face(P0 - Fa.Out, P1 - Fa.Out, P2 - Fa.Out, P3 - Fa.Out, -Fa.Out, Tarp);
+                    }
+                    else if (K < Decks && !bLadderBay && (B + K) % 3 == 0) DBar(Props, Fa.P(Ua, Dep + 1.f, Z + 10.f), Fa.P(Ub, Dep + 1.f, Zk(K + 1) - 10.f), 3.f, Galv);
+                }
+            }
+            // the ladders, and the way up them
+            Way.Add({Fa.P(Uk(1), Dep + 110.f, CurbH)});
+            for (int32 K = 1; K <= Decks; ++K)
+            {
+                const float U = Uk(K);
+                if (K > 1) Way.Add({Fa.P(U, Dep + 45.f, Zk(K - 1))});   // (out on the landing, past the ladder's line)
+                AddLadder(Walls, Fa.P(U, Dep + 20.5f, Zk(K - 1)), Fa.Out, Zk(K), Fa.P(U, Dep, Zk(K)));
+                Way.Add({Fa.P(U, Dep + 20.5f, Zk(K - 1)), Fa.Out, Zk(K)});
+            }
+            ++Scaffolds;
+        };
+        // A plank bridge between two parapets (A to B, day-local, at the parapets' top), 70 cm wide, a rail along one side;
+        // and timber wedges up onto each parapet from its roof (he cannot step 30 cm)
+        auto Plank = [&](const FVector& A, const FVector& B, float RoofZ)
+        {
+            const FVector Dir = (B - A).GetSafeNormal2D(), Side(-Dir.Y, Dir.X, 0.f);
+            for (const float S : {-24.f, 0.f, 24.f}) DBlock(Props, D(0, 0, 0) + A - Dir * 10.f + Side * (S - 11.f) - FVector(0, 0, 6.f), D(0, 0, 0) + B + Dir * 10.f + Side * (S + 11.f), Board);
+            const float Len = static_cast<float>(FVector::Dist2D(A, B));
+            for (float T = 0.f; T <= Len + 1.f; T += FMath::Max(120.f, Len / FMath::Max(1.f, FMath::RoundToFloat(Len / 160.f))))
+                DBar(Props, DayAt + A + Dir * T + Side * 36.f, DayAt + A + Dir * T + Side * 36.f + FVector(0, 0, 100.f), 4.f, Galv);
+            for (const float H : {50.f, 100.f}) DBar(Props, DayAt + A + Side * 36.f + FVector(0, 0, H), DayAt + B + Side * 36.f + FVector(0, 0, H), 4.f, Galv);
+            for (const float Sg : {-1.f, 1.f})
+            {
+                const FVector End = Sg < 0 ? A - Dir * 8.f : B + Dir * 8.f, Foot = End + Dir * Sg * 130.f;
+                const FVector P0 = DayAt + End + Side * 40.f, P1 = DayAt + End - Side * 40.f, P2 = DayAt + FVector(Foot.X, Foot.Y, RoofZ) - Side * 40.f, P3 = DayAt + FVector(Foot.X, Foot.Y, RoofZ) + Side * 40.f;
+                Props.Face(P0, P1, P2, P3, (FVector::UpVector + Dir * Sg * (Par / 130.f)).GetSafeNormal(), Board);
+            }
+            ++Links;
+        };
+        // The scaffold on the south-west walk-up (lot 2) up to its roof, then the roof round: a plank over the alley to lot 3,
+        // one over the lane to lot 9, one back over the alley to lot 8
+        {
+            const float H = RoofH(4);
+            TArray<FEscapeStep>& Way = DayRoutes.AddDefaulted_GetRef();
+            const FFacade& Fa = QF[2];
+            Scaffold(Fa, 140.f, Fa.W - 140.f, H + Par, Way);
+            Way.Add({Fa.P(Fa.W * .5f, 40.f, H + Par)});
+            Way.Add({Fa.P(Fa.W * .5f, -320.f, H)});
+            Plank(FVector(AX0 - 25.f, 9500.f, H + Par), FVector(AX1 + 25.f, 9500.f, H + Par), H);
+            Plank(FVector(12050.f, LY0 - 25.f, H + Par), FVector(12050.f, LY1 + 25.f, H + Par), H);
+            Plank(FVector(AX1 + 25.f, 13500.f, H + Par), FVector(AX0 - 25.f, 13500.f, H + Par), H);
+            for (const FVector& P : {FVector(AX0 - 260.f, 9500.f, H), FVector(AX1 + 260.f, 9500.f, H), FVector(12050.f, LY0 - 260.f, H), FVector(12050.f, LY1 + 260.f, H),
+                                     FVector(AX1 + 260.f, 13500.f, H), FVector(AX0 - 260.f, 13500.f, H)})
+                Way.Add({DayAt + P});
+        }
+        // two more scaffolds: on the low north-west walk-up's front (lot 7) and up the alley side of lot 3
+        {
+            TArray<FEscapeStep>& Way = DayRoutes.AddDefaulted_GetRef();
+            const FFacade& Fa = QF[7];
+            Scaffold(Fa, 120.f, Fa.W - 120.f, RoofH(3) + Par, Way);
+            Way.Add({Fa.P(Fa.W * .5f, 40.f, RoofH(3) + Par)});
+        }
+        {
+            // (lot 3's alley side: its own frame, the face at X = AX1 looking -X into the alley)
+            FFacade Fa; Fa.Face0 = D(AX1, 7700.f, 0.f); Fa.Along = FVector(0, 1, 0); Fa.Out = FVector(-1, 0, 0); Fa.W = 1500.f;   // (clear of the plank at Y 9500)
+            TArray<FEscapeStep>& Way = DayRoutes.AddDefaulted_GetRef();
+            Scaffold(Fa, 0.f, Fa.W, RoofH(4) + Par, Way);
+            Way.Add({Fa.P(Fa.W * .5f, 40.f, RoofH(4) + Par)});
+        }
+        // the alley: crates in stacks, two dumpsters, drainpipes; wall lamps along the lane; AC units on the walls
+        {
+            FRandomStream C(1211);
+            const FColor Crate = DK(DCard, .5f, .37f, .22f), Bin = DK(DPaint, .1f, .2f, .16f);
+            for (const FVector2D& At : {FVector2D(11120.f, 8300.f), FVector2D(11380.f, 10350.f), FVector2D(11130.f, 10150.f), FVector2D(11370.f, 12800.f), FVector2D(11140.f, 14400.f), FVector2D(11360.f, 15200.f)})
+            {
+                const int32 N = C.RandRange(1, 3);
+                for (int32 K = 0; K < N; ++K)
+                {
+                    const float S = C.FRandRange(34.f, 46.f), Z = CurbH + (K == 2 ? 2 * S : K == 1 ? 0.f : 0.f) + (K == 2 ? 0.f : 0.f);
+                    const FVector Cc = D(At.X + (K == 1 ? C.FRandRange(-90.f, 90.f) : 0.f), At.Y + (K == 1 ? (C.FRand() < .5f ? -1.f : 1.f) * 95.f : 0.f), Z + S);
+                    Props.Box(Cc, FVector(S, S, S), C.FRandRange(-12.f, 12.f), Crate);
+                    for (const float Hh : {-.6f, .6f}) Walls.Box(Cc + FVector(0, 0, Hh * S), FVector(S + 1.f, S + 1.f, 3.f), 0.f, DK(DCard, .3f, .21f, .12f));
+                }
+            }
+            for (const FVector2D& At : {FVector2D(11140.f, 9700.f), FVector2D(11360.f, 14000.f)})
+            {
+                DBlock(Props, D(At.X - 65.f, At.Y - 110.f, CurbH), D(At.X + 65.f, At.Y + 110.f, CurbH + 125.f), Bin);
+                DBlock(Walls, D(At.X - 70.f, At.Y - 115.f, CurbH + 122.f), D(At.X + 70.f, At.Y + 115.f, CurbH + 130.f), DK(DPaint, .05f, .1f, .08f));
+            }
+            for (const FVector2D& At : {FVector2D(AX0 - 6.f, 9000.f), FVector2D(AX1 + 6.f, 13000.f), FVector2D(AX0 - 6.f, 14800.f)})
+                DBar(Walls, D(At.X, At.Y, 0.f), D(At.X, At.Y, 1900.f), 9.f, DK(DPaint, .2f, .21f, .22f));
+            for (float X = 8600.f; X < D4LaneEnd - 300.f; X += 1500.f)
+                for (const float Sd : {-1.f, 1.f})
+                {
+                    const float Y = Sd < 0 ? LY0 : LY1, Yo = Y - Sd * 46.f;
+                    if (X > AX0 - 200.f && X < AX1 + 200.f) continue;
+                    DBar(Props, D(X, Y, 560.f), D(X, Yo, 560.f), 3.f, DayIron);
+                    const FVector2D Shade[] = {{0.f, 18.f}, {6.f, 17.f}, {20.f, 4.f}, {22.f, 0.f}};
+                    Props.Lathe(D(X, Yo, 538.f), Shade, 10, DayIron);
+                    DCan(Props, D(X, Yo, 534.f), 12.f, 4.f, 8, DayLantern);
+                    AddLamp(D(X, Yo - Sd * 10.f, 510.f), 45.f, 700.f, false);
+                    // an AC unit on the wall one floor up
+                    DBlock(Props, D(X + 420.f, Y - Sd * 2.f, 800.f), D(X + 520.f, Y - Sd * 62.f, 870.f), DK(DPaint, .62f, .63f, .62f));
+                }
+            // roof gardens: maples in planters on the two walk-ups without a route over them, AC units and a water tower
+            Tree(D(9550.f, 9300.f, RoofH(3)), 1);
+            Tree(D(13150.f, 9200.f, RoofH(3)), 1);
+            Planter(D(9650.f, 13600.f, RoofH(3)), FVector(1, 0, 0), FVector(0, 1, 0), 260.f, 50.f);
+            for (const FVector2D& At : {FVector2D(10400.f, 9000.f), FVector2D(12300.f, 8600.f), FVector2D(10500.f, 14600.f), FVector2D(12000.f, 14800.f)})
+            {
+                const FVector Ac = D(At.X, At.Y, RoofH(4));
+                DBlock(Props, Ac - FVector(60.f, 45.f, 0.f), Ac + FVector(60.f, 45.f, 75.f), DK(DPaint, .62f, .63f, .62f));
+                DCan(Props, Ac + FVector(0, 0, 75.f), 30.f, 4.f, 10, DayIron);
+            }
+            {
+                const FVector Tw = D(13050.f, 14700.f, RoofH(6));
+                for (const FVector2D Lg : {FVector2D(-130, -130), FVector2D(130, -130), FVector2D(130, 130), FVector2D(-130, 130)})
+                    DBar(Props, Tw + FVector(Lg.X, Lg.Y, 0), Tw + FVector(Lg.X * .8f, Lg.Y * .8f, 380.f), 10.f, DayIron);
+                DCan(Props, Tw + FVector(0, 0, 380.f), 190.f, 420.f, 16, DK(DCard, .3f, .2f, .14f));
+                const FVector2D Cone[] = {{0.f, 560.f}, {205.f, 420.f}, {205.f, 410.f}};
+                Props.Lathe(Tw + FVector(0, 0, 400.f), Cone, 16, DayIron);
+            }
+        }
+    }
     // the fountain's splash, looping, heard across the plaza
     if (USoundWave* Splash = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_FeyFalls_00.SFX_FeyFalls_00")))
     {
@@ -639,7 +841,8 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
         UGameplayStatics::SpawnSoundAttached(Splash, RootComponent, NAME_None, FountainAt + FVector(0, 0, 150.f), EAttachLocation::KeepRelativeOffset, false, .3f, 1.15f, 0.f, Att);
     }
     else ++Missing;
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_BUILT lots=%d posts=%d trees=%d doors=%d planters=%d lamps=%d banners=%d arcades=%d"), DayLots, Posts, DayTrees, Doors, Planters, Lamps.Num() - Lamps0, Banners, Arcades);
+    DayLots = Lots - Lots0;
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_BUILT lots=%d posts=%d trees=%d doors=%d planters=%d lamps=%d banners=%d arcades=%d scaffolds=%d links=%d routes=%d"), DayLots, Posts, DayTrees, Doors, Planters, Lamps.Num() - Lamps0, Banners, Arcades, Scaffolds, Links, DayRoutes.Num());
 }
 
 void ACitySetting::SetDay(bool bOn)

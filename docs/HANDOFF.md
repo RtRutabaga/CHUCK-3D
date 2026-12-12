@@ -61,7 +61,11 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     and its bridge) and the fountain plaza (three-tier fountain with water and sound, arcaded fronts, maples, benches);
     spot City Day Plaza. Package verified (`Local/verify-package-20261211-110402.log`: VERIFIED_ALL; smoke passed on its
     retry) and promoted as **ArchPlaza**. Not played by hand.
-  - **Not yet built:** day city D4-D6, its climbing, people, traffic, Animal Control, police and summits.
+  - **D4 (December 11, evening):** the scaffold quarter (walk-ups round a lane and crate alley, three climbable
+    scaffolds, plank bridges joining four roofs; spot City Day Scaffolds; trial `-ChuckEscapeDay`, step cityQuarter).
+    Package verified (`Local/verify-package-20261211-170817.log`: 65 steps, VERIFIED_ALL; feyLife passed on its retry)
+    and promoted as **ScaffoldQuarter**. Not played by hand.
+  - **Not yet built:** day city D5-D6 (crane summit next), its climbing, people, traffic, Animal Control, police and summits.
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
     on its retry) and promoted as **SewerCanal**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).
