@@ -651,7 +651,7 @@ Step 'cityDay' {
 $dayLog=Join-Path $evidence ('verify-city-day-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $dayProcess=Start-Game @('-ChuckChultTest','-ChuckCityDayTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$dayLog+'"'))
 if($dayProcess.ExitCode -or
-   !(Select-String -LiteralPath $dayLog -Pattern 'CHUCK_CITY_DAY_TEST failures=0 climbed=1 day=1 music=1 ground=1 fell=1 back=1 lots=\d+ plaza=1' -Quiet) -or
+   !(Select-String -LiteralPath $dayLog -Pattern 'CHUCK_CITY_DAY_TEST failures=0 climbed=1 day=1 music=1 ground=1 fell=1 back=1 lots=\d+ plaza=1 vista=1 down=1' -Quiet) -or
    !(Test-AtLeast $dayLog 'CHUCK_CITY_DAY_BUILT lots=(\d+) posts=(\d+) trees=(\d+) .* banners=(\d+) arcades=(\d+)' @{1=30;2=25;3=20;4=6;5=3})) {
     throw "City day verification failed. Inspect $dayLog"
 }
@@ -663,9 +663,23 @@ $quarterLog=Join-Path $evidence ('verify-city-quarter-'+(Get-Date -Format 'yyyyM
 $quarterProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeDay','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$quarterLog+'"'))
 if($quarterProcess.ExitCode -or
    !(Select-String -LiteralPath $quarterLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=(\d+) reached=\1' -Quiet) -or
-   !(Test-AtLeast $quarterLog 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=(\d+)' @{1=3}) -or
-   !(Test-AtLeast $quarterLog 'CHUCK_CITY_DAY_BUILT .* scaffolds=(\d+) links=(\d+)' @{1=3;2=3})) {
+   !(Test-AtLeast $quarterLog 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=(\d+)' @{1=5}) -or
+   !(Select-String -LiteralPath $quarterLog -Pattern 'CHUCK_CITY_ESCAPE route=\d+ reached=1 .*chains=[2-9]' -Quiet) -or
+   !(Test-AtLeast $quarterLog 'CHUCK_CITY_DAY_BUILT .* scaffolds=(\d+) links=(\d+) routes=\d+ cranes=(\d+)' @{1=4;2=3;3=1})) {
     throw "City scaffold quarter verification failed. Inspect $quarterLog"
+}
+}
+# (2026-12-12) The sewer's storm drain: the run from the reach to the manhole's landing (three chained wall runs over the
+# Astral, the steam main, the catwalk, the gates, the 9.7 m chimney) with its traps held, then each trap tried on him (a
+# steam jet, a bucket, a gate stood under hurt him; rolled under a dropping gate he comes out unhurt).
+Step 'citySewerRun' {
+$sewerRunLog=Join-Path $evidence ('verify-city-sewer-run-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$sewerRunProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeSewer','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$sewerRunLog+'"'))
+if($sewerRunProcess.ExitCode -or
+   !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=1 reached=1 done=1 probes_failed=0' -Quiet) -or
+   !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE route=\d+ reached=1 .*chains=[1-9]' -Quiet) -or
+   !(Test-AtLeast $sewerRunLog 'CHUCK_CITY_SEWER_RUN pits=(\d+) vents=(\d+) swings=(\d+) gates=(\d+)' @{1=3;2=5;3=3;4=2})) {
+    throw "City sewer run verification failed. Inspect $sewerRunLog"
 }
 }
 Step 'phleg' {

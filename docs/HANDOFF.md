@@ -65,7 +65,19 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     scaffolds, plank bridges joining four roofs; spot City Day Scaffolds; trial `-ChuckEscapeDay`, step cityQuarter).
     Package verified (`Local/verify-package-20261211-170817.log`: 65 steps, VERIFIED_ALL; feyLife passed on its retry)
     and promoted as **ScaffoldQuarter**. Not played by hand.
-  - **Not yet built:** day city D5-D6 (crane summit next), its climbing, people, traffic, Animal Control, police and summits.
+  - **The user's notes and the crane (December 12):** the vista's death loop fixed, leaf and window shimmer fixed, paws IK'd
+    onto the tricycle's grips, a tricycle in the plaza, the manhole open both ways with no fade; then building order 4:
+    the chasm east of D4 crossed only by chained wall runs along standing party walls, the building site and the tower
+    crane (scaffold, beam leap, mast ladder; the fifth summit); spot City Day Building Site. See the Claude handoff for
+    the package and promotion.
+  - **The overnight list (December 12):** full railings on every sewer bridge after the first; the homeless man sits
+    knees up with his feet planted out in front (his heels were jammed against his seat); new kits `BusinessmanAsian` and
+    `BusinesswomanCaucasian` (half of each in the city); the storm drain (`CitySewer.cpp` `BuildSewerRun`, a sewer run
+    like the temple's: three pits over the Astral crossed by side wall runs, scalding steam vents on a beat, swinging
+    dredge buckets over a catwalk, sluice gates to roll under, a 9.7 m wall-jump chimney to the manhole's landing; spot
+    City Sewer Storm Drain); the shaft's ladder rusted away at its foot, so the drain is the way up; eight people and
+    cigarettes in the day city. Verify step `citySewerRun`.
+  - **Not yet built:** day city D5-D6 and their summits, traffic, Animal Control and police by day.
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
     on its retry) and promoted as **SewerCanal**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).

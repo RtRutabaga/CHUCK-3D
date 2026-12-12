@@ -1,0 +1,14 @@
+# The city's people after the user's notes of 2026-12-12: the homeless man's legs, the Asian businessmen and Caucasian
+# businesswomen, the day city's people. Tools/Take-Shots.ps1 Tools/shots/city-people.txt
+at CityArrival
+origin city
+wait 8
+fov 60
+shot HomelessFront 3800 10250 95  3800 10600 45
+shot HomelessSide 4120 10420 80  3800 10600 45
+shot JazzManAsian 2600 8900 175  2600 8550 150
+shot N1WomanCaucasian -4200 -600 170  -4200 -950 145
+shot N4WomanCaucasian 9350 7300 170  9050 7300 145
+shot DayManAsian -243200 -900 175  -243200 -1250 150
+shot DayWomanCaucasian -248800 950 175  -248800 1300 150
+shot DayPlaza -242600 9000 400  -241000 12000 120

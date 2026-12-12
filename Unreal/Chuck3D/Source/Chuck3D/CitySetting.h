@@ -79,7 +79,7 @@ namespace City
     constexpr float DRoadHalf = 900.f, DWalkOut = 1600.f, D1X0 = -12000.f, D1X1 = 12000.f, D1BridgeX = 9000.f;
     constexpr float DRowX0 = -15000.f, DRowX1 = 15000.f, DInnerY = 7600.f;
     /** Where he climbs out of the sewer (day-local, the manhole on D1's south sidewalk) and the first day spot. */
-    const FVector DayManhole(-6000.f, -1250.f, CurbH);
+    const FVector DayManhole(-6000.f, -1130.f, CurbH);   // (2026-12-12: 120 cm toward the road, its chamber under the sidewalk)
     const FVector DaySpotAt(-5700.f, -1250.f, CurbH);
     // (2026-12-11) D2 and D3: the civic building and its terrace on D2's east; the double arch across D2's north end; the plaza
     // north of it round its fountain; the lane east out of the plaza toward D4 (the Astral past DLaneEndX until D4 is built)
@@ -92,6 +92,11 @@ namespace City
     // D4LaneEnd
     constexpr float D4X0 = 8000.f, D4LaneY0 = 10800.f, D4LaneY1 = 12200.f, D4LaneEnd = 14200.f, D4AlleyX0 = 11000.f, D4AlleyX1 = 11500.f;
     const FVector DayQuarterSpot(9000.f, 11500.f, CurbH);
+    // (2026-12-12) the building site east of D4 across the Astral (building order 4: the crane summit), an island; the
+    // party walls over the chasm between; the crane's mast
+    constexpr float SiteX0 = 15500.f, SiteX1 = 19500.f, SiteY0 = 8800.f, SiteY1 = 14200.f, PartyY = 11500.f, PartyHalfGap = 90.f;
+    const FVector DaySiteSpot(15900.f, 11000.f, CurbH);
+    const FVector CraneMast(18900.f, 11500.f, CurbH);
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
 }
 
@@ -105,6 +110,10 @@ bool InCityDay(const FVector& World);
 bool CitySewerExitClimbed(const FVector& World);
 /** (2026-12-09) Down the works pit's open shaft or in the tunnel under it: below the void's height, and not a fall to death. */
 bool InCitySewer(const FVector& World);
+/** (2026-12-12) The manhole's chamber frames (city local): the sewer's and the day city's; and whether he is in either. */
+FVector CityManholeSewer();
+FVector CityManholeDay();
+bool InCityManhole(const FVector& World, bool bDayCity, FVector* Rel = nullptr);
 /** (2026-12-09) In the sewer and under its walks' level: in its water (a fall, CITY.md). Feet in world space. */
 bool CitySewerWaterSwallows(const FVector& FeetWorld);
 float CitySewerWalkZ();
@@ -173,6 +182,7 @@ public:
     bool IsDay() const { return bDay; }
     int32 GetDayLots() const { return DayLots; }
     int32 GetClimbOuts() const { return ClimbOuts; }
+    int32 GetClimbDowns() const { return ClimbDowns; }
 private:
     UPROPERTY() class UExponentialHeightFogComponent* Fog = nullptr;
     UPROPERTY() class UDirectionalLightComponent* Moon = nullptr;
@@ -180,7 +190,7 @@ private:
     UPROPERTY() class UPostProcessComponent* PostFx = nullptr;
     UPROPERTY() UMaterialInstanceDynamic* SkyMid = nullptr;
     bool bDay = false;
-    int32 DayLots = 0, ClimbOuts = 0;
+    int32 DayLots = 0, ClimbOuts = 0, ClimbDowns = 0;
     float ClimbOutAt = -1.f;
     /** (2026-12-10, CityDay.cpp) The day city: D1 and the first of D2, its towers, the skybridge, the Astral breaks. */
     void BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Leaves, FMapSurf& Astral, FMapSurf& Water, FMapSurf& Falls);
@@ -218,6 +228,9 @@ private:
     void PlaceSewerRats();
     /** (2026-12-10, CITY.md S4) The alligator's reach east of the cistern (CitySewer.cpp BuildReach), and its alligator. */
     void BuildReach(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge);
+    // (2026-12-12) The manhole's chamber, the same in the sewer and under the day city's open manhole (rel to O: the middle of
+    // its north wall at the street's level); as he climbs he is moved from one to the other where they look alike.
+    void BuildManhole(FMapSurf& S, FMapSurf& Look, const FVector& O, bool bDayCity);
     void PlaceGator();
     void TickSludge(float Dt);
 public:
@@ -233,9 +246,12 @@ public:
     const TArray<FSewerWay>& GetStonesRoute() const { return StonesRoute; }
     class ACityAlligator* GetGator() const { return Gator; }
     class ACityTrike* GetTrike() const { return Trike; }
+    class ACityTrike* GetDayTrike() const { return DayTrike; }
     /** (2026-12-10) Each fire escape's way up (local): from the street to its drop ladder, up the stairs landing by landing, to
      *  its roof ladder and onto the roof. A step with LadderOut set is a ladder whose foot is P, climbed to Top. */
-    struct FEscapeStep { FVector P = FVector::ZeroVector; FVector LadderOut = FVector::ZeroVector; float Top = 0.f; };
+    // (2026-12-12) Move: 0 walk (or a ladder, by LadderOut); 1 a running leap from Edge to P; 2 a side wall run from Edge,
+    // a kick across to the facing wall (a chained run), down at P
+    struct FEscapeStep { FVector P = FVector::ZeroVector; FVector LadderOut = FVector::ZeroVector; float Top = 0.f; uint8 Move = 0; FVector Edge = FVector::ZeroVector; };
     const TArray<TArray<FEscapeStep>>& GetEscapeRoutes() const { return EscapeRoutes; }
     const TArray<TArray<FEscapeStep>>& GetDayRoutes() const { return DayRoutes; }   // (2026-12-11, D4's scaffolds and rooftop links)
     int32 GetSludgeBurns() const { return SludgeBurns; }
@@ -252,6 +268,7 @@ private:
     UPROPERTY() TArray<class AEnemyRat*> SewerRats;
     UPROPERTY() class ACityAlligator* Gator = nullptr;
     UPROPERTY() class ACityTrike* Trike = nullptr;
+    UPROPERTY() class ACityTrike* DayTrike = nullptr;   // (2026-12-12) the day city's, in the plaza
     UPROPERTY() class ACityTraffic* Traffic = nullptr;
     UPROPERTY() class ACityAwnings* Awnings = nullptr;
     TArray<FVector> CigPockets;   // (local, on the surface)
@@ -294,6 +311,22 @@ private:
     void BuildDressing(FMapSurf& S, FMapSurf& Solid, FMapSurf& Neon, FMapSurf& Leaves, FMapSurf& TagSurf);
     void AddColorLamp(const FVector& Local, const FLinearColor& Col, float Intensity, float Radius);
     void TickSteam(float Dt);
+    // (2026-12-12, CitySewer.cpp) the storm drain's run from the reach up to the manhole's landing, and its traps
+    void BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep);
+    void TickSewerRun(float Dt);
+    struct FRunVent { FVector Nozzle = FVector::ZeroVector, Dir = FVector::ZeroVector; float Offset = 0.f; };
+    struct FRunSwing { UProceduralMeshComponent* Mesh = nullptr; FVector Pivot = FVector::ZeroVector; float Offset = 0.f; };
+    struct FRunGate { UProceduralMeshComponent* Mesh = nullptr; float Y = 0.f, Offset = 0.f, LastBottom = 0.f; };
+    TArray<FRunVent> RunVents; TArray<FRunSwing> RunSwings; TArray<FRunGate> RunGates;
+    float RunClock = 0.f, RunPuffClock = 0.f, RunHitWait = 0.f;
+public:
+    bool bRunPaused = false;   // (the route trial: traps held still)
+    int32 RunSteamHits = 0, RunSwingHits = 0, RunGateHits = 0;
+    static FVector SewerRunChimneyFoot();
+    bool IsRunGateDropping(int32 I) const;
+    const TArray<FEscapeStep>& GetSewerRunRoute() const { return SewerRunRoute; }
+private:
+    TArray<FEscapeStep> SewerRunRoute;
     struct FSewerTag { FVector At, N; float W; };
     TArray<FSewerTag> SewerTags;   // (local) graffiti the sewer's builders asked for
     void AddSewerTags(FMapSurf& TagSurf);

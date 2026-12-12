@@ -91,7 +91,9 @@ FVector CityOrigin() { return AFallCutscene::LandingSpot() + FVector(0, -4800000
 bool InCity(const FVector& World)
 {
     const FVector L = CityLocal(World);
-    return (FMath::Abs(L.Y) < 60000.f && L.X > -60000.f && L.X < 60000.f && L.Z > -20000.f && L.Z < 400000.f) || InCityDay(World);
+    // (2026-12-12) wide round both cities: a jump off either one's edge toward the far towers fell outside this, and the
+    // respawn then put him at the (hidden, floorless) dock, dying again for ever
+    return (FMath::Abs(L.Y) < 200000.f && L.X > -400000.f && L.X < 200000.f && L.Z > -60000.f && L.Z < 400000.f) || InCityDay(World);
 }
 // (2026-12-08) The night city (0); the sewer (1, since 2026-12-09: under ground in its bounds); the day city (2) when it is built.
 int32 CityMusicPart(const FVector& World) { return InCityDay(World) ? 2 : InCitySewer(World) && CityLocal(World).Z < -150.f ? 1 : InCity(World) ? 0 : -1; }
@@ -193,6 +195,7 @@ void ACitySetting::Build()
     BuildSewer(Sewer, SewerLook, SewerWater, SewerFalls);
     BuildToxicWorks(Sewer, SewerLook, SewerSludge, SewerDeep);   // (2026-12-10, S3)
     BuildReach(Sewer, SewerLook, SewerSludge);                   // (2026-12-10, S4: the alligator's reach)
+    BuildSewerRun(Sewer, SewerLook, SewerDeep);                  // (2026-12-12, the storm drain up to the manhole)
     // (2026-12-10, the user: the works "too dark to complete") a soft warm fill over every third point of the way through the
     // works and the cistern's landings, so each next landing reads
     for (int32 I = 0; I < WorksRoute.Num(); I += 3) { AddColorLamp(WorksRoute[I].P + FVector(0, 0, 280.f), FLinearColor(1.f, .82f, .6f), 22.f, 950.f); Lamps.Last()->SetSourceRadius(0.f); Lamps.Last()->SetSpecularScale(0.f); }
@@ -268,9 +271,17 @@ void ACitySetting::Build()
     // (2026-12-10, the user: "build a tricycle 'mount' for Chuck in city ally") a child's tricycle left in N3's east alley,
     // near its N1 end, facing up the alley
     Trike = ACityTrike::PlaceAt(GetWorld(), CityWorld(FVector(3000.f - 60.f, WalkOut + 420.f, CurbH + 200.f)), 90.f);
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"));
+    // (2026-12-12, the user: "I want a tricycle in day city") another, by the plaza's south-west bench, facing the fountain
+    DayTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + FVector(-1500.f, 9700.f, CurbH + 200.f)), 48.f);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s day=%d"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"), DayTrike != nullptr);
     // (2026-12-09) The night city's single cigarettes: fire-escape tops, each summit's top, the awning chain's roof, the tunnel.
     for (const FCitySummit& Sm : Summits) CigPockets.Add(Sm.Stand + FVector(0, 0, 0));
+    // (2026-12-12, CITY.md building order 5) the day city's: one at the end of every day climb (scaffold tops, the far roof, the
+    // building site past the party walls; the crane's is its summit's), one on the sewer's storm-drain landing past the chimney
+    for (const TArray<FEscapeStep>& Way : DayRoutes)
+        if (Way.Num() && !CigPockets.ContainsByPredicate([&](const FVector& C) { return FVector::Dist(C, Way.Last().P) < 150.f; }))
+            CigPockets.Add(Way.Last().P + FVector(25.f, 15.f, 0.f));
+    if (SewerRunRoute.Num()) CigPockets.Add(SewerRunRoute.Last().P + FVector(-40.f, -60.f, 0.f));
     for (const FVector& P : CigPockets)
         // (2026-12-10, the user: cigarettes "float off of the ground") spawned with no throw they count as landed where they
         // appear, so they appear on the spot itself (they were 30 cm over it), lying flat
@@ -1285,10 +1296,12 @@ const TArray<FCitySpot>& CitySpots()
         {TEXT("CitySewerJumps"), TEXT("City Sewer Cistern"), FVector(10000.f, 8700.f, -1250.f), -90.f},
         // (2026-12-10) S4's: inside the alligator's reach, on its landing by the cistern's passage
         {TEXT("CitySewerReach"), TEXT("City Sewer Reach"), FVector(12800.f, 5200.f, -1300.f), 0.f},
+        {TEXT("CitySewerDrain"), TEXT("City Sewer Storm Drain"), FVector(15910.f, 7250.f, -1300.f), 90.f},   // (2026-12-12) at its door
         // (2026-12-10) the day city's (CityDay.cpp): D1, by the manhole he climbs out of
         {TEXT("CityDayAvenue"), TEXT("City Day Avenue"), DayAt + DaySpotAt, 0.f},
         {TEXT("CityDayPlaza"), TEXT("City Day Plaza"), DayAt + DayPlazaSpot, 90.f},   // (2026-12-11) D3, south of the fountain
         {TEXT("CityDayQuarter"), TEXT("City Day Scaffolds"), DayAt + DayQuarterSpot, 0.f},   // (2026-12-11) D4, in its lane
+        {TEXT("CityDaySite"), TEXT("City Day Building Site"), DayAt + DaySiteSpot, 0.f},   // (2026-12-12) across the party walls
     };
     return Spots;
 }
@@ -1308,12 +1321,16 @@ FVector CityRespawn(const FVector& World)
     // The place he was in: past the highway, the yard; on it, its west side; otherwise the nearest spot this side of it.
     const FVector L = CityLocal(World);
     const TArray<FCitySpot>& Every = CitySpots();
-    // (2026-12-10) in the day city: its nearest spot
-    if (InCityDay(World))
+    // (2026-12-10) in the day city: its nearest spot; (2026-12-12) or anywhere off its edges (nearer it than the night city)
+    if (InCityDay(World) || L.X < DayAt.X * .5f)
     {
+        // (2026-12-12) only from the spots on his side of the chasm before the building site (no crossing it by dying), and
+        // never a summit's (high: no climb skipped)
         int32 Near = CitySpotOf(TEXT("CityDayAvenue")); double NearD = 1e30;
+        const bool bSite = L.X - DayAt.X > SiteX0 - 100.f;
         for (int32 I = 0; I < Every.Num(); ++I)
-            if (InCityDay(CityWorld(Every[I].At))) { const double D = FVector::DistSquared2D(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
+            if (InCityDay(CityWorld(Every[I].At)) && (Every[I].At.X - DayAt.X > SiteX0 - 100.f) == bSite && Every[I].At.Z < 500.f)
+            { const double D = FVector::DistSquared2D(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
         return CitySpotWorld(Near);
     }
     // (2026-12-09) in the sewer: its nearest spot (they lie along its one way through)
@@ -1572,6 +1589,7 @@ void ACitySetting::Tick(float DeltaSeconds)
     TickTrain(FMath::Min(DeltaSeconds, .1f));
     TickSludge(FMath::Min(DeltaSeconds, .1f));
     TickSteam(FMath::Min(DeltaSeconds, .1f));
+    TickSewerRun(FMath::Min(DeltaSeconds, .1f));
     TickDay(FMath::Min(DeltaSeconds, .1f));
 }
 

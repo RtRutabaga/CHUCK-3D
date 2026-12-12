@@ -473,6 +473,8 @@ public:
     /** In the air on a leap out of a run. */
     bool IsRunJumping() const { return Gait == EGait::Air && bRunJump; }
     void Recenter();
+    // (2026-12-12) Moved by Delta between two places built alike (the city's manhole): on the same ladder there, the camera with him.
+    void ShiftAcross(const FVector& Delta);
     /** True when the orbit sits in its upper (elevated) half. */
     bool IsElevated() const;
     /** Orbit look pitch (deg): -60 high, -48 elevated preset, -5 rat height, up to +30 looking up. */

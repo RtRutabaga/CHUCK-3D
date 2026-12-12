@@ -38,6 +38,8 @@ public:
     AChuckCharacter* GetRider() const { return Rider.Get(); }
     /** Where his mesh goes: the ground under the seat, turned (and leaned) with the trike. */
     FTransform GetSeatTransform() const;
+    // (2026-12-12) the grips' centres (world) and the bar's forward and up, as it steers
+    void GetGrips(FVector& Left, FVector& Right, FVector& Fwd, FVector& Up) const;
     /** The pedals' turn, 0..1 (0: his left pedal at the top). */
     float GetCrankPhase() const { return CrankPhase; }
     FVector GetHome() const { return Home; }

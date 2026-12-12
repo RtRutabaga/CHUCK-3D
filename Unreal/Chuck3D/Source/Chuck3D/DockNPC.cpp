@@ -87,7 +87,8 @@ namespace
         TEXT("/Game/Characters/Humans/PirateFencerB/SK_PirateFencerB.SK_PirateFencerB"), TEXT("/Game/Characters/Humans/Jeffries/SK_Jeffries.SK_Jeffries"),
         TEXT("/Game/Characters/Humans/PirateCaptain/SK_PirateCaptain.SK_PirateCaptain"),
         TEXT("/Game/Characters/Humans/Businessman/SK_Businessman.SK_Businessman"),
-        TEXT("/Game/Characters/Humans/Businesswoman/SK_Businesswoman.SK_Businesswoman"), TEXT("/Game/Characters/Humans/HomelessMan/SK_HomelessMan.SK_HomelessMan") };
+        TEXT("/Game/Characters/Humans/Businesswoman/SK_Businesswoman.SK_Businesswoman"), TEXT("/Game/Characters/Humans/HomelessMan/SK_HomelessMan.SK_HomelessMan"),
+        TEXT("/Game/Characters/Humans/BusinessmanAsian/SK_BusinessmanAsian.SK_BusinessmanAsian"), TEXT("/Game/Characters/Humans/BusinesswomanCaucasian/SK_BusinesswomanCaucasian.SK_BusinesswomanCaucasian") };
     static_assert(UE_ARRAY_COUNT(MeshPaths) == static_cast<int32>(EDockHuman::Count), "a mesh path for every human");
     // The sailor's pipe (component space: his feet, X forward, Y right). His
     // mouth on the model (SourceAssets/NPCs/Humans/manifest.json Sailor
@@ -1108,7 +1109,7 @@ void ADockNPC::BeginPlay()
     // The idle this person plays: the guard keeps looking about; the worker
     // and the market woman stand with weight on one leg, a hand to the hip
     // now and then (each from its own random point in the clip).
-    IdleClip = (Kind == EDockHuman::Guard || Kind == EDockHuman::GuardWoman || Kind == EDockHuman::SideGuard || Kind == EDockHuman::Dwarf || Kind == EDockHuman::Businessman || Kind == EDockHuman::Businesswoman || IsSeated()) ? ClipStandLook : ClipStandHip;   // (the commuter looks about for his bus)
+    IdleClip = (Kind == EDockHuman::Guard || Kind == EDockHuman::GuardWoman || Kind == EDockHuman::SideGuard || Kind == EDockHuman::Dwarf || Kind == EDockHuman::Businessman || Kind == EDockHuman::Businesswoman || Kind == EDockHuman::BusinessmanAsian || Kind == EDockHuman::BusinesswomanCaucasian || IsSeated()) ? ClipStandLook : ClipStandHip;   // (the commuter looks about for his bus)
     bool bClips = !BoneIndex.Contains(INDEX_NONE);
     for (const auto& Clip : Clips) bClips &= Clip && Clip->GetSkeleton();
     if (bClips)
@@ -2619,8 +2620,12 @@ void ADockNPC::PoseSeated(TArray<FTransform>& Space)
         const float KneeZ = AnkleRest + Lc * FMath::Cos(FMath::DegreesToRadians(ShinLean));
         const float Rise = static_cast<float>(Hip.Z) - KneeZ;
         const float KneeX = static_cast<float>(Hip.X) + FMath::Sqrt(FMath::Max(Lt * Lt - Rise * Rise, 1.f));
-        const FVector Ankle(KneeX + Lc * FMath::Sin(FMath::DegreesToRadians(ShinLean)), Hip.Y * 1.15f, AnkleRest);
-        TwoBone(Space, Thigh, Calf, Foot, Ankle, FVector(1.f, 0.f, .4f));
+        FVector Ankle(KneeX + Lc * FMath::Sin(FMath::DegreesToRadians(ShinLean)), Hip.Y * 1.15f, AnkleRest);
+        // (2026-12-12, the user: the homeless man's "legs are tucked in in an impossible way") sat on the ground the bench's
+        // upright shins put his heels against his seat: there, his feet are planted well out in front, knees up and a little
+        // apart, the right leg further out than the left (a slouch)
+        if (bGroundSit) Ankle = FVector(Hip.X + (Lt + Lc) * (Side == 0 ? .74f : .84f), Hip.Y * 1.6f, AnkleRest);
+        TwoBone(Space, Thigh, Calf, Foot, Ankle, bGroundSit ? FVector(.35f, Side == 0 ? .25f : -.25f, 1.f) : FVector(1.f, 0.f, .4f));
         // The foot as it stood: flat on the floor (the toes follow it).
         const int32 Count = Space.Num();
         TArray<FTransform> Local; Local.SetNum(Count);

@@ -2,6 +2,41 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 12 — Slice 4 (the crane site) and the overnight list: the sewer's storm drain, railings, people (Claude)
+
+- **Asked:** (1) the vista death loop; glitchy leaves and windows by day; paws on the trike's grips; a trike in the day
+  city; the manhole open both ways like a modern 3D game; the Astral stopping plain walking into the next part with a
+  real need for parkour (slice 4). (2) Overnight: more day city; sewer parkour like the temple run; full railings on the
+  sewer bridges after the first; the homeless man's legs; half the businesswomen Caucasian, half the businessmen Asian.
+  (3) Direction for D6 (recorded in CITY.md): chaos, PG-13, raptors attack businessmen only, a trike ride through it.
+- **Source:** `main` at fe6289ed.
+- **Done:**
+  - Fixes: `InCity` widened (vista death loop); leaf and window anti-aliasing (`create_city_assets.py`; M_CityStreet,
+    M_CityFar, M_CityLeaf rebuilt); trike grip IK (`ChuckAnimInstance`, `UpdateRidePose`, `ACityTrike::GetGrips`); a
+    day trike; the two-way manhole (`BuildManhole`, same chamber both sides, no fade).
+  - Slice 4 (`CityDay.cpp`): the chasm east of D4 crossed by chained wall runs along standing party walls; the building
+    site, steel frame, scaffold and tower crane (fifth summit `CityDayCrane`); spot City Day Building Site; respawn keeps
+    him on the side of the chasm he died on. CityTest: move steps (running leap, wall run + kick), ladder timeouts by
+    height. Verify `cityQuarter` (5 routes, chains, cranes).
+  - Overnight (`CitySewer.cpp`): railings (`FullRail`); the storm drain (`BuildSewerRun`/`TickSewerRun`, see CITY.md);
+    the shaft's ladder from 3.8 m up only; the canal-water rule exempts the drain and its chimney. `DockNPC.cpp`
+    `PoseSeated` ground sit: feet out, knees up. Kits `BusinessmanAsian`, `BusinesswomanCaucasian` (`humans.json`,
+    Blender build, import, grooms); `CityPeople.cpp` swaps four night people and adds eight day people; day and drain
+    cigarettes. Trial `-ChuckEscapeSewer` (route + trap probes), chimney step (Move 3); gator trial's ladder phase now
+    checks the ladder is out of reach; roof trial timeout by ladder height (the crane mast failed the CraneCandidate's
+    verify at 25 s, 1907 of 2235 cm). Verify step `citySewerRun`. Shot list `Tools/shots/city-people.txt`.
+- **Contract:** no rig, scale, clip or control change. Two new kits on the shared human skeleton.
+- **Tests actually run (editor):** quarter 5/5 (party walls chains=2, crane deck); day 0 failures; summit 5/5; trike 0
+  (grip_miss 0); sewer run 0 failures (reached, chains=1, steam/bucket/gate hit, rolled gate clear); gator 0 failures;
+  tour 0 failures (people 8/8 + day 8). CraneCandidate package: 64/65, only cityEscape (roof trial timeout, fixed).
+  Package `Builds/SewerRunCandidate` (`Local/verify-package-20261212-014252.log`): 66 steps, 182 passes, VERIFIED_ALL,
+  none retried. Promoted as **SewerRun** (receipt names fe6289e: built from the working tree; this commit holds it).
+- **Evidence:** `Local/shots/city-people/`, `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CityDay/Day_20..24*.png`,
+  `Local/city-1212-sewerrun-r9.log`, `Local/city-1210-gator-g13.log`.
+- **Not tested, and known flaws:** nothing played by hand. The storm drain has no stills reviewed; its gates and buckets
+  are plain shapes. The day people stand still (no walk clip); day traffic is not built (the traffic code is tied to the
+  highway). The trial drives the wall runs at fixed kick points; a player who kicks early on pit 1 runs on into pit 2.
+
 ## December 11 (evening) — Day city slice 3: the scaffold quarter (Claude)
 
 - **Asked:** "Yes, slice 3" (CITY.md building order 3: D4's scaffold climbing and the rooftop links).

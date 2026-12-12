@@ -374,6 +374,11 @@ as Chult does: about 350 × 200 m. No district loading.
 - **Animal Control and police** (the 2D game's day-city enemies; the user, 2026-12-08: in). See "Hazards and creatures".
 - **D6, the collided street** (kept as in the 2D game): Chult ground breaks through the street, raptors chase the
   businesspeople, a big dinosaur and police firing at it. Then the way on to the Douglas fir forest.
+  - **The user's direction (2026-12-12):** it must really feel chaotic. PG-13 violence, as far as can be done safely: the
+    raptors attack the businessmen (no female NPCs are attacked here; the businesswomen flee or are absent from the
+    attacks). The user plans a trailer for the finished game whose memorable moment is Chuck riding the tricycle through
+    the raptor attack: the carnage against the whimsy should be funny. Build D6 so that works: room to ride the trike
+    through the chaos (a tricycle there or ridden in), attacks staged along its line, readable from a chase camera.
   - **The way out is not a conjured portal:** it looks like an accident of the collided worlds.
   - It is a ragged tear where the two worlds' edges grind together: street and jungle torn and folded into each other at
     its rim, chunks of asphalt and earth hanging and turning in it, the forest beyond seen through it, uneven light and
@@ -445,6 +450,7 @@ shots) from D3 on, and firing at the dinosaur in D6. Cigarettes as in the night 
 **Built, building order 1 (2026-12-11; `CityDay.cpp`, trial `-ChuckCityDayTest`, package step `cityDay`):**
 - The climb out: a short ladder on the S4 landing's north wall under the lid; 40 cm up it the view dims (.45 s), and he
   stands beside the open manhole on D1's south sidewalk, the lid slid aside (spot "City Day Avenue"). No way back down.
+  (Changed 2026-12-12: both ways, no dim; see the user's notes after slice 3.)
 - The daylight (`ACitySetting::SetDay`, switched whenever he is in the day footprint): the directional light 3.2 at a
   steep angle, cold white; the sky light 2.4, recaptured; fog lighter and grey; exposure -.35; the sky dome
   (`M_CitySky` gains `Day`: an even pale grey overcast with darker drifts) and the metropolis at `Day` 1 (`M_CityFar`'s
@@ -493,11 +499,72 @@ shots) from D3 on, and firing at the dinosaur in D6. Cigarettes as in the night 
   crossing: over the alley south, over the lane, over the alley north. The trial goes up the south-west scaffold and
   round all four roofs.
 - New spot City Day Scaffolds. `FCityLot.bBareRoof` keeps hatches and AC units off a route's roofs.
-- Not yet: the crane summit (building order 4), balconies with plants, wall ladders between roofs of different
-  heights (the step-ups are jumps or the fire escapes).
+- Not yet: balconies with plants, wall ladders between roofs of different heights (the step-ups are jumps or the fire
+  escapes).
+
+**The user's notes after slice 3 (2026-12-11), all done before slice 4:**
+- A fall off the distant vista looped death and respawn in a void: the city's bounds did not reach the day city's
+  falls, so the respawn chose the hidden dock start. `InCity` now covers them and any fall west of the halfway line
+  between the two cities re-forms him in the day city.
+- Shimmer on the day trees' and planters' leaves and on some windows: the leaf cards now sample their texture with
+  gradients from the unwrapped UVs (`Texture2DSampleGrad`), and the window frames and mullions are anti-aliased by
+  screen-space width, fading to an average far off (`create_city_assets.py`; M_CityLeaf, M_CityStreet, M_CityFar).
+- Hands on the tricycle: the paws are placed on the grips by two-bone IK in the anim instance (`GripCS`, palms down,
+  knuckles over the grip), blended in as he mounts.
+- A tricycle in the day city, by the plaza's south-west bench facing the fountain.
+- The manhole as in modern 3D games: open, both ways, no fade. One chamber is built in both places (`BuildManhole`:
+  brick shaft, landing, ladder, the lid off to one side in the day city); climbing up the ladder past the halfway mark
+  (or down it from the street) moves him across to the other copy at the same height, the camera cut that frame
+  (`AChuckCharacter::ShiftAcross`), so the climb never stops. The day trial climbs out and later back down.
+
+**Built, building order 4 (2026-12-12; `CityDay.cpp`, the summit trial and `cityQuarter`): the building site and the
+crane, across the Astral.** The user: the Astral should stop plain walking into the next part, with a real need for
+parkour, "not just ladder climbing + jumping".
+- The lane and the ground past D4's walk-ups have fallen into the Astral (X 14200 to 15500). What still spans it is what
+  the building that stood on the site left when it came down: two pairs of brick party walls, 1.8 m apart (their inner
+  faces plaster, old wallpaper, a hearth's soot), and a stub of the lane adrift between them. There is no ladder, stair or
+  jumpable gap: he runs along one wall, kicks across to the other (the chained wall run), and comes down on the stub;
+  then again onto the site.
+- The site (X 15500-19500, an island of the old ground): blue hoarding, site cabins stacked two high, a skip, pallets,
+  beams, rebar, a mixer, cones, floodlight masts; a five-floor steel frame with concrete decks (the top floor decked only
+  down its middle) and a scaffold up its west face.
+- The tower crane: a yellow lattice mast to a slewing deck 42 m up, the cab, apex, jib west over the frame with its
+  trolley and a bundle of beams on the hook, the counter-jib and weights, red warning lights. Its ladder below the
+  frame's top floor is caged and its gate shut, so the way up is the scaffold, across the top floor, out along a beam
+  stub and a running leap to the mast's landing, then the ladder inside the mast to the deck: the fifth summit (a
+  cigarette there).
+- New spot City Day Building Site. A death on the site's side re-forms him there, and on the plaza's side never on it
+  (no crossing by dying); never at a summit.
+- Trials: two new day routes (the party walls with two chained kicks; the crane from the scaffold to the deck), the
+  summit trial climbs the crane (5/5), stills Day_20..24.
+
+**Built, the user's overnight list (2026-12-12): the sewer's storm drain, railings, people.**
+- The user: the sewer should have more parkour like the temple run, with things fitting a sewer; railings on the bridges
+  after the first; the homeless man's legs; half the businesswomen Caucasian, half the businessmen Asian.
+- **The storm drain** (`CitySewer.cpp` `BuildSewerRun`, `TickSewerRun`), a way up from the reach to the manhole's landing
+  now that the shaft's ladder has rusted away below 3.8 m (it is climbed down, the last of it a drop, never up). From a
+  door in the reach's works room north:
+  - the overflow culvert, 1.8 m wide: its floor has fallen into the Astral in three places (2.2 m, 4.6 m, 1.7 m), each
+    crossed by a side wall run (the long one a run, a kick across and a run on the far wall);
+  - the steam main east: five split pipes on alternating walls vent scalding steam across it on a beat (a hiss and a
+    puff before; one Sanity);
+  - the gantry south over the Astral on a catwalk, three broken dredge buckets swinging across it on chains (a hit costs a
+    Sanity point and throws him);
+  - two sluice gates that slam down to 38 cm and rise again (stand under one and it hits; roll under as it drops);
+  - a low door into a 1 m chimney, 9.7 m up by wall jumps, to the landing's east opening.
+- New spot City Sewer Storm Drain; a cigarette at the chimney's top. A fall in the drain re-forms him at the nearest
+  sewer spot.
+- Railings: every catwalk bridge after canal A's first has a top rail, mid rail, kick plate and posts.
+- People: the homeless man sits knees up with his feet planted; kits `BusinessmanAsian` and `BusinesswomanCaucasian`;
+  in the night city two of each beside the originals, and eight people in the day city (D1, the plaza, D4's lane).
+  Cigarettes at the end of every day climb.
+- Trial `-ChuckCityEscapeTest -ChuckEscapeSewer` (Verify step `citySewerRun`): the route with the traps held, then each
+  trap tried on him. The alligator trial checks the ladder is out of reach.
+- **For D6 (the user's direction, 2026-12-12):** see D6 above; the raptors attack businessmen only, chaos, trike through it.
 
 **Building order:** 1. the climb out, the daylight switch and D1; 2. D2 and D3 with the arch and fountain; 3. D4's
-scaffold climbing and the rooftop links; 4. the summits; 5. people, traffic, cigarettes; 6. Animal Control and police;
+scaffold climbing and the rooftop links; 4. the summits (the crane built; the spire, the overpass and the collided street's
+summits come with D5-D6); 5. people, traffic, cigarettes; 6. Animal Control and police;
 7. D5; 8. D6 and the tear.
 
 ## People (lines only from the 2D game)

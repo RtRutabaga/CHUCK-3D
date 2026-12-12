@@ -235,6 +235,13 @@ void ACityTrike::Dismount()
     UE_LOG(LogTemp, Display, TEXT("CHUCK_TRIKE_DISMOUNT at=%s"), *GetActorLocation().ToCompactString());
 }
 
+void ACityTrike::GetGrips(FVector& Left, FVector& Right, FVector& Fwd, FVector& Up) const
+{
+    const FTransform X = Fork->GetComponentTransform();
+    Left = X.TransformPosition(FVector(5.5f, -10.f, 31.f)); Right = X.TransformPosition(FVector(5.5f, 10.f, 31.f));
+    Fwd = X.TransformVectorNoScale(FVector::XAxisVector); Up = X.TransformVectorNoScale(FVector::ZAxisVector);
+}
+
 FTransform ACityTrike::GetSeatTransform() const
 {
     return Root->GetComponentTransform();

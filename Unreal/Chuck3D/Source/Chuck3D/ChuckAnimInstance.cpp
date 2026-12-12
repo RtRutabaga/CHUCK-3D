@@ -268,6 +268,51 @@ bool FChuckAnimProxy::Evaluate(FPoseContext& Output)
     CS.Pose.InitPose(Output.Pose);
     ++Result.Evaluations;
 
+    if (Params.GripWeight > KINDA_SMALL_NUMBER)
+    {
+        // (2026-12-12, the user: "chucks hands more naturally on the tricycle handles") The clip's paws hung inside the grips,
+        // palms turned in, the bar through the fingers. Each paw goes to the grip nearer it, turned palm down with the
+        // knuckles over the top of the bar and the curled fingers round its front, the wrist a little behind and above;
+        // the arm solved to it in the clip's elbow plane. It follows the bar as it steers.
+        static const TCHAR* GUpper[] = {TEXT("upperarm_L"), TEXT("upperarm_R")};
+        static const TCHAR* GLower[] = {TEXT("lowerarm_L"), TEXT("lowerarm_R")};
+        static const TCHAR* GHand[] = {TEXT("hand_L"), TEXT("hand_R")};
+        static const TCHAR* GFingers[] = {TEXT("fingers_L"), TEXT("fingers_R")};
+        const FVector Fwd = Params.GripFwdCS.GetSafeNormal(), Up = Params.GripUpCS.GetSafeNormal();
+        for (int32 S = 0; S < 2; ++S)
+        {
+            const FCompactPoseBoneIndex I0 = Find(Bones, GUpper[S]), I1 = Find(Bones, GLower[S]), I2 = Find(Bones, GHand[S]), I3 = Find(Bones, GFingers[S]);
+            if (I0 == INDEX_NONE || I1 == INDEX_NONE || I2 == INDEX_NONE || I3 == INDEX_NONE) continue;
+            FTransform Sh = CS.Pose.GetComponentSpaceTransform(I0), El = CS.Pose.GetComponentSpaceTransform(I1), Wr = CS.Pose.GetComponentSpaceTransform(I2);
+            const FVector Knuckle0 = CS.Pose.GetComponentSpaceTransform(I3).GetLocation();
+            const FVector Grip = FVector::DistSquared(Wr.GetLocation(), Params.GripCS[0]) <= FVector::DistSquared(Wr.GetLocation(), Params.GripCS[1]) ? Params.GripCS[0] : Params.GripCS[1];
+            const FVector Mid = (Params.GripCS[0] + Params.GripCS[1]) * .5f;
+            const FVector OutDir = FVector::VectorPlaneProject(Grip - Mid, Up).GetSafeNormal();
+            // the clip's paw frame: along it (wrist to knuckles), and its palm (in, toward the middle)
+            const float HandLen = FMath::Max(1.f, static_cast<float>(FVector::Dist(Knuckle0, Wr.GetLocation())));
+            const FVector D0 = (Knuckle0 - Wr.GetLocation()).GetSafeNormal();
+            FVector P0 = FVector::VectorPlaneProject(-OutDir, D0).GetSafeNormal();
+            if (P0.IsNearlyZero()) P0 = FVector::VectorPlaneProject(-Up, D0).GetSafeNormal();
+            // the wanted frame: forward, a little down and out over the bar; the palm down on it
+            const FVector D1 = (Fwd + OutDir * .12f - Up * .35f).GetSafeNormal();
+            const FVector P1 = FVector::VectorPlaneProject(-Up, D1).GetSafeNormal();
+            const FMatrix M0(D0, P0, FVector::CrossProduct(D0, P0), FVector::ZeroVector), M1(D1, P1, FVector::CrossProduct(D1, P1), FVector::ZeroVector);
+            const FQuat Turn = FQuat(M1) * FQuat(M0).Inverse();
+            const FVector KnuckleAt = Grip + Up * 2.6f - Fwd * .6f;   // (the bar's radius and the paw's thickness over it)
+            const FVector Effector = KnuckleAt - D1 * HandLen;
+            const FVector ArmMid = (Sh.GetLocation() + Wr.GetLocation()) * .5f;
+            FVector Pole = El.GetLocation() - ArmMid;
+            Pole = Pole.SizeSquared() < 1e-4 ? -Fwd : Pole.GetSafeNormal();
+            AnimationCore::SolveTwoBoneIK(Sh, El, Wr, El.GetLocation() + Pole * 10.0, Effector, false, 1.0, 1.0);
+            Wr.SetRotation((Turn * CS.Pose.GetComponentSpaceTransform(I2).GetRotation()).GetNormalized());
+            const FBoneTransform Solved[] = {FBoneTransform(I0, Sh), FBoneTransform(I1, El), FBoneTransform(I2, Wr)};
+            CS.Pose.LocalBlendCSBoneTransforms(Solved, FMath::Clamp(Params.GripWeight, 0.f, 1.f));
+            Result.GripMiss[S] = static_cast<float>(FVector::Dist(CS.Pose.GetComponentSpaceTransform(I3).GetLocation(), KnuckleAt));
+        }
+        FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(CS.Pose), Output.Pose);
+        CS.Pose.InitPose(Output.Pose);
+    }
+
     if (Params.HeldWeight > KINDA_SMALL_NUMBER)
     {
         // In a zombie's grip (user 2026-10-14), over the jump's loose hang: he

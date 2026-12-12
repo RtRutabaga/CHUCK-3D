@@ -4842,6 +4842,337 @@
      }
     }
    }
+  },
+  "BusinessmanAsian": {
+   "fbx": "BusinessmanAsian/SK_BusinessmanAsian.fbx",
+   "height_cm": 176,
+   "tris": 68845,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.62,
+      0.63,
+      0.64
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Tie": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.045,
+      0.012,
+      0.016
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.03,
+      0.031,
+      0.034
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.012,
+      0.01,
+      0.009
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Coat": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.03,
+      0.031,
+      0.034
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.012,
+      0.01,
+      0.009
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_lightskinned_male_diffuse3.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/brown_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow002.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes01_fine.png",
+     "tint": [
+      0.03,
+      0.03,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.5,
+    0.0,
+    158.4
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "BusinessmanAsian/GR_BusinessmanAsian_Hair.abc",
+     "bone": "head",
+     "strands": 43051,
+     "colour": [
+      0.012,
+      0.01,
+      0.009
+     ],
+     "root": 0.55,
+     "grey": 0.02,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.3,
+     "roots_cm": {
+      "mean": [
+       1.13,
+       0.59,
+       170.35
+      ],
+      "min": [
+       -6.71,
+       -8.17,
+       158.92
+      ],
+      "max": [
+       13.93,
+       8.22,
+       176.87
+      ]
+     }
+    }
+   }
+  },
+  "BusinesswomanCaucasian": {
+   "fbx": "BusinesswomanCaucasian/SK_BusinesswomanCaucasian.fbx",
+   "height_cm": 170,
+   "tris": 65742,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.66,
+      0.62,
+      0.54
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.025,
+      0.03,
+      0.055
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.01,
+      0.009,
+      0.009
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Coat": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.025,
+      0.03,
+      0.055
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.09,
+      0.05,
+      0.03
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_lightskinned_female_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/bluegreen_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow007.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes03_fine.png",
+     "tint": [
+      0.0495,
+      0.03,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.2,
+    0.0,
+    153.8
+   ],
+   "grooms": {
+    "HairJaw": {
+     "abc": "BusinesswomanCaucasian/GR_BusinesswomanCaucasian_HairJaw.abc",
+     "bone": "jaw",
+     "strands": 143,
+     "colour": [
+      0.11,
+      0.06,
+      0.035
+     ],
+     "root": 0.6,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.35,
+     "roots_cm": {
+      "mean": [
+       11.06,
+       2.71,
+       151.82
+      ],
+      "min": [
+       9.44,
+       1.95,
+       151.16
+      ],
+      "max": [
+       12.09,
+       3.23,
+       152.5
+      ]
+     }
+    },
+    "Hair": {
+     "abc": "BusinesswomanCaucasian/GR_BusinesswomanCaucasian_Hair.abc",
+     "bone": "head",
+     "strands": 22952,
+     "colour": [
+      0.11,
+      0.06,
+      0.035
+     ],
+     "root": 0.6,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.35,
+     "roots_cm": {
+      "mean": [
+       2.09,
+       0.46,
+       162.76
+      ],
+      "min": [
+       -4.74,
+       -7.37,
+       150.92
+      ],
+      "max": [
+       12.66,
+       7.45,
+       170.25
+      ]
+     }
+    }
+   }
   }
  },
  "generator": "Tools/build_npc_humans.py",

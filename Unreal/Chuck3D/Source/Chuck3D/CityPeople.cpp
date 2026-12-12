@@ -22,15 +22,26 @@ namespace
     // (local, on the sidewalks; Yaw the way they face)
     const FPerson People[] = {
         {EDockHuman::Businessman, FVector2D(3200.f, 950.f), -90.f, 0},            // N1, the far side, across from where he lands
-        {EDockHuman::Businesswoman, FVector2D(-4200.f, -950.f), 90.f, 1},         // N1 toward its west end
-        {EDockHuman::Businessman, FVector2D(2600.f, N2Y - 950.f), 90.f, 2},       // the jazz street
+        {EDockHuman::BusinesswomanCaucasian, FVector2D(-4200.f, -950.f), 90.f, 1},         // N1 toward its west end
+        {EDockHuman::BusinessmanAsian, FVector2D(2600.f, N2Y - 950.f), 90.f, 2},       // the jazz street
         {EDockHuman::Businesswoman, FVector2D(5600.f, N2Y + 950.f), -90.f, 3},
         {EDockHuman::Businessman, FVector2D(N4X + 950.f, 2300.f), 180.f, 1},      // the shop street
-        {EDockHuman::Businesswoman, FVector2D(N4X - 950.f, 7300.f), 0.f, 0},
-        {EDockHuman::Businessman, FVector2D(N4X + 950.f, 12600.f), 180.f, 3},
+        {EDockHuman::BusinesswomanCaucasian, FVector2D(N4X - 950.f, 7300.f), 0.f, 0},
+        {EDockHuman::BusinessmanAsian, FVector2D(N4X + 950.f, 12600.f), 180.f, 3},
         {EDockHuman::Businesswoman, FVector2D(16450.f, 3400.f), 0.f, 2},          // at the highway, waiting to cross
     };
     const FVector2D HomelessAt(3800.f, N2Y + WalkOut - 42.f);   // his back to the building on the jazz street's north side
+    // (2026-12-12, CITY.md building order 5) the day city's: on D1's sidewalks, round the plaza, in D4's lane (day-local)
+    const FPerson DayPeople[] = {
+        {EDockHuman::BusinessmanAsian, FVector2D(-3200.f, -1250.f), 90.f, 0},
+        {EDockHuman::Businesswoman, FVector2D(2600.f, 1250.f), -90.f, 1},
+        {EDockHuman::BusinesswomanCaucasian, FVector2D(-8800.f, 1300.f), -90.f, 2},
+        {EDockHuman::Businessman, FVector2D(5200.f, -1300.f), 90.f, 3},
+        {EDockHuman::BusinessmanAsian, FVector2D(-1500.f, 10000.f), 60.f, 4},
+        {EDockHuman::BusinesswomanCaucasian, FVector2D(1700.f, 12600.f), -120.f, 5},
+        {EDockHuman::Businesswoman, FVector2D(-2200.f, 12300.f), -30.f, 0},
+        {EDockHuman::Businessman, FVector2D(10500.f, 11300.f), 0.f, 2},
+    };
     // Suits (coat and trousers), ties and blouses.
     const FLinearColor Suits[] = {{.03f, .031f, .034f}, {.02f, .028f, .052f}, {.058f, .044f, .03f}, {.11f, .11f, .115f}, {.015f, .015f, .017f}, {.075f, .02f, .03f}};
     const FLinearColor Ties[] = {{.045f, .012f, .016f}, {.012f, .02f, .06f}, {.02f, .045f, .025f}, {.09f, .06f, .015f}};
@@ -60,15 +71,17 @@ void ACitySetting::BuildPeople()
         return false;
     };
     FRandomStream R(1209);
-    int32 Men = 0, Women = 0;
-    for (const FPerson& P : People)
+    int32 Men = 0, Women = 0, DayFolk = 0;
+    TArray<FPerson> Everyone(People, UE_ARRAY_COUNT(People));
+    for (FPerson P : DayPeople) { P.At += FVector2D(DayAt.X, DayAt.Y); Everyone.Add(P); }
+    for (const FPerson& P : Everyone)
     {
         const FVector2D Along = FMath::Abs(FMath::Sin(FMath::DegreesToRadians(P.Yaw))) > .5f ? FVector2D(1, 0) : FVector2D(0, 1);
         FVector Feet;
         if (!Place(P.At, Along, Feet)) { UE_LOG(LogTemp, Warning, TEXT("CHUCK_CITY_PERSON_NO_ROOM at=%s"), *P.At.ToString()); continue; }
         ADockNPC* N = ADockNPC::SpawnHuman(World, P.Kind, Feet, P.Yaw + R.FRandRange(-12.f, 12.f));
         if (!N) continue;
-        const bool bMan = P.Kind == EDockHuman::Businessman;
+        const bool bMan = P.Kind == EDockHuman::Businessman || P.Kind == EDockHuman::BusinessmanAsian;
         N->DisplayName = bMan ? TEXT("Businessman") : TEXT("Businesswoman");
         N->Lines = {TEXT("Ah! A rat!")};
         N->Tags.Add(TEXT("CityPerson"));
@@ -78,6 +91,7 @@ void ACitySetting::BuildPeople()
         if (bMan) N->TintSlot(TEXT("Tie"), Ties[(Men + P.Look) % UE_ARRAY_COUNT(Ties)]);
         else N->TintSlot(TEXT("Shirt"), Blouses[(Women + P.Look) % UE_ARRAY_COUNT(Blouses)]);
         (bMan ? Men : Women)++;
+        DayFolk += P.At.X < DayAt.X * .5f;
         CityNPCs.Add(N);
     }
     // The homeless man, his cardboard and his bottles.
@@ -124,5 +138,5 @@ void ACitySetting::BuildPeople()
             CityNPCs.Add(N); ++Homeless;
         }
     }
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_PEOPLE businessmen=%d businesswomen=%d homeless=%d bottles=%d"), Men, Women, Homeless, Bottles);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_PEOPLE businessmen=%d businesswomen=%d homeless=%d bottles=%d day=%d"), Men, Women, Homeless, Bottles, DayFolk);
 }

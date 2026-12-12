@@ -3859,6 +3859,216 @@
      }
     }
    ]
+  },
+  "BusinessmanAsian": {
+   "height_cm": 176,
+   "note": "The city (2026-12-12, the user: half the businessmen Asian): the businessman's suit on an East Asian man in his late thirties, black hair. Same line.",
+   "macro": {
+    "gender": 1.0,
+    "age": 0.55,
+    "muscle": 0.5,
+    "weight": 0.52,
+    "height": 0.62,
+    "proportions": 0.6,
+    "cupsize": 0.5,
+    "firmness": 0.5,
+    "race": {
+     "african": 0.02,
+     "asian": 0.93,
+     "caucasian": 0.05
+    }
+   },
+   "skin": "young_asian_male",
+   "eyes": "brown",
+   "eyebrows": "eyebrow002",
+   "eyelashes": "eyelashes01",
+   "hair": null,
+   "scalp": {
+    "tint": [
+     0.012,
+     0.01,
+     0.009
+    ],
+    "fade": 0.02
+   },
+   "outfit": [
+    {
+     "piece": "shirt",
+     "collar": -0.004,
+     "fabric": "rough_linen",
+     "tint": [
+      0.62,
+      0.63,
+      0.64
+     ]
+    },
+    {
+     "piece": "tie",
+     "fabric": "caban",
+     "tint": [
+      0.045,
+      0.012,
+      0.016
+     ]
+    },
+    {
+     "piece": "trousers",
+     "hem": 0.025,
+     "fabric": "caban",
+     "tint": [
+      0.03,
+      0.031,
+      0.034
+     ]
+    },
+    {
+     "piece": "boots",
+     "height": 0.065,
+     "fabric": "brown_leather",
+     "tint": [
+      0.012,
+      0.01,
+      0.009
+     ]
+    },
+    {
+     "piece": "coat",
+     "sleeve": 0.96,
+     "bottom": 0.2,
+     "open": 0.006,
+     "lapel": 0.42,
+     "fabric": "caban",
+     "tint": [
+      0.03,
+      0.031,
+      0.034
+     ]
+    }
+   ],
+   "face": true,
+   "groom": [
+    {
+     "style": "basic_short_hair",
+     "group": "Hair",
+     "points": 8,
+     "set": {
+      "Duplicate Hair Curves/Amount": 340,
+      "Set Hair Curve Profile/Length": 0.55
+     },
+     "colour": [
+      0.012,
+      0.01,
+      0.009
+     ],
+     "root": 0.55,
+     "grey": 0.02,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "specular": 0.3
+    }
+   ]
+  },
+  "BusinesswomanCaucasian": {
+   "height_cm": 170,
+   "note": "The city (2026-12-12, the user: half the businesswomen Caucasian): the businesswoman's suit on a white woman in her thirties, shoulder-length chestnut hair. Same line.",
+   "macro": {
+    "gender": 0.0,
+    "age": 0.5,
+    "muscle": 0.45,
+    "weight": 0.48,
+    "height": 0.6,
+    "proportions": 0.6,
+    "cupsize": 0.45,
+    "firmness": 0.55,
+    "race": {
+     "african": 0.02,
+     "asian": 0.03,
+     "caucasian": 0.95
+    }
+   },
+   "skin": "young_caucasian_female",
+   "eyes": "bluegreen",
+   "eyebrows": "eyebrow007",
+   "eyelashes": "eyelashes03",
+   "hair": null,
+   "scalp": {
+    "tint": [
+     0.09,
+     0.05,
+     0.03
+    ],
+    "fade": 0.02
+   },
+   "outfit": [
+    {
+     "piece": "shirt",
+     "collar": -0.01,
+     "fabric": "rough_linen",
+     "tint": [
+      0.66,
+      0.62,
+      0.54
+     ]
+    },
+    {
+     "piece": "trousers",
+     "hem": 0.025,
+     "fabric": "caban",
+     "tint": [
+      0.025,
+      0.03,
+      0.055
+     ]
+    },
+    {
+     "piece": "boots",
+     "height": 0.06,
+     "fabric": "brown_leather",
+     "tint": [
+      0.01,
+      0.009,
+      0.009
+     ]
+    },
+    {
+     "piece": "coat",
+     "sleeve": 0.96,
+     "bottom": 0.14,
+     "open": 0.01,
+     "lapel": 0.45,
+     "fabric": "caban",
+     "tint": [
+      0.025,
+      0.03,
+      0.055
+     ]
+    }
+   ],
+   "face": true,
+   "groom": [
+    {
+     "style": "hair_to_shoulder",
+     "group": "Hair",
+     "points": 16,
+     "colour": [
+      0.11,
+      0.06,
+      0.035
+     ],
+     "root": 0.6,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "specular": 0.35,
+     "under": 0.005
+    }
+   ]
   }
  }
 }

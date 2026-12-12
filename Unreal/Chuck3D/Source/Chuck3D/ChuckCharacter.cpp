@@ -460,6 +460,18 @@ float AChuckCharacter::AreaStartYaw(const FVector& Location)
     if(FVector::Dist(Location,DockSewerLeapCheckpointLocation())<1.f) return DockSewerLeapCheckpointYaw();
     return FVector::Dist(Location,DockSewerCheckpointLocation())<1.f ? DockSewerCheckpointYaw() : 90.f;
 }
+void AChuckCharacter::ShiftAcross(const FVector& Delta)
+{
+    const TArray<FChuckClimbable>& All = GetChuckClimbables();
+    const bool bLadder = Gait == EGait::Ladder && All.IsValidIndex(LadderIndex);
+    const FVector OldFoot = bLadder ? All[LadderIndex].Foot : FVector::ZeroVector;
+    SetActorLocation(GetActorLocation() + Delta, false, nullptr, ETeleportType::TeleportPhysics);
+    FollowZ += Delta.Z; LadderFrom += Delta; ClimbFrom += Delta;
+    if (bLadder)
+        for (int32 I = 0; I < All.Num(); ++I)
+            if (FVector::Dist(All[I].Foot, OldFoot + Delta) < 5.f) { LadderIndex = I; break; }
+    if (auto* PC = Cast<APlayerController>(GetController())) if (PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+}
 void AChuckCharacter::RespawnAtAreaStart()
 {
     ResetAtLocation(GetAreaStartLocation());
@@ -4368,7 +4380,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
             FallToDeath();
         }
     }
-    else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !InCitySewer(GetActorLocation()) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation())) FallToDeath();
+    else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !InCitySewer(GetActorLocation()) && !InCityManhole(GetActorLocation(), true) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation())) FallToDeath();
     // Into the city sewer's water (2026-12-09, CITY.md: a fall hazard, no swimming): an Astral death.
     else if (CitySewerWaterSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
     // Down into one of the Astral ruptures round the jungle wreck (2026-10-18): an Astral death.
@@ -4526,6 +4538,17 @@ void AChuckCharacter::UpdateRidePose(float DeltaSeconds)
         UAnimSequence* Bound = Clips[static_cast<int32>(EClip::RideBound)];
         P.ClipRun = Bound; P.PeriodRun = Bound->GetPlayLength(); P.TimeRun = RideMount->GetPhase() * P.PeriodRun;
         P.WeightRun = FMath::Clamp(RideMount->GetBoundWeight() * 1.2f, 0.f, 1.f); P.bRunOnA = true;
+    }
+    // (2026-12-12) on the tricycle: his paws closed over its grips
+    P.GripWeight = 0.f;
+    if (Gait == EGait::Trike && TrikeMount.IsValid())
+    {
+        FVector L, R, F, U;
+        TrikeMount->GetGrips(L, R, F, U);
+        const FTransform& M = GetMesh()->GetComponentTransform();
+        P.GripCS[0] = M.InverseTransformPosition(L); P.GripCS[1] = M.InverseTransformPosition(R);
+        P.GripFwdCS = M.InverseTransformVectorNoScale(F); P.GripUpCS = M.InverseTransformVectorNoScale(U);
+        P.GripWeight = FMath::Clamp(RideClock / TrikeMountTime, 0.f, 1.f);
     }
 }
 

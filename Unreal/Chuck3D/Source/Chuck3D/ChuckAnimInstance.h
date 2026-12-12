@@ -66,6 +66,11 @@ struct FChuckAnimParams
     float DuckWeight = 0.f;
     /** And the head held near level against the swing's body pitch (degrees, + nose down), already weighted. */
     float DuckLevel = 0.f;
+    /** (2026-12-12) On the tricycle: each forepaw closed over a grip (component space: the two grips' centres, the bar's
+     *  forward and up as it steers), by GripWeight. */
+    float GripWeight = 0.f;
+    FVector GripCS[2] = {FVector::ZeroVector, FVector::ZeroVector};
+    FVector GripFwdCS = FVector::XAxisVector, GripUpCS = FVector::ZAxisVector;
 };
 
 /** Measured output of the last evaluation, for tests and captures. */
@@ -75,6 +80,7 @@ struct FChuckAnimResult
     float LockAlpha[2] = {0.f, 0.f};
     /** Distance the solved hock misses its IK effector by (0 when reachable). */
     float Shortfall[2] = {0.f, 0.f};
+    float GripMiss[2] = {0.f, 0.f};   // (2026-12-12) on the tricycle: each paw's knuckles from where they should be (cm)
     bool bSettling[2] = {false, false};
     /** Stance locks dropped because a paw was pulled out of reach (cumulative). */
     int32 Releases = 0;

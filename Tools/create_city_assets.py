@@ -213,8 +213,10 @@ else if(kind<4.5){ // metal: painted, worn through to rust
  base=lerp(tint*.8,float3(.24,.1,.04),rust);metal=lerp(.55,.15,rust);rough=lerp(.35,.85,rust);}
 else if(kind<5.5){ // windows: UV.x columns, UV.y floors; frames, mullions, glass; rooms behind some, curtains, blinds
  float2 id=floor(UV),f=frac(UV);
- float fr=step(.12,f.x)*step(f.x,.88)*step(.16,f.y)*step(f.y,.86);
- float mull=1.-step(abs(f.x-.5),.018);   // a sash bar down the middle
+ // (2026-12-12, "some building window lights glitchy" again, by day) edges anti-aliased over a pixel, not hard steps
+ float2 aw=max(fwidth(UV),1e-4);
+ float fr=saturate((f.x-.12)/aw.x+.5)*saturate((.88-f.x)/aw.x+.5)*saturate((f.y-.16)/aw.y+.5)*saturate((.86-f.y)/aw.y+.5);
+ float mull=saturate((abs(f.x-.5)-.018)/aw.x+.5);   // a sash bar down the middle
  float h=F.H(id+tint.b*31.);float lit=step(1.-Lit,h);
  float3 room=lerp(float3(1.,.5,.2),float3(1.,.7,.42),F.H(id+2.))*lerp(.45,1.,F.H(id+8.));   // (some dim: a lamp in a far room)
  room=lerp(room,float3(.55,.7,1.),step(.9,F.H(id+21.)));     // a television's blue in a few
@@ -227,7 +229,7 @@ else if(kind<5.5){ // windows: UV.x columns, UV.y floors; frames, mullions, glas
  float frameZ=1.-fr*mull;
  // (2026-12-10, the user: "some window lights glitch") where a window is only a few pixels the hard edges above shimmered
  // and crawled: blend to each window's average as it shrinks
- float2 fw=fwidth(UV);float far=saturate(max(fw.x,fw.y)*5.-.4);
+ float2 fw=fwidth(UV);float far=saturate(max(fw.x,fw.y)*8.-.3);   // (2026-12-12: from ~25 px a window, whole by ~6)
  base=lerp(float3(.02,.025,.03),tint*.35,lerp(frameZ,.45,far));rough=lerp(.05,.6,lerp(frameZ,.4,far));
  glow=lerp(room*lit*fr*mull,float3(1.,.6,.3)*lit*.3,far)*.55*Glow;}
 else if(kind<6.5){ // glow: lamp glass and neon
@@ -339,11 +341,12 @@ float night=1.-Day;
 float3 c=tint*lerp(.028,.42,Day);float3 glow=0;
 if(kind<.5){}
 else if(kind<1.5){ // windows
- float2 id=floor(UV),f=frac(UV);float2 w=fwidth(UV);float far=saturate(max(w.x,w.y)*1.6-.35);
+ float2 id=floor(UV),f=frac(UV);float2 w=fwidth(UV);float far=saturate(max(w.x,w.y)*4.-.3);
  float chunk=F.H(floor(id/float2(5.,3.))+tint.b*51.+tint.r*7.);
  float share=Lit*lerp(.25,1.6,chunk)*lerp(.6,1.3,F.H(float2(tint.r*91.,tint.g*37.)));
  float lit=step(1.-share,F.H(id+tint.b*97.+tint.g*13.));
- float fr=step(.14,f.x)*step(f.x,.86)*step(.2,f.y)*step(f.y,.84);
+ float2 aw=max(w,1e-4);   // (2026-12-12) anti-aliased edges
+ float fr=saturate((f.x-.14)/aw.x+.5)*saturate((.86-f.x)/aw.x+.5)*saturate((f.y-.2)/aw.y+.5)*saturate((.84-f.y)/aw.y+.5);
  float3 room=lerp(float3(1.,.64,.32),float3(.8,.88,1.),step(.82,F.H(id+3.)));
  float g=lerp(lit*fr,saturate(share)*.47,far);
  glow=room*g*1.15*(night+.4*Day);   // (2026-12-10: by day the lit offices still show warm, References/City/day-avenue.png)
@@ -479,20 +482,24 @@ float2 r=float2(f.x*ca-f.y*sa,f.x*sa+f.y*ca)*lerp(1.05,1.35,h3)+.5;
 float inside=step(0.,r.x)*step(r.x,1.)*step(0.,r.y)*step(r.y,1.);
 float idx=floor(F.H(id+sd*2.1+3.)*15.99);float2 cell=float2(fmod(idx,4.),floor(idx/4.));
 float2 auv=(cell+saturate(r))/4.;
-float op=Texture2DSample(Op,OpSampler,auv).r*inside*keep;
-float3 col=Texture2DSample(Col,ColSampler,auv).rgb;
+// (2026-12-12, "the leaves ... are glitchy") gradients from the continuous UV, turned and scaled as the leaf is: the frac'd
+// atlas UV jumps at every cell edge, which picked the smallest mip there and drew flickering specks and seams
+float sc=lerp(1.05,1.35,h3)*.25;float2 qx=ddx(q),qy=ddy(q);
+float2 gx=float2(qx.x*ca-qx.y*sa,qx.x*sa+qx.y*ca)*sc,gy=float2(qy.x*ca-qy.y*sa,qy.x*sa+qy.y*ca)*sc;
+float op=Texture2DSampleGrad(Op,OpSampler,auv,gx,gy).r*inside*keep;
+float3 raw=Texture2DSampleGrad(Col,ColSampler,auv,gx,gy).rgb;float3 col=raw;
 // a card's leaves toward red, or toward ochre, a few still green-gold; darker under the crown
 float3 warm=lerp(float3(1.1,.75,.6),float3(1.,1.,.7),F.H(sd));
 col*=warm*lerp(.55,1.,saturate(VC.b*1.4))*Dim;
 // (2026-12-10, the planters) vertex alpha picks the plant: 255 autumn maple (above), ~150 autumn mums (the leaf's shape, packed
 // and small, in one of rust, gold, burgundy or cream by G), ~60 evergreen (the leaf's light, deep green, densely kept)
-float lum=dot(Texture2DSample(Col,ColSampler,auv).rgb,float3(.3,.59,.11));
+float lum=dot(raw,float3(.3,.59,.11));
 if(VA<.8){
  if(VA>.4){float k=floor(VC.g*3.99);
   float3 mum=k<1.?float3(.75,.22,.06):k<2.?float3(.95,.62,.1):k<3.?float3(.42,.04,.08):float3(.9,.82,.62);
-  col=mum*lerp(.8,1.5,lum*2.)*Dim;op=Texture2DSample(Op,OpSampler,auv).r*inside*step(.1,h);}
+  col=mum*lerp(.8,1.5,lum*2.)*Dim;op=Texture2DSampleGrad(Op,OpSampler,auv,gx,gy).r*inside*step(.1,h);}
  else{col=float3(.09,.3,.1)*lerp(.6,1.6,lum*2.)*lerp(.7,1.1,F.H(id+sd))*Dim;
-  op=Texture2DSample(Op,OpSampler,auv).r*inside*step(.12,h);}
+  op=Texture2DSampleGrad(Op,OpSampler,auv,gx,gy).r*inside*step(.12,h);}
 }
 Mask=op;
 return col;

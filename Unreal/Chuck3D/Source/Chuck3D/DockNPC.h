@@ -40,7 +40,9 @@ enum class EDockHuman : uint8 { Worker, Guard, MarketWoman, GuardWoman, SideGuar
     // Phlegethos's wastes (2026-11-17): the commuter at the fallen bus stop (PhlegethosBusStop.inl). Loaded when spawned.
     Businessman,
     // The rainy city (2026-12-09; CitySetting.h, CityPeople.cpp): the businessman's counterpart and the night city's homeless man.
-    Businesswoman, HomelessMan, Count };
+    Businesswoman, HomelessMan,
+    // (2026-12-12, the user: half the businesswomen Caucasian, half the businessmen Asian) the same suits on other people
+    BusinessmanAsian, BusinesswomanCaucasian, Count };
 
 /** A fencer's sword positions (2026-11-03). ShipCrew.cpp sets them out in time; DockNPCPirate.inl makes each a fist and blade.
  *  Wind-ups (Chamber*, SwingHigh) the blade sweeps through; blows (Cut*, Thrust, BeatAside, BindPress) land on his partner's
