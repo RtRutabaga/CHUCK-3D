@@ -61,8 +61,11 @@ def write(name, a, fades=True):
     print('CHUCK_CITY_SCREAM_SFX', name, f'{len(a) / SR:.2f}s')
 
 
-for k, sid in enumerate(['220818', '220819', '221544', '222582', '460036', '759458']):
-    write(f'SFX_ScreamMan_{k:02d}', trim(load(sid))[:int(2.6 * SR)])
+# (2026-12-13, the user: "one of the male screams sounds like a poor recording quality") 03 was 222582, an 8 kHz recording
+# (nothing above 1.8 kHz); now a man's cry out of 173945 (48 kHz), 11.7 to 13.4 s in.
+for k, sid in enumerate(['220818', '220819', '221544', ('173945', 11.7, 1.7), '460036', '759458']):
+    a = load(sid[0])[int(sid[1] * SR):int((sid[1] + sid[2]) * SR)] if isinstance(sid, tuple) else load(sid)
+    write(f'SFX_ScreamMan_{k:02d}', trim(a)[:int(2.6 * SR)])
 for k, sid in enumerate(['220814', '222585', '222528', '609973']):
     write(f'SFX_ScreamWoman_{k:02d}', trim(load(sid))[:int(2.8 * SR)])
 

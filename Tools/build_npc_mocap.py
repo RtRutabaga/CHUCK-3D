@@ -53,6 +53,11 @@ CLIPS = {            # clip: (take, seconds to skip after the T-pose, seconds to
     # deck hands' idle (the runtime lays their beat-locked performances on top), and the chef's jog after the rat.
     'DrunkSway': ('137_15', 2.0, 12.0, True),    # "Drunk Wait": swaying on the spot, weight rolling between the feet
     'Jog': ('16_35', .3, None, 'walk'),          # "run/jog": one stride cycle, in place (the runtime moves him at its speed)
+    # The day city (Claude, 2026-12-13): the lady in red's patrol and the Animal Control men's rounds. "stiff walk" (the
+    # skeletons' take): upright, even steps; the legs and hips are the take's, the arms, neck and head
+    # (held rigid and looking down in it) are laid on by style_walk below.
+    'Walk': ('74_01', .5, None, 'walk'),
+    'WalkLady': ('74_01', .5, None, 'walk'),
     # Tried for the crew and dropped: 137_13 "Drunk Coffee Mug" (wanders), 02_07-09 "swordplay" (flailing, not
     # fencing), 93_06 "lindyHop2" (crouched swing dance, not a jig), 142_08, 79_69 (walk about), 09_01 (sprint).
     # Tried and dropped: 140_06/07 "Idle" (a crouched ready stance), 113_21
@@ -119,6 +124,76 @@ def lateral(heads, left, right):
 def yaw_between(a, b):
     """Rotation about Z taking horizontal direction a onto b."""
     return Quaternion((0, 0, 1), math.atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y))
+
+
+# `stance`: each ankle's mean distance out from under its own hip, as a share of the leg (the take's legs go wide on this rig)
+STYLE = {'Walk': dict(swing=20., elbow=18., out=7., roll=1.5, shift=.6, chin=0., stance=-.035),
+         'WalkLady': dict(swing=15., elbow=14., out=9., roll=6., shift=2.2, chin=2., stance=-.075)}   # an unhurried stroll, the hips swaying
+
+
+def style_walk(frames, rest, heads, swing, elbow, out, roll, shift, chin, stance):
+    """Relaxed arms, a level head and a sway of the hips over the take's legs: the arms swing against the legs (by the
+    thighs' own angle, so they keep step), the forearms a little bent and bending more as they come forward, the pelvis
+    dips toward the swinging leg, the spine carries the shoulders back level."""
+    up = Vector((0, 0, 1)); right = lateral(heads, 'thigh_l', 'thigh_r')
+    fwd = heads['ball_l'] - heads['foot_l']; fwd.z = 0; fwd = (fwd - right * fwd.dot(right)).normalized()
+    def along(pose, bone, child):
+        return pose[bone] @ rest[bone].inverted() @ (heads[child] - heads[bone]).normalized()
+    lead = [math.degrees(math.asin(max(-1., min(1., along(p, 'thigh_r', 'calf_r').dot(fwd))))
+                         - math.asin(max(-1., min(1., along(p, 'thigh_l', 'calf_l').dot(fwd))))) for p, _ in frames]
+    top = max(abs(x) for x in lead) or 1.
+    n = len(lead)
+    lead = [sum(lead[(i + k) % n] for k in range(-2, 3)) / 5 / top for i in range(n)]   # -1..1: the right leg ahead
+    side_up = [(lead[(i + 3) % n] - lead[(i - 3) % n]) for i in range(n)]                # + while the right leg swings through
+    peak = max(abs(x) for x in side_up) or 1.
+    # The legs brought in under him: each turned about the way he goes by as much as its ankle's mean place asks, the feet
+    # kept level and their toes brought round to point ahead (a little out).
+    narrow, toes = {}, {}
+    for s, o in (('l', -right), ('r', right)):
+        a, b = (heads[f'calf_{s}'] - heads[f'thigh_{s}']).length, (heads[f'foot_{s}'] - heads[f'calf_{s}']).length
+        legs = [along(p, f'thigh_{s}', f'calf_{s}') * a + along(p, f'calf_{s}', f'foot_{s}') * b for p, _ in frames]
+        now = sum(math.atan2(v.dot(o), -v.dot(up)) for v in legs) / n
+        turn_in = now - math.asin(stance)
+        q = Quaternion(fwd, turn_in)
+        down = -up
+        if (q @ o).dot(up) > 0: q = q.inverted()      # (the way round that brings the leg in)
+        if (q @ down).dot(o) > 0: q = q.inverted()
+        narrow[s] = q
+        ahead = [along(p, f'foot_{s}', f'ball_{s}') for p, _ in frames]
+        yaw = sum(math.atan2(v.dot(o), v.dot(fwd)) for v in ahead) / n - math.radians(5.)
+        t = Quaternion(up, yaw)
+        if abs(math.atan2((t @ fwd).dot(o), (t @ fwd).dot(fwd)) + yaw) > 1e-3: t = t.inverted()
+        toes[s] = t
+        print('CHUCK_WALK_STANCE', s, f'leg_out_deg={math.degrees(now):.1f}', f'turned_in={math.degrees(turn_in):.1f}', f'toe_out_deg={math.degrees(yaw) + 5.:.1f}')
+    result = []
+    for i, (pose, hips) in enumerate(frames):
+        pose = dict(pose)
+        for s in 'lr':
+            for b in (f'thigh_{s}', f'calf_{s}'): pose[b] = narrow[s] @ pose[b]
+            for b in (f'foot_{s}', f'ball_{s}'): pose[b] = toes[s] @ pose[b]
+        turn = Quaternion(up, 0.)
+        dip = Quaternion(fwd, math.radians(roll * side_up[i] / peak))
+        twist = Quaternion(up, math.radians(4. * lead[i]))          # the pelvis goes forward with the leading leg
+        pose['pelvis'] = dip @ twist @ rest['pelvis']
+        pose['spine_01'] = Quaternion(fwd, math.radians(.35 * roll * side_up[i] / peak)) @ rest['spine_01']
+        back = Quaternion(up, math.radians(-3. * lead[i]))          # and the shoulders against it
+        for b in ('spine_02', 'spine_03', 'clavicle_l', 'clavicle_r'): pose[b] = back @ rest[b]
+        for b in ('neck_01', 'head'): pose[b] = Quaternion(right, math.radians(chin)) @ rest[b]
+        for s, sgn in (('l', 1.), ('r', -1.)):
+            a = math.radians(swing * sgn * lead[i] + 2.)            # the left arm forward with the right leg
+            o = -right if s == 'l' else right
+            d = (-up * math.cos(a) + fwd * math.sin(a) + o * math.sin(math.radians(out))).normalized()
+            a2 = a + math.radians(elbow * (1. + .6 * sgn * lead[i]))
+            d2 = (-up * math.cos(a2) + fwd * math.sin(a2) + o * math.sin(math.radians(out * .4))).normalized()
+            for bone, child, want in ((f'upperarm_{s}', f'lowerarm_{s}', d), (f'lowerarm_{s}', f'hand_{s}', d2)):
+                was = (heads[child] - heads[bone]).normalized()
+                pose[bone] = was.rotation_difference(want) @ rest[bone]
+            pose[f'hand_{s}'] = pose[f'lowerarm_{s}'] @ rest[f'lowerarm_{s}'].inverted() @ rest[f'hand_{s}']
+            for b in pose:                                          # the fingers go with the hand
+                if b.endswith('_' + s) and b.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky'):
+                    pose[b] = pose[f'hand_{s}'] @ rest[f'hand_{s}'].inverted() @ rest[b]
+        result.append((pose, hips + right * (shift * .01 * side_up[i] / peak * -1.)))
+    return result
 
 
 def retarget(rig, clip, take, skip, keep, loops=True):
@@ -201,6 +276,7 @@ def retarget(rig, clip, take, skip, keep, loops=True):
         else:
             looped.append(frames[f])
     bpy.data.objects.remove(bvh)
+    if clip in STYLE and PREFIX == 'AS_Human_': looped = style_walk(looped, rig_rest, rig_heads, **STYLE[clip])
     # Keyframe the rig: world rotations -> each bone's own (basis) rotation.
     _, qobj, sobj = rig.matrix_world.decompose()
     rig.animation_data_create()
@@ -247,6 +323,14 @@ def retarget(rig, clip, take, skip, keep, loops=True):
     path = OUT / f'{PREFIX}{clip}.fbx'
     bpy.ops.export_scene.fbx(filepath=str(path), use_selection=True, object_types={'ARMATURE', 'MESH'}, **FBX)
     if REVIEW: review(clip, len(looped))
+    if loops == 'walk' and PREFIX == 'AS_Human_':
+        # How fast the planted foot goes back under him (the speed at which it does not skate).
+        mw = rig.matrix_world; pos = []
+        for i in range(len(looped)):
+            scene.frame_set(i + 1); pos.append({b: mw @ rig.pose.bones[b].head for b in ('ball_l', 'ball_r')})
+        v = sorted((pos[i][b] - pos[i - 1][b]).to_2d().length * FPS * 100. for i in range(1, len(pos)) for b in ('ball_l', 'ball_r')
+                   if pos[i][b].z == min(pos[i].values(), key=lambda p: p.z).z)
+        print('CHUCK_WALK_PLANT', clip, f'median={v[len(v) // 2]:.1f}', f'q1={v[len(v) // 4]:.1f}', f'q3={v[3 * len(v) // 4]:.1f}')
     if AFTER: AFTER(clip, rig, len(looped))
     rig.animation_data.action = None
     for p in rig.pose.bones:
@@ -265,7 +349,7 @@ def review(clip, frames):
         s.camera = cam; s.render.engine = 'BLENDER_WORKBENCH'; s.display.shading.light = 'STUDIO'
         s.render.resolution_x, s.render.resolution_y = 500, 700
     for k in range(4):
-        f = 1 + k * (frames - 1) // 3
+        f = 1 + k * (frames - 1) // 3 if not clip.startswith('Walk') else 1 + k * 7   # (a walk: a quarter cycle apart)
         s.frame_set(f); s.render.filepath = os.path.join(REVIEW, f'{clip}_{k}.png'); bpy.ops.render.render(write_still=True)
 
 

@@ -174,6 +174,6 @@ bool ADockNPC::GetGunMuzzle(FVector& Muzzle, FVector& Dir) const
     const FVector L = Body->GetBoneLocationByName(TEXT("hand_l"), EBoneSpaces::WorldSpace), R = Body->GetBoneLocationByName(TEXT("hand_r"), EBoneSpaces::WorldSpace);
     Dir = (AimAt - (L + R) * .5f).GetSafeNormal();
     if (Dir.IsNearlyZero()) Dir = GetActorForwardVector();
-    Muzzle = (L + R) * .5f + Dir * 16.f + FVector(0, 0, 4.f);
+    Muzzle = (L + R) * .5f + Dir * 21.f + FVector(0, 0, 5.f);
     return true;
 }

@@ -2,6 +2,33 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 13 (evening) — quieter manhole, D6 eased, the lady in red, Animal Control, day police (Claude)
+
+- **Asked:** no super loud day traffic before he leaves the manhole; no more day traffic; D6's individual screams quieter and more
+  like background, one poor recording replaced; one raptor only after Chuck, on the far side of the portal; a tricycle where
+  the crane leap lands; then Animal Control, police and the lady in red ("a matrix reference so design accordingly").
+- **Source:** `main` at adc8ce47.
+- **Done:**
+  - Traffic: the sewer-side manhole chamber stands under the night's highway, so its wet cars, roar and rain played at
+    full volume there. Now the night's is silent in that chamber and anywhere in the day city, and the day's rises with
+    height in the day chamber (`CityTraffic.cpp`, `CitySetting::TickRain`). `cityDay` measures it (`CHUCK_CITY_DAY_SHAFT`).
+  - D6 (`CityCarnage.cpp`): three raptors hunt and ignore Chuck; the fourth (`AChultRaptor::SetCityGuard`) holds the south
+    side short of the tear. Single screams .12-.3 (were .55-1), low-passed, 2-3 times further apart; the loops unchanged.
+    `SFX_ScreamMan_03` recut from Freesound 173945 (the old one was an 8 kHz recording). `LandingTrike` at (22750,10420).
+    Officers use the new kit human.
+  - New kit humans `LadyInRed`, `AnimalControl`, `PoliceOfficer` (`humans.json`; kit: skirt `hem`, belt `width`, low shoe
+    `cut`, `uniformcap` piece). Clips `AS_Human_Walk/WalkLady` (CMU 74_01, `style_walk`: arms, hips, legs brought in).
+  - `DockNPCWalk.inl`: `ADockNPC::BeginWalker/SetWalk/PlaceWalker`, `SetGlanceAt`, `SetPole` (two-hand pole IK).
+  - `ACityDayLife` (`CityDayLife.h/.cpp`): the fountain stream and lady, the netters' states (Beat, Notice, Chase, Draw,
+    Swing, Recover, Hold, Back), the police. `FCityGunfire` (`CityGunfire.h/.cpp`) shares D6's bullets. In every other
+    trial the officers are blind to him (`bOfficersBlind`).
+- **Validation (editor):** `CityDayLife` 0 failures (lady 23 m and crowd 30 m walked in 26 s, closest pass 91 cm, 8 heads
+  turned; a catch held 4.01 s, no Sanity lost; run from, never caught; police hit 1 Sanity; hidden, no shot).
+  `CityCarnage` 0 failures (a mauling raptor ignored him 5 s at 3 m; the guard went for him; walked past it to the tear unhurt).
+  `CityDay` 0 failures (traffic 0.00 below, at most .44 in the shaft). Stills viewed.
+- **Flaws / not done:** not heard on speakers or played by hand. Animal Control's clothes read as a knitted shirt close to.
+  Officers do not see each other or raptors outside D6. No voices. D5 and the last summits remain.
+
 ## December 13 (later) — D6 slices 2-4: the raptor attack, the T-rex and the police, the tear (Claude)
 
 - **Asked:** "Start D6 slice 2", then mid-turn: "make sure it's got a good chaotic carnage feel to it that will later work

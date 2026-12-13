@@ -106,7 +106,11 @@ public:
     bool IsCityHunter() const { return bCity; }
     void SetPrey(ADockNPC* Man);
     ADockNPC* GetPrey() const { return Prey.Get(); }
-    bool WantsPrey() const { return bCity && State == EState::Hunt && !Prey.IsValid(); }
+    // (2026-12-13, the user: "only one raptor here will actually go after chuck, and have that raptor stick to the far side of
+    // the portal") Only a guard notices him, and only inside its own Area; it takes no prey. The others never look at him.
+    void SetCityGuard(const FBox2D& Area) { SetCityHunt(Area); bGuard = true; }
+    bool IsCityGuard() const { return bGuard; }
+    bool WantsPrey() const { return bCity && !bGuard && State == EState::Hunt && !Prey.IsValid(); }
     int32 GetTakedowns() const { return Takedowns; }
     float GetMaulSeconds() const { return MaulSeconds; }
     static constexpr float HuntSpeed = 470.f;     // faster than a panicked man's 400
@@ -144,7 +148,7 @@ private:
     FVector MouthLast = FVector::ZeroVector;
     void TickShake(AChuckCharacter* Chuck, float DeltaSeconds);
     FVector LungeDir = FVector::ForwardVector, Knock = FVector::ZeroVector;
-    bool bCity = false;
+    bool bCity = false, bGuard = false;
     FBox2D CityArea = FBox2D(ForceInit);
     TWeakObjectPtr<ADockNPC> Prey;
     int32 Takedowns = 0;

@@ -108,6 +108,7 @@ namespace City
     // half width at the ground and height, the forest pocket's depth and height
     constexpr float TearY = 9600.f, TearHalfW = 300.f, TearH = 1050.f, TearDeep = 1900.f, TearRoof = 1650.f;
     constexpr float D6LandX1 = 24300.f, D6LandY1 = 13800.f, D6LandH = 2600.f, D6RowDepth = 3000.f;
+    const FVector LandingTrikeAt(22750.f, 10420.f, 200.f);
     const FVector DayCollidedSpot(22300.f, 10500.f, CurbH);   // (on the north sidewalk by the landing building's fire escape)
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
 }
@@ -262,6 +263,7 @@ public:
     class ACityTrike* GetTrike() const { return Trike; }
     class ACityTrike* GetDayTrike() const { return DayTrike; }
     class ACityTrike* GetCollidedTrike() const { return CollidedTrike; }
+    class ACityTrike* GetLandingTrike() const { return LandingTrike; }
     /** (2026-12-10) Each fire escape's way up (local): from the street to its drop ladder, up the stairs landing by landing, to
      *  its roof ladder and onto the roof. A step with LadderOut set is a ladder whose foot is P, climbed to Top. */
     // (2026-12-12) Move: 0 walk (or a ladder, by LadderOut); 1 a running leap from Edge to P; 2 a side wall run from Edge,
@@ -284,6 +286,7 @@ private:
     UPROPERTY() class ACityAlligator* Gator = nullptr;
     UPROPERTY() class ACityTrike* Trike = nullptr;
     UPROPERTY() class ACityTrike* DayTrike = nullptr;   // (2026-12-12) the day city's, in the plaza
+    UPROPERTY() class ACityTrike* LandingTrike = nullptr;    // (2026-12-13) D6's other, below the landing building
     UPROPERTY() class ACityTrike* CollidedTrike = nullptr;   // (2026-12-13) D6's, on the road by Chult's ground
     UPROPERTY() class ACityTraffic* Traffic = nullptr;
     UPROPERTY() class ACityAwnings* Awnings = nullptr;
@@ -383,6 +386,7 @@ void ReviewCitySewerToxic(AActor* Owner, class AChuckCharacter* Chuck, int32 Fai
 void ReviewCityGator(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityTrike(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityCarnage(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityDayLife(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityDay(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityRoofs(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityEscapes(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);   // (2026-12-10) whole fire escapes, street to roof   // (2026-12-10) every raised ladder up onto its roof

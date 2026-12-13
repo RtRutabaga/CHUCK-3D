@@ -141,7 +141,7 @@ class Body:
         clamp = lambda x: min(1., max(0., x))
         # Cut from the skirt helper surface (see skirt_source), not the body:
         if piece == 'skirt':
-            return c.z - (self.floor + .07)
+            return c.z - (self.floor + opts.get('hem', .07))   # (`hem`: metres above the floor; the lady in red's dress, 2026-12-13)
         if piece == 'apron':   # a front panel over the skirt (the smith's: longer `bottom`, wider `width`)
             return min(c.z - (self.floor + opts.get('bottom', .3)), opts.get('width', .15) - abs(c.x), -c.y - .01)
         if piece == 'coatskirt':
@@ -188,7 +188,7 @@ class Body:
             return min(m, c.z - (self.waist_z - opts.get('bottom', .06)))
         if piece == 'belt':
             if b not in self.TORSO and b not in self.LEGS: return OUT
-            return .026 - abs(c.z - (self.waist_z - .02 + opts.get('z', 0.)))
+            return opts.get('width', .052) * .5 - abs(c.z - (self.waist_z - .02 + opts.get('z', 0.)))
         if piece == 'sash':   # a pirate's sash (2026-11-02): a broad band wound round the waist, its knotted end down one thigh
             if b not in self.TORSO and b not in self.LEGS: return OUT
             zc = self.waist_z - .01 + opts.get('z', 0.)
@@ -434,14 +434,15 @@ def cut_along(bm, margin):
     bm.verts.layers.float.remove(m)
 
 
-def boot_feet(body, boots, platform=0.):
+def boot_feet(body, boots, platform=0., opts={}):
     """No toes in a boot: each boot foot is new geometry, the convex hull of
     that foot (flat sole, rounded toe box, heel) remeshed, smoothed and pushed
     out like the rest of the cloth, skinned from the body and joined to the
     shaft cut from the leg. `platform` (a fraction of the body's height; the
     pirate captain's, 2026-11-02) sets the boot on a tall platform sole and
     block heel: the build then stands him on them."""
-    cut = body.ankle.z + .045
+    cut = body.ankle.z + opts.get('cut', .045)   # (`cut`: a low shoe's, the lady in red, 2026-12-13)
+    out = opts.get('offset', PIECES['boots']['offset']) + opts.get('thickness', PIECES['boots']['thickness'])
     left = 1. if body.shoulder.x > 0 else -1.
     for side in (1., -1.):
         hull = bmesh.new()
@@ -456,7 +457,7 @@ def boot_feet(body, boots, platform=0.):
         sm = foot.modifiers.new('Round', 'SMOOTH'); sm.factor = .8; sm.iterations = 12
         for m in list(foot.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
         bm = bmesh.new(); bm.from_mesh(me); bm.normal_update()
-        for v in bm.verts: v.co += v.normal * (PIECES['boots']['offset'] + PIECES['boots']['thickness'])
+        for v in bm.verts: v.co += v.normal * out
         bm.to_mesh(me); bm.free()
         # The body's skin weights onto the new foot.
         dt = foot.modifiers.new('Weights', 'DATA_TRANSFER'); dt.object = body.obj
@@ -724,7 +725,7 @@ def make_piece(body, piece, opts, material):
     sol = obj.modifiers.new('Cloth', 'SOLIDIFY'); sol.thickness = p['thickness']; sol.offset = 1.; sol.use_rim = True
     bpy.ops.object.modifier_move_to_index(modifier=sol.name, index=0); bpy.ops.object.modifier_apply(modifier=sol.name)
     obj.data.materials.clear(); obj.data.materials.append(material)
-    if piece == 'boots': boot_feet(body, obj, opts.get('platform', 0.))
+    if piece == 'boots': boot_feet(body, obj, opts.get('platform', 0.), opts)
     for poly in obj.data.polygons: poly.material_index = 0; poly.use_smooth = True
     box_uv(obj, TILE_CM[opts['fabric']])
     if opts.get('stars'): obj = add_stars(obj, opts['stars'], opts['_star_material'], body.obj)
@@ -809,7 +810,7 @@ def add_stars(obj, spec, material, body_obj):
     return obj
 
 
-def soften_skirt(obj, info):
+def soften_skirt(obj, info, opts={}):
     """A skirt mustn't split between the legs: the helper's weights follow each
     leg. Re-weight it to the hips, easing onto the thighs toward the hem (up
     to half), blended across the middle, so it sways with the stride."""
@@ -824,6 +825,9 @@ def soften_skirt(obj, info):
     for v in obj.data.vertices:
         c = obj.matrix_world @ v.co
         leg = .5 * min(1., max(0., (info.waist_z - .05 - c.z) / max(.1, info.waist_z - .05 - info.floor)))
+        if 'hem' in opts:   # a short dress goes with the thighs (a long skirt's sway would let the knees through it)
+            t = min(1., max(0., (info.waist_z - .06 - c.z) / max(.1, info.waist_z - .06 - (info.hips.z - .14))))
+            leg = .88 * t * t * (3. - 2. * t)
         left = min(1., max(0., .5 + sign * c.x / .2))
         for g in list(v.groups):
             if g.group not in keep and obj.vertex_groups[g.group].name in rigged:
@@ -1246,6 +1250,90 @@ def make_tricorn(info, opts, material, trim_material=None):
         trim.vertex_groups.new(name='head').add([v.index for v in trim.data.vertices], 1., 'REPLACE')
         trim.modifiers.new('Armature', 'ARMATURE').object = info.rig
         made.append(trim)
+    return made
+
+
+def make_uniform_cap(info, opts, material, visor_material, badge_material=None):
+    """(2026-12-13) The city's caps, rigid on the head: `style` 'peaked' (a police officer's: an upright band, a crown
+    flaring out over it higher in front, flat on top, a short glossy peak and a badge) or 'ball' (Animal Control's: a
+    low round crown and a longer, gently curved bill). Seated at the brow in front, a little lower behind."""
+    peaked = opts.get('style', 'peaked') == 'peaked'
+    head = [c for i, c in enumerate(info.co) if info.bone[i] == Body.HEAD]
+    _, _, mid_y = face_marks(info)
+    centre = Vector((0., mid_y, 0.))
+    N = 48
+    ring = []
+    for k in range(N):
+        a = 2 * math.pi * k / N
+        d = Vector((math.sin(a), -math.cos(a), 0.))
+        z = info.brow_z + opts.get('lift', .018) - opts.get('tilt', .03) * (1. - math.cos(a)) * .5
+        # (clear of the skull anywhere the crown passes, not only at its foot)
+        near = [c for c in head if -.01 < c.z - z < .05 and (c - centre).to_2d().length > 1e-4 and (c - centre).to_2d().normalized().dot(d.to_2d()) > .97]
+        r = max(((c - centre).dot(d) for c in near), default=.09) + opts.get('ease', .01)
+        ring.append((d, z, r))
+    for _ in range(3):   # (the ears' bumps eased out of the band)
+        ring = [(d, z, max(r, (ring[k - 1][2] + r + ring[(k + 1) % N][2]) / 3)) for k, (d, z, r) in enumerate(ring)]
+    if peaked: prof = [(0., 0.), (.002, .018), (.002, .04), (.006, .046), (.026, .066), (.036, .078), (.036, .084), (.028, .089), (-.02, .093)]
+    else:      prof = [(0., 0.), (.001, .02), (-.001, .04), (-.008, .06), (-.02, .078), (-.04, .092), (-.062, .1)]
+    top_z = max(c.z for c in head)
+    need = max(0., top_z + .006 - (info.brow_z + opts.get('lift', .018) - opts.get('tilt', .03) + prof[-1][1]))   # over the crown of the head
+    k_up = 1. + need / prof[-1][1]
+    bm = bmesh.new(); rows = []
+    for out, up in prof:
+        row = []
+        for k, (d, z, r) in enumerate(ring):
+            front = max(0., math.cos(2 * math.pi * k / N))
+            u = up * k_up + (.014 * front * min(1., max(0., up - .046) / .03) if peaked else 0.)
+            row.append(centre + d * max(.01, r + out) + Vector((0, 0, z + u)))
+        rows.append(row)
+    vs = [[bm.verts.new(p) for p in row] for row in rows]
+    for a, b in zip(vs, vs[1:]):
+        for k in range(N): bm.faces.new((a[k], a[(k + 1) % N], b[(k + 1) % N], b[k]))
+    top = bm.verts.new(sum(rows[-1], Vector()) / N + Vector((0, 0, .002 if peaked else .006)))
+    for k in range(N): bm.faces.new((vs[-1][k], vs[-1][(k + 1) % N], top))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    made = []
+    def finish(obj, mat, thick=0.):
+        for p in obj.data.polygons: p.use_smooth = True
+        obj.data.materials.append(mat)
+        if thick:
+            activate(obj); so = obj.modifiers.new('Thick', 'SOLIDIFY'); so.thickness = thick; so.offset = 0.
+            bpy.ops.object.modifier_apply(modifier=so.name)
+        box_uv(obj, 30.)
+        for g in list(obj.vertex_groups): obj.vertex_groups.remove(g)
+        obj.vertex_groups.new(name='head').add([v.index for v in obj.data.vertices], 1., 'REPLACE')
+        obj.modifiers.new('Armature', 'ARMATURE').object = info.rig
+        made.append(obj)
+    finish(new_object('uniform_hat', bm), material, .003)
+    # the peak: out from the band's foot over the brow, longest in front, drooping
+    vb = bmesh.new(); M, R = 24, 6; grid = []
+    span = math.radians(opts.get('span', 62.)); long = opts.get('visor', .052 if peaked else .07); droop = opts.get('droop', 30. if peaked else 14.)
+    for i in range(M + 1):
+        a = -span + 2 * span * i / M; w = math.cos(a / span * math.pi * .5)
+        kf = (a / (2 * math.pi) * N) % N; k0 = int(kf) % N; t = kf - int(kf)
+        d = Vector((math.sin(a), -math.cos(a), 0.)); z = ring[k0][1] * (1 - t) + ring[(k0 + 1) % N][1] * t; r = ring[k0][2] * (1 - t) + ring[(k0 + 1) % N][2] * t
+        fwd = (d + Vector((0, -.9, 0))).normalized()
+        row = []
+        for j in range(R + 1):
+            q = j / R * long * (w ** .55 if w > 0 else 0.)
+            row.append(vb.verts.new(centre + d * (r + .001) + fwd * q * math.cos(math.radians(droop)) + Vector((0, 0, z + .006 - q * math.sin(math.radians(droop)) - (0. if peaked else .012 * (1. - w) * j / R)))))
+        grid.append(row)
+    for i in range(M):
+        for j in range(R):
+            vb.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+    bmesh.ops.remove_doubles(vb, verts=vb.verts, dist=.0004)
+    bmesh.ops.recalc_face_normals(vb, faces=vb.faces)
+    finish(new_object('uniform_hat_visor', vb), visor_material, .0035)
+    if badge_material is not None:
+        bb = bmesh.new(); d, z, r = ring[0]
+        c = centre + d * (r + .016) + Vector((0, 0, z + .052 * k_up))
+        rim = [(0., .02), (.013, .013), (.017, .002), (.012, -.012), (0., -.02), (-.012, -.012), (-.017, .002), (-.013, .013)]
+        f = [bb.verts.new(c + Vector((x, -.005 - .006 * max(0., y) / .02, y))) for x, y in rim]
+        b = [bb.verts.new(c + Vector((x, .012, y))) for x, y in rim]
+        bb.faces.new(f); bb.faces.new(list(reversed(b)))
+        for k in range(8): bb.faces.new((f[k], b[k], b[(k + 1) % 8], f[(k + 1) % 8]))
+        bmesh.ops.recalc_face_normals(bb, faces=bb.faces)
+        finish(new_object('uniform_hat_badge', bb), badge_material)
     return made
 
 
@@ -2259,7 +2347,8 @@ def build(name, spec, extra=None):
         skirt = Body(skirt_src, rig, eye_z); skirt.floor, skirt.top = info.floor, info.top
         # Legs under a long skirt can't be seen: the skin goes, as under other cloth.
         if any(it['piece'] in ('skirt', 'apron') for it in spec['outfit']):
-            hide = [info.bone[i] in Body.LEGS | {'pelvis'} and info.floor + .16 < c.z < info.waist_z - .1 for i, c in enumerate(info.co)]
+            hem = max([it.get('hem', .07) for it in spec['outfit'] if it['piece'] == 'skirt'] or [.07])
+            hide = [info.bone[i] in Body.LEGS | {'pelvis'} and info.floor + (.09 if hem < .3 else .02) + hem < c.z < info.waist_z - .1 for i, c in enumerate(info.co)]
     meshes = [body] + [o for o in parts.values() if o]
     slots = {}
     hats = []
@@ -2272,6 +2361,12 @@ def build(name, spec, extra=None):
             hats += make_tricorn(info, item, slot_material(slot), slot_material('TricornTrim') if trim else None)
             slots[slot] = {'type': 'fabric', 'fabric': item['fabric'], 'tint': item['tint'], 'tile_cm': TILE_CM[item['fabric']], 'gain': fabric_gain(item['fabric'], CLOTH)}
             continue
+        if piece == 'uniformcap':   # (2026-12-13) a built cap, as the tricorn; its peak and badge are their own slots
+            def cloth(name, it): slots[name] = {'type': 'fabric', 'fabric': it['fabric'], 'tint': it['tint'], 'tile_cm': TILE_CM[it['fabric']], 'gain': fabric_gain(it['fabric'], CLOTH)}
+            cloth(slot, item); cloth('CapVisor', item['peak'])
+            if item.get('badge'): cloth('CapBadge', item['badge'])
+            hats += make_uniform_cap(info, item, slot_material(slot), slot_material('CapVisor'), slot_material('CapBadge') if item.get('badge') else None)
+            continue
         if piece == 'trim':
             item = dict(item, of_opts=next(it for it in spec['outfit'] if it.get('id', it['piece']) == item['of']))
         if piece == 'bootstrap':
@@ -2279,7 +2374,7 @@ def build(name, spec, extra=None):
         skirted = piece in SKIRTED or (piece == 'trim' and item['of_opts']['piece'] in SKIRTED)   # a coat skirt's trim is cut from the same helper
         if item.get('stars'): item = dict(item, _star_material=slot_material(item['stars'].get('slot', 'Trim')))
         obj, keep = make_piece(skirt if skirted else info, piece, item, slot_material(slot))
-        if skirted: (seat_skirt if spec.get('seated') else soften_skirt)(obj, info)
+        if skirted: seat_skirt(obj, info) if spec.get('seated') else soften_skirt(obj, info, item)
         meshes.append(obj)
         folder = ROOT / item['folder'] if 'folder' in item else CLOTH
         slots[slot] = {'type': 'fabric', 'fabric': item['fabric'], 'tint': item['tint'], 'tile_cm': TILE_CM[item['fabric']], 'gain': fabric_gain(item['fabric'], folder)}

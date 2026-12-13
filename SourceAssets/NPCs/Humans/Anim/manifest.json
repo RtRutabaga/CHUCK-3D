@@ -73,6 +73,22 @@
    "fps": 30,
    "loops": true,
    "speed_cm_s": 273.4
+  },
+  "Walk": {
+   "fbx": "Anim/AS_Human_Walk.fbx",
+   "take": "74_01",
+   "frames": 84,
+   "fps": 30,
+   "loops": true,
+   "speed_cm_s": 83.9
+  },
+  "WalkLady": {
+   "fbx": "Anim/AS_Human_WalkLady.fbx",
+   "take": "74_01",
+   "frames": 84,
+   "fps": 30,
+   "loops": true,
+   "speed_cm_s": 83.9
   }
  }
 }

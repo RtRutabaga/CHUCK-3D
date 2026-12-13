@@ -430,13 +430,24 @@ void ACityTraffic::Tick(float DeltaSeconds)
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_HIT lane=%d type=%d thrown=%d sanity=%d at=%s"), C.Lane, static_cast<int32>(C.Type), bThrown ? 1 : 0, Chuck->GetSanity(), *ChuckL.ToCompactString());
         }
     }
+    // (2026-12-13, the user: "make it so you don't hear super loud day traffic prior to exiting the manhole ... it gets real
+    // loud right before the last ladder out of the sewer then it quiets to a good volume") The sewer's copy of the manhole
+    // stands under the NIGHT's highway, whose wet cars and roar came in at full volume on its landing and were gone when he
+    // was moved into the day's copy. None of the night's is heard in that chamber; the day's comes in faint at the shift and
+    // rises to its full at the street. Elsewhere below the street the night's fades with depth, no step at 3 m.
+    FVector Mh;
+    const FVector ChuckW = Chuck ? Chuck->GetActorLocation() : FVector(1e7);
+    const bool bShaftNight = InCityManhole(ChuckW, false, &Mh), bShaftDay = InCityManhole(ChuckW, true, &Mh);
+    const float NightK = bShaftNight || InCityDay(ChuckW) ? 0.f : FMath::Lerp(.12f, 1.f, FMath::SmoothStep(-320.f, -60.f, static_cast<float>(ChuckL.Z)));
+    const float DayK = bShaftDay ? FMath::Lerp(.06f, 1.f, FMath::SmoothStep(-170.f, 30.f, static_cast<float>(Mh.Z))) : 1.f;
     // The highway's roar: by his distance from the carriageways (inside them, full).
     if (Highway && Highway->Sound)
     {
         const float Off = Chuck ? FMath::Max(0.f, FMath::Max(static_cast<float>(HwyX0 - ChuckL.X), static_cast<float>(ChuckL.X - HwyX1))) : 1e9f;
         // (2026-12-10) none below the street: under the highway, in the sewer's canal B, it was full and deafening
         const float Above = FMath::Clamp(1.f + static_cast<float>(ChuckL.Z) / 300.f, 0.f, 1.f);
-        const float Vol = Chuck && !Chuck->IsAstral() ? .34f * Above * FMath::Square(FMath::Clamp(1.f - Off / 5000.f, 0.f, 1.f)) : 0.f;
+        const float Vol = Chuck && !Chuck->IsAstral() && !bShaftNight ? .34f * Above * FMath::Square(FMath::Clamp(1.f - Off / 5000.f, 0.f, 1.f)) : 0.f;
+        RoarNow = Vol;
         if (Vol > .01f && !Highway->IsPlaying()) Highway->Play();
         Highway->SetVolumeMultiplier(FMath::Max(Vol, .001f));
     }
@@ -451,6 +462,7 @@ void ACityTraffic::Tick(float DeltaSeconds)
         const FCar& C = Cars[Ci]; const float Dir = Lanes[C.Lane].Dir;
         Beams[I]->SetRelativeLocationAndRotation(C.Pos + FVector(0, Dir * (C.Len * .5f + 10.f), C.Type == Bus ? 90.f : 72.f), FRotator(-7.f, Dir > 0 ? 90.f : -90.f, 0));
     }
+    VoiceNow = 0.f;
     for (int32 I = 0; I < Voices.Num(); ++I)
     {
         const int32 Ci = VoiceCar[I];
@@ -461,6 +473,7 @@ void ACityTraffic::Tick(float DeltaSeconds)
         const FVector To = (Listener - C.Pos).GetSafeNormal();
         const float Closing = L.Speed * L.Dir * static_cast<float>(L.bDay ? To.X : To.Y);
         Voices[I]->SetPitchMultiplier(FMath::Clamp(34300.f / (34300.f - Closing), .85f, 1.15f) * (C.Type == Bus ? .95f : 1.f + .03f * (Ci % 5)));
-        Voices[I]->SetVolumeMultiplier((C.Type == Bus ? 1.f : FMath::Lerp(.55f, .85f, L.Speed / 1450.f)) * (ChuckL.Z < -300.f ? .12f : 1.f) * (L.bDay ? .8f : 1.f));
+        Voices[I]->SetVolumeMultiplier((C.Type == Bus ? 1.f : FMath::Lerp(.55f, .85f, L.Speed / 1450.f)) * (L.bDay ? .8f * DayK : NightK));
+        VoiceNow = FMath::Max(VoiceNow, Voices[I]->VolumeMultiplier);
     }
 }

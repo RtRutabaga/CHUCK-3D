@@ -49,6 +49,9 @@ public:
     static constexpr float HitSanity = 2;
     static ACityTraffic* Get(UWorld* World);
     int32 GetPasses() const { return Passes; }
+    /** The loudest of the cars' voices now, and the highway's roar (tests). */
+    float GetVoiceNow() const { return VoiceNow; }
+    float GetRoarNow() const { return RoarNow; }
     const TArray<FCar>& GetCars() const { return Cars; }
     const TArray<FLane>& GetLanes() const { return Lanes; }
     int32 GetHits() const { return Hits; }
@@ -77,6 +80,7 @@ private:
     UPROPERTY() TArray<USoundBase*> PassSounds;
     UPROPERTY() UAudioComponent* Highway = nullptr;
     int32 Passes = 0;
+    float VoiceNow = 0.f, RoarNow = 0.f;
     TArray<FLane> Lanes;
     TArray<FCar> Cars;
     TArray<int32> BeamCar, VoiceCar;

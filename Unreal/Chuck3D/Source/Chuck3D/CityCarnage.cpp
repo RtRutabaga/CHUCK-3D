@@ -57,8 +57,12 @@ namespace
     // fires (as the 2D game's archer in the beholder's fight)
     struct FCop { FVector2D At; float Yaw; bool bSpinner; };
     const FCop Cops6[] = {{{35650.f, 8760.f}, 175.f, false}, {{35700.f, 10480.f}, 185.f, false}, {{24900.f, 8640.f}, 0.f, true}};
-    constexpr float BulletSpeed = 2300.f, BulletLife = 1.6f;
-    const FVector2D RaptorFrom[] = {{28700.f, 9300.f}, {29700.f, 10100.f}, {30900.f, 9200.f}, {29900.f, 8800.f}};
+    const FVector2D RaptorFrom[] = {{28700.f, 9300.f}, {29700.f, 10100.f}, {30900.f, 9200.f}};
+    // (2026-12-13, the user: "pretty impossible to get past the raptors so make it so that only one raptor here will actually go
+    // after chuck, and have that raptor stick to the far side of the portal") The one that goes for him keeps to the street's
+    // south side short of the tear, across from where he comes round the last hole; the north side on to the tear is clear.
+    const FVector2D GuardFrom(34750.f, 8900.f);
+    const FBox2D GuardArea(FVector2D(34300.f, 8560.f), FVector2D(35250.f, 9150.f));
     const FLinearColor Suits[] = {{.03f, .031f, .034f}, {.02f, .028f, .052f}, {.058f, .044f, .03f}, {.11f, .11f, .115f}, {.015f, .015f, .017f}, {.075f, .02f, .03f}};
     const FLinearColor Ties[] = {{.045f, .012f, .016f}, {.012f, .02f, .06f}, {.02f, .045f, .025f}, {.09f, .06f, .015f}};
     const FLinearColor Blouses[] = {{.66f, .62f, .54f}, {.72f, .72f, .7f}, {.45f, .52f, .62f}};
@@ -142,6 +146,16 @@ void ACityCarnage::Start()
             Raptors.Add(R);
         }
     }
+    {
+        FVector Feet;
+        if (Ground(World, GuardFrom, Feet))
+            if (AChultRaptor* R = World->SpawnActor<AChultRaptor>(Feet + FVector(0, 0, 120.f), FRotator(0, 180.f, 0), P))
+            {
+                R->GetCharacterMovement()->bCanWalkOffLedges = false;
+                R->SetCityGuard(ToWorld(GuardArea));
+                Raptors.Add(R); Guard = R;
+            }
+    }
     // the crowd's panic along the street, and its screams
     for (int32 I = 0; I < 6; ++I)
         if (USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/SFX_ScreamMan_%02d.SFX_ScreamMan_%02d"), I, I))) ManScreams.Add(S);
@@ -157,6 +171,12 @@ void ACityCarnage::Start()
         return A;
     };
     Near = Atten(500.f, 4200.f); Far = Atten(2200.f, 7000.f);
+    // (2026-12-13, the user: "reduce the screaming volume ... the identifiable individual screams ... i want it to feel more
+    // overall like background screaming") the single screams: quiet, dulled even close to, further off the more so
+    Cry = Atten(250.f, 4200.f);
+    Cry->Attenuation.bAttenuateWithLPF = true;
+    Cry->Attenuation.LPFRadiusMin = 0.f; Cry->Attenuation.LPFRadiusMax = 3000.f;
+    Cry->Attenuation.LPFFrequencyAtMin = 4200.f; Cry->Attenuation.LPFFrequencyAtMax = 1700.f;
     const FVector2D CrowdAt[] = {{24300.f, 9600.f}, {33200.f, 9600.f}};
     for (int32 I = 0; I < 2; ++I)
     {
@@ -180,7 +200,7 @@ void ACityCarnage::Scream(ADockNPC* Who, float Volume)
     const TArray<USoundBase*>& Set = Who->IsMan() ? ManScreams : WomanScreams;
     if (!Set.Num()) return;
     UGameplayStatics::PlaySoundAtLocation(this, Set[FMath::RandRange(0, Set.Num() - 1)], Who->GetActorLocation() + FVector(0, 0, 60.f),
-        Volume, FMath::FRandRange(.93f, 1.07f), 0.f, Near);
+        Volume, FMath::FRandRange(.93f, 1.07f), 0.f, Cry);
     ++Screams;
 }
 
@@ -241,8 +261,8 @@ void ACityCarnage::Tick(float DeltaSeconds)
         if (bDown && !WasDown[I])
         {
             ++Takedowns; WomenDown += !N->IsMan();
-            Scream(N, 1.f);
-            NextCry[I] = Clock + FMath::FRandRange(1.f, 1.8f);
+            Scream(N, .3f);
+            NextCry[I] = Clock + FMath::FRandRange(2.5f, 4.5f);
         }
         WasDown[I] = bDown;
         if (!bDown) { FreeFor[I] = 0.f; continue; }
@@ -257,7 +277,7 @@ void ACityCarnage::Tick(float DeltaSeconds)
                 BuildStains();
             }
             FreeFor[I] = -1.f;
-            if (Clock >= NextCry[I]) { Scream(N, .85f); NextCry[I] = Clock + FMath::FRandRange(1.3f, 2.3f); }
+            if (Clock >= NextCry[I]) { Scream(N, .2f); NextCry[I] = Clock + FMath::FRandRange(3.f, 5.5f); }
         }
         else if (!N->IsRising() && (FreeFor[I] += DeltaSeconds) > 4.5f + 2.f * FMath::Frac(I * .618f) && !Taken.Contains(N))
         {
@@ -270,12 +290,12 @@ void ACityCarnage::Tick(float DeltaSeconds)
     // the panic: screams from the running crowd, the nearer ones to him the likelier
     if (Clock >= NextScream && People.Num())
     {
-        NextScream = Clock + FMath::FRandRange(.45f, 1.4f);
+        NextScream = Clock + FMath::FRandRange(1.2f, 3.f);
         const FVector From = Chuck ? Chuck->GetActorLocation() : GetActorLocation();
         for (int32 Try = 0; Try < 4; ++Try)
         {
             ADockNPC* N = People[FMath::RandRange(0, People.Num() - 1)];
-            if (N && !N->IsDown() && FVector::Dist2D(N->GetActorLocation(), From) < 4000.f) { Scream(N, FMath::FRandRange(.55f, .85f)); break; }
+            if (N && !N->IsDown() && FVector::Dist2D(N->GetActorLocation(), From) < 4000.f) { Scream(N, FMath::FRandRange(.12f, .22f)); break; }
         }
     }
 }
@@ -400,12 +420,10 @@ void ACityCarnage::StartSlice3()
         const FCop& C = Cops6[I];
         FVector At;
         if (!Ground(World, C.At, At)) continue;
-        ADockNPC* N = ADockNPC::SpawnHuman(World, I == 1 ? EDockHuman::BusinessmanAsian : EDockHuman::Businessman, At, C.Yaw);
+        ADockNPC* N = ADockNPC::SpawnHuman(World, EDockHuman::PoliceOfficer, At, C.Yaw);
         if (!N) continue;
         N->DisplayName = TEXT("Police officer");
         N->Tags.Add(TEXT("CityPolice"));
-        N->TintSlot(TEXT("Coat"), FLinearColor(.012f, .016f, .045f)); N->TintSlot(TEXT("Trousers"), FLinearColor(.012f, .016f, .045f));
-        N->TintSlot(TEXT("Shirt"), FLinearColor(.36f, .46f, .62f)); N->TintSlot(TEXT("Tie"), FLinearColor(.01f, .01f, .012f));
         N->SetHomeYaw(C.Yaw);
         Officers.Add(N);
         FOfficer O; O.bSpinner = C.bSpinner; O.Yaw = C.Yaw; O.Pause = 1.f + I * .7f;
@@ -440,8 +458,7 @@ void ACityCarnage::StartSlice3()
 
 void ACityCarnage::Fire(int32 I, const FVector& Muzzle, const FVector& Dir)
 {
-    FBullet B; B.P = Muzzle; B.V = Dir * BulletSpeed;
-    Bullets.Add(B);
+    Gunfire.Fire(Muzzle, Dir);
     ++Shots;
     Cops[I].Flash = .06f;
     if (ShotSounds.Num()) UGameplayStatics::PlaySoundAtLocation(this, ShotSounds[FMath::RandRange(0, ShotSounds.Num() - 1)], Muzzle, FMath::FRandRange(.8f, 1.f), FMath::FRandRange(.94f, 1.06f), 0.f, Near);
@@ -554,34 +571,7 @@ void ACityCarnage::TickPolice(AChuckCharacter* Chuck, float DeltaSeconds)
             else Flashes[I]->SetIntensity(0.f);
         }
     }
-    // ---- the bullets: swept each frame; stopped by whatever they meet; a hit on him costs him sanity
-    for (int32 I = Bullets.Num() - 1; I >= 0; --I)
-    {
-        FBullet& B = Bullets[I];
-        const FVector From = B.P, To = B.P + B.V * DeltaSeconds;
-        B.Age += DeltaSeconds;
-        if (Chuck && !bTestSparePlayer && !Chuck->IsAstral())
-        {
-            FVector OnShot, OnRat;
-            FMath::SegmentDistToSegmentSafe(From, To, ChuckAt - FVector(0, 0, ChuckHalf * .7f), ChuckAt + FVector(0, 0, ChuckHalf * .7f), OnShot, OnRat);
-            if (FVector::Dist(OnShot, OnRat) < 26.f)
-            {
-                if (Chuck->TakeBite(From - B.V.GetSafeNormal() * 300.f, 1)) { ++HitsOnChuck; UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_POLICE_HIT hits=%d sanity=%d"), HitsOnChuck, Chuck->GetSanity()); }
-                Sparks.Add(FVector4(OnShot, 0.f));
-                Bullets.RemoveAtSwap(I); continue;
-            }
-        }
-        FHitResult H;
-        if (World->LineTraceSingleByChannel(H, From, To, ECC_Visibility, Q))
-        {
-            ShotsBlocked += !Cast<AChultRaptor>(H.GetActor()) && !Cast<AChultTRex>(H.GetActor());
-            Sparks.Add(FVector4(H.ImpactPoint, 0.f));
-            Bullets.RemoveAtSwap(I); continue;
-        }
-        B.P = To;
-        if (B.Age > BulletLife) Bullets.RemoveAtSwap(I);
-    }
-    for (int32 I = Sparks.Num() - 1; I >= 0; --I) if ((Sparks[I].W += DeltaSeconds) > .16f) Sparks.RemoveAtSwap(I);
+    Gunfire.Tick(World, Chuck, bTestSparePlayer, Q, DeltaSeconds);
     BuildFx();
 }
 
@@ -590,54 +580,8 @@ void ACityCarnage::BuildFx()
     if (!Fx || !Kit) return;
     const FVector O = GetActorLocation();
     FMapSurf S, K;
-    auto Streak = [&](const FVector& A, const FVector& B, float W, const FColor& C)
-    {
-        const FVector D = (B - A).GetSafeNormal();
-        for (const FVector& Side : {FVector::CrossProduct(D, FVector::UpVector).GetSafeNormal(), FVector::UpVector})
-        {
-            const FVector X = FVector::VectorPlaneProject(Side, D).GetSafeNormal() * W;
-            const FVector Nn = FVector::CrossProduct(D, X).GetSafeNormal();
-            S.Face(A - X - O, B - X - O, B + X - O, A + X - O, Nn, C); S.Face(A - X - O, B - X - O, B + X - O, A + X - O, -Nn, C);
-        }
-    };
-    const FColor Tracer(255, 196, 110, 255), Flash(255, 214, 140, 255), Spark(255, 170, 80, 255);
-    for (const FBullet& B : Bullets) Streak(B.P - B.V.GetSafeNormal() * 70.f, B.P, .7f, Tracer);
-    for (const FVector4& P : Sparks)
-    {
-        const FVector C(P.X, P.Y, P.Z);
-        const float R = 6.f + 40.f * static_cast<float>(P.W);
-        for (int32 K2 = 0; K2 < 3; ++K2) { const FVector D = FRotator(35.f + 20.f * K2, K2 * 120.f + P.X, 0).Vector(); Streak(C, C + D * R, .6f, Spark); }
-    }
-    for (int32 I = 0; I < Officers.Num(); ++I)
-    {
-        ADockNPC* N = Officers[I];
-        if (!N) continue;
-        FVector M, D;
-        const bool bGun = N->GetGunMuzzle(M, D);
-        if (bGun && Cops[I].Flash > 0.f)
-            for (int32 K2 = 0; K2 < 4; ++K2)
-            {
-                const FVector Sd = FRotator(0, 0, K2 * 45.f).RotateVector(FVector::CrossProduct(D, FVector::UpVector).GetSafeNormal());
-                Streak(M, M + D * 34.f + Sd * 9.f, 3.5f, Flash); Streak(M - Sd * 9.f, M + Sd * 9.f, 2.f, Flash);
-            }
-        // the pistol (dark steel, along the line from the hands) and the cap (navy, a black peak)
-        if (bGun)
-        {
-            const float Yaw = static_cast<float>(D.Rotation().Yaw), Pitch = static_cast<float>(D.Rotation().Pitch);
-            const FVector G = M - D * 10.f;
-            K.Box(G - O, FVector(10.f, 1.6f, 2.4f + FMath::Abs(Pitch) * .0f), Yaw, KS(4, .025f, .025f, .028f));
-            K.Box(G - D * 6.f - FVector(0, 0, 5.f) - O, FVector(2.2f, 1.5f, 4.f), Yaw, KS(4, .03f, .028f, .026f));
-        }
-        if (UPoseableMeshComponent* Body = N->GetBody())
-        {
-            const FVector Head = Body->GetBoneLocationByName(TEXT("head"), EBoneSpaces::WorldSpace);
-            const float Yaw = static_cast<float>(N->GetActorRotation().Yaw);
-            const FVector F = FRotator(0, Yaw, 0).Vector();
-            K.Box(Head + FVector(0, 0, 11.5f) - F * 1.f - O, FVector(11.f, 10.f, 4.5f), Yaw, KS(7, .014f, .018f, .05f));
-            K.Box(Head + FVector(0, 0, 8.5f) + F * 10.f - O, FVector(5.5f, 8.5f, .8f), Yaw, KS(7, .01f, .01f, .012f));
-            K.Box(Head + FVector(0, 0, 12.5f) + F * 10.8f - O, FVector(.6f, 2.f, 1.6f), Yaw, KS(4, .6f, .5f, .2f));   // the badge
-        }
-    }
+    Gunfire.Draw(S, O);
+    for (int32 I = 0; I < Officers.Num(); ++I) FCityGunfire::DrawPistol(K, S, O, Officers[I], Cops[I].Flash > 0.f);   // (the caps are the kit's own since 2026-12-13)
     Fx->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, false);
     Kit->CreateMeshSection(0, K.V, K.T, K.N, K.UV, K.C, K.Tan, false);
 }

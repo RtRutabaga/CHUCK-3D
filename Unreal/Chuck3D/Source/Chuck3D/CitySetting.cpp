@@ -1,5 +1,6 @@
 #include "CitySetting.h"
 #include "CityCarnage.h"
+#include "CityDayLife.h"
 #include "CityTraffic.h"
 #include "CityAwnings.h"
 #include "CigarettePickup.h"
@@ -288,9 +289,13 @@ void ACitySetting::Build()
     // (2026-12-13, the user: "add a tricycle to the new day city part by the chult ground") on D6's road between the west
     // breach and Chult's patch, pointed east down the street (the raptor attack's ride)
     CollidedTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + FVector(27850.f, 9250.f, 200.f)), 20.f);
+    // (2026-12-13, the user: "add the tricycle close to where the player will arrive after the crane jump") one more at the foot
+    // of the landing building's fire escape, pointed east down the street
+    LandingTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + LandingTrikeAt), -8.f);
+    if (!ACityDayLife::Get(GetWorld())) GetWorld()->SpawnActor<ACityDayLife>(CityWorld(DayAt + DayFountain), FRotator::ZeroRotator);
     // (2026-12-13) D6's raptor attack (CityCarnage.cpp): asleep until he comes east of the building site
     if (!ACityCarnage::Get(GetWorld())) GetWorld()->SpawnActor<ACityCarnage>(CityWorld(DayAt + FVector(28000.f, 9600.f, 300.f)), FRotator::ZeroRotator);
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s day=%d collided=%d"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"), DayTrike != nullptr, CollidedTrike != nullptr);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s day=%d collided=%d landing=%d"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"), DayTrike != nullptr, CollidedTrike != nullptr, LandingTrike != nullptr);
     // (2026-12-09) The night city's single cigarettes: fire-escape tops, each summit's top, the awning chain's roof, the tunnel.
     for (const FCitySummit& Sm : Summits) CigPockets.Add(Sm.Stand + FVector(0, 0, 0));
     // (2026-12-12, CITY.md building order 5) the day city's: one at the end of every day climb (scaffold tops, the far roof, the
@@ -1621,7 +1626,7 @@ void ACitySetting::TickRain(float Dt)
     {
         const float Under = FMath::Clamp((Ground - static_cast<float>(Eye.Z) - 150.f) / 400.f, 0.f, 1.f);
         // (2026-12-10, the user: no rain sound inside the sewer) gone by 4 m down
-        RainSound->SetVolumeMultiplier(FMath::Max(.001f, .55f * FMath::Clamp(RainK, 0.f, 1.f) * (1.f - Under)));
+        RainSound->SetVolumeMultiplier(FMath::Max(.001f, .55f * FMath::Clamp(RainK, 0.f, 1.f) * (1.f - Under) * (InCityManhole(Eye, false) ? 0.f : 1.f)));   // (2026-12-13: nor in the manhole's chamber, under the day's street)
     }
 }
 

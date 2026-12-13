@@ -646,8 +646,8 @@ if($trikeProcess.ExitCode -or
 }
 }
 # (2026-12-13, CITY.md D6 slice 2) The collided street's raptor attack: it starts; over 45 s at least four businessmen taken
-# down, men up and running again, no woman taken, at least fifteen screams, the crowd loops playing; the tricycle ridden
-# through it; a raptor mauling a man leaves him for Chuck. (Slices 3-4, 2026-12-13:) the T-rex feeds over its man through the
+# down, men up and running again, no woman taken, at least eight screams, the crowd loops playing; the tricycle ridden
+# through it; a raptor mauling a man ignores Chuck, the one by the tear goes for him, and he gets past it unhurt. (Slices 3-4, 2026-12-13:) the T-rex feeds over its man through the
 # watch, the police fire (the spinner too, some shots stopped by the street, none hitting him while spared), an officer aims
 # at him and fires, the T-rex leaves its kill for him and goes back to it, and he walks into the tear.
 Step 'cityCarnage' {
@@ -655,6 +655,8 @@ $carnageLog=Join-Path $evidence ('verify-city-carnage-'+(Get-Date -Format 'yyyyM
 $carnageProcess=Start-Game @('-ChuckChultTest','-ChuckCityCarnageTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$carnageLog+'"'))
 if($carnageProcess.ExitCode -or
    !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_WATCH ok=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_IGNORED ok=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_PAST ok=1 ' -Quiet) -or
    !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_SLICE3_WATCH rex_ok=1 .* cops_ok=1 ' -Quiet) -or
    !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_TEST failures=0 started=1 .* women_down=0 .* turned_on_him=1 .* rex_back=1 .* tear=1' -Quiet)) {
     throw "City carnage verification failed. Inspect $carnageLog"
@@ -667,9 +669,24 @@ Step 'cityDay' {
 $dayLog=Join-Path $evidence ('verify-city-day-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $dayProcess=Start-Game @('-ChuckChultTest','-ChuckCityDayTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$dayLog+'"'))
 if($dayProcess.ExitCode -or
+   !(Select-String -LiteralPath $dayLog -Pattern 'CHUCK_CITY_DAY_SHAFT quiet=1 ' -Quiet) -or
    !(Select-String -LiteralPath $dayLog -Pattern 'CHUCK_CITY_DAY_TEST failures=0 climbed=1 day=1 music=1 ground=1 fell=1 back=1 lots=\d+ plaza=1 vista=1 down=1' -Quiet) -or
    !(Test-AtLeast $dayLog 'CHUCK_CITY_DAY_BUILT lots=(\d+) posts=(\d+) trees=(\d+) .* banners=(\d+) arcades=(\d+)' @{1=30;2=25;3=20;4=6;5=3})) {
     throw "City day verification failed. Inspect $dayLog"
+}
+}
+# (2026-12-13, CITY.md building order 5-6) The day city's walking people and officers: the lady in red and the black suits
+# round the fountain, Animal Control's net (caught, held four seconds, let go; outrun), the plaza's officer (the light, the
+# shot, nothing when he is out of sight).
+Step 'cityDayLife' {
+$dayLifeLog=Join-Path $evidence ('verify-city-daylife-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$dayLifeProcess=Start-Game @('-ChuckChultTest','-ChuckCityDayLifeTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$dayLifeLog+'"'))
+if($dayLifeProcess.ExitCode -or
+   !(Select-String -LiteralPath $dayLifeLog -Pattern 'CHUCK_CITY_DAYLIFE_PLAZA ok=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $dayLifeLog -Pattern 'CHUCK_CITY_DAYLIFE_NET ok=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $dayLifeLog -Pattern 'CHUCK_CITY_DAYLIFE_OUTRUN ok=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $dayLifeLog -Pattern 'CHUCK_CITY_DAYLIFE_TEST failures=0 net=1 outrun=1 police=1 hidden=1' -Quiet)) {
+    throw "City day life verification failed. Inspect $dayLifeLog"
 }
 }
 # (2026-12-11, CITY.md building order 3) D4's scaffolds and rooftop links: every scaffold from the lane or alley to its top

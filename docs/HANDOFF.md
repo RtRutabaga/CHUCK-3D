@@ -106,8 +106,12 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     onto D6's landing building (without the leaf he falls short). D6 slice 1: the collided street, breaches into the
     Astral, Astral blocks, Chult's ground through the asphalt. Trial `-ChuckEscapeLeap` (`-ChuckLeapNoLeaf`), Verify
     step `cityCraneLeap`.
-  - **Not yet built:** D5, cars in D6, the summits there, traffic on D2,
-    Animal Control and police by day.
+  - **Day life (December 13, evening; `CityDayLife.cpp`):** the lady in red walking against black suits round the plaza's
+    fountain, two Animal Control men with net poles (D2, D4), two police with an aiming light (plaza, D4's alley). People
+    can walk now (`DockNPCWalk.inl`, `AS_Human_Walk/WalkLady`). In D6 only one raptor goes for Chuck, on the tear's far
+    side; its single screams are quieter; a tricycle stands by the crane leap's landing building. No traffic is heard in
+    the manhole before the day. The user wants no more day traffic.
+  - **Not yet built:** D5, the summits in D5 and D6.
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
     on its retry) and promoted as **SewerCanal**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).

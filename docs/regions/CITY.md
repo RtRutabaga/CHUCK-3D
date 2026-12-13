@@ -412,12 +412,16 @@ as Chult does: about 350 × 200 m. No district loading.
     every second or so, while he lies on his back flailing (the zombie's collapse played fast; arms and legs beating over
     it). Then it takes the next. A man left alone 4.5-6.5 s scrambles up (the collapse backward) and runs again, so it never
     runs out. Women run and scream but are never taken (the user). Chuck is ignored unless he comes within 6.5 m, when a
-    raptor leaves its man for him (its jaw grab and fling); on the tricycle he can only be bitten, and on Run the trike
+    raptor left its man for him (its jaw grab and fling); (changed later on 2026-12-13, the user: only one raptor here goes
+    after him, and it keeps to the far side of the tear: the three hunters ignore him, the fourth guards the south side
+    short of the tear, X 34300-35250, and the north side past it is clear); on the tricycle he can only be bitten, and on Run the trike
     outpaces them. PG-13: no wounds; a dark stain on the street where each man was mauled, and the street strewn with
     dropped briefcases (some burst) and papers. Sound (the user: "screaming in the background"): CC0 Freesound screams
     (`Tools/Fetch-CityScreams.ps1`, `build_city_scream_sfx.py`: six men's, four women's), a man's at each takedown and
     while mauled, panicked ones from the crowd every half second to second and a half, and two 30 s crowd-in-panic loops
-    along the street. Trial `-ChuckCityCarnageTest` (Verify `cityCarnage`).
+    along the street. (Changed later on 2026-12-13, the user: the single screams less, "more overall like background
+    screaming": about a third as loud, dulled and further apart; the loops as they were. One man's scream, an 8 kHz
+    recording, replaced.) Trial `-ChuckCityCarnageTest` (Verify `cityCarnage`).
   - **Slice 3, the big dinosaur and the police (built 2026-12-13):** Chult's T-rex (`AChultTRex` city feed mode,
     `SetCityFeed`) stands at the street's east end on the south side over a businessman it has taken down, bent right
     over him (a new body stoop in the dinosaur animator: torso, shoulders and neck pitched, the tail up), its head worrying
@@ -435,7 +439,9 @@ as Chult does: about 350 × 200 m. No district loading.
     Chult's earth folded and broken at its foot, chunks of road and earth turning in it, fir needles blowing out onto the
     street, a wind sound. Through it, the Douglas fir forest at night (needle floor, firs, stars, moonlight). He walks in;
     no prompt. The far side is a placeholder until the forest region is planned: a closed room of forest.
-    Not yet: cars in D6.
+    No cars in D6 (the user, 2026-12-13: no more traffic in the day city).
+  - **A second tricycle (2026-12-13)** stands at the foot of the landing building's fire escape, where the crane leap
+    brings him down.
 
 ### The tricycle (2026-12-10; `CityTrike.h/.cpp`)
 
@@ -630,6 +636,9 @@ summits come with D5-D6); 5. people, traffic, cigarettes; 6. Animal Control and 
   - His line: "Hey there buddy!"
 - **The lady in red** (day only): a red dress, a longer patrol.
   - Her line: "Ah! A rat!"
+  - Built 2026-12-13 (the user: "lady in red is a matrix reference so design accordingly"): blonde, a fitted red dress; she strolls
+    round the plaza's fountain against a stream of ten people all in black suits. They part for her and their heads turn
+    after her. An original character, not an actor's likeness.
 - **No umbrellas.** Hair, shoulders and coats look wet.
 - Voices: subtitles until the user supplies recordings, as before.
 
@@ -680,7 +689,9 @@ two each way, driving on the right (eastbound south of the centre line), 7.2-10 
 breaks off into the Astral at both ends the cars drive on down into it (nose down, a curve steepening to about 45°) and
 are hidden once under; the other way they rise out of it onto the road. No headlight beams by day; dry-road sounds
 (synthesised, `SFX_CarDry_00/01`, `SFX_BusDry_00`), no recorded wet pass-bys. A hit throws him onto the nearer sidewalk
-for two Sanity; on the tricycle it puts him off it first. D2 and the plaza have no traffic.
+for two Sanity; on the tricycle it puts him off it first. D2 and the plaza have no traffic, and
+none is to be added (the user, 2026-12-13). In the manhole's sewer-side chamber (under the night's highway) no traffic or rain is
+heard; the day's fades in as he climbs (the user, 2026-12-13).
 - **Sewer rats:** the ship hold's aggressive chasers.
 - **Radioactive alligator** (S4):
   - much bigger than Chuck, faster than a zombie, with a zombie's durability;
@@ -690,6 +701,15 @@ for two Sanity; on the tricycle it puts him off it first. D2 and the plaza have 
   game), then lets him go. He can outrun them or break their line of sight.
 - **Police officers** (day): aimed shots, telegraphed like the Spined Devil's (a visible aim, then the shot), dodgeable
   with a roll. At D6 they fire at the dinosaur.
+- **Built 2026-12-13 (`CityDayLife.h/.cpp`, trial `-ChuckCityDayLifeTest`, package step `cityDayLife`):**
+  - Animal Control (kit human `AnimalControl`: khaki shirt, olive trousers, ball cap): two, each walking a beat with a net
+    on a long pole, on D2's east sidewalk and in D4's lane. One sees Chuck within 10 m, jogs after him at 1.95 m/s (his run
+    is 2.25), draws the pole back (.75 s, the tell) and swings the net down where he stood. Caught, he is held four
+    seconds and let go, no Sanity lost; then left alone 12 s. Out of sight 2.5 s, 17 m off or up out of reach: the man
+    goes back the way he came. Four scratches see him off.
+  - Police (kit human `PoliceOfficer`; D6's three use it too): one at the plaza's north-east corner, one at the north end of
+    D4's alley. Within 21 m and in sight: a red aiming light on him for 1.25 s, fixed on one spot for the last .2 s, then one
+    shot (a swept bullet; one Sanity).
 - **Toxic sludge:** slows him and costs Sanity, glowing green, and clearly unlike water.
 - **Sewer water:** a fall hazard (no swimming).
 - **Astral blocks:** falls, as everywhere.

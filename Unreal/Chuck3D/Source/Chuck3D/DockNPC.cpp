@@ -88,7 +88,9 @@ namespace
         TEXT("/Game/Characters/Humans/PirateCaptain/SK_PirateCaptain.SK_PirateCaptain"),
         TEXT("/Game/Characters/Humans/Businessman/SK_Businessman.SK_Businessman"),
         TEXT("/Game/Characters/Humans/Businesswoman/SK_Businesswoman.SK_Businesswoman"), TEXT("/Game/Characters/Humans/HomelessMan/SK_HomelessMan.SK_HomelessMan"),
-        TEXT("/Game/Characters/Humans/BusinessmanAsian/SK_BusinessmanAsian.SK_BusinessmanAsian"), TEXT("/Game/Characters/Humans/BusinesswomanCaucasian/SK_BusinesswomanCaucasian.SK_BusinesswomanCaucasian") };
+        TEXT("/Game/Characters/Humans/BusinessmanAsian/SK_BusinessmanAsian.SK_BusinessmanAsian"), TEXT("/Game/Characters/Humans/BusinesswomanCaucasian/SK_BusinesswomanCaucasian.SK_BusinesswomanCaucasian"),
+        TEXT("/Game/Characters/Humans/LadyInRed/SK_LadyInRed.SK_LadyInRed"), TEXT("/Game/Characters/Humans/AnimalControl/SK_AnimalControl.SK_AnimalControl"),
+        TEXT("/Game/Characters/Humans/PoliceOfficer/SK_PoliceOfficer.SK_PoliceOfficer") };
     static_assert(UE_ARRAY_COUNT(MeshPaths) == static_cast<int32>(EDockHuman::Count), "a mesh path for every human");
     // The sailor's pipe (component space: his feet, X forward, Y right). His
     // mouth on the model (SourceAssets/NPCs/Humans/manifest.json Sailor
@@ -222,13 +224,15 @@ namespace
     }
     EBone Of(EBone Left, int32 Side) { return static_cast<EBone>(Left + Side); }
     // Motion-capture clips: idles per kind of person, and gesturing while talking.
-    enum EClip { ClipStandHip, ClipStandLook, ClipTalk, ClipReact, ClipZombieIdle, ClipZombieWalk, ClipZombieFall, ClipDrunkSway, ClipJog, ClipCount };
+    enum EClip { ClipStandHip, ClipStandLook, ClipTalk, ClipReact, ClipZombieIdle, ClipZombieWalk, ClipZombieFall, ClipDrunkSway, ClipJog, ClipWalk, ClipWalkLady, ClipCount };
     const TCHAR* ClipPaths[] = { TEXT("/Game/Characters/Humans/Anim/AS_Human_StandHip.AS_Human_StandHip"),
         TEXT("/Game/Characters/Humans/Anim/AS_Human_StandLook.AS_Human_StandLook"), TEXT("/Game/Characters/Humans/Anim/AS_Human_Talk.AS_Human_Talk"),
         TEXT("/Game/Characters/Humans/Anim/AS_Human_React.AS_Human_React"), TEXT("/Game/Characters/Humans/Anim/AS_Human_ZombieIdle.AS_Human_ZombieIdle"),
         TEXT("/Game/Characters/Humans/Anim/AS_Human_ZombieWalk.AS_Human_ZombieWalk"), TEXT("/Game/Characters/Humans/Anim/AS_Human_ZombieFall.AS_Human_ZombieFall"),
         // The pirate crew (2026-11-02): the deck hands' drunken sway, the chef's jog (in place; 273.4 cm/s at the clip's scale).
-        TEXT("/Game/Characters/Humans/Anim/AS_Human_DrunkSway.AS_Human_DrunkSway"), TEXT("/Game/Characters/Humans/Anim/AS_Human_Jog.AS_Human_Jog") };
+        TEXT("/Game/Characters/Humans/Anim/AS_Human_DrunkSway.AS_Human_DrunkSway"), TEXT("/Game/Characters/Humans/Anim/AS_Human_Jog.AS_Human_Jog"),
+        // Walking (2026-12-13; DockNPCWalk.inl): an ordinary relaxed walk, and the lady in red's.
+        TEXT("/Game/Characters/Humans/Anim/AS_Human_Walk.AS_Human_Walk"), TEXT("/Game/Characters/Humans/Anim/AS_Human_WalkLady.AS_Human_WalkLady") };
     // The zombie's shamble, in place: the walk clip's own speed at the clip
     // skeleton's scale (Tools/build_npc_mocap.py CHUCK_WALK_LOOP; the hips are
     // scaled to each body); its collapse is a lay-down played fast.
@@ -328,7 +332,8 @@ ADockNPC::ADockNPC()
     SailorMeshes[0] = PipeAsset.Object; SailorMeshes[1] = WispAsset.Object; SailorMeshes[2] = PuffSphere.Object; PuffMaterial = PuffMat.Object;
     static ConstructorHelpers::FObjectFinder<UAnimSequence> StandHip(ClipPaths[ClipStandHip]), StandLook(ClipPaths[ClipStandLook]),
         Talk(ClipPaths[ClipTalk]), React(ClipPaths[ClipReact]), ZombieIdle(ClipPaths[ClipZombieIdle]), ZombieWalk(ClipPaths[ClipZombieWalk]),
-        ZombieFall(ClipPaths[ClipZombieFall]), DrunkSway(ClipPaths[ClipDrunkSway]), Jog(ClipPaths[ClipJog]);
+        ZombieFall(ClipPaths[ClipZombieFall]), DrunkSway(ClipPaths[ClipDrunkSway]), Jog(ClipPaths[ClipJog]), WalkClip(ClipPaths[ClipWalk]), WalkLadyClip(ClipPaths[ClipWalkLady]);
+    Clips[ClipWalk] = WalkClip.Object; Clips[ClipWalkLady] = WalkLadyClip.Object;
     Clips[ClipDrunkSway] = DrunkSway.Object; Clips[ClipJog] = Jog.Object;
     Clips[ClipStandHip] = StandHip.Object; Clips[ClipStandLook] = StandLook.Object; Clips[ClipTalk] = Talk.Object; Clips[ClipReact] = React.Object;
     Clips[ClipZombieIdle] = ZombieIdle.Object; Clips[ClipZombieWalk] = ZombieWalk.Object; Clips[ClipZombieFall] = ZombieFall.Object;
@@ -1109,7 +1114,7 @@ void ADockNPC::BeginPlay()
     // The idle this person plays: the guard keeps looking about; the worker
     // and the market woman stand with weight on one leg, a hand to the hip
     // now and then (each from its own random point in the clip).
-    IdleClip = (Kind == EDockHuman::Guard || Kind == EDockHuman::GuardWoman || Kind == EDockHuman::SideGuard || Kind == EDockHuman::Dwarf || Kind == EDockHuman::Businessman || Kind == EDockHuman::Businesswoman || Kind == EDockHuman::BusinessmanAsian || Kind == EDockHuman::BusinesswomanCaucasian || IsSeated()) ? ClipStandLook : ClipStandHip;   // (the commuter looks about for his bus)
+    IdleClip = (Kind == EDockHuman::Guard || Kind == EDockHuman::GuardWoman || Kind == EDockHuman::SideGuard || Kind == EDockHuman::Dwarf || Kind == EDockHuman::Businessman || Kind == EDockHuman::Businesswoman || Kind == EDockHuman::BusinessmanAsian || Kind == EDockHuman::BusinesswomanCaucasian || Kind == EDockHuman::AnimalControl || Kind == EDockHuman::PoliceOfficer || IsSeated()) ? ClipStandLook : ClipStandHip;   // (the commuter looks about for his bus)
     bool bClips = !BoneIndex.Contains(INDEX_NONE);
     for (const auto& Clip : Clips) bClips &= Clip && Clip->GetSkeleton();
     if (bClips)
@@ -1184,7 +1189,16 @@ void ADockNPC::SampleClips(float Time, TArray<FQuat>& BoneDelta, FVector& HipsOf
         }
     }
     else Sample(Clips[IdleClip], Local);
-    if ((IsPirate() || bPanic) && JogBlend > .01f)
+    if (bWalker && WalkerBlend > .01f)
+    {
+        // (2026-12-13) walking, on its own clock (paced to the ground he covers; DockNPCWalk.inl)
+        const UAnimSequence* Walk = Clips[bStrollClip ? ClipWalkLady : ClipWalk];
+        Other.SetNum(N);
+        const FAnimExtractContext Context(static_cast<double>(FMath::Fmod(WalkClock, FMath::Max(Walk->GetPlayLength(), .1f))));
+        for (int32 B = 0; B < N; ++B) Walk->GetBoneTransform(Other[B], FSkeletonPoseBoneIndex(B), Context, false);
+        Blend(WalkerBlend);
+    }
+    if ((IsPirate() || bPanic || bWalker) && JogBlend > .01f)
     {
         // The chef's jog, on its own clock (its stride is paced to his speed).
         Other.SetNum(N);
@@ -1506,6 +1520,7 @@ void ADockNPC::Tick(float DeltaSeconds)
     if (Kind == EDockHuman::Zombie) { TickZombie(DeltaSeconds); UpdatePose(DeltaSeconds); return; }
     if (IsBobert()) { SleepClock += DeltaSeconds; UpdatePose(DeltaSeconds); return; }
     if (bPanic) { TickPanic(DeltaSeconds); UpdatePose(DeltaSeconds); return; }   // (2026-12-13, D6's raptor attack)   // asleep: no looking about, no notice of the rat
+    if (bWalker) TickWalker(DeltaSeconds);
     // Where he's looking: at Chuck when the rat's near, otherwise idle glances
     // (out over the harbour, down the quay) every few seconds.
     FVector2D Target = Glance;
@@ -1527,9 +1542,9 @@ void ADockNPC::Tick(float DeltaSeconds)
                 Target = FVector2D(FMath::Clamp(YawTo, -70.f, 70.f), FMath::Clamp(PitchTo, -20.f, FMath::Lerp(LookDownFar, 55.f, Close)));
             }
             // (A performing pirate turns to the rat only while he talks to him; the chef, the fencers and Jeffries never by this.)
-            if (HasMocap() && !IsSmith() && !IsKeeper() && !IsSeated() && PirateTurns()) UpdateTurn(DeltaSeconds, YawTo, !IsPirate() || Chuck->GetTalkingTo() == this);   // the smith keeps to his anvil, the keeper behind his bar, the elf on her bench
+            if (HasMocap() && !IsSmith() && !IsKeeper() && !IsSeated() && PirateTurns() && (!bWalker || bTalking)) UpdateTurn(DeltaSeconds, YawTo, !IsPirate() || Chuck->GetTalkingTo() == this);   // the smith keeps to his anvil, the keeper behind his bar, the elf on her bench
         }
-        else if (HasMocap() && !IsSmith() && !IsKeeper() && !IsSeated() && PirateTurns()) UpdateTurn(DeltaSeconds, 0.f, false);
+        else if (HasMocap() && !IsSmith() && !IsKeeper() && !IsSeated() && PirateTurns() && !bWalker) UpdateTurn(DeltaSeconds, 0.f, false);
         bTalking = Chuck->GetTalkingTo() == this;
     }
     if (NightStage > 0 && IsKeeper()) TickTavernNight(DeltaSeconds);
@@ -1540,6 +1555,12 @@ void ADockNPC::Tick(float DeltaSeconds)
         NextGlance = FMath::FRandRange(2.5f, 6.f);
         const float Spread = IsSeated() ? 18.f : 35.f;   // the old elf's eyes stay near the fountain
         Glance = GlanceCentre + FVector2D(FMath::FRandRange(-Spread, Spread), FMath::FRandRange(-6.f, 10.f));
+    }
+    if (bGlanceAt && !bWatching)
+    {
+        const FVector To = GetActorTransform().InverseTransformVectorNoScale(GlanceAt - (GetActorLocation() + FVector(0, 0, EyeHeight - HalfHeight)));
+        Target = FVector2D(FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(To.Y), static_cast<float>(To.X))), -75.f, 75.f),
+            FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(-To.Z), static_cast<float>(To.Size2D()))), -15.f, 30.f));
     }
     if (IsSmith() && !bWatching) Target = FVector2D(0.f, 30.f - 16.f * Inspect);   // his eyes on the work
     if (IsSailor()) TickSailor(DeltaSeconds);
@@ -1746,7 +1767,7 @@ void ADockNPC::UpdatePose(float DeltaSeconds)
         if (SmoothDelta.Num() != BoneDelta.Num()) { SmoothDelta = BoneDelta; SmoothHips = HipsOffset; }
         else
         {
-            const float A = 1.f - FMath::Exp(-DeltaSeconds / (IsSeated() ? SeatSmoothing : ClipSmoothing));
+            const float A = 1.f - FMath::Exp(-DeltaSeconds / (IsSeated() ? SeatSmoothing : bWalker && WalkerBlend > .2f ? .03f : ClipSmoothing));
             for (int32 B = 0; B < BoneDelta.Num(); ++B) SmoothDelta[B] = FQuat::Slerp(SmoothDelta[B], BoneDelta[B], A).GetNormalized();
             SmoothHips = FMath::Lerp(SmoothHips, HipsOffset, static_cast<double>(A));
         }
@@ -1841,6 +1862,7 @@ void ADockNPC::UpdatePose(float DeltaSeconds)
         PoseHands(Space, true);
         if (Kind == EDockHuman::Zombie && GrabArms > 0.f) PoseZombieGrab(Space);
         if (AimW > 0.f) PoseAim(Space);
+        if (PoleW > 0.f) PosePole(Space);
         if (bSpear) HoldSpear(Space);
         if (IsSmith()) PoseSmith(Space);
         if (IsKeeper()) PoseKeeper(Space);
@@ -3047,3 +3069,4 @@ float ADockNPC::GetHeadBow() const
 // The pirate crew (Claude, 2026-11-02; docs/SHIP.md milestone 3), in this file's namespace (its bones, clips and helpers).
 #include "DockNPCPirate.inl"
 #include "DockNPCPanic.inl"
+#include "DockNPCWalk.inl"

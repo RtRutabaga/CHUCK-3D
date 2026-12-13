@@ -42,7 +42,9 @@ enum class EDockHuman : uint8 { Worker, Guard, MarketWoman, GuardWoman, SideGuar
     // The rainy city (2026-12-09; CitySetting.h, CityPeople.cpp): the businessman's counterpart and the night city's homeless man.
     Businesswoman, HomelessMan,
     // (2026-12-12, the user: half the businesswomen Caucasian, half the businessmen Asian) the same suits on other people
-    BusinessmanAsian, BusinesswomanCaucasian, Count };
+    BusinessmanAsian, BusinesswomanCaucasian,
+    // (2026-12-13) the day city's: the plaza's lady in red, Animal Control and the police (CityDayLife.cpp; D6's too)
+    LadyInRed, AnimalControl, PoliceOfficer, Count };
 
 /** A fencer's sword positions (2026-11-03). ShipCrew.cpp sets them out in time; DockNPCPirate.inl makes each a fist and blade.
  *  Wind-ups (Chamber*, SwingHigh) the blade sweeps through; blows (Cut*, Thrust, BeatAside, BindPress) land on his partner's
@@ -142,8 +144,22 @@ public:
     // (2026-12-13) D6's police (CityCarnage.cpp): a pistol held out two-handed at At (world), eased in by Weight; the hands'
     // middle and the line out of it (false before he has been posed).
     void SetHomeYaw(float Yaw) { HomeYaw = Yaw; }   // (D6's police: where he turns back to)
-    void SetAim(const FVector& At, float Weight) { AimAt = At; AimW = FMath::Clamp(Weight, 0.f, 1.f); }
+    void SetAim(const FVector& At, float Weight) { AimAt = At; AimW = FMath::Clamp(Weight, 0.f, 1.f); Grip[0] = Grip[1] = .9f * AimW; }
     bool GetGunMuzzle(FVector& Muzzle, FVector& Dir) const;
+    // (2026-12-13) People who walk (DockNPCWalk.inl; CityDayLife.cpp): the way and speed are given every tick; they turn, step
+    // along the traced ground and stop to be talked to. bStroll: the lady's walk; bSolidSteps: stopped by walls too.
+    void BeginWalker(bool bStroll, bool bSolidSteps);
+    void SetWalk(const FVector& Dir, float Speed, bool bRun = false);
+    void PlaceWalker(const FVector& Feet, float Yaw);
+    float GetWalkNow() const { return WalkNow; }
+    float GetWalked() const { return Walked; }   // cm in all
+    bool IsWalkBlocked() const { return bWalkBlocked; }
+    bool IsBeingTalkedTo() const { return bTalking; }
+    /** His eyes drawn to something (the crowd's to the lady in red) while bOn; the rat still comes first. */
+    void SetGlanceAt(const FVector& At, bool bOn) { GlanceAt = At; bGlanceAt = bOn; }
+    /** Animal Control's net pole in both hands along Dir (world), raised by Lift cm. */
+    void SetPole(const FVector& Dir, float Weight, float Lift);
+    bool GetPole(FVector& Middle, FVector& Dir) const;
     class UPoseableMeshComponent* GetBody() const { return Body; }
     /** How far out to the side his wider hand is (cm from his centre line), for
         tests: about 45 in the model's A-pose, about 25 with arms by his sides. */
@@ -567,7 +583,7 @@ private:
     EDockHuman Kind = EDockHuman::Worker;
     UPROPERTY() TObjectPtr<USkeletalMesh> HumanMeshes[static_cast<int32>(EDockHuman::Count)];
     /** Motion-capture clips (CMU, Tools/build_npc_mocap.py) on the shared skeleton: idles and talk. */
-    UPROPERTY() TObjectPtr<UAnimSequence> Clips[9];
+    UPROPERTY() TObjectPtr<UAnimSequence> Clips[11];
     float ReactTime = -1.f;                       // since the rat scratched him (-1: not reacting)
     int32 Scratches = 0;
     int32 IdleClip = 0;
@@ -809,6 +825,12 @@ private:
     FVector AimAt = FVector::ZeroVector;
     float AimW = 0.f;
     void PoseAim(TArray<FTransform>& Space) const;
+    // walkers (DockNPCWalk.inl)
+    bool bWalker = false, bStrollClip = false, bWalkSweeps = false, bWalkRun = false, bWalkBlocked = false, bGlanceAt = false;
+    FVector WalkDir = FVector::ZeroVector, GlanceAt = FVector::ZeroVector, PoleWay = FVector::UpVector;
+    float WalkWant = 0.f, WalkNow = 0.f, WalkerBlend = 0.f, WalkClock = 0.f, Walked = 0.f, PoleW = 0.f, PoleLift = 0.f;
+    void TickWalker(float DeltaSeconds);
+    void PosePole(TArray<FTransform>& Space) const;
     FBox2D ChefBox = FBox2D(ForceInit);
     int32 ChefNotices = 0, ChefSwings = 0, ChefHits = 0;
     bool bChefStruck = false, bChefSaidLine = false, bChefHitPause = false;

@@ -281,7 +281,7 @@ void AChultRaptor::Tick(float DeltaSeconds)
     const FVector ToChuck = Chuck ? Chuck->GetActorLocation() - Here : FVector::ZeroVector;
     const float Dist = static_cast<float>(ToChuck.Size2D());
     const bool bReach = CanReach(Chuck);
-    const bool bTheirs = Chuck && !bTestIgnorePlayer && !Chuck->IsAstral() && InTerritory(Chuck->GetActorLocation());
+    const bool bTheirs = Chuck && !bTestIgnorePlayer && (!bCity || bGuard) && !Chuck->IsAstral() && InTerritory(Chuck->GetActorLocation());
 
     // Noticing him, from its round (in view, or close by all round).
     auto Notices = [&]()
