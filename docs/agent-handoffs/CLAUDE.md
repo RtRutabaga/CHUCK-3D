@@ -64,7 +64,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   officers he was shot at twice (no hits that run); 10 m in front of the rex it roared, and with him back on the roof it
   was back at its kill within 2 s; walking east into the tear he entered it (wind playing). Earlier runs: s3a (a raptor
   killed him on the tear walk), s3c (he was dying when placed for the police).
-- **Package:** PACKAGE_RESULT
+- **Package:** `Builds/D6CarnageCandidate` from 177cfdee: Verify-Package 68 steps, 0 failed, 182 passes (`Local/verify-package-20261213-044418.log`, `CHUCK_PACKAGE_VERIFIED_ALL`); cityTour and swing failed once and passed on the automatic retry (known slow-machine flakes). Promoted as D6Carnage 2026-12-13 12:43 UTC; previous build kept as `Windows-Previous-20261213-D6Carnage`, CraneLeap pruned; candidate folder gone.
 - **Evidence:** `Local/city-1213-carnage-c4.log`, `Local/city-1213-carnage-s3e.log`, stills `Local/shots/city-carnage/`
   (Street_Roof, Maul_Close, Trike_Line, Street_Low, Trike_Ride_Front, Trike_Ride_Behind, Rex_Feed, Rex_Close, Rex_Turns,
   Police_Fire, Police_Spinner, Tear_Street, Tear_Rim, Tear_Inside), `Local/raptor-1213-r4.log`, `Local/city-1212-leap-l3.log`.

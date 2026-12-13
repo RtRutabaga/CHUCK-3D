@@ -22,6 +22,9 @@ has no approved plan: the tear's far side stays a placeholder until the user app
   constant in DockNPC.cpp; renamed `FellTime`. That package is dropped; slices 2-4 are packaged together.
 - 04:45: slices 3a, 3b and 4 built, compiled and trialled in the editor: carnage s3e failures=0 (see the handoff's top entry).
   Docs updated. Next: commit + push slices 2-4, then package `Builds/D6CarnageCandidate`, verify, promote as D6Carnage.
+- 04:50: committed and pushed as 177cfdee; package running (`Local/run-1208-city-package.ps1` -> `Builds/D6CarnageCandidate`,
+  log `Local/sc-d6carnage-package.log`, ~3 h). Promote with `Tools/Promote-Build.ps1 -Candidate
+  'C:\GameDev\CHUCK-3D\Builds\D6CarnageCandidate\Windows' -Label D6Carnage -VerificationLog <verify log>`.
 - If the package fails: read the verify log's `CHUCK_TEST FAIL` lines, fix, rebuild, re-run with `-RetryFailed`
   (see memory verify-steps), then promote; fill PACKAGE_RESULT in the handoff entry.
 
@@ -42,4 +45,5 @@ has no approved plan: the tear's far side stays a placeholder until the user app
 - [x] Slice 3 trial(s), stills, docs, commit and push (editor-verified); package at the end of the night.
 - [x] Slice 4: the tear: street and jungle torn and folded at its rim, chunks turning in it, the forest beyond, uneven light
       and wind; the far side a placeholder (no region yet).
-- [ ] Final package of everything built, verify, promote, push, report to the user.
+- [x] Final package of everything built, verify, promote, push, report to the user.
+- 12:43 UTC: package verified (68 steps, 0 failed; cityTour/swing passed on retry) and promoted as D6Carnage. Run complete.
