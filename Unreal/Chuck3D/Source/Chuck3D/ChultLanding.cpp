@@ -532,6 +532,7 @@ void AChultLanding::VerifyAndCapture()
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityToxicTest"))){ReviewCitySewerToxic(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityGatorTest"))){ReviewCityGator(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityTrikeTest"))){ReviewCityTrike(this,C,Failures);return;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityCarnageTest"))){ReviewCityCarnage(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityDayTest"))){ReviewCityDay(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityRoofTest"))){ReviewCityRoofs(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityEscapeTest"))){ReviewCityEscapes(this,C,Failures);return;}

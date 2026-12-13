@@ -1,4 +1,5 @@
 #include "CitySetting.h"
+#include "CityCarnage.h"
 #include "CityTraffic.h"
 #include "CityAwnings.h"
 #include "CigarettePickup.h"
@@ -96,7 +97,14 @@ bool InCity(const FVector& World)
     return (FMath::Abs(L.Y) < 200000.f && L.X > -400000.f && L.X < 200000.f && L.Z > -60000.f && L.Z < 400000.f) || InCityDay(World);
 }
 // (2026-12-08) The night city (0); the sewer (1, since 2026-12-09: under ground in its bounds); the day city (2) when it is built.
-int32 CityMusicPart(const FVector& World) { return InCityDay(World) ? 2 : InCitySewer(World) && CityLocal(World).Z < -150.f ? 1 : InCity(World) ? 0 : -1; }
+bool InCityD6(const FVector& World)
+{
+    // (2026-12-13) D6, the collided street, east of the building site (from the crane's counter-jib's end on)
+    const FVector L = CityLocal(World) - DayAt;
+    return InCityDay(World) && L.X > D6X0 - 1300.f && L.Y > 7000.f && L.Y < 15500.f && L.Z > -500.f;
+}
+// (2026-12-13) 3: D6 plays the Beholder fight's music (the 2D game's City Day 6)
+int32 CityMusicPart(const FVector& World) { return InCityDay(World) ? (InCityD6(World) ? 3 : 2) : InCitySewer(World) && CityLocal(World).Z < -150.f ? 1 : InCity(World) ? 0 : -1; }
 FVector CitySpawn() { return CityWorld(SpotAt + FVector(0, 0, 34.65f + 2.f)); }
 float CitySpawnYaw() { return SpotYaw; }
 
@@ -280,6 +288,8 @@ void ACitySetting::Build()
     // (2026-12-13, the user: "add a tricycle to the new day city part by the chult ground") on D6's road between the west
     // breach and Chult's patch, pointed east down the street (the raptor attack's ride)
     CollidedTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + FVector(27850.f, 9250.f, 200.f)), 20.f);
+    // (2026-12-13) D6's raptor attack (CityCarnage.cpp): asleep until he comes east of the building site
+    if (!ACityCarnage::Get(GetWorld())) GetWorld()->SpawnActor<ACityCarnage>(CityWorld(DayAt + FVector(28000.f, 9600.f, 300.f)), FRotator::ZeroRotator);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s day=%d collided=%d"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"), DayTrike != nullptr, CollidedTrike != nullptr);
     // (2026-12-09) The night city's single cigarettes: fire-escape tops, each summit's top, the awning chain's roof, the tunnel.
     for (const FCitySummit& Sm : Summits) CigPockets.Add(Sm.Stand + FVector(0, 0, 0));

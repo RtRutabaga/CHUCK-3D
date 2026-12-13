@@ -298,14 +298,15 @@ void ADockGameMode::StartPlay()
         // plays; every other track fades out on the way in.
         if(Chuck && InCity(Chuck->GetActorLocation()))
         {
-            const int32 Part=FMath::Clamp(CityMusicPart(Chuck->GetActorLocation()),0,2);
+            // (2026-12-13) and D6, the collided street (63): the Beholder fight's track, as the 2D game's City Day 6
+            const int32 Part=FMath::Clamp(CityMusicPart(Chuck->GetActorLocation()),0,3);
             if(Region->Mode==60+Part) return;
-            const bool First=Region->Mode<60 || Region->Mode>62;
-            const TWeakObjectPtr<UAudioComponent> CityTracks[]={CityNight,CitySewer,CityDay};
+            const bool First=Region->Mode<60 || Region->Mode>63;
+            const TWeakObjectPtr<UAudioComponent> CityTracks[]={CityNight,CitySewer,CityDay,Boss};
             if(First && Self.IsValid())
                 for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks)
-                    if(Track.IsValid() && Track->IsPlaying() && Track!=CityTracks[0] && Track!=CityTracks[1] && Track!=CityTracks[2]) Track->FadeOut(1.5f,0.f);
-            for(int32 I=0;I<3;++I)
+                    if(Track.IsValid() && Track->IsPlaying() && Track!=CityTracks[0] && Track!=CityTracks[1] && Track!=CityTracks[2] && Track!=CityTracks[3]) Track->FadeOut(1.5f,0.f);
+            for(int32 I=0;I<4;++I)
             {
                 const TWeakObjectPtr<UAudioComponent>& Track=CityTracks[I];
                 if(!Track.IsValid()) continue;

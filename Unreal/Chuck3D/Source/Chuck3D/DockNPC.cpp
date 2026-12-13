@@ -1184,13 +1184,23 @@ void ADockNPC::SampleClips(float Time, TArray<FQuat>& BoneDelta, FVector& HipsOf
         }
     }
     else Sample(Clips[IdleClip], Local);
-    if (IsPirate() && JogBlend > .01f)
+    if ((IsPirate() || bPanic) && JogBlend > .01f)
     {
         // The chef's jog, on its own clock (its stride is paced to his speed).
         Other.SetNum(N);
         const FAnimExtractContext Context(static_cast<double>(FMath::Fmod(JogTime, FMath::Max(Clips[ClipJog]->GetPlayLength(), .1f))));
         for (int32 B = 0; B < N; ++B) Clips[ClipJog]->GetBoneTransform(Other[B], FSkeletonPoseBoneIndex(B), Context, false);
         Blend(JogBlend);
+    }
+    if (bPanic && FellTime >= 0.f)
+    {
+        // (2026-12-13, D6) knocked flat: the zombie's collapse, fast; up again: the same backward (DockNPCPanic.inl)
+        const float Length = Clips[ClipZombieFall]->GetPlayLength();
+        const float At = RiseTime >= 0.f ? FMath::Max(0.f, Length - RiseTime * 1.15f) : FMath::Min(FellTime * 2.3f, Length);
+        Other.SetNum(N);
+        const FAnimExtractContext Context(static_cast<double>(At));
+        for (int32 B = 0; B < N; ++B) Clips[ClipZombieFall]->GetBoneTransform(Other[B], FSkeletonPoseBoneIndex(B), Context, false);
+        Blend(RiseTime >= 0.f ? FMath::Clamp(At / .3f, 0.f, 1.f) : FMath::Clamp(FellTime / .1f, 0.f, 1.f));
     }
     if (TalkBlend > 0.f) { Sample(Clips[ClipTalk], Other); Blend(TalkBlend); }
     if (ReactTime >= 0.f)
@@ -1494,7 +1504,8 @@ void ADockNPC::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     Clock += DeltaSeconds;
     if (Kind == EDockHuman::Zombie) { TickZombie(DeltaSeconds); UpdatePose(DeltaSeconds); return; }
-    if (IsBobert()) { SleepClock += DeltaSeconds; UpdatePose(DeltaSeconds); return; }   // asleep: no looking about, no notice of the rat
+    if (IsBobert()) { SleepClock += DeltaSeconds; UpdatePose(DeltaSeconds); return; }
+    if (bPanic) { TickPanic(DeltaSeconds); UpdatePose(DeltaSeconds); return; }   // (2026-12-13, D6's raptor attack)   // asleep: no looking about, no notice of the rat
     // Where he's looking: at Chuck when the rat's near, otherwise idle glances
     // (out over the harbour, down the quay) every few seconds.
     FVector2D Target = Glance;
@@ -1824,10 +1835,12 @@ void ADockNPC::UpdatePose(float DeltaSeconds)
             Delta[Neck] = Pitch(-4.f) * Delta[Neck];
         }
         if (IsPirate()) PirateDelta(Delta, BoneDelta, HipsOffset);
+        if (bPanic) PanicDelta(Delta, T);
         TArray<FTransform> Space;
         Solve(Delta, Space, &BoneDelta, HipsOffset);
         PoseHands(Space, true);
         if (Kind == EDockHuman::Zombie && GrabArms > 0.f) PoseZombieGrab(Space);
+        if (AimW > 0.f) PoseAim(Space);
         if (bSpear) HoldSpear(Space);
         if (IsSmith()) PoseSmith(Space);
         if (IsKeeper()) PoseKeeper(Space);
@@ -3033,3 +3046,4 @@ float ADockNPC::GetHeadBow() const
 
 // The pirate crew (Claude, 2026-11-02; docs/SHIP.md milestone 3), in this file's namespace (its bones, clips and helpers).
 #include "DockNPCPirate.inl"
+#include "DockNPCPanic.inl"

@@ -2,6 +2,85 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 13 (later) — D6 slices 2-4: the raptor attack, the T-rex and the police, the tear (Claude)
+
+- **Asked:** "Start D6 slice 2", then mid-turn: "make sure it's got a good chaotic carnage feel to it that will later work
+  in that video trailer i mentioned before, if you can download and implement some screaming in the background that would
+  be a nice touch"; then "I'm going to bed so please do several slices with a plan for resuming if usage limits hit"
+  (plan: `docs/regions/CITY-D6-OVERNIGHT.md`). Standing direction: PG-13, the raptors attack businessmen only, the trailer's moment is Chuck riding
+  the tricycle through it.
+- **Source:** `main` at 18e76685.
+- **Done:**
+  - `ACityCarnage` (`CityCarnage.h/.cpp`, spawned by `ACitySetting` beside D6's trike): asleep until Chuck's day-local X
+    passes D6X0 - 13 m; then spawns 9 businessmen and 3 businesswomen (suits tinted as `CityPeople.cpp`) already panicking,
+    4 raptors out of Chult's ground, the litter (46 groups of papers and briefcases), two crowd loops. Each tick it gives
+    every raptor wanting prey the nearest standing unclaimed man, tells everyone the nearest raptor and nearest other
+    runner, gets a man up after 4.5-6.5 s alone, and plays screams (a man's at each takedown and every 1.3-2.3 s while
+    mauled; a random runner within 40 m every .45-1.4 s); a stain under each mauled man (up to 14).
+  - `ADockNPC` panic (`DockNPCPanic.inl`; `StartPanic/SetThreat/SetNeighbour/TakeDown/GetUp/SetMauled`): runs (the
+    chef's jog clip, paced) inside its stretch, away from the threat harder the nearer it is, weaving, pushed in from the
+    ends, round the holes, apart from the nearest runner; ground traced, never down a drop. Down: the zombie collapse at
+    2.3x (he falls on his back); up: the same backward at 1.15x; while down, arms and legs beat (`PanicDelta`), hard
+    while a raptor is on him.
+  - `AChultRaptor` city mode (`SetCityHunt/SetPrey`, states Hunt/Pounce/Maul): hunt at 470, pounce from 2.6 m (jump clip,
+    640 cm/s), maul 3.6-5.4 s standing with its snout at him, head down 30-54 degrees and worried side to side (the
+    `HeadYaw/HeadLift` added for the jaw shake), the attack clip and a snap every .9-1.4 s, a call after. Territory is the
+    street box; it notices Chuck only within 6.5 m (then its Chult chase, jaw grab and fling), loses him at 17 m, and goes
+    back to hunting. It never walks off a ledge into the holes.
+  - Screams: `Tools/Fetch-CityScreams.ps1` (16 Freesound sounds, each page checked for the CC0 deed, public HQ previews,
+    manifest with SHA-256 in `SourceAssets/Audio/SFX/City/Source/manifest-screams.json`, not committed);
+    `Tools/build_city_scream_sfx.py` (Blender's decoder) -> `SFX_ScreamMan_00-05`, `SFX_ScreamWoman_00-03`,
+    `SFX_CrowdPanicLoop_00/01` (four crowd recordings levelled and layered, seamless 30 s); imported looping by
+    `import_city_traffic_sfx.py` (now loops "Loop" names too).
+  - Trial `-ChuckChultTest -ChuckCityCarnageTest` and Verify step `cityCarnage`.
+  - Slice 3 (PHASE-11 sections 12-14 of the 2D game): `AChultTRex` city feed mode (`SetCityFeed`): stands over a
+    businessman at (32850,10180) facing west, bent over him (new `FDinoAnimator::SetStoop`: Torso/Shoulders/Neck pitched,
+    Tail1 up), head worried (`SetHeadShake`), a tug (attack clip at .7) and snap/growl every 2.4-3.8 s; notices Chuck only
+    within 11 m and reachable, roars, chases inside 26 m of its kill, returns to it. Police (`ACityCarnage::TickPolice`,
+    `Fire`, `BuildFx`): three officers (businessman kit tinted navy; cap, peak and badge boxes from the head bone; a pistol
+    box along the hands), pistols held two-handed by `ADockNPC::SetAim/PoseAim` (arm IK to a grip 64 cm out from the
+    shoulders). Two at the east end pick the nearest visible dinosaur within 42 m, or Chuck (45%, or with no dinosaur)
+    when he is on the street within 22 m in front: aim .7 s (1.05 s on him), then 2-4 shots .32 s apart (2, .55 s apart on
+    him). The west one turns at 175 deg/s firing 7-10 shots .3 s apart, a little down. Bullets 2300 cm/s for 1.6 s, swept
+    each frame: geometry stops them (sparks), within 26 cm of Chuck one costs a Sanity point. Muzzle flash light and
+    streaks, tracers, shell-case sounds; CC0 sounds `Tools/Fetch-CityPolice.ps1` (5 Freesound pistol shots, 2 sirens,
+    BigSoundBank .357 shot and 9 mm cases; manifest `SourceAssets/Audio/SFX/City/Source/manifest-police.json`, not
+    committed) and `Tools/build_city_police_sfx.py` -> `SFX_PoliceShot_00-05`, `SFX_ShellCase_00/01`, `SFX_SirenLoop_00`.
+    Music: `InCityD6` makes `CityMusicPart` 3, the Beholder fight's `SW_ChultTempleBoss` (DockGameMode's city tracks).
+  - Slice 4, the tear (`ACitySetting::BuildTear`, CityDay.cpp; `TearY/TearHalfW/TearH/TearDeep/TearRoof` in
+    CitySetting.h): an Astral block X 36000-37900 across the road with a 35-point ragged hole in its west face; inside a
+    closed fir-forest room (needle floor and litter, 8 procedural firs with collided trunks, 70 stars, two moonlights);
+    folded rim slabs, broken road plates, oil veils at its top and foot. `TickTear`: 11 chunks turning in the rim, 26
+    needles blowing west, a looping wind at the mouth; `CHUCK_CITY_TEAR_ENTER` when he is inside.
+  - Fixes found by the package and the stills: the panic member `DownTime` shadowed the smith's swing constant of the same
+    name in DockNPC.cpp (his blows stopped: smoke failed twice) -> renamed `FellTime`; the Astral wrap's west face closed
+    the tear from behind -> built from faces; raptors ignore him during the trial's tear walk (`AChultRaptor::bTestIgnorePlayer`).
+- **Contract:** no rig, scale, clip or control change (the dinosaur animator gains a stoop parameter, zero by default). People in D6 do not talk (no lines); no new NPC lines.
+- **Tests actually run (editor):** carnage c4 failures=0: started, 11 takedowns in 45 s, 9 got up, women_down=0, 82
+  screams, crowd playing, each person ran 113 m on average; the tricycle ridden 16.8 m west through it on Run; a raptor
+  mauling a man left him for Chuck and grabbed him. Chult raptor trial 8/8; crane leap leaps=1 landings=1.
+  Slices 3-4, carnage s3e failures=0: the rex fed 47 s in place (Patrol), the meal there; 3 officers, 146 shots in the
+  watch, 62 by the spinner, 125 stopped by geometry, 0 hits on Chuck while spared; placed 12 m in front of the east
+  officers he was shot at twice (no hits that run); 10 m in front of the rex it roared, and with him back on the roof it
+  was back at its kill within 2 s; walking east into the tear he entered it (wind playing). Earlier runs: s3a (a raptor
+  killed him on the tear walk), s3c (he was dying when placed for the police).
+- **Package:** PACKAGE_RESULT
+- **Evidence:** `Local/city-1213-carnage-c4.log`, `Local/city-1213-carnage-s3e.log`, stills `Local/shots/city-carnage/`
+  (Street_Roof, Maul_Close, Trike_Line, Street_Low, Trike_Ride_Front, Trike_Ride_Behind, Rex_Feed, Rex_Close, Rex_Turns,
+  Police_Fire, Police_Spinner, Tear_Street, Tear_Rim, Tear_Inside), `Local/raptor-1213-r4.log`, `Local/city-1212-leap-l3.log`.
+- **Not tested, and known flaws:** nothing played by hand, and the screams were not listened to (chosen by title and
+  trimmed by level). The maul is placed from the actor, not his body: the raptor's head comes down near his head and
+  shoulders, beside rather than over him. Fleeing people have no collision with the raptors or the trike (they pass
+  through); they cross Chult's ground only by being kept off it. The fall is the zombie's collapse (on his back), the same
+  for every man. Everything is spawned on arrival, so D6 is empty seen from the crane. Twelve mocap people and four
+  raptors at once have not been measured for frame rate on the package. Slices 3-4: the shots, siren and wind were not
+  listened to; the rex's snout hangs over the man rather than touching him; the officers' feet do not move as they turn
+  (the spinner turns on the spot by actor rotation); the pistol and cap are boxes; most police shots end in the street
+  or walls (by design for the spinner); sparks show on dinosaurs where bullets stop on them. The tear's hole reads as a
+  tall ragged arch, the firs are faceted cards, and the forest is a closed room with dark walls (placeholder: no region).
+  No cars in D6.
+- **Next:** the forest region's plan (2D PHASE-11's Douglas fir forest) for the user to approve; cars in D6; D5.
+
 ## December 13 — The storm drain's wall run, oil veils, the cistern's earth, a trike, jaw grabs (Claude)
 
 - **Asked:** "when i try to do the wall to wall run in the sewer it fall-kills me while im on the wall"; the pantry's oil

@@ -83,6 +83,15 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     nearer sidewalk (off the trike first if he is on it). Fixes: his paws let go of the trike's grip pose after he gets
     off; the day manhole's ladder rails stop at the collar; the square round the manhole matches the paving and its
     walls no longer share a face with its top. Verify `cityTraffic` now needs the day lanes too.
+  - **D6 raptor attack (December 13, slice 2):** four raptors loose on the collided street once he comes east of the site;
+    nine businessmen and three businesswomen run in a panic; the raptors run the men down, pounce and maul them (the man
+    on his back flailing, the raptor's head down worrying him), men get up again later; women are never taken; Chuck only
+    when he comes close. Stains, dropped briefcases and papers; CC0 screams and crowd-panic loops. `CityCarnage.cpp`;
+    package D6Carnage with slices 3-4 (see the handoff).
+  - **D6 dinosaur, police, tear (December 13, slices 3-4):** Chult's T-rex bent over a businessman at the street's east
+    end (turns on Chuck only close, then back to its kill); three officers with pistols (two firing at the dinosaurs and
+    at Chuck when he is close in front, one spinning and firing blind; a tell, flash, tracer, avoidable bullets stopped
+    by walls); the Beholder fight's music in D6; the tear out at the road's end into a placeholder fir forest at night.
   - **Wall run fix, oil veils, jaw grabs (December 13):** the storm drain's culvert no longer kills him up a wall run
     (feet over 2.5 m up counted as the canals' water above); the collided street has the faint Astral oil veil round
     Chult's ground, its breaches (now filled with the Astral sea), every sky block and four ground edges (a new brief
@@ -97,7 +106,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     onto D6's landing building (without the leaf he falls short). D6 slice 1: the collided street, breaches into the
     Astral, Astral blocks, Chult's ground through the asphalt. Trial `-ChuckEscapeLeap` (`-ChuckLeapNoLeaf`), Verify
     step `cityCraneLeap`.
-  - **Not yet built:** D5, D6's raptors, businessmen, dinosaur, police and tear, the summits there, traffic on D2,
+  - **Not yet built:** D5, cars in D6, the summits there, traffic on D2,
     Animal Control and police by day.
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
     on its retry) and promoted as **SewerCanal**. Not played by hand. See

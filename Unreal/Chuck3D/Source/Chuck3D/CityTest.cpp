@@ -8,6 +8,9 @@
 #include "CityRaccoon.h"
 #include "CityAlligator.h"
 #include "CityTrike.h"
+#include "CityCarnage.h"
+#include "ChultRaptor.h"
+#include "ChultTRex.h"
 #include "ChuckAnimInstance.h"
 #include "CityTraffic.h"
 #include "ProceduralMeshComponent.h"
@@ -2170,6 +2173,272 @@ void ReviewCityDay(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_MANHOLE_DOWN reached=%d downs=%d day=%d deaths=%d at=%s"), W->bDown, S->GetClimbDowns(), S->IsDay(), Chuck->GetFallDeaths() - W->Deaths0, *L.ToCompactString());
             W->Failures += !W->bDown;
             Quit(FString::Printf(TEXT("climbed=%d day=%d music=%d ground=%d fell=%d back=%d lots=%d plaza=%d vista=%d down=%d"), W->bClimbed, W->bDay, W->bMusic, W->bGround, W->bFell, W->bBack, S->GetDayLots(), W->bPlaza, W->bVista, W->bDown));
+        }
+    }, 1.f / 60.f, true);
+}
+
+// -ChuckChultTest -ChuckCityCarnageTest (Claude, 2026-12-13; CITY.md D6 slice 2): the collided street's raptor attack. He is
+// put on the landing building's roof (out of the raptors' reach): the attack starts; over 45 s the raptors take businessmen
+// down (at least four), maul them, and men left alone get up and run again; no woman is ever taken; the crowd screams
+// (at least fifteen) and its loops play; everyone keeps running (at least 15 m each on average). Stills: the street from the
+// roof, a maul close to, and low along the trike's line. Then he is put down on the street by a raptor: it leaves its man
+// for him and bites or grabs him. (Slice 3, 2026-12-13:) the T-rex feeds over its man all through the watch and the police fire
+// (at least six shots, three of them the spinner's, some stopped by the street); stills of both. Then he is put on the
+// street in front of the east officers: one aims at him and fires (the tell first); then 10 m in front of the T-rex: it
+// leaves its kill for him; back on the roof: it goes back to feeding.
+void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    using namespace City;
+    UWorld* World = Owner->GetWorld();
+    if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
+    ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
+    const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityDayCollided"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Shot = 0, Bites0 = 0, Sanity0 = 0;
+                  bool bDone = false; float MaxMaul = 0.f; ACameraActor* Cam = nullptr; FString Note; };
+    ACityCarnage::bTestSparePlayer = true;
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
+    Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
+    {
+        if (W->bDone) return;
+        UWorld* World = Owner->GetWorld();
+        auto* PC = Cast<APlayerController>(Chuck->GetController());
+        const double Now = World->GetTimeSeconds(), T = Now - W->StepAt;
+        if (W->Hold > 0) { --W->Hold; return; }
+        auto Shot = [](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / (TEXT("CityCarnage/") + Name + TEXT(".png")), true, false); };
+        auto Quit = [Owner, W](const FString& Note)
+        {
+            W->bDone = true;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_TEST failures=%d %s"), W->Failures, *Note);
+            const int32 F = W->Failures;
+            FTimerHandle Q; Owner->GetWorldTimerManager().SetTimer(Q, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 2.f, false);
+        };
+        auto Look = [W, PC, World](const FVector& From, const FVector& At, float Fov = 55.f)
+        {
+            if (!W->Cam)
+            {
+                FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                W->Cam = World->SpawnActor<ACameraActor>(P);
+                W->Cam->GetCameraComponent()->bConstrainAspectRatio = false;
+            }
+            W->Cam->GetCameraComponent()->SetFieldOfView(Fov);
+            W->Cam->SetActorLocationAndRotation(From, (At - From).Rotation());
+            if (PC) PC->SetViewTarget(W->Cam);
+        };
+        auto D = [](float X, float Y, float Z) { return CityWorld(DayLocal(X, Y, Z)); };
+        ACityCarnage* C = ACityCarnage::Get(World);
+        const float Half = Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        if (W->Phase == 0)   // onto the roof
+        {
+            if (T < 2.0) return;
+            Chuck->SetActorLocation(D(D6X0 + 1000.f, 12500.f, D6LandH + Half + 5.f), false, nullptr, ETeleportType::TeleportPhysics);
+            W->Phase = 1; W->StepAt = Now; return;
+        }
+        if (!C) { W->Failures++; Quit(TEXT("carnage=0")); return; }
+        if (W->Phase == 1)   // the attack, watched
+        {
+            if (T > 4.0 && !C->IsStarted()) { W->Failures++; Quit(TEXT("started=0")); return; }
+            for (const AChultRaptor* R : C->GetRaptors()) if (R) W->MaxMaul = FMath::Max(W->MaxMaul, R->GetMaulSeconds());
+            if (T > 6.0 && W->Shot == 0) { Look(D(22800.f, 9700.f, 900.f), D(27000.f, 9600.f, 0.f), 60.f); W->Shot = 1; W->Hold = 20; return; }
+            if (W->Shot == 1) { Shot(TEXT("Street_Roof")); W->Shot = 2; return; }
+            // close to a maul, when one is on
+            if (W->Shot == 2 && T > 10.0)
+                for (const AChultRaptor* R : C->GetRaptors())
+                    if (R && R->GetState() == AChultRaptor::EState::Maul && R->GetStateTime() > .8f)
+                    {
+                        const FVector At = R->GetActorLocation();
+                        const FVector Side = FVector::CrossProduct(R->GetActorForwardVector(), FVector::UpVector);
+                        Look(At + Side * 420.f + R->GetActorForwardVector() * 160.f + FVector(0, 0, 90.f), At + R->GetActorForwardVector() * 120.f - FVector(0, 0, 40.f), 50.f);
+                        W->Shot = 3; W->Hold = 3; return;
+                    }
+            if (W->Shot == 3) { Shot(TEXT("Maul_Close")); W->Shot = 4; return; }
+            if (W->Shot == 4 && T > 20.0) { Look(D(D6X0 + 900.f, 8950.f, 60.f), D(27000.f, 9000.f, 60.f), 70.f); W->Shot = 5; W->Hold = 6; return; }
+            if (W->Shot == 5) { Shot(TEXT("Trike_Line")); W->Shot = 6; return; }
+            if (W->Shot == 6 && T > 30.0) { Look(D(24200.f, 10650.f, 380.f), D(25600.f, 9300.f, 0.f), 60.f); W->Shot = 7; W->Hold = 6; return; }
+            if (W->Shot == 7) { Shot(TEXT("Street_Low")); W->Shot = 20; return; }
+            // (slice 3) the T-rex at its kill, from the street west of it past Chult's ground, and close to
+            if (W->Shot == 20 && T > 33.0 && C->GetRex())
+            {
+                const FVector X = C->GetRex()->GetActorLocation();
+                Look(X + FVector(-2400.f, -900.f, -160.f), X + FVector(-300.f, 0.f, -150.f), 55.f); W->Shot = 21; W->Hold = 6; return;
+            }
+            if (W->Shot == 21) { Shot(TEXT("Rex_Feed")); W->Shot = 22; return; }
+            if (W->Shot == 22 && C->GetRex())
+            {
+                const FVector X = C->GetRex()->GetActorLocation();
+                Look(X + FVector(-1000.f, -520.f, -170.f), X + FVector(-480.f, 0.f, -280.f), 50.f); W->Shot = 23; W->Hold = 6; return;
+            }
+            if (W->Shot == 23) { Shot(TEXT("Rex_Close")); W->Shot = 24; return; }
+            // the police firing up the street, taken while a shot is in the air
+            if (W->Shot == 24 && T > 37.0 && C->GetOfficers().Num())
+            {
+                Look(D(35080.f, 8420.f, 175.f), D(35650.f, 8820.f, 140.f), 60.f); W->Shot = 25; W->Hold = 2; return;   // the north officer, from in front and to his side
+            }
+            if (W->Shot == 25 && C->GetBulletsFlying() > 0) { Shot(TEXT("Police_Fire")); W->Shot = 26; return; }
+            if (W->Shot == 26 && C->GetOfficers().Num() > 2 && C->GetOfficers()[2])
+            {
+                const FVector X = C->GetOfficers()[2]->GetActorLocation();
+                Look(X + FVector(380.f, 260.f, 40.f), X, 55.f); W->Shot = 27; W->Hold = 2; return;
+            }
+            if (W->Shot == 27 && ((C->IsSpinnerFiring() && C->GetBulletsFlying() > 0) || T > 44.0)) { Shot(TEXT("Police_Spinner")); W->Shot = 8; return; }
+            if (T < 45.0 || W->Shot != 8) { if (T > 60.0) { W->Failures++; Quit(TEXT("watch_stalled=1")); } return; }
+            float Run = 0.f; int32 N = 0;
+            for (const ADockNPC* P : C->GetPeople()) if (P) { Run += P->GetPanicRun(); ++N; }
+            Run /= FMath::Max(N, 1);
+            const bool bOk = C->GetTakedowns() >= 4 && C->GetGetUps() >= 1 && C->GetWomenDown() == 0 && C->GetScreams() >= 15 && C->IsCrowdPlaying() && Run > 1500.f && W->MaxMaul > 2.f;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_WATCH ok=%d takedowns=%d getups=%d women_down=%d screams=%d crowd=%d run_avg=%.0f maul_max=%.1f people=%d raptors=%d"),
+                bOk, C->GetTakedowns(), C->GetGetUps(), C->GetWomenDown(), C->GetScreams(), C->IsCrowdPlaying(), Run, W->MaxMaul, N, C->GetRaptors().Num());
+            W->Failures += !bOk;
+            const AChultTRex* Rex = C->GetRex();
+            const bool bRexOk = Rex && C->GetMeal() && Rex->GetState() == AChultTRex::EState::Patrol && Rex->GetFeedSeconds() > 20.f;
+            const bool bCopsOk = C->GetOfficers().Num() == 3 && C->GetShots() >= 6 && C->GetSpinShots() >= 3 && C->GetShotsBlocked() >= 1 && C->GetHitsOnChuck() == 0;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_SLICE3_WATCH rex_ok=%d feed=%.1f state=%s meal=%d cops_ok=%d officers=%d shots=%d spin=%d blocked=%d hits=%d"),
+                bRexOk, Rex ? Rex->GetFeedSeconds() : 0.f, Rex ? Rex->GetStateName() : TEXT("none"), C->GetMeal() != nullptr, bCopsOk, C->GetOfficers().Num(), C->GetShots(), C->GetSpinShots(), C->GetShotsBlocked(), C->GetHitsOnChuck());
+            W->Failures += !bRexOk + !bCopsOk;
+            // the trailer's shot: onto the tricycle on the south lane west of the first hole, and away west through it all
+            ACitySetting* S = ACitySetting::Get(World);
+            ACityTrike* Tk = S ? S->GetCollidedTrike() : nullptr;
+            if (!Tk) { W->Failures++; Quit(TEXT("trike=0")); return; }
+            Tk->SetActorLocationAndRotation(D(27600.f, 8780.f, ACityTrike::HalfHeight + 4.f), FRotator(0, 180.f, 0), false, nullptr, ETeleportType::TeleportPhysics);
+            Chuck->SetActorLocation(Tk->GetActorLocation() + FVector(0, 0, 60.f), false, nullptr, ETeleportType::TeleportPhysics);
+            W->Phase = 3; W->StepAt = Now; return;
+        }
+        if (W->Phase == 3)
+        {
+            ACityTrike* Tk = ACitySetting::Get(World) ? ACitySetting::Get(World)->GetCollidedTrike() : nullptr;
+            if (!Tk) { W->Failures++; Quit(TEXT("trike=0")); return; }
+            if (T < .3) return;
+            if (!Tk->GetRider() && !Tk->Mount(Chuck)) { if (T > 3.0) { W->Failures++; Quit(TEXT("mounted=0")); } return; }
+            ACityTrike::bTestStick = true; ACityTrike::TestStick = FVector(-1, 0, 0); ACityTrike::bTestRun = T > 1.0;
+            const FVector F = Tk->GetActorForwardVector();
+            // the chase camera: low, ahead and to one side, looking back at him and what is behind him
+            if (T > 2.5 && W->Shot == 8) { Look(Tk->GetActorLocation() + F * 420.f + FVector(0, 160.f, 70.f), Tk->GetActorLocation() - F * 300.f + FVector(0, 0, 40.f), 60.f); W->Shot = 9; W->Hold = 2; return; }
+            if (W->Shot == 9) { Shot(TEXT("Trike_Ride_Front")); W->Shot = 10; return; }
+            if (T > 4.5 && W->Shot == 10) { Look(Tk->GetActorLocation() - F * 380.f + FVector(0, -60.f, 130.f), Tk->GetActorLocation() + F * 900.f, 65.f); W->Shot = 11; W->Hold = 2; return; }
+            if (W->Shot == 11) { Shot(TEXT("Trike_Ride_Behind")); W->Shot = 12; return; }
+            if (T < 6.0) return;
+            ACityTrike::bTestStick = false; ACityTrike::bTestRun = false;
+            ACityTrike::TestStick = FVector::ZeroVector;
+            const float Rode = static_cast<float>(27600.0 - (CityLocal(Tk->GetActorLocation()) - DayAt).X);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_RIDE rode=%.0f"), Rode);
+            W->Failures += Rode < 1200.f;
+            Chuck->EndTrike();
+            // down on the street by the nearest raptor
+            const AChultRaptor* R = C->GetRaptors().Num() ? C->GetRaptors()[0] : nullptr;
+            if (!R) { W->Failures++; Quit(TEXT("raptor=0")); return; }
+            W->Phase = 4; W->StepAt = Now; return;
+        }
+        if (W->Phase == 4)
+        {
+            // he walks up on one mauling a man: 3 m in front of it
+            const AChultRaptor* R = nullptr;
+            for (const AChultRaptor* O : C->GetRaptors()) if (O && O->GetState() == AChultRaptor::EState::Maul && O->GetStateTime() > .5f) { R = O; break; }
+            if (!R) { if (T > 20.0) { W->Failures++; Quit(TEXT("maul_for_him=0")); } return; }
+            const FVector At = R->GetActorLocation();
+            FHitResult Hit; FCollisionQueryParams Q(SCENE_QUERY_STAT(CarnageTest), false, Chuck);
+            for (const AChultRaptor* O : C->GetRaptors()) Q.AddIgnoredActor(O);
+            for (const ADockNPC* O : C->GetPeople()) Q.AddIgnoredActor(O);
+            const FVector Probe = At + R->GetActorForwardVector() * 300.f;
+            const FVector Feet = World->LineTraceSingleByChannel(Hit, Probe + FVector(0, 0, 400.f), Probe - FVector(0, 0, 600.f), ECC_Visibility, Q) ? Hit.ImpactPoint : At;
+            Chuck->SetActorLocation(Feet + FVector(0, 0, Half + 5.f), false, nullptr, ETeleportType::TeleportPhysics);
+            W->Sanity0 = Chuck->GetSanity();
+            if (PC) PC->SetViewTarget(Chuck);
+            W->Phase = 2; W->StepAt = Now; return;
+        }
+        if (W->Phase == 2)   // a raptor comes for him
+        {
+            int32 Hits = 0;
+            for (const AChultRaptor* R : C->GetRaptors()) if (R) Hits += R->GetBites();
+            if (Hits > 0 || Chuck->GetSanity() < W->Sanity0)
+            {
+                W->Note = FString::Printf(TEXT("started=1 takedowns=%d getups=%d women_down=%d screams=%d turned_on_him=1 sanity=%d"), C->GetTakedowns(), C->GetGetUps(), C->GetWomenDown(), C->GetScreams(), Chuck->GetSanity());
+                W->Phase = 5; W->StepAt = Now; return;
+            }
+            if (T > 15.0) { W->Failures++; Quit(FString::Printf(TEXT("turned_on_him=0 takedowns=%d"), C->GetTakedowns())); }
+            return;
+        }
+        if (W->Phase == 5)   // (slice 3) once he is free and on his feet again: on the street 12 m in front of the east officers
+        {
+            if (T < 6.0 || Chuck->IsHelpless() || Chuck->GetSanity() <= 0) { if (T > 40.0) { W->Failures++; Quit(TEXT("free_again=0")); } return; }
+            Chuck->SetSanity(3);   // (a raptor may have had him in the watch: whole again for the police)
+            Chuck->SetActorLocation(D(34500.f, 10150.f, Half + 8.f), false, nullptr, ETeleportType::TeleportPhysics);
+            Chuck->SetActorRotation(FRotator(0, 180.f, 0));
+            ACityCarnage::bTestSparePlayer = false;
+            W->Sanity0 = Chuck->GetSanity(); W->Bites0 = C->GetShotsAtChuck();
+            W->Phase = 6; W->StepAt = Now; return;
+        }
+        if (W->Phase == 6)
+        {
+            if (T > 2.0 && W->Shot == 8) { Look(D(34200.f, 10500.f, 120.f), D(35650.f, 9600.f, 130.f), 60.f); W->Shot = 30; W->Hold = 1; return; }
+            if (W->Shot == 30 && C->GetBulletsFlying() > 0) { Shot(TEXT("Police_AtHim")); if (PC) PC->SetViewTarget(Chuck); W->Shot = 31; }
+            const int32 AtHim = C->GetShotsAtChuck() - W->Bites0;
+            if (AtHim < 2 && T < 14.0) return;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_POLICE at_him=%d hits=%d sanity=%d->%d"), AtHim, C->GetHitsOnChuck(), W->Sanity0, Chuck->GetSanity());
+            W->Failures += AtHim < 1;
+            ACityCarnage::bTestSparePlayer = true;
+            if (PC) PC->SetViewTarget(Chuck);
+            W->Phase = 7; W->StepAt = Now; return;
+        }
+        if (W->Phase == 7)   // 10 m in front of the T-rex: it leaves its kill for him
+        {
+            const AChultTRex* Rex = C->GetRex();
+            if (!Rex) { W->Failures++; Quit(TEXT("rex=0")); return; }
+            if (T < 1.0 || Chuck->IsHelpless()) return;
+            if (W->Shot < 40)
+            {
+                const FVector X = Rex->GetActorLocation();
+                const FVector F = Rex->GetActorForwardVector();
+                const FVector P = X + F * 1000.f;
+                Chuck->SetActorLocation(FVector(P.X, P.Y, CityWorld(DayAt).Z + Half + 8.f), false, nullptr, ETeleportType::TeleportPhysics);
+                W->Shot = 40; W->StepAt = Now; return;
+            }
+            if (W->Shot == 40)
+            {
+                if (Rex->GetState() == AChultTRex::EState::Patrol && T < 5.0) return;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_REX_TURN state=%s t=%.1f"), Rex->GetStateName(), T);
+                W->Failures += Rex->GetState() == AChultTRex::EState::Patrol;
+                if (Rex->GetState() != AChultTRex::EState::Patrol) { Look(Rex->GetActorLocation() + Rex->GetActorForwardVector() * 1500.f + FVector(0, -300.f, -120.f), Rex->GetActorLocation(), 60.f); W->Hold = 4; }
+                W->Shot = 41; return;
+            }
+            if (W->Shot == 41) { Shot(TEXT("Rex_Turns")); W->Shot = 42; return; }
+            if (W->Shot == 42)
+            {
+                // back up on the roof, out of its reach
+                Chuck->SetActorLocation(D(D6X0 + 1000.f, 12500.f, D6LandH + Half + 5.f), false, nullptr, ETeleportType::TeleportPhysics);
+                if (PC) PC->SetViewTarget(Chuck);
+                W->Shot = 43; W->StepAt = Now; return;
+            }
+            const bool bBack = Rex->GetState() == AChultTRex::EState::Patrol && Rex->GetFeedSeconds() > 0.f && FVector::Dist2D(Rex->GetActorLocation(), CityWorld(DayLocal(32850.f, 10180.f, 0.f))) < 200.f;
+            if (!bBack && T < 30.0) return;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_REX_BACK back=%d state=%s"), bBack, Rex->GetStateName());
+            W->Failures += !bBack;
+            W->Note += FString::Printf(TEXT(" rex_back=%d police_at_him=%d shots=%d"), bBack, C->GetShotsAtChuck(), C->GetShots());
+            // (slice 4) the tear: seen down the street, then walked into (the raptors leave him be for it)
+            AChultRaptor::bTestIgnorePlayer = true;
+            Chuck->SetActorLocation(D(35150.f, TearY, Half + 8.f), false, nullptr, ETeleportType::TeleportPhysics);
+            Chuck->SetActorRotation(FRotator(0, 0, 0));
+            Look(D(33500.f, TearY - 420.f, 190.f), D(D6X1, TearY, 480.f), 55.f);
+            W->Phase = 8; W->Shot = 50; W->Hold = 8; W->StepAt = Now; return;
+        }
+        if (W->Phase == 8)
+        {
+            if (W->Shot == 50) { Shot(TEXT("Tear_Street")); Look(D(D6X1 - 520.f, TearY + 260.f, 120.f), D(D6X1, TearY - 40.f, 520.f), 70.f); W->Shot = 51; W->Hold = 4; return; }
+            if (W->Shot == 51) { Shot(TEXT("Tear_Rim")); if (PC) PC->SetViewTarget(Chuck); W->Shot = 52; W->StepAt = Now; return; }
+            if (W->Shot == 52)
+            {
+                Chuck->SetTestHoldWorld(FVector(1, 0, 0));
+                if (!C->HasEnteredTear() && T < 14.0) return;
+                Chuck->SetTestHoldWorld(FVector::ZeroVector);
+                Look(D(D6X1 + 260.f, TearY - 360.f, 140.f), D(D6X1 + 1300.f, TearY + 160.f, 240.f), 70.f);
+                W->Shot = 53; W->Hold = 6; return;
+            }
+            if (W->Shot == 53)
+            {
+                Shot(TEXT("Tear_Inside"));
+                const bool bIn = C->HasEnteredTear();
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_TEAR entered=%d wind=%d at=%s"), bIn, C->IsTearWindPlaying(), *(CityLocal(Chuck->GetActorLocation()) - DayAt).ToCompactString());
+                W->Failures += !bIn;
+                Quit(W->Note + FString::Printf(TEXT(" tear=%d"), bIn));
+            }
         }
     }, 1.f / 60.f, true);
 }

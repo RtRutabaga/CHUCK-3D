@@ -281,10 +281,11 @@ void AChultTRex::Tick(float DeltaSeconds)
     const FVector ToChuck = Chuck ? Chuck->GetActorLocation() - Here : FVector::ZeroVector;
     const float Dist = static_cast<float>(ToChuck.Size2D());
     const bool bReach = CanReach(Chuck);
-    const bool bTheirs = Chuck && !Chuck->IsAstral() && InTerritory(Chuck->GetActorLocation());
+    const bool bTheirs = Chuck && !Chuck->IsAstral() && Holds(Chuck->GetActorLocation());
     auto Notices = [&]()
     {
-        if (!bTheirs || NoticeCooldown > 0 || Dist > NoticeRange) return false;
+        if (!bTheirs || NoticeCooldown > 0 || Dist > (bCity ? CityNotice : NoticeRange)) return false;
+        if (bCity) return bReach;   // (D6: only near, and only on the ground)
         const bool bInView = FVector::DotProduct(ToChuck.GetSafeNormal2D(), GetActorForwardVector()) > .1f;
         // Up a giant: it knows he is there when close, and stalks him beneath.
         return Dist < CloseNotice || (bInView && Sees(Chuck)) || (!bReach && Dist < CloseNotice * 1.6f);
@@ -294,7 +295,9 @@ void AChultTRex::Tick(float DeltaSeconds)
         Move->MaxWalkSpeed = WalkSpeed;
         FVector Goal = Target;
         // Never out of its stretch: hold at the edge.
-        if (!InTerritory(Goal + FVector(0, 0, 0)))
+        if (bCity && FVector::Dist2D(Goal, FeedAt) > FeedRange - 300.f)
+            Goal = FeedAt + (Goal - FeedAt).GetSafeNormal2D() * (FeedRange - 300.f);
+        else if (!bCity && !InTerritory(Goal + FVector(0, 0, 0)))
         {
             const FVector L = Goal - AChultLanding::FloorOrigin() - ChultCanyonFrame(0, 0);
             const float S = FMath::Clamp(static_cast<float>(FVector::DotProduct(L, Along)), TerritoryFrom + 300.f, TerritoryTo - 300.f);
@@ -309,6 +312,34 @@ void AChultTRex::Tick(float DeltaSeconds)
     {
     case EState::Patrol:
     {
+        if (bCity)
+        {
+            // D6: back to its kill, then standing over it, head down, tearing at it
+            const float Off = static_cast<float>(FVector::Dist2D(FeedAt, Here));
+            if (Off > 120.f) { Walk(FeedAt, ReturnSpeed, 80.f); Locomotion(); StateTime = 0.f; NextTear = 2.f; IdleAt = -1.f; }
+            else
+            {
+                Move->MaxWalkSpeed = 0;
+                Face(FRotator(0, FeedYaw, 0).Vector(), 40.f, DeltaSeconds);
+                if (StateTime < DeltaSeconds * 1.5f) Play(TEXT("Idle"), true, .8f);   // (arrived: no Locomotion here, it would cut each tug)
+                FeedSeconds += DeltaSeconds;
+                const float T = StateTime, Env = FMath::SmoothStep(0.f, 1.2f, T);
+                HeadYawNow = Env * (14.f * FMath::Sin(UE_TWO_PI * .9f * T) + 6.f * FMath::Sin(UE_TWO_PI * 2.3f * T));
+                HeadLiftNow = Env * (-30.f + 10.f * FMath::Sin(UE_TWO_PI * .55f * T));
+                StoopNow = Env * (-58.f + 5.f * FMath::Sin(UE_TWO_PI * .35f * T));   // bent right over it
+                if (T >= NextTear)
+                {
+                    // a tug: the head jerked up and aside off it, a snap, a growl
+                    Play(TEXT("Attack"), false, .7f, true);
+                    Sound(FMath::RandBool() ? SnapSounds : GrowlSounds, .8f);
+                    IdleAt = T + TRexClipData::AttackLength / .7f - .05f;
+                    NextTear = T + FMath::FRandRange(2.4f, 3.8f);
+                }
+                else if (IdleAt > 0.f && T >= IdleAt) { IdleAt = -1.f; Play(TEXT("Idle"), true, .8f); }
+            }
+            if (Notices()) { HeadYawNow = HeadLiftNow = 0.f; SetState(EState::Roar); }
+            break;
+        }
         const FVector Target = AChultLanding::FloorOrigin() + PatrolPoints()[Waypoint];
         if (FVector::Dist2D(Here, Target) < 200.f) { Waypoint = (Waypoint + 1) % PatrolPoints().Num(); StuckTime = 0; }
         Walk(Target, PatrolSpeed, 70.f);
@@ -400,6 +431,7 @@ void AChultTRex::Tick(float DeltaSeconds)
     case EState::Return:
     default:
     {
+        if (bCity) { SetState(EState::Patrol); break; }
         const int32 Near = NearestPoint();
         const FVector Target = AChultLanding::FloorOrigin() + PatrolPoints()[Near];
         Walk(Target, ReturnSpeed, 80.f);
@@ -409,6 +441,20 @@ void AChultTRex::Tick(float DeltaSeconds)
         break;
     }
     }
+    if (bCity)
+    {
+        if (State != EState::Patrol || Speed > 30.f) { HeadYawNow = FMath::FInterpTo(HeadYawNow, 0.f, DeltaSeconds, 4.f); HeadLiftNow = FMath::FInterpTo(HeadLiftNow, 0.f, DeltaSeconds, 4.f); StoopNow = FMath::FInterpTo(StoopNow, 0.f, DeltaSeconds, 3.f); }
+        Animator.SetStoop(StoopNow);
+        Animator.SetHeadShake(HeadYawNow, HeadLiftNow);
+    }
+}
+
+void AChultTRex::SetCityFeed(const FVector& At, float Yaw, float Range)
+{
+    bCity = true; FeedAt = At; FeedYaw = Yaw; FeedRange = Range;
+    NextTear = 2.f;
+    SetState(EState::Patrol);
+    Play(TEXT("Idle"), true, .8f, true);
 }
 
 // ---------------------------------------------------------------------------

@@ -124,6 +124,27 @@ public:
     bool IsReacting() const { return ReactTime >= 0.f; }
     /** Body yaw away from where it was placed (deg), for tests: turned toward Chuck. */
     float GetBodyTurn() const;
+    // (2026-12-13) D6's raptor attack (CityCarnage.cpp): running in a panic inside Area (world XY), away from the nearest
+    // threat, round the Avoid boxes; taken down (the zombie's collapse played fast); struggling while a raptor is on him;
+    // up again (the collapse backward) and running.
+    void StartPanic(const FBox2D& Area, const TArray<FBox2D>& Avoid, float Seed);
+    void SetThreat(const FVector& At, float Distance) { Threat = At; ThreatDist = Distance; }
+    void SetNeighbour(const FVector& At, float Distance) { Neighbour = At; NeighbourDist = Distance; }
+    void TakeDown(const FVector& From);
+    void GetUp();
+    void SetMauled(float Amount) { Mauled = FMath::Clamp(Amount, 0.f, 1.f); }
+    bool IsPanicking() const { return bPanic; }
+    bool IsDown() const { return FellTime >= 0.f; }
+    bool IsRising() const { return RiseTime >= 0.f; }
+    float GetDownFor() const { return FellTime; }
+    float GetPanicRun() const { return PanicRun; }   // cm run in all
+    bool IsMan() const { return Kind == EDockHuman::Businessman || Kind == EDockHuman::BusinessmanAsian; }
+    // (2026-12-13) D6's police (CityCarnage.cpp): a pistol held out two-handed at At (world), eased in by Weight; the hands'
+    // middle and the line out of it (false before he has been posed).
+    void SetHomeYaw(float Yaw) { HomeYaw = Yaw; }   // (D6's police: where he turns back to)
+    void SetAim(const FVector& At, float Weight) { AimAt = At; AimW = FMath::Clamp(Weight, 0.f, 1.f); }
+    bool GetGunMuzzle(FVector& Muzzle, FVector& Dir) const;
+    class UPoseableMeshComponent* GetBody() const { return Body; }
     /** How far out to the side his wider hand is (cm from his centre line), for
         tests: about 45 in the model's A-pose, about 25 with arms by his sides. */
     float GetWiderHandReach() const;
@@ -776,6 +797,18 @@ private:
     float ChefTime = 0.f, ChefSpeed = 0.f, JogTime = 0.f, JogBlend = 0.f, ChopClock = 0.f, SwingDrive = 0.f, ShoutUntil = -1.f;
     FVector ChefHome = FVector::ZeroVector, ChefAim = FVector::ZeroVector;
     float ChefHomeYaw = 0.f, ChefFloor = 0.f, UnreachableFor = 0.f;
+    // D6's panic (DockNPCPanic.inl)
+    bool bPanic = false;
+    FBox2D PanicArea = FBox2D(ForceInit);
+    TArray<FBox2D> PanicAvoid;
+    FVector Threat = FVector::ZeroVector, PanicDir = FVector::ForwardVector, Neighbour = FVector::ZeroVector;
+    float NeighbourDist = 1e6f;
+    float ThreatDist = 1e6f, PanicSpeed = 0.f, PanicSeed = 0.f, FellTime = -1.f, RiseTime = -1.f, Mauled = 0.f, PanicRun = 0.f, Stumble = 0.f;
+    void TickPanic(float DeltaSeconds);
+    void PanicDelta(TArray<FQuat>& Delta, float T) const;
+    FVector AimAt = FVector::ZeroVector;
+    float AimW = 0.f;
+    void PoseAim(TArray<FTransform>& Space) const;
     FBox2D ChefBox = FBox2D(ForceInit);
     int32 ChefNotices = 0, ChefSwings = 0, ChefHits = 0;
     bool bChefStruck = false, bChefSaidLine = false, bChefHitPause = false;

@@ -1,4 +1,5 @@
 #include "CitySetting.h"
+#include "Components/PointLightComponent.h"
 #include "ChuckCharacter.h"
 #include "CigarettePickup.h"
 #include "ProceduralMeshComponent.h"
@@ -1367,6 +1368,8 @@ void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
         Mesh(TEXT("/Game/Art/ChultNature/SM_ChultIslandTrunkCollision.SM_ChultIslandTrunkCollision"), D((Chult.X0 + Chult.X1) * .5f + 200.f, (Chult.Y0 + Chult.Y1) * .5f, GroundAt((Chult.X0 + Chult.X1) * .5f + 200.f, (Chult.Y0 + Chult.Y1) * .5f) - 30.f), 30.f, .5f, true);
     }
 
+    BuildTear(Walls, Solid, Ground, Props, Astral, R);
+
     // ---- the crossing: the run out along the counter-jib and the leap (TickCraneLeap), for the trial
     CraneLeapRoute.Reset();
     {
@@ -1487,4 +1490,192 @@ void ACitySetting::OilVeil(TArrayView<const FVector> Line, float Height, bool bC
         }
     }
     ++OilVeils;
+}
+
+// ======================================================================================================================
+// D6 slice 4 (Claude, 2026-12-13): the tear out. CITY.md: "a ragged tear where the two worlds' edges grind together: street
+// and jungle torn and folded into each other at its rim, chunks of asphalt and earth hanging and turning in it, the forest
+// beyond seen through it, uneven light and wind spilling out. No ring, frame, runes or magic glow." An Astral mass stands
+// across the street's east end (as the sky's blocks, its veil off its top); its west face is torn open from the road up, the
+// asphalt and Chult's earth folded back round the rim; inside, the Douglas fir forest at night: needle floor, firs, a dark
+// sky with a few stars, cool light. The pocket is a placeholder: the forest region has no approved plan. The turning chunks
+// and the wind are ACityCarnage's (CityCarnage.cpp).
+// ======================================================================================================================
+void ACitySetting::BuildTear(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral, FRandomStream& R)
+{
+    auto D = [](float X, float Y, float Z) { return DayLocal(X, Y, Z); };
+    const float X0 = D6X1, X1 = D6X1 + TearDeep, Y0 = D6RoadY0 - 100.f, Y1 = D6RoadY1 + 100.f, Zb = -300.f, Zt = TearRoof, Th = 60.f;
+    const FColor Night = DK(DCard, .012f, .014f, .02f), Torn = DK(DStone, .1f, .085f, .075f), Needles = DK(DCard, .07f, .05f, .035f);
+    const FColor NightSky = DK(DPaint, .006f, .009f, .022f), Star = DK(DGlow, .55f, .6f, .75f), Bark = DK(DCard, .09f, .06f, .045f);
+    const FColor Fir[] = {DK(DCard, .022f, .05f, .032f), DK(DCard, .018f, .042f, .03f), DK(DCard, .03f, .058f, .036f)};
+    const FColor Earth = DK(DCard, .2f, .09f, .05f);
+    // ---- the opening: ragged, from the road up, wider low, pinched toward its top and torn off to one side
+    TArray<FVector2D> Hole;   // (Y, Z), round from the ground's right end anticlockwise seen from the street
+    {
+        constexpr int32 N = 34;
+        for (int32 I = 0; I <= N; ++I)
+        {
+            const float U = float(I) / N;                      // 0 right foot, .5 top, 1 left foot
+            const float A = U * PI;
+            const float Up = FMath::Sin(A);
+            float Y = TearY + (U < .5f ? 1.f : -1.f) * FMath::Abs(FMath::Cos(A)) * (TearHalfW + 40.f * (1.f - Up)) * (U < .5f ? 1.05f : .95f);
+            float Z = TearH * FMath::Pow(Up, .8f);
+            // the rim's tears: jags in and out, the top tipped toward the north
+            const float Jag = (I % 2 ? 1.f : -.6f) * R.FRandRange(12.f, 46.f) * Up;
+            Y += Jag * FMath::Cos(A) + 120.f * Up * Up * Up;
+            Z += Jag * .6f * Up;
+            if (I == 0 || I == N) Z = -40.f;
+            Hole.Add(FVector2D(Y, Z));
+        }
+    }
+    const FVector2D Mid(TearY + 30.f, TearH * .42f);
+    // the face round it: from each rim point out to the face's edge along the line from the opening's middle
+    auto Edge = [&](const FVector2D& P)
+    {
+        const FVector2D Dd = (P - Mid).GetSafeNormal();
+        float T = 1e9f;
+        if (Dd.X > 1e-4f) T = FMath::Min(T, (Y1 - Mid.X) / Dd.X); if (Dd.X < -1e-4f) T = FMath::Min(T, (Y0 - Mid.X) / Dd.X);
+        if (Dd.Y > 1e-4f) T = FMath::Min(T, (Zt - Mid.Y) / Dd.Y); if (Dd.Y < -1e-4f) T = FMath::Min(T, (Zb - Mid.Y) / Dd.Y);
+        return Mid + Dd * T;
+    };
+    auto Ring = [&](FMapSurf& S, float X, const FVector& Nn, const FColor& Col)
+    {
+        for (int32 I = 0; I + 1 < Hole.Num(); ++I)
+        {
+            const FVector2D A = Hole[I], B = Hole[I + 1], Ea = Edge(A), Eb = Edge(B);
+            S.Face(D(X, A.X, A.Y), D(X, B.X, B.Y), D(X, Eb.X, Eb.Y), D(X, Ea.X, Ea.Y), Nn, Col);
+        }
+        // under the opening's foot: the face down from the road to the mass's bottom
+        S.Face(D(X, Hole.Last().X, Hole.Last().Y), D(X, Hole[0].X, Hole[0].Y), D(X, Edge(Hole[0]).X, Edge(Hole[0]).Y), D(X, Edge(Hole.Last()).X, Edge(Hole.Last()).Y), Nn, Col);
+        // the corners the fan misses
+        for (const FVector2D& C : {FVector2D(Y0, Zb), FVector2D(Y1, Zb), FVector2D(Y0, Zt), FVector2D(Y1, Zt)})
+        {
+            int32 Best = 0; float BestD = 1e12f;
+            for (int32 I = 0; I < Hole.Num(); ++I) { const float Dd = static_cast<float>(FVector2D::DistSquared(Edge(Hole[I]), C)); if (Dd < BestD) { BestD = Dd; Best = I; } }
+            const int32 Nb = FMath::Clamp(Best + 1, 0, Hole.Num() - 1), Pb = FMath::Clamp(Best - 1, 0, Hole.Num() - 1);
+            for (const int32 O : {Nb, Pb})
+            {
+                const FVector2D E1 = Edge(Hole[Best]), E2 = Edge(Hole[O]);
+                S.Face(D(X, E1.X, E1.Y), D(X, E2.X, E2.Y), D(X, C.X, C.Y), D(X, C.X, C.Y), Nn, Col);
+            }
+        }
+    };
+    // its west face: the Astral outside, the night inside, the torn thickness between; and the same for collision
+    Ring(Astral, X0 - 3.f, FVector(-1, 0, 0), DayAstral);
+    Ring(Walls, X0, FVector(-1, 0, 0), Night);
+    Ring(Walls, X0 + Th, FVector(1, 0, 0), Night);
+    Ring(Solid, X0, FVector(-1, 0, 0), Night); Ring(Solid, X0 + Th, FVector(1, 0, 0), Night);
+    for (int32 I = 0; I + 1 < Hole.Num(); ++I)
+    {
+        const FVector2D A = Hole[I], B = Hole[I + 1];
+        const FVector2D Out = FVector2D(-(B.Y - A.Y), B.X - A.X).GetSafeNormal();   // (toward the opening's middle)
+        const FVector Nn = D(0, Out.X, Out.Y) - D(0, 0, 0);
+        Walls.Face(D(X0, A.X, A.Y), D(X0 + Th, A.X, A.Y), D(X0 + Th, B.X, B.Y), D(X0, B.X, B.Y), (FVector2D::DotProduct(Out, Mid - A) > 0 ? 1.f : -1.f) * Nn, Torn);
+    }
+    // the rest of the mass: slabs (night inside, collision), wrapped in the Astral outside
+    DBlock(Walls, D(X1, Y0, Zb), D(X1 + Th, Y1, Zt), Night); DBlock(Solid, D(X1, Y0, Zb), D(X1 + Th, Y1, Zt), Night);
+    for (const float Y : {Y0 - Th, Y1}) { DBlock(Walls, D(X0, Y, Zb), D(X1 + Th, Y + Th, Zt), Night); DBlock(Solid, D(X0, Y, Zb), D(X1 + Th, Y + Th, Zt), Night); }
+    DBlock(Walls, D(X0, Y0 - Th, Zt), D(X1 + Th, Y1 + Th, Zt + Th), NightSky); DBlock(Solid, D(X0, Y0 - Th, Zt), D(X1 + Th, Y1 + Th, Zt + Th), NightSky);
+    {
+        // (its west face is the ring's: a box here would close the opening from behind)
+        const float Ax0 = X0 - 3.f, Ax1 = X1 + Th + 4.f, Ay0 = Y0 - Th - 4.f, Ay1 = Y1 + Th + 4.f, Az0 = Zb - 4.f, Az1 = Zt + Th + 4.f;
+        Astral.Face(D(Ax1, Ay0, Az0), D(Ax1, Ay1, Az0), D(Ax1, Ay1, Az1), D(Ax1, Ay0, Az1), FVector(1, 0, 0), DayAstral);
+        Astral.Face(D(Ax0, Ay0, Az0), D(Ax1, Ay0, Az0), D(Ax1, Ay0, Az1), D(Ax0, Ay0, Az1), D(0, -1, 0) - D(0, 0, 0), DayAstral);
+        Astral.Face(D(Ax0, Ay1, Az0), D(Ax1, Ay1, Az0), D(Ax1, Ay1, Az1), D(Ax0, Ay1, Az1), D(0, 1, 0) - D(0, 0, 0), DayAstral);
+        Astral.Face(D(Ax0, Ay0, Az1), D(Ax1, Ay0, Az1), D(Ax1, Ay1, Az1), D(Ax0, Ay1, Az1), FVector(0, 0, 1), DayAstral);
+        // (the ring's own face stops at the mass's edge: close the thin strip round it)
+        Astral.Face(D(Ax0, Ay0, Az0), D(Ax0, Y0, Az0), D(Ax0, Y0, Az1), D(Ax0, Ay0, Az1), FVector(-1, 0, 0), DayAstral);
+        Astral.Face(D(Ax0, Y1, Az0), D(Ax0, Ay1, Az0), D(Ax0, Ay1, Az1), D(Ax0, Y1, Az1), FVector(-1, 0, 0), DayAstral);
+        Astral.Face(D(Ax0, Y0, Zt), D(Ax0, Y1, Zt), D(Ax0, Y1, Az1), D(Ax0, Y0, Az1), FVector(-1, 0, 0), DayAstral);
+    }
+    {
+        const FVector Top[] = {D(X0 - 4.f, Y0 - Th - 4.f, Zt + Th + 4.f), D(X1 + Th + 4.f, Y0 - Th - 4.f, Zt + Th + 4.f), D(X1 + Th + 4.f, Y1 + Th + 4.f, Zt + Th + 4.f), D(X0 - 4.f, Y1 + Th + 4.f, Zt + Th + 4.f)};
+        OilVeil(Top, 130.f, true, 8.1f);
+        // and along the forest's floor where it meets the road (the brief's rule for every collided patch)
+        const FVector Foot[] = {D(X0 + 4.f, Hole[0].X, 0.f), D(X0 + 4.f, Hole.Last().X, 0.f)};
+        OilVeil(Foot, 110.f, false, 2.2f);
+    }
+    // ---- inside: the forest floor (needles, a little heaved), the night sky's stars, the firs
+    DBlock(Ground, D(X0 + Th * .5f, Y0, -300.f), D(X1, Y1, 2.f), Needles);
+    for (int32 I = 0; I < 60; ++I)
+    {
+        const float X = R.FRandRange(X0 + 300.f, X1 - 80.f), Y = R.FRandRange(Y0 + 60.f, Y1 - 60.f);
+        Props.Box(D(X, Y, 3.f), FVector(R.FRandRange(30.f, 90.f), R.FRandRange(30.f, 90.f), R.FRandRange(2.f, 6.f)), R.FRandRange(0.f, 180.f), I % 3 ? Needles : DK(DCard, .045f, .04f, .03f));
+    }
+    for (int32 I = 0; I < 70; ++I)
+        Props.Box(D(R.FRandRange(X0 + 100.f, X1 - 50.f), R.FRandRange(Y0 + 30.f, Y1 - 30.f), Zt - 3.f), FVector(R.FRandRange(1.5f, 3.5f), R.FRandRange(1.5f, 3.5f), .5f), 0.f, Star);
+    auto Tree = [&](float X, float Y, float H, float Rr, int32 Seed)
+    {
+        // a trunk (eight sides, tapering), and tiers of drooping, ragged boughs from a third of the way up
+        constexpr int32 Sides = 8;
+        for (int32 K = 0; K < Sides; ++K)
+        {
+            const float A0 = UE_TWO_PI * K / Sides, A1 = UE_TWO_PI * (K + 1) / Sides;
+            const FVector2D P0(FMath::Cos(A0), FMath::Sin(A0)), P1(FMath::Cos(A1), FMath::Sin(A1));
+            const FVector Nn = FVector(FMath::Cos((A0 + A1) * .5f), FMath::Sin((A0 + A1) * .5f), 0.f);
+            Walls.Face(D(X + P0.X * Rr, Y + P0.Y * Rr, -10.f), D(X + P1.X * Rr, Y + P1.Y * Rr, -10.f), D(X + P1.X * Rr * .25f, Y + P1.Y * Rr * .25f, H), D(X + P0.X * Rr * .25f, Y + P0.Y * Rr * .25f, H), Nn, Bark);
+        }
+        DBlock(Solid, D(X - Rr * .8f, Y - Rr * .8f, 0.f), D(X + Rr * .8f, Y + Rr * .8f, H), Bark);
+        const int32 Tiers = FMath::Clamp(FMath::RoundToInt(H / 150.f), 4, 10);
+        for (int32 T = 0; T < Tiers; ++T)
+        {
+            const float U = float(T) / Tiers;
+            const float Zt0 = H * (.3f + .68f * U), Rad = (H * .32f) * (1.f - U) + 60.f, Drop = 110.f + 60.f * (1.f - U);
+            constexpr int32 Boughs = 11;
+            const FColor& Col = Fir[(Seed + T) % 3];
+            for (int32 K = 0; K < Boughs; ++K)
+            {
+                const float A0 = UE_TWO_PI * (K + .5f * (T & 1)) / Boughs, A1 = UE_TWO_PI * (K + 1 + .5f * (T & 1)) / Boughs;
+                const float Rk = Rad * (.82f + .3f * FMath::Frac(FMath::Sin(Seed * 12.9f + T * 7.1f + K * 3.3f) * 4375.f));
+                const FVector Tip = D(X, Y, Zt0 + 70.f);
+                const FVector L0 = D(X + FMath::Cos(A0) * Rk, Y + FMath::Sin(A0) * Rk, Zt0 - Drop), L1 = D(X + FMath::Cos(A1) * Rk * .86f, Y + FMath::Sin(A1) * Rk * .86f, Zt0 - Drop * .8f);
+                const FVector Nn = FVector::CrossProduct(L1 - Tip, L0 - Tip).GetSafeNormal();
+                Walls.Face(Tip, L0, L1, L1, Nn.Z < 0 ? -Nn : Nn, Col);
+                Walls.Face(Tip, L0, L1, L1, Nn.Z < 0 ? Nn : -Nn, Col);
+            }
+        }
+    };
+    // the big one straight through the opening (the 2D game's Douglas fir he walked out of), and others round it
+    Tree(X0 + 1150.f, TearY + 80.f, TearRoof - 60.f, 75.f, 1);
+    const FVector4f Others[] = {FVector4f(X0 + 420.f, Y0 + 230.f, 1300.f, 42.f), FVector4f(X0 + 480.f, Y1 - 200.f, 1450.f, 50.f), FVector4f(X0 + 900.f, Y0 + 120.f, 1550.f, 55.f),
+                                FVector4f(X0 + 1500.f, Y1 - 150.f, 1580.f, 60.f), FVector4f(X0 + 1700.f, Y0 + 300.f, 1500.f, 48.f), FVector4f(X0 + 1750.f, TearY + 500.f, 1600.f, 52.f),
+                                FVector4f(X0 + 820.f, Y1 - 60.f, 1250.f, 38.f)};
+    for (int32 I = 0; I < UE_ARRAY_COUNT(Others); ++I) Tree(Others[I].X, Others[I].Y, FMath::Min(Others[I].Z, TearRoof - 40.f), Others[I].W, I + 2);
+    // ---- the rim: the road's asphalt and Chult's earth torn and folded back round the opening (slabs tipped out of the face)
+    for (int32 I = 1; I + 1 < Hole.Num(); I += 2)
+    {
+        const FVector2D P = Hole[I], Out = (P - Mid).GetSafeNormal();
+        const float Up = FMath::Clamp(P.Y / TearH, 0.f, 1.f);
+        const FQuat Tip = FQuat(FVector(0, 0, 1), FMath::DegreesToRadians(R.FRandRange(-25.f, 25.f))) * FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(R.FRandRange(-35.f, 35.f)));
+        const FVector C = D(X0 - R.FRandRange(10.f, 50.f), P.X + Out.X * 40.f, P.Y + Out.Y * 40.f);
+        const FVector Hx(R.FRandRange(12.f, 30.f), R.FRandRange(50.f, 110.f) * (1.f - .4f * Up), R.FRandRange(30.f, 70.f));
+        const FColor& Col = I % 4 == 1 ? DayAsphalt : Earth;
+        const FVector Ax[] = {Tip.RotateVector(FVector(1, 0, 0)) * Hx.X, Tip.RotateVector(FVector(0, 1, 0)) * Hx.Y, Tip.RotateVector(FVector(0, 0, 1)) * Hx.Z};
+        for (int32 F = 0; F < 6; ++F)
+        {
+            const int32 A = F / 2; const float Sg = F % 2 ? -1.f : 1.f;
+            const FVector N = Ax[A] * Sg, U = Ax[(A + 1) % 3], V = Ax[(A + 2) % 3];
+            Props.Face(C + N - U - V, C + N + U - V, C + N + U + V, C + N - U + V, N.GetSafeNormal(), Col);
+        }
+    }
+    // the road's last stretch broken up toward the opening (its edge lifted in plates), and earth spilled out over it
+    for (int32 I = 0; I < 7; ++I)
+    {
+        const float Y = TearY - 360.f + I * 120.f + R.FRandRange(-20.f, 20.f);
+        Props.Box(D(X0 - 60.f - R.FRandRange(0.f, 80.f), Y, R.FRandRange(4.f, 14.f)), FVector(R.FRandRange(40.f, 80.f), R.FRandRange(40.f, 70.f), R.FRandRange(5.f, 12.f)), R.FRandRange(-20.f, 20.f), I % 2 ? Earth : DayAsphalt);
+    }
+    // ---- its light: cool, low, uneven (two lights, one deep in the trees), spilling out onto the road; no glow on the rim
+    for (int32 I = 0; I < 2; ++I)
+    {
+        auto* L = NewObject<UPointLightComponent>(this);
+        L->SetupAttachment(RootComponent); L->RegisterComponent();
+        L->SetMobility(EComponentMobility::Movable);
+        L->SetRelativeLocation(I == 0 ? D(X0 + 500.f, TearY - 150.f, 700.f) : D(X0 + 1500.f, TearY + 300.f, 1200.f));
+        L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(I == 0 ? 150.f : 240.f);
+        L->SetAttenuationRadius(I == 0 ? 2200.f : 1800.f);
+        L->SetLightColor(I == 0 ? FLinearColor(.5f, .6f, .9f) : FLinearColor(.38f, .5f, .8f));
+        L->SetCastShadows(I == 1);
+        TearLights.Add(L);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TEAR built=1 rim=%d firs=%d"), Hole.Num(), 1 + UE_ARRAY_COUNT(Others));
 }

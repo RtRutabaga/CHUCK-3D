@@ -403,6 +403,39 @@ as Chult does: about 350 × 200 m. No district loading.
     the Astral sea up to just under their lips (they were grey pits seen from the crane). A tricycle on D6's road between
     the west breach and Chult's ground, pointed east. The raptors' jaw grab (below, Chult's raptor class) carries to D6's
     raptors when they are built.
+  - **Slice 2, the raptor attack (built 2026-12-13, `CityCarnage.h/.cpp`, `ChultRaptor` city mode, `DockNPCPanic.inl`):**
+    asleep until he comes east of the building site (the crane's leap, a respawn in D6); then four raptors break out of
+    Chult's ground into a street of nine businessmen and three businesswomen, who run in a panic (the jog clip) up and down
+    the two stretches either side of Chult's ground, away from the nearest raptor, round the holes, apart from each other.
+    Each raptor is given the nearest man on his feet: it runs him down (470 cm/s against his 250-400), pounces (its jump
+    clip), and stands over him tearing at him for 3.6-5.4 s, its head down and worrying side to side, a bite and snap
+    every second or so, while he lies on his back flailing (the zombie's collapse played fast; arms and legs beating over
+    it). Then it takes the next. A man left alone 4.5-6.5 s scrambles up (the collapse backward) and runs again, so it never
+    runs out. Women run and scream but are never taken (the user). Chuck is ignored unless he comes within 6.5 m, when a
+    raptor leaves its man for him (its jaw grab and fling); on the tricycle he can only be bitten, and on Run the trike
+    outpaces them. PG-13: no wounds; a dark stain on the street where each man was mauled, and the street strewn with
+    dropped briefcases (some burst) and papers. Sound (the user: "screaming in the background"): CC0 Freesound screams
+    (`Tools/Fetch-CityScreams.ps1`, `build_city_scream_sfx.py`: six men's, four women's), a man's at each takedown and
+    while mauled, panicked ones from the crowd every half second to second and a half, and two 30 s crowd-in-panic loops
+    along the street. Trial `-ChuckCityCarnageTest` (Verify `cityCarnage`).
+  - **Slice 3, the big dinosaur and the police (built 2026-12-13):** Chult's T-rex (`AChultTRex` city feed mode,
+    `SetCityFeed`) stands at the street's east end on the south side over a businessman it has taken down, bent right
+    over him (a new body stoop in the dinosaur animator: torso, shoulders and neck pitched, the tail up), its head worrying
+    at him, a tug with the attack clip, a snap or growl every 2.4-3.8 s; a spectacle, not a boss: it turns on Chuck only
+    when he comes within 11 m on the ground, roars, chases a little, and goes back to its kill. Three police officers (the
+    businessman kit in navy, a peaked cap and badge, a pistol held two-handed by arm IK, `ADockNPC::SetAim/PoseAim`): two
+    at the east end firing at the nearest dinosaur they can see within 42 m, and at Chuck when he is on the street close in
+    front of them (a longer aim first, fewer shots); one at the west end turning round and round firing blind in bursts.
+    Each shot: the aim held still first (the tell), a muzzle flash and light, a tracer, a shell case; bullets are swept
+    and stopped by geometry (sparks) and cost Chuck a point of Sanity if one reaches him. CC0 shots, shell cases and a
+    siren loop (`Tools/Fetch-CityPolice.ps1`, `build_city_police_sfx.py`). D6 plays the Beholder fight's music (city
+    music part 3, `InCityD6`).
+  - **Slice 4, the tear (built 2026-12-13, `ACitySetting::BuildTear`):** the road's east end runs into a block of the
+    Astral sea with a ragged rip in it from the road up, about 6 m wide and 10 m high, no frame or glow: the asphalt and
+    Chult's earth folded and broken at its foot, chunks of road and earth turning in it, fir needles blowing out onto the
+    street, a wind sound. Through it, the Douglas fir forest at night (needle floor, firs, stars, moonlight). He walks in;
+    no prompt. The far side is a placeholder until the forest region is planned: a closed room of forest.
+    Not yet: cars in D6.
 
 ### The tricycle (2026-12-10; `CityTrike.h/.cpp`)
 

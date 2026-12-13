@@ -14,6 +14,7 @@ for path in sorted((ROOT / 'SourceAssets/Audio/SFX/City').glob(os.environ.get('C
     sound = unreal.load_asset(f'/Game/Art/Audio/SFX/{path.stem}')
     if not isinstance(sound, unreal.SoundWave):
         raise RuntimeError(f'Failed to import {path.stem}')
-    sound.set_editor_property('looping', 'Wet' in path.stem or 'Dry' in path.stem)   # (SFX_HighwayWet_00 too)
+    loops = 'Wet' in path.stem or 'Dry' in path.stem or 'Loop' in path.stem   # (SFX_HighwayWet_00 too; 2026-12-13 SFX_CrowdPanicLoop_*)
+    sound.set_editor_property('looping', loops)
     unreal.EditorAssetLibrary.save_loaded_asset(sound)
-    unreal.log(f'CHUCK_CITY_SFX_IMPORTED {path.stem} looping={"Wet" in path.stem or "Dry" in path.stem}')
+    unreal.log(f'CHUCK_CITY_SFX_IMPORTED {path.stem} looping={loops}')

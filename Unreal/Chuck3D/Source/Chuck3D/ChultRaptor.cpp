@@ -4,6 +4,7 @@
 #include "ChultLanding.h"
 #include "RaptorClipData.h"
 #include "DinoAnim.h"
+#include "DockNPC.h"
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -35,6 +36,8 @@ const TArray<FVector>& AChultRaptor::PatrolPoints()
         {10500,4975,0},{11216,5430,0},{11175,6175,0}};
     return Points;
 }
+
+bool AChultRaptor::bTestIgnorePlayer = false;
 
 AChultRaptor::AChultRaptor()
 {
@@ -131,6 +134,9 @@ const TCHAR* AChultRaptor::GetStateName() const
     case EState::Return: return TEXT("Return");
     case EState::Hurt: return TEXT("Hurt");
     case EState::Shake: return TEXT("Shake");
+    case EState::Hunt: return TEXT("Hunt");
+    case EState::Pounce: return TEXT("Pounce");
+    case EState::Maul: return TEXT("Maul");
     default: return TEXT("Dead");
     }
 }
@@ -141,7 +147,8 @@ void AChultRaptor::SetState(EState To)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_RAPTOR_STATE from=%s to=%s after=%.2f at=%s"), GetStateName(),
         To == EState::Patrol ? TEXT("Patrol") : To == EState::Alert ? TEXT("Alert") : To == EState::Chase ? TEXT("Chase") : To == EState::Windup ? TEXT("Windup")
         : To == EState::Lunge ? TEXT("Lunge") : To == EState::Recover ? TEXT("Recover") : To == EState::Prowl ? TEXT("Prowl") : To == EState::Return ? TEXT("Return")
-        : To == EState::Hurt ? TEXT("Hurt") : To == EState::Shake ? TEXT("Shake") : TEXT("Dead"), StateTime, *(GetActorLocation() - AChultLanding::FloorOrigin()).ToString());
+        : To == EState::Hurt ? TEXT("Hurt") : To == EState::Shake ? TEXT("Shake") : To == EState::Hunt ? TEXT("Hunt") : To == EState::Pounce ? TEXT("Pounce")
+        : To == EState::Maul ? TEXT("Maul") : TEXT("Dead"), StateTime, *(GetActorLocation() - AChultLanding::FloorOrigin()).ToString());
     State = To; StateTime = 0;
     if (To == EState::Prowl) { bSnapping = false; NextSnap = 1.f; }
     if (To == EState::Alert) Sound(CallSounds, 1.f);
@@ -185,6 +192,7 @@ bool AChultRaptor::CanReach(const AChuckCharacter* Chuck) const
 
 bool AChultRaptor::InTerritory(const FVector& World) const
 {
+    if (bCity) return CityArea.ExpandBy(300.f).IsInside(FVector2D(World));
     return InChultCanopyReserve(World - AChultLanding::FloorOrigin(), Territory);
 }
 
@@ -273,12 +281,12 @@ void AChultRaptor::Tick(float DeltaSeconds)
     const FVector ToChuck = Chuck ? Chuck->GetActorLocation() - Here : FVector::ZeroVector;
     const float Dist = static_cast<float>(ToChuck.Size2D());
     const bool bReach = CanReach(Chuck);
-    const bool bTheirs = Chuck && !Chuck->IsAstral() && InTerritory(Chuck->GetActorLocation());
+    const bool bTheirs = Chuck && !bTestIgnorePlayer && !Chuck->IsAstral() && InTerritory(Chuck->GetActorLocation());
 
     // Noticing him, from its round (in view, or close by all round).
     auto Notices = [&]()
     {
-        if (!bTheirs || NoticeCooldown > 0 || Dist > NoticeRange) return false;
+        if (!bTheirs || NoticeCooldown > 0 || Dist > (bCity ? CityNotice : NoticeRange)) return false;
         const bool bInView = FVector::DotProduct(ToChuck.GetSafeNormal2D(), GetActorForwardVector()) > .2f || Dist < CloseNotice;
         // Close by it senses him without seeing him (a limb over its head hides him from view).
         return (Dist < CloseNotice || (bInView && Sees(Chuck))) && (bReach || Dist < CloseNotice * 1.6f);
@@ -328,7 +336,7 @@ void AChultRaptor::Tick(float DeltaSeconds)
         break;
     case EState::Chase:
     {
-        if (!bTheirs || Dist > LoseRange) { SetState(EState::Return); break; }
+        if (!bTheirs || Dist > (bCity ? CityLose : LoseRange)) { SetState(EState::Return); break; }
         SightLost = Sees(Chuck) ? 0.f : SightLost + DeltaSeconds;
         if (SightLost > LoseSightTime) { SightLost = 0; SetState(EState::Return); break; }
         if (!bReach) { OutOfReach = 0; SetState(EState::Prowl); break; }
@@ -394,7 +402,7 @@ void AChultRaptor::Tick(float DeltaSeconds)
         if (!bTheirs || Dist > LoseRange) { SetState(EState::Return); break; }
         if (bReach) { SetState(EState::Chase); break; }
         OutOfReach += DeltaSeconds;
-        if (OutOfReach > Patience) { NoticeCooldown = 5.f; SetState(EState::Return); break; }
+        if (OutOfReach > Patience * (bCity ? .4f : 1.f)) { NoticeCooldown = 5.f; SetState(EState::Return); break; }
         if (bSnapping)
         {
             Move->MaxWalkSpeed = 0;
@@ -419,6 +427,7 @@ void AChultRaptor::Tick(float DeltaSeconds)
     }
     case EState::Return:
     {
+        if (bCity) { SetState(EState::Hunt); break; }
         // Back to the nearest point of its round.
         float Best = 1e9f;
         for (int32 I = 0; I < PatrolPoints().Num(); ++I)
@@ -444,9 +453,22 @@ void AChultRaptor::Tick(float DeltaSeconds)
         Move->Velocity = FVector(0, 0, Move->Velocity.Z);
         TickShake(Chuck, DeltaSeconds);
         break;
+    case EState::Hunt:
+    case EState::Pounce:
+    case EState::Maul:
+        if (State != EState::Pounce && Notices() && bReach)
+        {
+            // he came too close: it leaves the man to him
+            if (ADockNPC* Man = Prey.Get()) Man->SetMauled(0.f);
+            Prey = nullptr;
+            SetState(EState::Alert);
+            break;
+        }
+        TickCity(Chuck, DeltaSeconds);
+        break;
     default: break;
     }
-    if (State != EState::Shake)
+    if (State != EState::Shake && State != EState::Maul)
     {
         ShakeYaw = FMath::FInterpTo(ShakeYaw, 0.f, DeltaSeconds, 8.f); ShakeLift = FMath::FInterpTo(ShakeLift, 0.f, DeltaSeconds, 6.f);
         Animator.SetHeadShake(ShakeYaw, ShakeLift * 12.f);
@@ -491,4 +513,122 @@ void AChultRaptor::TickShake(AChuckCharacter* Chuck, float DeltaSeconds)
         }
     }
     if (T >= Whip1 + .2f || (!bHolding && !bFlung && T > .1f)) SetState(EState::Recover);
+}
+
+// ======================================================================================================================
+// (2026-12-13) D6, the collided street: the raptors loose among the businessmen (CityCarnage.cpp gives each its prey). It
+// runs him down, pounces, and stands over him tearing at him (its head down and worrying, a snap at each bite) for a few
+// seconds, then leaves him and takes the next. PG-13 (the user): no wounds are shown; the man struggles under it, and later
+// he gets up and runs again.
+// ======================================================================================================================
+void AChultRaptor::SetCityHunt(const FBox2D& Area)
+{
+    bCity = true; CityArea = Area;
+    SetState(EState::Hunt);
+    Play(TEXT("Idle"), true, 1.f, true);
+}
+
+void AChultRaptor::SetPrey(ADockNPC* Man)
+{
+    Prey = Man; bDowned = false;
+    if (State == EState::Hunt) StateTime = 0.f;
+}
+
+void AChultRaptor::TickCity(AChuckCharacter* Chuck, float DeltaSeconds)
+{
+    auto* Move = GetCharacterMovement();
+    const FVector Here = GetActorLocation();
+    ADockNPC* Man = Prey.Get();
+    auto Walk = [&](const FVector& Target, float Speed, float TurnRate)
+    {
+        Move->MaxWalkSpeed = Speed;
+        const FVector Dir = Steer(Target - Here, Man);
+        AddMovementInput(Dir, 1.f);
+        Face(GetVelocity().Size2D() > 20.f ? GetVelocity() : Dir, TurnRate, DeltaSeconds);
+    };
+    switch (State)
+    {
+    case EState::Hunt:
+    {
+        if (Man && (Man->IsDown() || StateTime > 14.f)) { Prey = nullptr; Man = nullptr; }   // another has him, or he got away
+        if (!Man)
+        {
+            // between kills: a quick prowl round the street (the director gives it the next)
+            HuntWander += DeltaSeconds * .35f;
+            const FVector2D C = CityArea.GetCenter(), E = CityArea.GetExtent() * .55f;
+            Walk(FVector(C.X + E.X * FMath::Cos(HuntWander), C.Y + E.Y * FMath::Sin(HuntWander * 1.7f), Here.Z), ProwlSpeed, 240.f);
+            Locomotion();
+            break;
+        }
+        const FVector At = Man->GetActorLocation();
+        Walk(At, HuntSpeed, 380.f);
+        Locomotion();
+        if (FVector::Dist2D(At, Here) < PounceRange)
+        {
+            LungeDir = (At - Here).GetSafeNormal2D();
+            Play(TEXT("Jump"), false, 1.5f, true);
+            Sound(HissSounds, 1.f);
+            bDowned = false;
+            SetState(EState::Pounce);
+        }
+        break;
+    }
+    case EState::Pounce:
+    {
+        const float Fade = FMath::Max(0.f, 1.f - StateTime / PounceTime);
+        Move->MaxWalkSpeed = PounceSpeed;
+        Move->Velocity = FVector(LungeDir.X * PounceSpeed * Fade, LungeDir.Y * PounceSpeed * Fade, Move->Velocity.Z);
+        if (!bDowned && Man && StateTime > .12f && FVector::Dist2D(Here + LungeDir * 90.f, Man->GetActorLocation()) < 200.f && !Man->IsDown())
+        {
+            Man->TakeDown(Here);
+            bDowned = true; ++Takedowns;
+            Sound(SnapSounds, 1.f);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_RAPTOR_TAKEDOWN raptor=%s takedowns=%d man=%s"), *GetName(), Takedowns, *Man->GetName());
+        }
+        if (StateTime >= PounceTime)
+        {
+            if (bDowned && Man) { MaulFor = FMath::FRandRange(3.6f, 5.4f); NextTear = .15f; Play(TEXT("Idle"), true, 1.4f, true); SetState(EState::Maul); }
+            else { Play(TEXT("Idle"), true, 1.f); SetState(EState::Hunt); }
+        }
+        break;
+    }
+    case EState::Maul:
+    {
+        if (!Man) { SetState(EState::Hunt); break; }
+        // over him, its snout at his chest
+        const FVector At = Man->GetActorLocation();
+        FVector Fwd = (At - Here).GetSafeNormal2D();
+        if (Fwd.IsNearlyZero()) Fwd = GetActorForwardVector();
+        const FVector Stand = At - Fwd * (RaptorClipData::SnoutXCm - 45.f);
+        const float Off = static_cast<float>(FVector::Dist2D(Stand, Here));
+        Move->MaxWalkSpeed = Off > 25.f ? FMath::Min(160.f, Off * 3.f) : 0.f;
+        if (Off > 25.f) AddMovementInput((Stand - Here).GetSafeNormal2D(), 1.f);
+        Face(Fwd, 300.f, DeltaSeconds);
+        Locomotion();
+        // tearing at him: the head down, worried side to side, a bite and a snap every second or so
+        const float T = StateTime, Env = FMath::SmoothStep(0.f, .25f, T) * (1.f - FMath::SmoothStep(MaulFor - .4f, MaulFor, T));
+        ShakeYaw = Env * (30.f * FMath::Sin(UE_TWO_PI * 3.1f * T) + 10.f * FMath::Sin(UE_TWO_PI * 7.3f * T));
+        ShakeLift = Env;
+        Animator.SetHeadShake(ShakeYaw, Env * (-42.f + 12.f * FMath::Sin(UE_TWO_PI * 1.6f * T)));
+        if (T >= NextTear)
+        {
+            Play(TEXT("Attack"), false, 1.1f, true);
+            Sound(SnapSounds, .85f);
+            NextTear = T + FMath::FRandRange(.9f, 1.4f);
+        }
+        else if (T > NextTear - .55f && T < NextTear - .45f) Play(TEXT("Idle"), true, 1.4f);
+        Man->SetMauled(Env);
+        MaulSeconds += DeltaSeconds;
+        if (T >= MaulFor)
+        {
+            Man->SetMauled(0.f);
+            Prey = nullptr;
+            Play(TEXT("Idle"), true, 1.f);
+            Sound(CallSounds, .9f);
+            SetState(EState::Hunt);
+        }
+        break;
+    }
+    default: break;
+    }
 }

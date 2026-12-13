@@ -645,6 +645,21 @@ if($trikeProcess.ExitCode -or
     throw "City tricycle verification failed. Inspect $trikeLog"
 }
 }
+# (2026-12-13, CITY.md D6 slice 2) The collided street's raptor attack: it starts; over 45 s at least four businessmen taken
+# down, men up and running again, no woman taken, at least fifteen screams, the crowd loops playing; the tricycle ridden
+# through it; a raptor mauling a man leaves him for Chuck. (Slices 3-4, 2026-12-13:) the T-rex feeds over its man through the
+# watch, the police fire (the spinner too, some shots stopped by the street, none hitting him while spared), an officer aims
+# at him and fires, the T-rex leaves its kill for him and goes back to it, and he walks into the tear.
+Step 'cityCarnage' {
+$carnageLog=Join-Path $evidence ('verify-city-carnage-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$carnageProcess=Start-Game @('-ChuckChultTest','-ChuckCityCarnageTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$carnageLog+'"'))
+if($carnageProcess.ExitCode -or
+   !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_WATCH ok=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_SLICE3_WATCH rex_ok=1 .* cops_ok=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_TEST failures=0 started=1 .* women_down=0 .* turned_on_him=1 .* rex_back=1 .* tear=1' -Quiet)) {
+    throw "City carnage verification failed. Inspect $carnageLog"
+}
+}
 # (2026-12-10, CITY.md "Day city layout") The climb out of the sewer into the day city: S4's lid ladder, the day's light and
 # track on D1, (2026-12-11) a run up D2 through the arch into D3's plaza, a fall off D1's west end into the Astral and back
 # at the day's spot, still in the day.

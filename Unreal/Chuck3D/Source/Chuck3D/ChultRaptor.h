@@ -8,6 +8,7 @@ class UAnimSequence;
 class USoundBase;
 class USoundAttenuation;
 class AChuckCharacter;
+class ADockNPC;
 
 /**
  * Chult's fast raptor (user 2026-10-14: patrolling round the brachiation trees,
@@ -31,8 +32,9 @@ class CHUCK3D_API AChultRaptor : public ACharacter
 public:
     AChultRaptor();
     virtual void Tick(float DeltaSeconds) override;
-    enum class EState : uint8 { Patrol, Alert, Chase, Windup, Lunge, Recover, Prowl, Return, Hurt, Dead, Shake };
+    enum class EState : uint8 { Patrol, Alert, Chase, Windup, Lunge, Recover, Prowl, Return, Hurt, Dead, Shake, Hunt, Pounce, Maul };
     EState GetState() const { return State; }
+    float GetStateTime() const { return StateTime; }
     const TCHAR* GetStateName() const;
     bool IsDead() const { return State == EState::Dead; }
     int32 GetHitsTaken() const { return HitsTaken; }
@@ -74,6 +76,7 @@ public:
     static constexpr float CloseNotice = 550.f;      // all round
     static constexpr float LoseRange = 3200.f;
     static constexpr float LoseSightTime = 3.f;
+    static bool bTestIgnorePlayer;   // (test only: D6 slice 4 walks him into the tear through the raptors)
     static constexpr float StrikeRange = 230.f;      // centre to centre, where it starts the tell
     static constexpr float WindupTime = .32f;        // the tell
     static constexpr float LungeTime = .3f;
@@ -97,6 +100,21 @@ public:
     static constexpr float FlingSpeed = 700.f;
     static constexpr float FlingUp = 300.f;
 
+    // (2026-12-13) D6, the collided street (CityCarnage.cpp): it hunts the businessmen it is given inside Area (world XY),
+    // pounces, mauls one for a few seconds and goes on to the next; Chuck only when he comes close.
+    void SetCityHunt(const FBox2D& Area);
+    bool IsCityHunter() const { return bCity; }
+    void SetPrey(ADockNPC* Man);
+    ADockNPC* GetPrey() const { return Prey.Get(); }
+    bool WantsPrey() const { return bCity && State == EState::Hunt && !Prey.IsValid(); }
+    int32 GetTakedowns() const { return Takedowns; }
+    float GetMaulSeconds() const { return MaulSeconds; }
+    static constexpr float HuntSpeed = 470.f;     // faster than a panicked man's 400
+    static constexpr float PounceRange = 260.f;
+    static constexpr float PounceTime = .42f;
+    static constexpr float PounceSpeed = 640.f;
+    static constexpr float CityNotice = 650.f;    // it turns from its prey to him only this near
+    static constexpr float CityLose = 1700.f;
     static const TArray<TWeakObjectPtr<AChultRaptor>>& All();
     /** The canopy's raptor, on its round (once; not in the traversal tests). */
     static AChultRaptor* SpawnCanopyRaptor(UWorld* World);
@@ -126,6 +144,13 @@ private:
     FVector MouthLast = FVector::ZeroVector;
     void TickShake(AChuckCharacter* Chuck, float DeltaSeconds);
     FVector LungeDir = FVector::ForwardVector, Knock = FVector::ZeroVector;
+    bool bCity = false;
+    FBox2D CityArea = FBox2D(ForceInit);
+    TWeakObjectPtr<ADockNPC> Prey;
+    int32 Takedowns = 0;
+    float MaulFor = 4.f, MaulSeconds = 0.f, NextTear = 0.f, HuntWander = 0.f;
+    bool bDowned = false;
+    void TickCity(AChuckCharacter* Chuck, float DeltaSeconds);
     FDinoAnimator Animator;
     void SetState(EState To);
     void Play(FName Clip, bool bLoop, float Rate, bool bRestart = false);

@@ -48,6 +48,13 @@ public:
     void ResetTo(const FVector& At, float Yaw);
     bool CanReach(const AChuckCharacter* Chuck) const;
     static bool InTerritory(const FVector& World);
+    // (2026-12-13) D6, the collided street (CityCarnage.cpp; the 2D game's City Day 6 "one Chult massive dinosaur appearing
+    // to eat the prone businessperson"): it stands at FeedAt facing FeedYaw, its head down at the man, tearing; within
+    // CityNotice of him on the ground it roars and comes for him (one bite, as upriver), never beyond Range of its spot.
+    void SetCityFeed(const FVector& FeedAt, float FeedYaw, float Range);
+    bool IsCityFeeder() const { return bCity; }
+    float GetFeedSeconds() const { return FeedSeconds; }
+    static constexpr float CityNotice = 1100.f;
 
     // Tuning (Chuck: walk 72, run 225, sprint 380 cm/s).
     static constexpr float PatrolSpeed = 180.f;
@@ -103,6 +110,10 @@ private:
     bool Sees(const AChuckCharacter* Chuck) const;
     float FeetZ() const;
     int32 NearestPoint() const;
+    bool bCity = false;
+    FVector FeedAt = FVector::ZeroVector;
+    float FeedYaw = 0.f, FeedRange = 2500.f, FeedSeconds = 0.f, NextTear = 0.f, IdleAt = -1.f, HeadYawNow = 0.f, HeadLiftNow = 0.f, StoopNow = 0.f;
+    bool Holds(const FVector& World) const { return bCity ? FVector::Dist2D(World, FeedAt) < FeedRange : InTerritory(World); }
 };
 
 /** -ChuckTRexTest: its loop (route sweeps), a chase and the killing bite with the

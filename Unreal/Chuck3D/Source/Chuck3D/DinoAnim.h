@@ -45,6 +45,7 @@ struct FDinoAnimParams
     /** (2026-12-13) A shake held in the jaws: the neck and head turned HeadYaw degrees to the side and lifted HeadLift
      *  degrees, shared between the two (Neck, Head). */
     float HeadYaw = 0.f, HeadLift = 0.f;
+    float Stoop = 0.f;   // (2026-12-13, D6 rex feeding) the body pitched about the hips, degrees (- down): torso, shoulders, neck; the tail up
 };
 
 struct FDinoAnimResult
@@ -110,8 +111,9 @@ public:
     void ResetFootGap() { MaxGap = -1e6f; GapSamples = 0; }
     /** (2026-12-13) The head's shake (see FDinoAnimParams::HeadYaw), passed on each Tick. */
     void SetHeadShake(float Yaw, float Lift) { HeadYaw = Yaw; HeadLift = Lift; }
+    void SetStoop(float Deg) { Stoop = Deg; }
 private:
-    float HeadYaw = 0.f, HeadLift = 0.f;
+    float HeadYaw = 0.f, HeadLift = 0.f, Stoop = 0.f;
     struct FTrack
     {
         FName Clip;

@@ -103,6 +103,10 @@ namespace City
     // Astral and with Chult's ground come up through it.
     constexpr float CraneDeckZ = CurbH + 4235.f, CraneJibEnd = 20300.f, CraneLeapForward = 750.f, CraneLeapUp = 450.f;
     constexpr float D6X0 = 21300.f, D6X1 = 36000.f, D6RoadY0 = 8900.f, D6RoadY1 = 10300.f, D6Walk = 500.f;
+    // (2026-12-13, D6 slice 4) the tear out: in the west face of an Astral mass across the street's east end, the Douglas fir
+    // forest at night inside it (a placeholder until the forest region's plan is approved): its centre Y, its opening's
+    // half width at the ground and height, the forest pocket's depth and height
+    constexpr float TearY = 9600.f, TearHalfW = 300.f, TearH = 1050.f, TearDeep = 1900.f, TearRoof = 1650.f;
     constexpr float D6LandX1 = 24300.f, D6LandY1 = 13800.f, D6LandH = 2600.f, D6RowDepth = 3000.f;
     const FVector DayCollidedSpot(22300.f, 10500.f, CurbH);   // (on the north sidewalk by the landing building's fire escape)
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
@@ -135,6 +139,7 @@ float CityGroundSpeedScale(const FVector& World, float HalfHeight);
 bool UnderCitySewer(const FVector& World);
 /** Which of the user's city tracks plays where he is: 0 the night city, 1 the sewer, 2 the day city (DockGameMode's music). */
 int32 CityMusicPart(const FVector& World);
+bool InCityD6(const FVector& World);
 /** The first spot "CityArrival" (world, his capsule's centre) and its facing. */
 FVector CitySpawn();
 float CitySpawnYaw();
@@ -192,6 +197,7 @@ public:
     int32 GetClimbOuts() const { return ClimbOuts; }
     int32 GetClimbDowns() const { return ClimbDowns; }
 private:
+    UPROPERTY() TArray<UPointLightComponent*> TearLights;   // (D6 slice 4) the forest's light through the tear
     UPROPERTY() class UExponentialHeightFogComponent* Fog = nullptr;
     UPROPERTY() class UDirectionalLightComponent* Moon = nullptr;
     UPROPERTY() class USkyLightComponent* Sky = nullptr;
@@ -327,6 +333,7 @@ private:
     // (2026-12-12) the crane's golden leaf and its leap (CityDay.cpp): the leaf on the slewing deck (another while he has
     // none lit), the boosted leap off the counter-jib's end, steered onto the landing building's roof
     void BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral);
+    void BuildTear(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral, FRandomStream& R);
     void TickCraneLeap(float Dt);
     // (2026-12-13, the user: "any time land from another world is collided into a world there's this oil slick around its
     // boundaries") the Astral's upright oil veil along a line (city-local; Height < 0 hangs down), into DayOil
@@ -375,6 +382,7 @@ void ReviewCitySewerWalk(AActor* Owner, class AChuckCharacter* Chuck, int32 Fail
 void ReviewCitySewerToxic(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityGator(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityTrike(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityCarnage(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityDay(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityRoofs(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityEscapes(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);   // (2026-12-10) whole fire escapes, street to roof   // (2026-12-10) every raised ladder up onto its roof

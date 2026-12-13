@@ -181,6 +181,29 @@ bool FDinoAnimProxy::Evaluate(FPoseContext& Output)
         Result.FootWorld[Side] = ToWorld.TransformPosition(End.GetLocation());
         Result.Shortfall[Side] = static_cast<float>(FVector::Dist(End.GetLocation(), Target));
     }
+    // 2b. (2026-12-13, D6) Stooped over a kill: the torso, shoulders and neck pitched about the side axis (each carrying
+    //     the next), the tail's root lifted the other way for balance
+    if (!FMath::IsNearlyZero(Params.Stoop))
+    {
+        const FCompactPoseBoneIndex Hips = Find(Bones, TEXT("Hips")), Head = Find(Bones, TEXT("Head"));
+        if (Hips != INDEX_NONE && Head != INDEX_NONE)
+        {
+            FVector Fwd = CS.Pose.GetComponentSpaceTransform(Head).GetLocation() - CS.Pose.GetComponentSpaceTransform(Hips).GetLocation();
+            Fwd.Z = 0; Fwd = Fwd.GetSafeNormal();
+            if (Fwd.IsNearlyZero()) Fwd = FVector::XAxisVector;
+            const FVector Side = FVector::CrossProduct(Fwd, FVector::UpVector);
+            for (const TPair<const TCHAR*, float>& B : {TPair<const TCHAR*, float>(TEXT("Torso"), .55f), TPair<const TCHAR*, float>(TEXT("Shoulders"), .25f),
+                                                        TPair<const TCHAR*, float>(TEXT("Neck"), .2f), TPair<const TCHAR*, float>(TEXT("Tail1"), -.35f)})
+            {
+                const FCompactPoseBoneIndex I = Find(Bones, B.Key);
+                if (I == INDEX_NONE) continue;
+                FTransform X = CS.Pose.GetComponentSpaceTransform(I);
+                X.SetRotation((FQuat(Side, FMath::DegreesToRadians(Params.Stoop * B.Value)) * X.GetRotation()).GetNormalized());
+                const FBoneTransform Moved[] = {FBoneTransform(I, X)};
+                CS.Pose.LocalBlendCSBoneTransforms(Moved, 1.f);
+            }
+        }
+    }
     // 3. (2026-12-13) The head's shake with something in its jaws: the neck and head turned about the vertical and lifted
     //    about the side axis (from the neck toward the head, level, is its forward)
     if (!FMath::IsNearlyZero(Params.HeadYaw) || !FMath::IsNearlyZero(Params.HeadLift))
@@ -294,7 +317,7 @@ void FDinoAnimator::Tick(float DeltaSeconds, const FVector& Velocity, bool bOnGr
         P.PelvisOffset = Pelvis;
         P.MaxDrop = Gait.IKDown;
         P.IKAlpha = IKAlpha;
-        P.HeadYaw = HeadYaw; P.HeadLift = HeadLift;
+        P.HeadYaw = HeadYaw; P.HeadLift = HeadLift; P.Stoop = Stoop;
     }
 }
 
