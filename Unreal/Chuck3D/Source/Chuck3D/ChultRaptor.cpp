@@ -130,6 +130,7 @@ const TCHAR* AChultRaptor::GetStateName() const
     case EState::Prowl: return TEXT("Prowl");
     case EState::Return: return TEXT("Return");
     case EState::Hurt: return TEXT("Hurt");
+    case EState::Shake: return TEXT("Shake");
     default: return TEXT("Dead");
     }
 }
@@ -140,7 +141,7 @@ void AChultRaptor::SetState(EState To)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_RAPTOR_STATE from=%s to=%s after=%.2f at=%s"), GetStateName(),
         To == EState::Patrol ? TEXT("Patrol") : To == EState::Alert ? TEXT("Alert") : To == EState::Chase ? TEXT("Chase") : To == EState::Windup ? TEXT("Windup")
         : To == EState::Lunge ? TEXT("Lunge") : To == EState::Recover ? TEXT("Recover") : To == EState::Prowl ? TEXT("Prowl") : To == EState::Return ? TEXT("Return")
-        : To == EState::Hurt ? TEXT("Hurt") : TEXT("Dead"), StateTime, *(GetActorLocation() - AChultLanding::FloorOrigin()).ToString());
+        : To == EState::Hurt ? TEXT("Hurt") : To == EState::Shake ? TEXT("Shake") : TEXT("Dead"), StateTime, *(GetActorLocation() - AChultLanding::FloorOrigin()).ToString());
     State = To; StateTime = 0;
     if (To == EState::Prowl) { bSnapping = false; NextSnap = 1.f; }
     if (To == EState::Alert) Sound(CallSounds, 1.f);
@@ -357,10 +358,24 @@ void AChultRaptor::Tick(float DeltaSeconds)
             bBit = true;
             Sound(SnapSounds, 1.f);
             const FVector Snout = Here + LungeDir * (RaptorClipData::SnoutXCm - 20.f);
-            if (Chuck && bReach && FVector::Dist2D(Snout, Chuck->GetActorLocation()) < BiteReach && Chuck->TakeBite(Here, BiteDamage))
+            if (Chuck && bReach && FVector::Dist2D(Snout, Chuck->GetActorLocation()) < BiteReach)
             {
-                ++Bites;
-                UE_LOG(LogTemp, Display, TEXT("CHUCK_RAPTOR_BITE bites=%d sanity=%d"), Bites, Chuck->GetSanity());
+                // (2026-12-13) the first bite that lands and every other one after: it takes him up in its jaws
+                if (!bNeverGrab && (bAlwaysGrab || Landed % 2 == 0) && Chuck->BeginMouthHeld(this))
+                {
+                    ++Landed; ++Bites; ++Grabs; bFlung = false; MouthLast = FVector::ZeroVector;
+                    Chuck->MouthBite(BiteDamage);
+                    Move->StopMovementImmediately();
+                    Play(TEXT("Idle"), true, 1.f);
+                    SetState(EState::Shake);
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_RAPTOR_GRAB grabs=%d sanity=%d"), Grabs, Chuck->GetSanity());
+                    break;
+                }
+                if (Chuck->TakeBite(Here, BiteDamage))
+                {
+                    ++Bites; ++Landed;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_RAPTOR_BITE bites=%d sanity=%d"), Bites, Chuck->GetSanity());
+                }
             }
         }
         if (StateTime >= LungeTime) SetState(EState::Recover);
@@ -370,7 +385,8 @@ void AChultRaptor::Tick(float DeltaSeconds)
         Move->MaxWalkSpeed = 0;
         Face(ToChuck, 200.f, DeltaSeconds);
         if (StateTime > .4f) Play(TEXT("Idle"), true, 1.2f);
-        if (StateTime >= RecoverTime) SetState(bTheirs && bReach ? EState::Chase : bTheirs ? EState::Prowl : EState::Return);
+        // (after a fling it lets him get up off the ground before it comes again)
+        if (StateTime >= RecoverTime + (bFlung ? 1.6f : 0.f)) { bFlung = false; SetState(bTheirs && bReach ? EState::Chase : bTheirs ? EState::Prowl : EState::Return); }
         break;
     case EState::Prowl:
     {
@@ -423,6 +439,56 @@ void AChultRaptor::Tick(float DeltaSeconds)
         Play(TEXT("Idle"), true, 2.f);
         if (StateTime >= .45f) SetState(bTheirs && bReach ? EState::Chase : EState::Return);
         break;
+    case EState::Shake:
+        Move->MaxWalkSpeed = 0;
+        Move->Velocity = FVector(0, 0, Move->Velocity.Z);
+        TickShake(Chuck, DeltaSeconds);
+        break;
     default: break;
     }
+    if (State != EState::Shake)
+    {
+        ShakeYaw = FMath::FInterpTo(ShakeYaw, 0.f, DeltaSeconds, 8.f); ShakeLift = FMath::FInterpTo(ShakeLift, 0.f, DeltaSeconds, 6.f);
+        Animator.SetHeadShake(ShakeYaw, ShakeLift * 12.f);
+    }
+}
+
+void AChultRaptor::TickShake(AChuckCharacter* Chuck, float DeltaSeconds)
+{
+    // (2026-12-13) as the sewer alligator's (CityAlligator.cpp TickShake): up, a hard shaking, a wind-back and the whip that
+    // lets him go part way through it
+    const float T = StateTime, Shake0 = ShakeLiftTime, Shake1 = Shake0 + ShakeTime, Wind1 = Shake1 + FlingWind, Whip1 = Wind1 + FlingWhip;
+    ShakeLift = FMath::SmoothStep(0.f, Shake0, T);
+    if (T < Shake0) ShakeYaw = 0.f;
+    else if (T < Shake1)
+    {
+        const float U = T - Shake0, Env = FMath::SmoothStep(0.f, .12f, U) * (1.f - .3f * FMath::SmoothStep(ShakeTime - .2f, ShakeTime, U));
+        ShakeYaw = ShakeYawMax * Env * FMath::Sin(UE_TWO_PI * ShakeHz * U);
+    }
+    else if (T < Wind1) ShakeYaw = FMath::Lerp(ShakeYaw, -55.f, FMath::Min(1.f, DeltaSeconds * 18.f));
+    else ShakeYaw = FMath::Lerp(-55.f, 60.f, FMath::SmoothStep(0.f, 1.f, (T - Wind1) / FlingWhip));
+    Animator.SetHeadShake(ShakeYaw, ShakeLift * 12.f);
+    if (T >= Shake0 && T < Shake1 && FMath::Fmod(T - Shake0, 1.f / ShakeHz) < DeltaSeconds) Sound(SnapSounds, .5f);
+    // his middle in its jaws: out along the head from its bone (as posed last frame)
+    USkeletalMeshComponent* M = GetMesh();
+    const FVector Head = M->GetBoneLocation(TEXT("Head")), Neck = M->GetBoneLocation(TEXT("Neck"));
+    FVector Dir = (Head - Neck).GetSafeNormal2D();
+    if (Dir.IsNearlyZero()) Dir = GetActorForwardVector();
+    const FVector Mouth = Head + (Head - Neck).GetSafeNormal() * 26.f + FVector(0, 0, -16.f);
+    const FVector MouthVel = MouthLast.IsZero() ? FVector::ZeroVector : (Mouth - MouthLast) / FMath::Max(DeltaSeconds, 1e-3f);
+    MouthLast = Mouth;
+    const bool bHolding = Chuck && Chuck->IsMouthHeld();
+    if (bHolding && !bFlung)
+    {
+        Chuck->SetMouthHold(Mouth, Dir.Rotation().Yaw, DeltaSeconds);
+        if (T >= Wind1 + FlingWhip * .6f)
+        {
+            const FVector Out = (MouthVel.GetSafeNormal2D() + GetActorForwardVector() * .4f).GetSafeNormal2D();
+            Chuck->ThrowFromMouth(Out * FlingSpeed + FVector(0, 0, FlingUp));
+            bFlung = true; ++Flings;
+            Sound(HissSounds, .8f);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_RAPTOR_FLING flings=%d dir=%s sanity=%d"), Flings, *Out.ToCompactString(), Chuck->GetSanity());
+        }
+    }
+    if (T >= Whip1 + .2f || (!bHolding && !bFlung && T > .1f)) SetState(EState::Recover);
 }

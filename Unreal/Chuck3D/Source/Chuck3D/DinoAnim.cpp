@@ -181,6 +181,26 @@ bool FDinoAnimProxy::Evaluate(FPoseContext& Output)
         Result.FootWorld[Side] = ToWorld.TransformPosition(End.GetLocation());
         Result.Shortfall[Side] = static_cast<float>(FVector::Dist(End.GetLocation(), Target));
     }
+    // 3. (2026-12-13) The head's shake with something in its jaws: the neck and head turned about the vertical and lifted
+    //    about the side axis (from the neck toward the head, level, is its forward)
+    if (!FMath::IsNearlyZero(Params.HeadYaw) || !FMath::IsNearlyZero(Params.HeadLift))
+    {
+        const FCompactPoseBoneIndex Neck = Find(Bones, TEXT("Neck")), Head = Find(Bones, TEXT("Head"));
+        if (Neck != INDEX_NONE && Head != INDEX_NONE)
+        {
+            FVector Fwd = CS.Pose.GetComponentSpaceTransform(Head).GetLocation() - CS.Pose.GetComponentSpaceTransform(Neck).GetLocation();
+            Fwd.Z = 0; Fwd = Fwd.GetSafeNormal();
+            if (Fwd.IsNearlyZero()) Fwd = FVector::XAxisVector;
+            const FVector Side = FVector::CrossProduct(Fwd, FVector::UpVector);   // (about it by +: the head goes up)
+            for (const TPair<FCompactPoseBoneIndex, float>& B : {TPair<FCompactPoseBoneIndex, float>(Neck, .45f), TPair<FCompactPoseBoneIndex, float>(Head, .55f)})
+            {
+                FTransform X = CS.Pose.GetComponentSpaceTransform(B.Key);
+                X.SetRotation((FQuat(FVector::UpVector, FMath::DegreesToRadians(Params.HeadYaw * B.Value)) * FQuat(Side, FMath::DegreesToRadians(Params.HeadLift * B.Value)) * X.GetRotation()).GetNormalized());
+                const FBoneTransform Moved[] = {FBoneTransform(B.Key, X)};
+                CS.Pose.LocalBlendCSBoneTransforms(Moved, 1.f);
+            }
+        }
+    }
     FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(CS.Pose), Output.Pose);
     return true;
 }
@@ -274,6 +294,7 @@ void FDinoAnimator::Tick(float DeltaSeconds, const FVector& Velocity, bool bOnGr
         P.PelvisOffset = Pelvis;
         P.MaxDrop = Gait.IKDown;
         P.IKAlpha = IKAlpha;
+        P.HeadYaw = HeadYaw; P.HeadLift = HeadLift;
     }
 }
 

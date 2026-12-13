@@ -1439,7 +1439,14 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     if (!bOk) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RUN_SPOT_BAD at=%s want=%s got=%s"), *D.At.ToCompactString(), D.Want, *CityLocal(CityRespawn(CityWorld(D.At))).ToCompactString());
                 }
                 W->Failures += SpotsOk != int32(UE_ARRAY_COUNT(Deaths));
-                Quit(FString::Printf(TEXT("done=1 probes_failed=%d steam=%d gate=%d spots=%d/%d"), W->ProbeFails, M->RunSteamHits, M->RunGateHits, SpotsOk, int32(UE_ARRAY_COUNT(Deaths))));
+                // (2026-12-13, the user died up a wall run: the canals' water test reached down into the culvert) nowhere in
+                // the drain's air, floor to roof, counts as water
+                int32 Wet = 0;
+                for (float Y = 7560.f; Y < 9600.f; Y += 60.f) for (float Z = -1300.f; Z < -880.f; Z += 20.f)
+                    for (const float X : {15840.f, 15910.f, 15980.f}) Wet += CitySewerWaterSwallows(CityWorld(FVector(X, Y, Z)));
+                for (float X = 16000.f; X < 18100.f; X += 60.f) for (float Z = -1300.f; Z < -880.f; Z += 20.f) Wet += CitySewerWaterSwallows(CityWorld(FVector(X, 9450.f, Z)));
+                W->Failures += Wet > 0;
+                Quit(FString::Printf(TEXT("done=1 probes_failed=%d steam=%d gate=%d spots=%d/%d wet_air=%d"), W->ProbeFails, M->RunSteamHits, M->RunGateHits, SpotsOk, int32(UE_ARRAY_COUNT(Deaths)), Wet));
                 return;
             }
             const FProbe& Pr = Probes[W->Probe];
@@ -1619,8 +1626,8 @@ void ReviewCityGator(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
     const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CitySewerReach"));
     struct FRun { FTimerHandle Timer; double StepAt = 0, WayAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Way = 0, Reached = 0, Deaths0 = 0, Jumps = 0, Sanity0 = 0;
-                  bool bDone = false, bJumped = false, bClimbed = false, bStones = false, bNoticed = false, bWindup = false, bBitten = false, bEscaped = false, bGaveUp = false, bKilled = false, bReset = false, bMusic = false;
-                  float GatorLandMax = 0, Fps = 0; int32 Frames = 0; TArray<ACitySetting::FSewerWay> Route; };
+                  bool bDone = false, bJumped = false, bClimbed = false, bStones = false, bNoticed = false, bWindup = false, bBitten = false, bEscaped = false, bGaveUp = false, bKilled = false, bReset = false, bMusic = false, bShakeShot = false, bFlingShot = false;
+                  float GatorLandMax = 0, Fps = 0, WhipMax = 0, LiftMax = -1e9f; int32 Frames = 0; TArray<ACitySetting::FSewerWay> Route; };
     auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
@@ -1752,6 +1759,24 @@ void ReviewCityGator(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             {
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_BITE noticed=%d windup=%d bitten=%d sanity=%d->%d haul_outs=%d snaps=%d seconds=%.1f"), W->bNoticed, W->bWindup, W->bBitten, W->Sanity0, Chuck->GetSanity(), G->GetHaulOuts(), G->GetSnaps(), T);
                 W->Failures += !W->bNoticed || !W->bWindup || !W->bBitten || Chuck->GetSanity() != W->Sanity0 - ACityAlligator::Bite;
+                // (2026-12-13) the first bite that lands is the grab: up in its jaws, shaken, flung
+                W->Failures += G->GetGrabs() != 1;
+                W->Phase = 40; W->StepAt = Now; W->Sanity0 = Chuck->GetSanity();
+            }
+            return;
+        }
+        if (W->Phase == 40)   // (2026-12-13) in its jaws: shaken hard (his ends whipping), flung, up on his feet again
+        {
+            W->WhipMax = FMath::Max(W->WhipMax, FMath::Abs(Chuck->GetMouthWhip()));
+            if (Chuck->IsMouthHeld()) W->LiftMax = FMath::Max(W->LiftMax, Feet - (-1300.f));
+            if (!W->bShakeShot && T > .75) { W->bShakeShot = true; Shot(TEXT("Gator_Shake")); }
+            if (!W->bFlingShot && G->GetFlings() > 0) { W->bFlingShot = true; Shot(TEXT("Gator_Fling")); }
+            const bool bUp = G->GetFlings() > 0 && !Chuck->IsHelpless() && !Chuck->IsMouthHeld();
+            if (bUp || T > 8.0)
+            {
+                const bool bOk = bUp && W->WhipMax > 20.f && Chuck->GetMouthThrows() >= 1 && !Chuck->IsAstral() && Chuck->GetSanity() == W->Sanity0;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_SHAKE ok=%d grabs=%d flings=%d whip_max=%.0f lift=%.0f mouth_throws=%d sanity=%d seconds=%.1f at=%s"), bOk, G->GetGrabs(), G->GetFlings(), W->WhipMax, W->LiftMax, Chuck->GetMouthThrows(), Chuck->GetSanity(), T, *L.ToCompactString());
+                W->Failures += !bOk;
                 Chuck->SetSanity(AChuckCharacter::MaxSanity);
                 W->Phase = 5; W->StepAt = Now;
             }
@@ -1789,8 +1814,8 @@ void ReviewCityGator(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             W->bReset = !G->IsDead() && FVector::Dist2D(G->GetActorLocation(), G->GetHome()) < 80.f;
             W->Failures += !W->bKilled || !W->bReset;
-            Quit(FString::Printf(TEXT("walked=%d climbed=%d stones=%d noticed=%d windup=%d bitten=%d escaped=%d gave_up=%d killed=%d reset=%d music=%d"),
-                 W->Route.Num() > 0, W->bClimbed, W->bStones, W->bNoticed, W->bWindup, W->bBitten, W->bEscaped, W->bGaveUp, W->bKilled, W->bReset, W->bMusic));
+            Quit(FString::Printf(TEXT("walked=%d climbed=%d stones=%d noticed=%d windup=%d bitten=%d shaken=%d escaped=%d gave_up=%d killed=%d reset=%d music=%d"),
+                 W->Route.Num() > 0, W->bClimbed, W->bStones, W->bNoticed, W->bWindup, W->bBitten, G->GetFlings() > 0 && W->WhipMax > 20.f, W->bEscaped, W->bGaveUp, W->bKilled, W->bReset, W->bMusic));
         }
     }, 1.f / 60.f, true);
 }

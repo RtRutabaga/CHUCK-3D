@@ -518,7 +518,7 @@ void AChuckCharacter::ResetAtLocation(const FVector& Location)
     if (auto* PC = Cast<APlayerController>(Controller)) if (PC->PlayerCameraManager) PC->PlayerCameraManager->StopCameraFade();
     LastWallNormal = FVector::ZeroVector; bWallJumpFlight = bWallAuto = bChimney = false; WallCoyoteUntil = -1; AirJumpPressedAt = -1e3f; LedgeCooldownUntil = -1;
     StaminaLockUntil = -1.f;
-    SwingGrip = SwingTarget = SwingLeft = -1; SwingRegrabAt = -1; bSwingJumpQueued = bHangClimbQueued = bBodyPitchLive = false; BodyPitch = 0; bBodyQuatLive = bLegHeld = false;
+    SwingGrip = SwingTarget = SwingLeft = -1; SwingRegrabAt = -1; bSwingJumpQueued = bHangClimbQueued = bBodyPitchLive = false; BodyPitch = 0; bBodyQuatLive = bLegHeld = bMouthHeld = false;
     SwingWaitSince = -1; bSwingWaitToward = bSwingLeapShort = false; SwingMissed = -1; SwingMissUntil = -1; DuckBlend = 0;
     if (GetCharacterMovement()->MovementMode == MOVE_Flying || GetCharacterMovement()->MovementMode == MOVE_None) GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     GetCharacterMovement()->BrakingDecelerationWalking = ChuckClipData::WalkSpeed * ChuckClipData::WalkSpeed / (2.f * ChuckClipData::StopTravel);
@@ -2045,7 +2045,7 @@ void AChuckCharacter::FallToDeath()
     Movement->StopMovementImmediately();
     Movement->DisableMovement();
     LayerTime = FadingLayerTime = -1; SlashHitAt = -1; bSlashQueued = bSlashHeld = false; RunWeight = 0;
-    RestoreSlideCamera(); LadderIndex = -1; bClimbReverse = false; GorgeFallClock = -1.f; bBodyQuatLive = bLegHeld = false;
+    RestoreSlideCamera(); LadderIndex = -1; bClimbReverse = false; GorgeFallClock = -1.f; bBodyQuatLive = bLegHeld = bMouthHeld = false;
     Gait = EGait::Astral; AstralPhase = EAstral::Vanishing; AstralClock = .8f; bAstralFaded = true;
     SetAstralHidden(true);
     CameraFade(0.f, 1.f, .35f);
@@ -2445,6 +2445,64 @@ void AChuckCharacter::ThrowFromLegHold(const FVector& Dir, float MinSpeed, float
     ++Throws;
     UE_LOG(LogTemp, Display, TEXT("CHUCK_THROWN_BY_LEG velocity=%s swing=%.0f spin=%.1f"), *V.ToCompactString(), Swing.Size(), SpinRate);
 }
+bool AChuckCharacter::BeginMouthHeld(AActor* By)
+{
+    if (!BeginHeld(By)) return false;
+    bMouthHeld = true; bMouthFirst = true; MouthWhip = MouthWhipVel = 0.f;
+    BodyQuat = FQuat::Identity; bBodyQuatLive = true;
+    SetClip(EClip::JumpLoop, 0, .08f);
+    ++MouthHolds;
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_MOUTH_HELD by=%s sanity=%d"), *GetNameSafe(By), Sanity);
+    return true;
+}
+void AChuckCharacter::SetMouthHold(const FVector& Mouth, float HolderYaw, float DeltaSeconds)
+{
+    if (Gait != EGait::Held || !bMouthHeld) return;
+    const float Dt = FMath::Clamp(DeltaSeconds, 1.f / 240.f, 1.f / 20.f);
+    if (bMouthFirst) { MouthYawPrev = HolderYaw; MouthPrev = MouthAt = Mouth; bMouthFirst = false; }
+    // The ends trail each turn of the head: a stiff, lightly damped spring on how far they lag (degrees about the vertical),
+    // driven by how fast the head turns; past the turn they overshoot and whip back.
+    const float Rate = FMath::FindDeltaAngleDegrees(MouthYawPrev, HolderYaw) / Dt;
+    MouthYawPrev = HolderYaw;
+    const float Target = FMath::Clamp(-Rate * .075f, -75.f, 75.f);
+    MouthWhipVel += ((Target - MouthWhip) * 320.f - MouthWhipVel * 16.f) * Dt;
+    MouthWhip = FMath::Clamp(MouthWhip + MouthWhipVel * Dt, -85.f, 85.f);
+    MouthPrev = MouthAt; MouthAt = Mouth; MouthDt = Dt;
+    // Lying across the jaws: his spine turned from upright to across the holder's head, belly out ahead of it, a little
+    // head-down. (BodyQuat is world-frame, applied over the actor's yaw.)
+    const FVector Fwd = FRotator(0, HolderYaw, 0).Vector();
+    BodyQuat = FQuat(Fwd, FMath::DegreesToRadians(80.f)) * FQuat(FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(), FMath::DegreesToRadians(-8.f));
+    SetActorLocationAndRotation(Mouth, FRotator(0, HolderYaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+}
+void AChuckCharacter::MouthBite(int32 Amount)
+{
+    if (Gait != EGait::Held || !bMouthHeld || bHeldVanish) return;
+    ++BitesTaken;
+    Sanity = FMath::Max(0, Sanity - Amount);
+    if (Sanity == 0) HeldBiteAt = HeldClock;   // (limp in the jaws; UpdateHeld hands him to the Astral)
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_MOUTH_BITE sanity=%d"), Sanity);
+}
+void AChuckCharacter::ThrowFromMouth(const FVector& Velocity)
+{
+    if (Gait != EGait::Held || !bMouthHeld || bHeldVanish) return;
+    const FVector D = Velocity.GetSafeNormal2D().IsNearlyZero() ? GetActorForwardVector() : Velocity.GetSafeNormal2D();
+    const FVector Axis = FVector::CrossProduct(FVector::UpVector, D).GetSafeNormal();
+    SpinAxis = Axis.IsNearlyZero() ? FVector::RightVector : Axis;
+    SpinRate = FMath::Clamp(static_cast<float>(Velocity.Size()) / 70.f, 6.f, 13.f);
+    SpinAngle = 0; BodyQuatFrom = BodyQuat;
+    HeldBy.Reset(); bMouthHeld = false;
+    auto* Movement = GetCharacterMovement();
+    Movement->SetMovementMode(MOVE_Falling);
+    Movement->Velocity = Velocity;
+    Gait = EGait::Thrown; ThrownPhase = EThrown::Flight; ThrownClock = 0; ThrowPrevVel = Velocity;
+    DodgeBufferedAt = AirJumpPressedAt = -1e3f;
+    BiteImmuneUntil = GetWorld()->GetTimeSeconds() + .8f;
+    SetActorRotation(FRotator(0, D.Rotation().Yaw + 180.f, 0));
+    SetClip(EClip::Tumble, 0, .08f);
+    PreviousMotionLocation = GetActorLocation();
+    ++Throws; ++MouthThrows;
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_THROWN_FROM_MOUTH velocity=%s whip=%.0f sanity=%d"), *Velocity.ToCompactString(), MouthWhip, Sanity);
+}
 bool AChuckCharacter::Blasted(const FVector& From, float Speed, float Up)
 {
     auto* Movement = GetCharacterMovement();
@@ -2461,7 +2519,7 @@ bool AChuckCharacter::Blasted(const FVector& From, float Speed, float Up)
     SpinAxis = Axis.IsNearlyZero() ? FVector::RightVector : Axis;
     SpinRate = FMath::Clamp(Speed / 60.f, 5.f, 11.f);
     SpinAngle = 0; BodyQuat = FQuat::Identity; BodyQuatFrom = BodyQuat; bBodyQuatLive = true;
-    bLegHeld = false; bRunJump = bSprintLeap = false;
+    bLegHeld = bMouthHeld = false; bRunJump = bSprintLeap = false;
     Movement->SetMovementMode(MOVE_Falling);
     Movement->Velocity = V;
     Gait = EGait::Thrown; ThrownPhase = EThrown::Flight; ThrownClock = 0; ThrowPrevVel = V;
@@ -2587,6 +2645,7 @@ void AChuckCharacter::UpdateHeld(float DeltaSeconds)
     {
         // Dropped by the leg (2026-12-06): he falls tumbling and crash-lands upright, never left upside down in the air.
         if (bLegHeld && !bHeldVanish) { ThrowFromLegHold(GetActorForwardVector(), 0.f, 0.f); return; }
+        if (bMouthHeld && !bHeldVanish) { ThrowFromMouth(GetActorForwardVector() * 150.f + FVector(0, 0, 150.f)); return; }
         Gait = EGait::Air; bRunJump = bSprintLeap = false;
         GetCharacterMovement()->SetMovementMode(MOVE_Falling);
         return;
@@ -2769,7 +2828,7 @@ void AChuckCharacter::BeginCarried()
     auto* Movement = GetCharacterMovement();
     Movement->StopMovementImmediately();
     Movement->DisableMovement();
-    bPendingVanish = false; GorgeFallClock = -1.f; bBodyQuatLive = bLegHeld = false;
+    bPendingVanish = false; GorgeFallClock = -1.f; bBodyQuatLive = bLegHeld = bMouthHeld = false;
     Gait = EGait::Astral; AstralPhase = EAstral::Carried; AstralClock = 0; bAstralFaded = false;
     LayerTime = FadingLayerTime = -1; SlashHitAt = -1; bSlashQueued = bSlashHeld = false; RunWeight = 0;
     TalkingTo.Reset(); TalkLine = 0;
@@ -3853,7 +3912,10 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     P.WeightUpper[1] = LayerTime >= 0 ? LayerWeightAt(LayerTime, Clips[static_cast<int32>(LayerClip)]->GetPlayLength()) : 0.f;
     P.bFootIK = !bAirborne && AstralPhase != EAstral::SlideDown && AstralPhase != EAstral::Carried;   // nothing to plant on the way down the slide (or in the river)
     // In a zombie's grip: the struggle, the bite's jolt, limp after it.
-    P.HeldWeight = IsInGrip() ? FMath::Min(1.f, (bHeldVanish ? 1.f : HeldClock / .15f)) : 0.f;
+    P.HeldWeight = IsInGrip() && !bMouthHeld ? FMath::Min(1.f, (bHeldVanish ? 1.f : HeldClock / .15f)) : 0.f;
+    // (2026-12-13) in the jaws: the slack body's whip and hang (ChuckAnimInstance)
+    P.ShakeWeight = IsInGrip() && bMouthHeld ? FMath::Min(1.f, HeldClock / .1f) : 0.f;
+    P.ShakeWhip = MouthWhip; P.ShakeTime = HeldClock;
     P.HeldTime = HeldClock;
     P.HeldBite = HeldBiteAt >= 0 ? HeldClock - HeldBiteAt + (bHeldVanish ? AstralClock : 0.f) : -1.f;
     P.HeldLimp = HeldLimp;
@@ -4036,7 +4098,7 @@ void AChuckCharacter::BeginFallCutscene()
     if(auto* PC=Cast<APlayerController>(Controller)) DisableInput(PC);
     TalkingTo.Reset(); TalkLine=0;
     LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
-    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=bMouthHeld=false;
     Gait=EGait::Air; AstralPhase=EAstral::None;
     NextExhaleAt=1e9f;   // he breathes out when the cutscene says
     SetClip(EClip::JumpLoop,0,.2f);
@@ -4063,7 +4125,7 @@ void AChuckCharacter::BeginSceneHold()
     Movement->DisableMovement();
     SetActorEnableCollision(false);
     LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
-    bBodyPitchLive=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false; LadderIndex=-1;
+    bBodyPitchLive=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=bMouthHeld=false; LadderIndex=-1;
     Gait=EGait::Air;
     GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
     SetClip(EClip::SwingSlip,0,.12f);
@@ -4104,7 +4166,7 @@ void AChuckCharacter::BeginHellFall()
     if(auto* PC=Cast<APlayerController>(Controller)) DisableInput(PC);
     TalkingTo.Reset(); TalkLine=0;
     LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
-    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false; LadderIndex=-1;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=bMouthHeld=false; LadderIndex=-1;
     Gait=EGait::Air; AstralPhase=EAstral::None;
     NextExhaleAt=1e9f;
     SetActorHiddenInGame(false);
@@ -4141,7 +4203,7 @@ void AChuckCharacter::BeginFeyRiver()
     if(auto* PC=Cast<APlayerController>(Controller)) DisableInput(PC);
     TalkingTo.Reset(); TalkLine=0;
     LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
-    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false; LadderIndex=-1;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=bMouthHeld=false; LadderIndex=-1;
     Gait=EGait::Air; AstralPhase=EAstral::None; bAstralFaded=false; bPendingVanish=false;
     if(bAstralHidden) SetAstralHidden(false);
     NextExhaleAt=1e9f;
@@ -4165,7 +4227,7 @@ void AChuckCharacter::BeginFeyAscension()
     if(auto* PC=Cast<APlayerController>(Controller)) { bAscensionInput=InputEnabled(); DisableInput(PC); }   // (2026-12-07: the pawn's input is never in the controller's stack, so the old test was always false and play stayed frozen on the platform)
     TalkingTo.Reset(); TalkLine=0;
     LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
-    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false; LadderIndex=-1;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=bMouthHeld=false; LadderIndex=-1;
     Gait=EGait::Idle; NextExhaleAt=1e9f;
     GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
     SetClip(EClip::Idle,0,.2f);
@@ -4200,7 +4262,7 @@ void AChuckCharacter::BeginCityThrow(AFeyZephyros* Zephyros)
     if(auto* PC=Cast<APlayerController>(Controller)) { bAscensionInput=InputEnabled(); DisableInput(PC); }
     TalkingTo.Reset(); TalkLine=0;
     LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
-    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=false; LadderIndex=-1;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=bMouthHeld=false; LadderIndex=-1;
     Gait=EGait::Idle; AstralPhase=EAstral::None; NextExhaleAt=1e9f;
     if(bAstralHidden) SetAstralHidden(false);
     GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);

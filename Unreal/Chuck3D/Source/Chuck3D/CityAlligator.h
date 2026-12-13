@@ -28,7 +28,7 @@ class CHUCK3D_API ACityAlligator : public ACharacter
 public:
     ACityAlligator();
     virtual void Tick(float DeltaSeconds) override;
-    enum class EState : uint8 { Lurk, Chase, Windup, Lunge, Recover, Hurt, Climb, Return, Dead };
+    enum class EState : uint8 { Lurk, Chase, Windup, Lunge, Recover, Hurt, Climb, Return, Dead, Shake };
     EState GetState() const { return State; }
     const TCHAR* GetStateName() const;
     bool IsDead() const { return State == EState::Dead; }
@@ -37,6 +37,21 @@ public:
     int32 GetBites() const { return Bites; }
     int32 GetSnaps() const { return Snaps; }
     int32 GetHaulOuts() const { return HaulOuts; }
+    int32 GetGrabs() const { return Grabs; }
+    int32 GetFlings() const { return Flings; }
+    /** (tests) Every snap that lands seizes him (else every other one does, the first among them). */
+    void SetAlwaysGrab(bool bOn) { bAlwaysGrab = bOn; }
+    // (2026-12-13, the user) The grab: every other snap that lands (the first of them) takes him in its jaws instead,
+    // lifts him, shakes him hard side to side and flings him (Chuck's mouth hold). ShakeLift s up, ShakeTime of shaking,
+    // then the throw's wind-back and whip; a bite's two Sanity.
+    static constexpr float ShakeLiftTime = .25f;
+    static constexpr float ShakeTime = 1.1f;
+    static constexpr float ShakeHz = 3.f;
+    static constexpr float ShakeYawMax = 38.f;
+    static constexpr float FlingWind = .2f;
+    static constexpr float FlingWhip = .16f;
+    static constexpr float FlingSpeed = 640.f;
+    static constexpr float FlingUp = 330.f;
     FVector GetHome() const { return Home; }
     /** How far From is from its body (its spine, snout to tail, in 2D), less its half width: Chuck's slash reach. */
     float BodyGap(const FVector& From) const;
@@ -97,6 +112,11 @@ private:
     // Procedural pose.
     float GaitPhase = 0, SidePhase = 0;
     float Jaw = 0, Crouch = 0, Stretch = 0, Flinch = 0, DeathRoll = 0, Swim = 1, Upright = 0, Float = 1;
+    float ShakeYaw = 0, ShakeLift = 0;   // (the head and neck's turn and lift in the grab)
+    FVector MouthLast = FVector::ZeroVector;
+    bool bAlwaysGrab = false, bFlung = false;
+    int32 Grabs = 0, Flings = 0, Landed = 0;
+    void TickShake(class AChuckCharacter* Chuck, float DeltaSeconds);
     TArray<int32> BoneIndex;
     TArray<float> SideSign;   // per limb bone: +1 or -1, the side it stands out to (component Y)
     void SetState(EState NewState);

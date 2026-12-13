@@ -334,6 +334,21 @@ public:
     /** Let go at the top of the throw: at the swing's own speed, at least MinSpeed along Dir and Up upward. */
     void ThrowFromLegHold(const FVector& Dir, float MinSpeed, float Up);
     bool IsLegHeld() const { return Gait == EGait::Held && bLegHeld; }
+    // (2026-12-13, the user: "an attack where it lifts chuck in its mouth and shakes him back and forth briefly then flings
+    // him like a real animal attack") In a big animal's jaws (the sewer's alligator, the raptors): seized round the middle,
+    // lifted lying across them, shaken hard side to side (his body slack: head, limbs and tail whipping behind each turn and
+    // hanging, ChuckAnimInstance's shake), then flung tumbling as from a leg hold.
+    bool BeginMouthHeld(AActor* By);
+    /** Each tick in the jaws: where his middle is (world) and the way the holder's head points. */
+    void SetMouthHold(const FVector& Mouth, float HolderYaw, float DeltaSeconds);
+    /** The jaws' hurt: Amount sanity; at none left he goes limp in them and the Astral takes him (as a zombie's bite). */
+    void MouthBite(int32 Amount);
+    /** Let go: flung at Velocity, tumbling end over end, to crash-land or slam a wall. */
+    void ThrowFromMouth(const FVector& Velocity);
+    bool IsMouthHeld() const { return Gait == EGait::Held && bMouthHeld; }
+    int32 GetMouthHolds() const { return MouthHolds; }
+    int32 GetMouthThrows() const { return MouthThrows; }
+    float GetMouthWhip() const { return MouthWhip; }
     /** Knocked off his feet by a blow on the ground near him (the Pit Fiend's mace, 2026-11-16): flung away from From at
      *  Speed and Up, tumbling, to crash-land and get up as from a throw. No harm of itself. Only on the ground, not
      *  already flying; returns whether it threw him. */
@@ -694,7 +709,9 @@ private:
     int32 TimesHeld = 0, Throws = 0, CrashLands = 0, WallSlams = 0, Blasts = 0, BlockedInputs = 0, BodyTurnsCleared = 0;
     enum class EThrown : uint8 { Flight, Crash, Slam };
     EThrown ThrownPhase = EThrown::Flight;
-    bool bLegHeld = false, bBodyQuatLive = false;
+    bool bLegHeld = false, bBodyQuatLive = false, bMouthHeld = false;
+    float MouthYawPrev = 0.f, MouthWhip = 0.f, MouthWhipVel = 0.f, MouthDt = 1.f / 60.f; FVector MouthAt = FVector::ZeroVector, MouthPrev = FVector::ZeroVector; bool bMouthFirst = true;
+    int32 MouthHolds = 0, MouthThrows = 0;
     FQuat BodyQuat = FQuat::Identity, BodyQuatFrom = FQuat::Identity;
     FVector LegHoldFix = FVector::ZeroVector, PendC = FVector::ZeroVector, PendPrev = FVector::ZeroVector, SpinAxis = FVector::RightVector, ThrowSkid = FVector::ZeroVector, ThrowPrevVel = FVector::ZeroVector, SlamFrom = FVector::ZeroVector;
     float PendDt = 1.f / 60.f, SpinRate = 0.f, SpinAngle = 0.f, ThrownClock = 0.f, SlamFloorZ = 0.f;

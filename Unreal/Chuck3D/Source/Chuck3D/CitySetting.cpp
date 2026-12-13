@@ -222,8 +222,12 @@ void ACitySetting::Build()
     }
     // (2026-12-10, CityDay.cpp) The day city downtown: after the dressing, which is the night's alone
     {
-        FMapSurf DWalls, DSolid, DGround, DProps, DLeaves, DAstral, DWater, DFalls;
+        FMapSurf DWalls, DSolid, DGround, DProps, DLeaves, DAstral, DWater, DFalls, DOil;
+        DayOil = &DOil;   // (2026-12-13) the Astral's upright oil veils (CityDay.cpp OilVeil)
         BuildDay(DWalls, DSolid, DGround, DProps, DLeaves, DAstral, DWater, DFalls);
+        DayOil = nullptr;
+        if (UProceduralMeshComponent* Oil = Emit(TEXT("CityDayOil"), DOil, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralOilDay.M_AstralOilDay")), false, false)) Oil->SetTranslucentSortPriority(2);
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_OIL_VEILS veils=%d tris=%d"), OilVeils, DOil.T.Num() / 3);
         Emit(TEXT("CityDayWater"), DWater, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_FountainBasinWater.M_FountainBasinWater")), false, false);
         Emit(TEXT("CityDayFalls"), DFalls, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_FountainJetWater.M_FountainJetWater")), false, false);
         Emit(TEXT("CityDayBuildings"), DWalls, Mat, false, true);
@@ -273,7 +277,10 @@ void ACitySetting::Build()
     Trike = ACityTrike::PlaceAt(GetWorld(), CityWorld(FVector(3000.f - 60.f, WalkOut + 420.f, CurbH + 200.f)), 90.f);
     // (2026-12-12, the user: "I want a tricycle in day city") another, by the plaza's south-west bench, facing the fountain
     DayTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + FVector(-1500.f, 9700.f, CurbH + 200.f)), 48.f);
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s day=%d"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"), DayTrike != nullptr);
+    // (2026-12-13, the user: "add a tricycle to the new day city part by the chult ground") on D6's road between the west
+    // breach and Chult's patch, pointed east down the street (the raptor attack's ride)
+    CollidedTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + FVector(27850.f, 9250.f, 200.f)), 20.f);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s day=%d collided=%d"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"), DayTrike != nullptr, CollidedTrike != nullptr);
     // (2026-12-09) The night city's single cigarettes: fire-escape tops, each summit's top, the awning chain's roof, the tunnel.
     for (const FCitySummit& Sm : Summits) CigPockets.Add(Sm.Stand + FVector(0, 0, 0));
     // (2026-12-12, CITY.md building order 5) the day city's: one at the end of every day climb (scaffold tops, the far roof, the

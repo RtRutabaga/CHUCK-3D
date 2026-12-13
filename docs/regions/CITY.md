@@ -396,6 +396,13 @@ as Chult does: about 350 × 200 m. No district loading.
     over the road; Chult's ground heaved up through the asphalt (X 28300-31300) with its ferns, rocks, a tree and a palm;
     the Astral sea round it all. Spot "City Collided Street". Not yet: raptors, businessmen, the dinosaur, police, cars,
     sound, dressing, the tear.
+  - **The user's notes (2026-12-13):** the oil-slick veil (the pantry's, a faint day version `M_AstralOilDay`) all round
+    Chult's ground, on every Astral block in the sky (up off its top edge, down off its bottom), round both breaches,
+    and along four of the day city's ground edges into the Astral (D1's east end, D4's lane end, the building site's east
+    edge, D6's west end); the brief's new rule makes it standard for every collided patch. The breaches are filled with
+    the Astral sea up to just under their lips (they were grey pits seen from the crane). A tricycle on D6's road between
+    the west breach and Chult's ground, pointed east. The raptors' jaw grab (below, Chult's raptor class) carries to D6's
+    raptors when they are built.
 
 ### The tricycle (2026-12-10; `CityTrike.h/.cpp`)
 

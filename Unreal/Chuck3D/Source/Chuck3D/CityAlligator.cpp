@@ -103,7 +103,7 @@ const TArray<TWeakObjectPtr<ACityAlligator>>& ACityAlligator::All()
 
 const TCHAR* ACityAlligator::GetStateName() const
 {
-    static const TCHAR* Names[] = { TEXT("Lurk"), TEXT("Chase"), TEXT("Windup"), TEXT("Lunge"), TEXT("Recover"), TEXT("Hurt"), TEXT("Climb"), TEXT("Return"), TEXT("Dead") };
+    static const TCHAR* Names[] = { TEXT("Lurk"), TEXT("Chase"), TEXT("Windup"), TEXT("Lunge"), TEXT("Recover"), TEXT("Hurt"), TEXT("Climb"), TEXT("Return"), TEXT("Dead"), TEXT("Shake") };
     return Names[static_cast<int32>(State)];
 }
 
@@ -171,7 +171,7 @@ void ACityAlligator::ResetHome()
     Move->StopMovementImmediately();
     SetActorLocationAndRotation(Home, FRotator(0, HomeYaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
     HitsTaken = 0; LurkTarget = Home; LurkPause = 0; bOverTop = false; AwayTime = 0;
-    Jaw = Crouch = Stretch = Flinch = DeathRoll = Upright = 0; Swim = Float = 1;
+    Jaw = Crouch = Stretch = Flinch = DeathRoll = Upright = ShakeYaw = ShakeLift = 0; Swim = Float = 1; bFlung = false;
     Body->SetRelativeScale3D(FVector(1.f));
     SetState(EState::Lurk);
 }
@@ -326,22 +326,87 @@ void ACityAlligator::Tick(float DeltaSeconds)
         {
             bBit = true;
             Play(SnapSounds, 1.f, .6f);
-            if (Chuck && bReach && Distance <= BiteRange && FVector::DotProduct(LungeDirection, ToChuck.GetSafeNormal2D()) > .6f
-                && Chuck->TakeBite(Location + LungeDirection * 100.f, Bite, true)) ++Bites;
+            if (Chuck && bReach && Distance <= BiteRange && FVector::DotProduct(LungeDirection, ToChuck.GetSafeNormal2D()) > .6f)
+            {
+                // (2026-12-13) the first snap that lands and every other one after: it seizes him (from the sludge too: it
+                // flings him on ahead, out over the walk)
+                const bool bGrab = (bAlwaysGrab || Landed % 2 == 0) && Chuck->BeginMouthHeld(this);
+                if (bGrab)
+                {
+                    ++Landed; ++Bites; ++Grabs; bFlung = false; MouthLast = FVector::ZeroVector;
+                    Chuck->MouthBite(Bite);
+                    Play(GrowlSounds, 1.f, .5f);
+                    Move->StopMovementImmediately();
+                    SetState(EState::Shake);
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_GRAB grabs=%d sanity=%d"), Grabs, Chuck->GetSanity());
+                    UpdatePose(DeltaSeconds);
+                    return;
+                }
+                if (Chuck->TakeBite(Location + LungeDirection * 100.f, Bite, true)) { ++Bites; ++Landed; }
+            }
         }
         if (StateTime >= LungeTime) SetState(EState::Recover);
         break;
     case EState::Recover:
         if (Chuck) FaceToward(Chuck->GetActorLocation(), DeltaSeconds, 3.f);
-        if (StateTime >= RecoverTime) SetState(EState::Chase);
+        // (after a fling it lets him get up off the floor before it comes again)
+        if (StateTime >= RecoverTime + (bFlung ? 1.6f : 0.f)) { bFlung = false; SetState(EState::Chase); }
         break;
     case EState::Hurt:
         if (StateTime >= .35f) SetState(EState::Chase);
         break;
     case EState::Dead:
         break;
+    case EState::Shake:
+        Move->Velocity = FVector(0, 0, Move->Velocity.Z);
+        TickShake(Chuck, DeltaSeconds);
+        break;
     }
     UpdatePose(DeltaSeconds);
+}
+
+void ACityAlligator::TickShake(AChuckCharacter* Chuck, float DeltaSeconds)
+{
+    // up, a hard shaking (the head and neck thrown side to side, the turns quickest through the middle), a wind-back to one
+    // side, the whip the other way and the let-go part way through it
+    const float T = StateTime, Shake0 = ShakeLiftTime, Shake1 = Shake0 + ShakeTime, Wind1 = Shake1 + FlingWind, Whip1 = Wind1 + FlingWhip;
+    ShakeLift = FMath::SmoothStep(0.f, Shake0, T);
+    if (T < Shake0) ShakeYaw = 0.f;
+    else if (T < Shake1)
+    {
+        const float U = T - Shake0, Env = FMath::SmoothStep(0.f, .15f, U) * (1.f - .3f * FMath::SmoothStep(ShakeTime - .2f, ShakeTime, U));
+        ShakeYaw = ShakeYawMax * Env * FMath::Sin(UE_TWO_PI * ShakeHz * U);
+    }
+    else if (T < Wind1) ShakeYaw = FMath::Lerp(ShakeYaw, -50.f, FMath::Min(1.f, DeltaSeconds * 18.f));
+    else ShakeYaw = FMath::Lerp(-50.f, 55.f, FMath::SmoothStep(0.f, 1.f, (T - Wind1) / FlingWhip));
+    // a growl and the jaws' clatter each way of the shake
+    if (T >= Shake0 && T < Shake1 && FMath::Fmod(T - Shake0, 1.f / ShakeHz) < DeltaSeconds) Play(SnapSounds, .55f, .5f);
+    // his middle in its jaws: from the head bone out along the snout (as posed last frame)
+    const FVector Head = Body->GetBoneLocation(TEXT("head")), Neck = Body->GetBoneLocation(TEXT("neck"));
+    FVector Dir = (Head - Neck).GetSafeNormal2D();
+    if (Dir.IsNearlyZero()) Dir = GetActorForwardVector();
+    const FVector Mouth = Head + Dir * 46.f + FVector(0, 0, -8.f + 30.f * ShakeLift);   // (between the jaws, under the head bone)
+    const FVector MouthVel = MouthLast.IsZero() ? FVector::ZeroVector : (Mouth - MouthLast) / FMath::Max(DeltaSeconds, 1e-3f);
+    MouthLast = Mouth;
+    const bool bHolding = Chuck && Chuck->IsMouthHeld();
+    if (bHolding && !bFlung)
+    {
+        Chuck->SetMouthHold(Mouth, Dir.Rotation().Yaw, DeltaSeconds);
+        if (T >= Wind1 + FlingWhip * .6f)
+        {
+            // flung across the head's whip and a little ahead
+            const FVector Out = (MouthVel.GetSafeNormal2D() * .6f + GetActorForwardVector()).GetSafeNormal2D();
+            Chuck->ThrowFromMouth(Out * FlingSpeed + FVector(0, 0, FlingUp));
+            bFlung = true; ++Flings;
+            Play(HissSounds, .8f, .5f);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATOR_FLING flings=%d dir=%s sanity=%d"), Flings, *Out.ToCompactString(), Chuck->GetSanity());
+        }
+    }
+    if (T >= Whip1 + .15f || (!bHolding && !bFlung && T > .1f))
+    {
+        ShakeYaw = 0.f;
+        SetState(EState::Recover);
+    }
 }
 
 void ACityAlligator::UpdatePose(float DeltaSeconds)
@@ -357,7 +422,7 @@ void ACityAlligator::UpdatePose(float DeltaSeconds)
     auto Ease = [DeltaSeconds](float& Value, float Target, float Rate) { Value = FMath::FInterpTo(Value, Target, DeltaSeconds, Rate); };
     // the jaws: wide in the tell, shut hard in the snap; a slow gape when it lies still
     const float Gape = State == EState::Lurk && Speed < 10.f ? 6.f * FMath::Max(0.f, FMath::Sin(Now * .3f + GetUniqueID())) : 0.f;
-    Ease(Jaw, State == EState::Windup ? 38.f : State == EState::Lunge && StateTime < .1f ? 44.f : State == EState::Hurt ? 14.f : Gape, State == EState::Lunge ? 40.f : 9.f);
+    Ease(Jaw, State == EState::Shake ? 16.f : State == EState::Windup ? 38.f : State == EState::Lunge && StateTime < .1f ? 44.f : State == EState::Hurt ? 14.f : Gape, State == EState::Lunge ? 40.f : 9.f);
     Ease(Crouch, State == EState::Windup ? 1.f : 0.f, 7.f);
     Ease(Stretch, State == EState::Lunge ? 1.f : 0.f, 16.f);
     Ease(Flinch, State == EState::Hurt && StateTime < .25f ? 1.f : 0.f, 16.f);
@@ -373,8 +438,9 @@ void ACityAlligator::UpdatePose(float DeltaSeconds)
     Delta[Pelvis] = Yaw(-Bend * .6f);
     Delta[Spine] = Yaw(Bend) * Pitch(-6.f * Upright);
     Delta[Chest] = Yaw(Bend * .6f + 10.f * Flinch) * Pitch(-8.f * Upright);
-    Delta[Neck] = Yaw(-Bend * 1.2f) * Pitch(-6.f * Crouch - 8.f * Upright + 4.f * Stretch);
-    Delta[Head] = Yaw(-Bend * .5f) * Pitch(-Jaw * .35f - 4.f * Crouch + 3.f * Flinch);
+    if (State != EState::Shake) { Ease(ShakeYaw, 0.f, 8.f); Ease(ShakeLift, 0.f, 6.f); }
+    Delta[Neck] = Yaw(-Bend * 1.2f + ShakeYaw * .45f) * Pitch(-6.f * Crouch - 8.f * Upright + 4.f * Stretch - 16.f * ShakeLift);
+    Delta[Head] = Yaw(-Bend * .5f + ShakeYaw * .55f) * Pitch(-Jaw * .35f - 4.f * Crouch + 3.f * Flinch - 10.f * ShakeLift);
     Delta[JawBone] = Pitch(Jaw * .65f);
     for (int32 Side = 0; Side < 2; ++Side)
     {
@@ -425,7 +491,7 @@ void ACityAlligator::UpdatePose(float DeltaSeconds)
     const float Afloat = Float * (WaterZ - 19.f - (static_cast<float>(GetActorLocation().Z) - HalfHeight));
     const float Bob = Float * 1.5f * FMath::Sin(Now * 1.3f + GetUniqueID());
     Body->SetRelativeLocation(FVector(30.f * Stretch - 8.f * Flinch, 0, -HalfHeight + FMath::Max(0.f, Afloat) + Bob - 6.f * Crouch - 20.f * Sink + 10.f * DeathRoll));
-    Body->SetRelativeRotation(FRotator(40.f * Upright, 0, 170.f * DeathRoll));
+    Body->SetRelativeRotation(FRotator(40.f * Upright + 9.f * ShakeLift, 0, 170.f * DeathRoll));
     Body->SetRelativeScale3D(FVector(1.f - Sink * .9f));
 }
 

@@ -245,6 +245,15 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
                 const float Top = R.FRandRange(-80.f, 40.f) - Row * 130.f;
                 Astral.Box(D(X + R.FRandRange(-30.f, 30.f), Y + R.FRandRange(-30.f, 30.f), Top - 600.f), FVector(150.f, 150.f, 600.f), R.FRandRange(-8.f, 8.f), DayAstral);
             }
+    // (2026-12-13, the user: "add the oil slick effect to some but not all of the astral sea in the city") the veil along some
+    // of the edges where the ground breaks off into it: D1's east end, D4's lane end, the building site's east edge (the
+    // crane's side, toward D6) and D6's west end
+    for (const FVector4f& E : {FVector4f(D1X1, -DWalkOut, D1X1, DWalkOut), FVector4f(D4LaneEnd, D4LaneY0, D4LaneEnd, D4LaneY1),
+                               FVector4f(SiteX1, SiteY0, SiteX1, SiteY1), FVector4f(D6X0, D6RoadY0 - D6Walk, D6X0, D6RoadY1 + D6Walk)})
+    {
+        const FVector Line[] = {D(E.X, E.Y, -20.f), D(E.Z, E.W, -20.f)};
+        OilVeil(Line, 140.f, false, E.X * .001f + E.Y * .002f);
+    }
 
     // ---- lamp posts (a black post, a lantern on top) and maples, alternating down both curbs
     int32 Posts = 0, DayTrees = 0, Planters = 0, Doors = 0, Banners = 0;
@@ -1217,8 +1226,16 @@ void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
         DBlock(Walls, D(B.X0 - 20.f, B.Y0 - 20.f, -600.f), D(B.X0, B.Y1 + 20.f, -1.f), DayDark); DBlock(Walls, D(B.X1, B.Y0 - 20.f, -600.f), D(B.X1 + 20.f, B.Y1 + 20.f, -1.f), DayDark);
         DBlock(Walls, D(B.X0, B.Y0 - 20.f, -600.f), D(B.X1, B.Y0, -1.f), DayDark); DBlock(Walls, D(B.X0, B.Y1, -600.f), D(B.X1, B.Y1 + 20.f, -1.f), DayDark);
         Astral.Box(D((B.X0 + B.X1) * .5f, (B.Y0 + B.Y1) * .5f, -900.f), FVector((B.X1 - B.X0) * .5f, (B.Y1 - B.Y0) * .5f, 300.f), 0.f, DayAstral);
+        // (2026-12-13, the user: "between crane and chult ground there's a big empty gray space, fill this in with astral sea")
+        // the Astral sea up in it as round the city's other breaks: blocks just under the lip, sinking toward the middle
         for (float X = B.X0 + 150.f; X < B.X1; X += 300.f) for (float Y = B.Y0 + 150.f; Y < B.Y1; Y += 300.f)
-            Astral.Box(D(X + R.FRandRange(-40.f, 40.f), Y + R.FRandRange(-40.f, 40.f), -560.f - R.FRandRange(0.f, 150.f)), FVector(110.f, 110.f, 90.f), R.FRandRange(-20.f, 20.f), DayAstral);
+        {
+            const float Dist = FMath::Min(FMath::Min(X - B.X0, B.X1 - X), FMath::Min(Y - B.Y0, B.Y1 - Y));
+            const float Top = R.FRandRange(-90.f, -30.f) - FMath::Max(0.f, Dist - 150.f) * .35f;
+            Astral.Box(D(X + R.FRandRange(-30.f, 30.f), Y + R.FRandRange(-30.f, 30.f), Top - 300.f), FVector(150.f, 150.f, 300.f), R.FRandRange(-8.f, 8.f), DayAstral);
+        }
+        const FVector Rim[] = {D(B.X0 + 8.f, B.Y0 + 8.f, -25.f), D(B.X1 - 8.f, B.Y0 + 8.f, -25.f), D(B.X1 - 8.f, B.Y1 - 8.f, -25.f), D(B.X0 + 8.f, B.Y1 - 8.f, -25.f)};
+        OilVeil(Rim, 120.f, true, B.X0 * .01f);
     }
 
     // ---- the rows: the landing building (north, the street's west end: brick, six floors, a fire escape down its front to
@@ -1258,19 +1275,34 @@ void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
 
     // ---- the Astral come into the street (the 2D game's "street-view Astral Sea blocks"): blocks smashed into the landing
     // building's front and roof edge, and into the towers; a few hanging over the road (no collision: the Astral's)
+    // (2026-12-13, the user: "I want all of the sky astral blocks to have it") each with the oil veil standing up off its top
+    // edge and hanging from its bottom one
+    int32 SkyBlocks = 0;
+    auto SkyBlock = [&](const FVector& C, const FVector& H, float Yaw)
+    {
+        Astral.Box(C, H, Yaw, DayAstral);
+        const FQuat Q(FRotator(0.f, Yaw, 0.f));
+        for (const float Sz : {1.f, -1.f})
+        {
+            const FVector Ring[] = {C + Q.RotateVector(FVector(-H.X - 4.f, -H.Y - 4.f, Sz * H.Z)), C + Q.RotateVector(FVector(H.X + 4.f, -H.Y - 4.f, Sz * H.Z)),
+                                    C + Q.RotateVector(FVector(H.X + 4.f, H.Y + 4.f, Sz * H.Z)), C + Q.RotateVector(FVector(-H.X - 4.f, H.Y + 4.f, Sz * H.Z))};
+            OilVeil(Ring, Sz * FMath::Clamp(static_cast<float>(H.Z) * .7f, 55.f, 120.f), true, static_cast<float>(C.X) * .013f + Sz);
+        }
+        ++SkyBlocks;
+    };
     for (int32 I = 0; I < 9; ++I)
     {
         const float X = R.FRandRange(D6X0 + 300.f, D6LandX1 - 300.f), Z = R.FRandRange(900.f, D6LandH + 100.f);
-        Astral.Box(D(X, NY1 + R.FRandRange(-60.f, 120.f), Z), FVector(R.FRandRange(80.f, 170.f), R.FRandRange(80.f, 170.f), R.FRandRange(80.f, 160.f)), R.FRandRange(0.f, 40.f), DayAstral);
+        SkyBlock(D(X, NY1 + R.FRandRange(-60.f, 120.f), Z), FVector(R.FRandRange(80.f, 170.f), R.FRandRange(80.f, 170.f), R.FRandRange(80.f, 160.f)), R.FRandRange(0.f, 40.f));
     }
     for (int32 I = 0; I < 26; ++I)
     {
         const bool bNorth = R.FRand() < .5f;
         const float X = R.FRandRange(D6LandX1 + 200.f, D6X1 - 200.f), Z = R.FRandRange(500.f, 3500.f);
-        Astral.Box(D(X, bNorth ? NY1 + R.FRandRange(-80.f, 150.f) : SY0 - R.FRandRange(-80.f, 150.f), Z), FVector(R.FRandRange(90.f, 220.f), R.FRandRange(90.f, 220.f), R.FRandRange(90.f, 200.f)), R.FRandRange(0.f, 40.f), DayAstral);
+        SkyBlock(D(X, bNorth ? NY1 + R.FRandRange(-80.f, 150.f) : SY0 - R.FRandRange(-80.f, 150.f), Z), FVector(R.FRandRange(90.f, 220.f), R.FRandRange(90.f, 220.f), R.FRandRange(90.f, 200.f)), R.FRandRange(0.f, 40.f));
     }
     for (int32 I = 0; I < 7; ++I)
-        Astral.Box(D(R.FRandRange(D6X0 + 1500.f, D6X1 - 500.f), R.FRandRange(D6RoadY0 + 200.f, D6RoadY1 - 200.f), R.FRandRange(700.f, 1600.f)), FVector(R.FRandRange(70.f, 140.f), R.FRandRange(70.f, 140.f), R.FRandRange(60.f, 120.f)), R.FRandRange(0.f, 90.f), DayAstral);
+        SkyBlock(D(R.FRandRange(D6X0 + 1500.f, D6X1 - 500.f), R.FRandRange(D6RoadY0 + 200.f, D6RoadY1 - 200.f), R.FRandRange(700.f, 1600.f)), FVector(R.FRandRange(70.f, 140.f), R.FRandRange(70.f, 140.f), R.FRandRange(60.f, 120.f)), R.FRandRange(0.f, 90.f));
 
     // ---- Chult come up through the street: the asphalt heaved up in slabs round a mound of its red-brown ground, with its
     // ferns, mossy rocks and a tree (Chult's own meshes and its cliff material)
@@ -1291,6 +1323,16 @@ void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
             Soil.Face(P(I, J), P(I + 1, J), P(I + 1, J) - FVector(0, 0, 400.f), P(I, J) - FVector(0, 0, 400.f), FVector(0, J == 0 ? -1.f : 1.f, 0), Earth);
         for (int32 J = 0; J < NY; ++J) for (const int32 I : {0, NX})
             Soil.Face(P(I, J), P(I, J + 1), P(I, J + 1) - FVector(0, 0, 400.f), P(I, J) - FVector(0, 0, 400.f), FVector(I == 0 ? -1.f : 1.f, 0, 0), Earth);
+        // (2026-12-13, the user) the oil veil all round where Chult's ground meets the street
+        {
+            TArray<FVector> Edge;
+            for (int32 I = 0; I < NX; ++I) Edge.Add(P(I, 0) + FVector(0, 0, 4.f));
+            for (int32 J = 0; J < NY; ++J) Edge.Add(P(NX, J) + FVector(0, 0, 4.f));
+            for (int32 I = NX; I > 0; --I) Edge.Add(P(I, NY) + FVector(0, 0, 4.f));
+            for (int32 J = NY; J > 0; --J) Edge.Add(P(0, J) + FVector(0, 0, 4.f));
+            for (FVector& E : Edge) E.Z = FMath::Max(E.Z, static_cast<double>(DayAt.Z + 2.f));
+            OilVeil(Edge, 150.f, true, 3.7f);
+        }
         if (UProceduralMeshComponent* M = Emit(TEXT("CityCollidedChultGround"), Soil, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Cutscenes/FallToChult/M_FallGround.M_FallGround")), true, true)) (void)M;   // (the jungle floor of the fall into Chult)
         // the heaved asphalt round it: slabs tipped up at its edges (as blocks stood on end, leaning by their height)
         for (float X = Chult.X0 + 120.f; X < Chult.X1; X += 260.f) for (const float Y : {Chult.Y0 + 40.f, Chult.Y1 - 40.f})
@@ -1331,7 +1373,7 @@ void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
         FEscapeStep A; A.P = D(CraneMast.X + 360.f, CraneMast.Y, CraneDeckZ); CraneLeapRoute.Add(A);
         FEscapeStep B; B.Move = 1; B.Edge = D(CraneJibEnd - 40.f, CraneMast.Y, CraneDeckZ); B.P = D(D6X0 + 800.f, CraneMast.Y, D6LandH); CraneLeapRoute.Add(B);
     }
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_COLLIDED_BUILT breaches=%d chult=1 landing_roof=%.0f jib_end=%.0f"), int32(UE_ARRAY_COUNT(Breaches)), D6LandH, CraneJibEnd);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_COLLIDED_BUILT breaches=%d chult=1 landing_roof=%.0f jib_end=%.0f sky_blocks=%d"), int32(UE_ARRAY_COUNT(Breaches)), D6LandH, CraneJibEnd, SkyBlocks);
 }
 
 void ACitySetting::TickCraneLeap(float Dt)
@@ -1391,4 +1433,58 @@ void ACitySetting::TickCraneLeap(float Dt)
     if (Cos < FMath::Cos(FMath::DegreesToRadians(25.f)) || Want.Size() > H.Size() * 1.5f || Want.Size() < H.Size() * .55f) return;
     const FVector NewH = FMath::Lerp(H, Want, FMath::Min(1.f, 4.f * Dt));
     M->Velocity = FVector(NewH.X, NewH.Y, M->Velocity.Z);
+}
+
+// (2026-12-13, the user: "take our faint vertical transparentish oil slick like in the pantry and add it around the edges of
+// the chult ground in the city ... any time land from another world is collided into a world there's this oil slick around
+// its boundaries"; and round all the Astral's blocks in the sky, some of its ground) The pantry's upright veil (DockPantry.cpp
+// OilRim) along a line: a ribbon rising Height from it (hanging, if Height < 0), waving a little out from it, in pieces about
+// 6.5 m long (the material's film is drawn to that size, its ends faded: the pieces overlap so no seam shows), two-sided.
+void ACitySetting::OilVeil(TArrayView<const FVector> Line, float Height, bool bClosed, float Seed)
+{
+    if (!DayOil || Line.Num() < 2) return;
+    FMapSurf& S = *DayOil;
+    TArray<FVector> P(Line.GetData(), Line.Num());
+    if (bClosed) P.Add(Line[0]);
+    TArray<float> Acc = {0.f};
+    for (int32 I = 1; I < P.Num(); ++I) Acc.Add(Acc.Last() + static_cast<float>(FVector::Dist2D(P[I], P[I - 1])));
+    const float Total = Acc.Last();
+    if (Total < 10.f) return;
+    auto At = [&](float Dd, FVector& Dir)
+    {
+        Dd = bClosed ? FMath::Fmod(Dd + Total * 4.f, Total) : FMath::Clamp(Dd, 0.f, Total);
+        int32 I = 0;
+        while (I + 2 < Acc.Num() && Acc[I + 1] < Dd) ++I;
+        Dir = (P[I + 1] - P[I]).GetSafeNormal2D();
+        return FMath::Lerp(P[I], P[I + 1], FMath::Clamp((Dd - Acc[I]) / FMath::Max(Acc[I + 1] - Acc[I], 1.f), 0.f, 1.f));
+    };
+    const int32 Pieces = FMath::Max(1, FMath::RoundToInt(Total / 650.f));
+    const float Len = Total / Pieces, Over = FMath::Min(140.f, Len * .22f), Hh = FMath::Abs(Height), Sg = Height < 0.f ? -1.f : 1.f;
+    constexpr int32 Levels = 5;
+    for (int32 K = 0; K < Pieces; ++K)
+    {
+        float D0 = K * Len - Over, D1 = (K + 1) * Len + Over;
+        if (!bClosed) { D0 = FMath::Max(D0, 0.f); D1 = FMath::Min(D1, Total); }
+        const int32 Steps = FMath::Max(4, FMath::CeilToInt((D1 - D0) / 65.f));
+        const int32 Base = S.V.Num();
+        for (int32 I = 0; I <= Steps; ++I)
+        {
+            const float U = float(I) / Steps;
+            FVector Dir; const FVector Q = At(FMath::Lerp(D0, D1, U), Dir);
+            const FVector Side = FVector::CrossProduct(Dir, FVector::UpVector);
+            const float Tall = Hh * (.8f + .2f * FMath::Sin(U * 2.f * PI * 2.f + Seed + K * 1.3f));
+            for (int32 J = 0; J <= Levels; ++J)
+            {
+                const float H = float(J) / Levels;
+                const FVector Off = Side * (H * H * 9.f * FMath::Sin(U * 2.f * PI * 3.f + Seed * 1.7f + K));
+                S.Vert(Q + Off + FVector(0, 0, Sg * (2.f + H * Tall)), Side, FVector2D(U, H), FColor::White);
+            }
+        }
+        for (int32 I = 0; I < Steps; ++I) for (int32 J = 0; J < Levels; ++J)
+        {
+            const int32 A = Base + I * (Levels + 1) + J, B = A + Levels + 1;
+            S.Quad(A, A + 1, B + 1, B); S.Quad(A, B, B + 1, A + 1);
+        }
+    }
+    ++OilVeils;
 }

@@ -1,0 +1,9 @@
+# (2026-12-13) The cistern's jump pillars: 60 cm of brick or slab, then earth hanging into the Astral (as the pantry's
+# floor fragment). Tools/Take-Shots.ps1 Tools/shots/city-cistern.txt
+at CitySewerDrain
+origin city
+wait 8
+fov 70
+shot Cistern 10000 8800 -1100  10000 7400 -1300
+shot CisternLow 9700 8000 -1500  9800 7000 -1500
+shot CisternSide 10700 7600 -1200  9500 6800 -1450

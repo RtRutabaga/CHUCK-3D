@@ -143,7 +143,7 @@ bool CitySewerWaterSwallows(const FVector& FeetWorld)
     if (ReachRect.Has(L.X, L.Y) || (L.X > ShaftX0 - 40.f && L.X < ShaftX1 + 40.f && L.Y >= ReachRect.Y1 && L.Y < LandingY1 + 40.f))
         return InReachWater(L.X, L.Y) && L.Z < RLow - 35.f;
     // (2026-12-12) the storm drain lies deeper still, under canal B and the turn: floor and Astral, no water
-    if (L.X > 15700.f && L.X < 18250.f && L.Y > 7450.f && L.Y < 9700.f && L.Z < RLow + 250.f) return false;
+    if (L.X > 15700.f && L.X < 18250.f && L.Y > 7450.f && L.Y < 9700.f && L.Z < RLow + 600.f) return false;   // (2026-12-13, the user died on the wall: a wall run lifted his feet past RLow+250, into the canals' water test below; the culvert is 4.2 m tall)
     if (L.X > 17600.f && L.X < 17780.f && L.Y > 7660.f && L.Y < 8040.f) return false;   // (and its chimney, all the way up)
     return L.X > CanalsX0 && City::InSewerBounds(L + FVector(0, 0, 60.f)) && L.Z < Lo - 100.f;   // (the canals' water: S3 lies deeper)
 }
@@ -989,7 +989,40 @@ void ACitySetting::BuildToxicWorks(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge
             }
             else
             {
-                Block(S, FVector(L.P.X - L.Half, L.P.Y - L.Half, Deepest + 300.f), FVector(L.P.X + L.Half, L.P.Y + L.Half, L.Z), L.Half > 100.f ? WConc : Brick);
+                // (2026-12-13, the user: "after a couple feet down each pillar it's earth the same style and look as the cheese
+                // floor bit in the pantry") 60 cm of its brick or slab, and under it a lump of earth (the pantry fragment's
+                // dark brown), jagged, narrowing as it goes down to a ragged end over the Astral
+                constexpr float Cap = 60.f, Drop = 520.f;
+                Block(S, FVector(L.P.X - L.Half, L.P.Y - L.Half, L.Z - Cap), FVector(L.P.X + L.Half, L.P.Y + L.Half, L.Z), L.Half > 100.f ? WConc : Brick);
+                {
+                    FMapSurf& E = S;   // (the sewer's own material, render tinted earth-brown: M_VistaTerrain's plain colour read black here)
+                    constexpr int32 Ring = 16, Rows = 6;
+                    const int32 Base = E.V.Num();
+                    for (int32 J = 0; J <= Rows; ++J)
+                    {
+                        const float H = float(J) / Rows, Z = L.Z - Cap + 2.f - Drop * H * (.85f + .15f * FMath::Sin(L.P.X * .01f + J));
+                        const float Shrink = J == 0 ? 1.f : FMath::Lerp(.97f, .18f, FMath::Pow(H, .8f));
+                        for (int32 I = 0; I <= Ring; ++I)
+                        {
+                            const float A = 2.f * PI * (I % Ring) / Ring;
+                            // (a rounded square, the pillar's section, roughened)
+                            const float Cs = FMath::Cos(A), Sn = FMath::Sin(A), Sq = 1.f / FMath::Max(FMath::Abs(Cs), FMath::Abs(Sn));
+                            const float Rr = L.Half * FMath::Lerp(Sq, 1.08f, .35f) * Shrink * (J == 0 ? 1.f : 1.f + .1f * FMath::Sin(A * 5.f + L.P.Y * .02f + J * 1.9f) + .06f * FMath::Cos(A * 9.f + J));
+                            const FVector Pv(L.P.X + Cs * Rr, L.P.Y + Sn * Rr, Z);
+                            const uint8 Tone = uint8(78 + 14 * FMath::Sin(A * 11.f + J));   // (the pantry fragment's brown, lighter for the dim cistern)
+                            E.Vert(Pv, FVector(Cs, Sn, -.25f).GetSafeNormal(), FVector2D(I / float(Ring) * 3.f, H * 2.5f), K(KRender, (Tone + 12) / 255.f, Tone * .56f / 255.f, Tone * .26f / 255.f));
+                        }
+                    }
+                    for (int32 J = 0; J < Rows; ++J) for (int32 I = 0; I < Ring; ++I)
+                    {
+                        const int32 A0 = Base + J * (Ring + 1) + I, B0 = A0 + Ring + 1;
+                        E.TriFacing(A0, A0 + 1, B0, E.N[A0]); E.TriFacing(A0 + 1, B0 + 1, B0, E.N[A0]);
+                    }
+                    // a soft warm fill off every third one so the earth reads (the room's lamps are high on its walls)
+                    if (Jumps % 3 == 0) { AddColorLamp(FVector(L.P + FVector2D(L.Half + 160.f, -90.f), L.Z - Cap - 200.f), FLinearColor(1.f, .72f, .45f), 10.f, 650.f); Lamps.Last()->SetSourceRadius(0.f); Lamps.Last()->SetSpecularScale(0.f); }
+                    const int32 Tip = E.Vert(FVector(L.P, L.Z - Cap - Drop - 40.f), -FVector::UpVector, FVector2D(.5f, 3.f), K(KRender, .27f, .15f, .06f));
+                    for (int32 I = 0; I < Ring; ++I) { const int32 A0 = Base + Rows * (Ring + 1) + I; E.TriFacing(A0, A0 + 1, Tip, FVector(0, 0, -1)); }
+                }
                 // broken edges: chunks fallen against its sides below the top, a rebar sticking out
                 for (int32 I = 0; I < 3; ++I)
                 {

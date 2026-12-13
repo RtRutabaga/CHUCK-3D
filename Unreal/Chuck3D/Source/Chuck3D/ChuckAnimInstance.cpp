@@ -313,6 +313,68 @@ bool FChuckAnimProxy::Evaluate(FPoseContext& Output)
         CS.Pose.InitPose(Output.Pose);
     }
 
+    if (Params.ShakeWeight > KINDA_SMALL_NUMBER)
+    {
+        // (2026-12-13, the user: "lifts chuck in it's mouth and shakes him back and forth ... a real animal attack ... animation
+        // for the mouth ragdoll shake") Lying across the jaws (the body turned 80 degrees about his forward, the component's
+        // X: his spine, Z, lies level, and the world's vertical lies along +Y): slack, everything off the middle the jaws hold
+        // hangs (head, arms, legs and tail droop toward -Y, about X) and trails each turn of the shake (about Y, by ShakeWhip,
+        // more toward the ends of each chain), with a little loose flapping; limp once bitten through.
+        const float W = FMath::Clamp(Params.ShakeWeight, 0.f, 1.f), Wh = Params.ShakeWhip * W, T = Params.ShakeTime;
+        const float Limp = Params.HeldLimp, Flap = W * (1.f - .6f * Limp);
+        const auto Turn = [&](const TCHAR* Name, const FVector& Axis, float Degrees)
+        {
+            const FCompactPoseBoneIndex I = Find(Bones, Name);
+            if (I == INDEX_NONE || FMath::IsNearlyZero(Degrees)) return;
+            FTransform X = CS.Pose.GetComponentSpaceTransform(I);
+            X.SetRotation(FQuat(Axis, FMath::DegreesToRadians(Degrees)) * X.GetRotation());
+            const FBoneTransform Moved[] = {FBoneTransform(I, X)};
+            CS.Pose.LocalBlendCSBoneTransforms(Moved, 1.f);
+        };
+        const FVector AX = FVector::XAxisVector, AY = FVector::YAxisVector;
+        const float F1 = FMath::Sin(UE_TWO_PI * 6.3f * T), F2 = FMath::Sin(UE_TWO_PI * 5.1f * T + 1.3f);
+        // the trunk: the chest end trails a little, the head end more (the spine's top end is his head)
+        Turn(TEXT("spine_01"), AY, .12f * Wh);
+        Turn(TEXT("chest"), AY, .18f * Wh);
+        Turn(TEXT("chest"), AX, 10.f * W);
+        Turn(TEXT("neck"), AY, .25f * Wh);
+        Turn(TEXT("neck"), AX, (22.f + 10.f * Limp) * W);
+        Turn(TEXT("head"), AY, .3f * Wh + 6.f * F2 * Flap);
+        Turn(TEXT("head"), AX, (18.f + 12.f * Limp) * W);
+        Turn(TEXT("jaw"), AY, 16.f * W);
+        static const TCHAR* Upper[] = {TEXT("upperarm_L"), TEXT("upperarm_R")};
+        static const TCHAR* Lower[] = {TEXT("lowerarm_L"), TEXT("lowerarm_R")};
+        static const TCHAR* Thighs[] = {TEXT("thigh_L"), TEXT("thigh_R")};
+        static const TCHAR* Calves[] = {TEXT("calf_L"), TEXT("calf_R")};
+        static const TCHAR* Feet[] = {TEXT("foot_L"), TEXT("foot_R")};
+        for (int32 S = 0; S < 2; ++S)
+        {
+            const float Ph = S * 1.9f;
+            Turn(Upper[S], AY, .55f * Wh + 14.f * FMath::Sin(UE_TWO_PI * 6.3f * T + Ph) * Flap);
+            Turn(Upper[S], AX, -(40.f + 8.f * F1) * W);
+            Turn(Lower[S], AY, .35f * Wh + 18.f * Flap);
+            Turn(Thighs[S], AY, .5f * Wh + 12.f * FMath::Sin(UE_TWO_PI * 5.1f * T + Ph) * Flap);
+            Turn(Thighs[S], AX, -(50.f + 6.f * F2) * W);
+            Turn(Calves[S], AY, .3f * Wh + 20.f * W);
+            Turn(Feet[S], AY, 10.f * F1 * Flap);
+        }
+        static const TCHAR* Tail[] = {TEXT("tail_0"), TEXT("tail_1"), TEXT("tail_2"), TEXT("tail_3"), TEXT("tail_4"), TEXT("tail_5")};
+        for (int32 I = 0; I < 6; ++I)
+        {
+            Turn(Tail[I], AY, (.12f + .04f * I) * Wh);   // (every end trails the same way round: the whole body turns one way)
+            Turn(Tail[I], AX, -(8.f + 2.f * I) * W);
+        }
+        for (int32 S = 0; S < 2; ++S)
+        {
+            Locks[S] = FFootLock();
+            Result.LockAlpha[S] = 0.f; Result.Shortfall[S] = 0.f; Result.bSettling[S] = false;
+            const FCompactPoseBoneIndex I3 = Find(Bones, Toes[S]);
+            if (I3 != INDEX_NONE) Result.BallWorld[S] = ToWorld.TransformPosition(CS.Pose.GetComponentSpaceTransform(I3).GetLocation());
+        }
+        bHasResult = true;
+        FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(CS.Pose), Output.Pose);
+        return true;
+    }
     if (Params.HeldWeight > KINDA_SMALL_NUMBER)
     {
         // In a zombie's grip (user 2026-10-14), over the jump's loose hang: he

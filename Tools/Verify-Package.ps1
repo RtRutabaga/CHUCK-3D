@@ -630,7 +630,7 @@ Step 'cityGator' {
 $gatorLog=Join-Path $evidence ('verify-city-gator-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $gatorProcess=Start-Game @('-ChuckChultTest','-ChuckCityGatorTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$gatorLog+'"'))
 if($gatorProcess.ExitCode -or
-   !(Select-String -LiteralPath $gatorLog -Pattern 'CHUCK_CITY_GATOR_TEST failures=0 walked=1 climbed=1 stones=1 noticed=1 windup=1 bitten=1 escaped=1 gave_up=1 killed=1 reset=1 music=1' -Quiet) -or
+   !(Select-String -LiteralPath $gatorLog -Pattern 'CHUCK_CITY_GATOR_TEST failures=0 walked=1 climbed=1 stones=1 noticed=1 windup=1 bitten=1 shaken=1 escaped=1 gave_up=1 killed=1 reset=1 music=1' -Quiet) -or
    !(Test-AtLeast $gatorLog 'CHUCK_CITY_GATOR_START route=(\d+) stones=(\d+)' @{1=9;2=6})) {
     throw "City alligator verification failed. Inspect $gatorLog"
 }
@@ -680,7 +680,7 @@ $sewerRunProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEs
 if($sewerRunProcess.ExitCode -or
    !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=1 reached=1 done=1 probes_failed=0' -Quiet) -or
    !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE route=\d+ reached=1 .*chains=[1-9]' -Quiet) -or
-   !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 .* spots=7/7' -Quiet) -or
+   !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 .* spots=7/7 wet_air=0' -Quiet) -or
    !(Test-AtLeast $sewerRunLog 'CHUCK_CITY_SEWER_RUN pits=(\d+) vents=(\d+) gates=(\d+)' @{1=3;2=5;3=2})) {
     throw "City sewer run verification failed. Inspect $sewerRunLog"
 }

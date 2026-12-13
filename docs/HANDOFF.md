@@ -83,6 +83,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     nearer sidewalk (off the trike first if he is on it). Fixes: his paws let go of the trike's grip pose after he gets
     off; the day manhole's ladder rails stop at the collar; the square round the manhole matches the paving and its
     walls no longer share a face with its top. Verify `cityTraffic` now needs the day lanes too.
+  - **Wall run fix, oil veils, jaw grabs (December 13):** the storm drain's culvert no longer kills him up a wall run
+    (feet over 2.5 m up counted as the canals' water above); the collided street has the faint Astral oil veil round
+    Chult's ground, its breaches (now filled with the Astral sea), every sky block and four ground edges (a new brief
+    rule: every collided patch gets it); a tricycle by Chult's ground; the cistern's jump pillars are 60 cm of brick
+    over a lump of earth hanging into the Astral. The sewer alligator and Chult's raptors seize him in their jaws on
+    every other bite that lands (the first among them): lifted, shaken hard side to side (a procedural slack-body shake
+    in `ChuckAnimInstance`), flung tumbling to crash-land; package CollidedVeils (see the handoff).
   - **Sewer notes, crane leap, D6 slice 1 (December 12, evening):** the storm drain has six more respawn spots (each death
     respawns on its own stretch), no swinging bucket, brighter lamps, no sludge on the lone pillar, and the rusted
     ladder starts 6.5 m up; the Astral's stars are back (`M_AstralDepth` lost them to float precision 23 km out). The

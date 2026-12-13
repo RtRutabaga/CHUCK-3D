@@ -255,6 +255,7 @@ public:
     class ACityAlligator* GetGator() const { return Gator; }
     class ACityTrike* GetTrike() const { return Trike; }
     class ACityTrike* GetDayTrike() const { return DayTrike; }
+    class ACityTrike* GetCollidedTrike() const { return CollidedTrike; }
     /** (2026-12-10) Each fire escape's way up (local): from the street to its drop ladder, up the stairs landing by landing, to
      *  its roof ladder and onto the roof. A step with LadderOut set is a ladder whose foot is P, climbed to Top. */
     // (2026-12-12) Move: 0 walk (or a ladder, by LadderOut); 1 a running leap from Edge to P; 2 a side wall run from Edge,
@@ -277,6 +278,7 @@ private:
     UPROPERTY() class ACityAlligator* Gator = nullptr;
     UPROPERTY() class ACityTrike* Trike = nullptr;
     UPROPERTY() class ACityTrike* DayTrike = nullptr;   // (2026-12-12) the day city's, in the plaza
+    UPROPERTY() class ACityTrike* CollidedTrike = nullptr;   // (2026-12-13) D6's, on the road by Chult's ground
     UPROPERTY() class ACityTraffic* Traffic = nullptr;
     UPROPERTY() class ACityAwnings* Awnings = nullptr;
     TArray<FVector> CigPockets;   // (local, on the surface)
@@ -326,6 +328,11 @@ private:
     // none lit), the boosted leap off the counter-jib's end, steered onto the landing building's roof
     void BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral);
     void TickCraneLeap(float Dt);
+    // (2026-12-13, the user: "any time land from another world is collided into a world there's this oil slick around its
+    // boundaries") the Astral's upright oil veil along a line (city-local; Height < 0 hangs down), into DayOil
+    void OilVeil(TArrayView<const FVector> Line, float Height, bool bClosed, float Seed);
+    FMapSurf* DayOil = nullptr;
+    int32 OilVeils = 0;
     TWeakObjectPtr<class ACigarettePickup> CraneLeaf;
     float CraneLeafWait = 0.f; bool bCraneOnJib = false, bCraneLeaping = false;
 public:

@@ -62,6 +62,12 @@ struct FChuckAnimParams
     float HeldTime = 0.f;
     float HeldBite = -1.f;
     float HeldLimp = 0.f;
+    /** (2026-12-13) In a big animal's jaws, lying across them: the slack body's shake by ShakeWeight. ShakeWhip: how far
+     *  (degrees, about the world vertical, which lies along the component's Y here) the ends trail the head's turn;
+     *  ShakeTime s into the hold. HeldLimp as above. */
+    float ShakeWeight = 0.f;
+    float ShakeWhip = 0.f;
+    float ShakeTime = 0.f;
     /** Hanging under a board (the bridge's planks): ears laid flat back and the chin lifted, by this weight. */
     float DuckWeight = 0.f;
     /** And the head held near level against the swing's body pitch (degrees, + nose down), already weighted. */

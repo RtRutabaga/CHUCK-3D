@@ -31,7 +31,7 @@ class CHUCK3D_API AChultRaptor : public ACharacter
 public:
     AChultRaptor();
     virtual void Tick(float DeltaSeconds) override;
-    enum class EState : uint8 { Patrol, Alert, Chase, Windup, Lunge, Recover, Prowl, Return, Hurt, Dead };
+    enum class EState : uint8 { Patrol, Alert, Chase, Windup, Lunge, Recover, Prowl, Return, Hurt, Dead, Shake };
     EState GetState() const { return State; }
     const TCHAR* GetStateName() const;
     bool IsDead() const { return State == EState::Dead; }
@@ -39,6 +39,12 @@ public:
     int32 GetBites() const { return Bites; }
     int32 GetLunges() const { return Lunges; }
     int32 GetSnaps() const { return Snaps; }
+    int32 GetGrabs() const { return Grabs; }
+    int32 GetFlings() const { return Flings; }
+    /** (tests) Every bite that lands seizes him (else every other one does, the first among them). */
+    void SetAlwaysGrab(bool bOn) { bAlwaysGrab = bOn; }
+    /** (tests) No grabs at all (the ten scratches: the stand-up fight). */
+    void SetNeverGrab(bool bOn) { bNeverGrab = bOn; }
     float GetLastWindupSeconds() const { return LastWindup; }
     float GetTopSpeed() const { return TopSpeed; }
     int32 GetSoundsPlayed() const { return SoundsPlayed; }
@@ -80,6 +86,16 @@ public:
     static constexpr float Territory = 1500.f;       // beyond the canopy reserve
     static constexpr int32 BiteDamage = 2;           // of his 5 sanity
     static constexpr int32 Health = 10;              // scratches (2D: RAPTOR_SCRATCHES)
+    // (2026-12-13, the user: "add this mouth shake and fling to the raptors") The grab, as the sewer alligator's: the first
+    // bite that lands and every other one after take him up in its jaws, shake him hard and fling him (BiteDamage).
+    static constexpr float ShakeLiftTime = .3f;
+    static constexpr float ShakeTime = 1.f;
+    static constexpr float ShakeHz = 3.4f;
+    static constexpr float ShakeYawMax = 42.f;
+    static constexpr float FlingWind = .18f;
+    static constexpr float FlingWhip = .15f;
+    static constexpr float FlingSpeed = 700.f;
+    static constexpr float FlingUp = 300.f;
 
     static const TArray<TWeakObjectPtr<AChultRaptor>>& All();
     /** The canopy's raptor, on its round (once; not in the traversal tests). */
@@ -104,7 +120,11 @@ private:
     float StateTime = 0, SightLost = 0, OutOfReach = 0, NoticeCooldown = 0, NextSnap = 0, StuckTime = 0, ProwlAngle = 0;
     float LastWindup = 0, TopSpeed = 0;
     int32 Waypoint = 1, WaypointStep = 1, HitsTaken = 0, Bites = 0, Lunges = 0, Snaps = 0;
-    bool bBit = false, bSnapping = false;
+    bool bBit = false, bSnapping = false, bAlwaysGrab = false, bNeverGrab = false, bFlung = false;
+    int32 Grabs = 0, Flings = 0, Landed = 0;
+    float ShakeYaw = 0, ShakeLift = 0;
+    FVector MouthLast = FVector::ZeroVector;
+    void TickShake(AChuckCharacter* Chuck, float DeltaSeconds);
     FVector LungeDir = FVector::ForwardVector, Knock = FVector::ZeroVector;
     FDinoAnimator Animator;
     void SetState(EState To);

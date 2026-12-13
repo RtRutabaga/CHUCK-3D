@@ -2,6 +2,57 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 13 — The storm drain's wall run, oil veils, the cistern's earth, a trike, jaw grabs (Claude)
+
+- **Asked:** "when i try to do the wall to wall run in the sewer it fall-kills me while im on the wall"; the pantry's oil
+  slick round Chult's ground in the city, as a rule for every collided patch; on all the sky Astral blocks and some of
+  the ground Astral; the cistern's jump pillars earth "after a couple feet down" like the pantry's cheese floor bit; a
+  tricycle by Chult's ground; the grey gap between the crane and Chult filled with the Astral sea; the alligator to lift
+  him in its mouth, shake him and fling him "like a real animal attack", and the raptors too (Chult's and D6's).
+- **Source:** `main` at 83d6c71d.
+- **Done:**
+  - The kill (`CitySewer.cpp` `CitySewerWaterSwallows`): the storm drain's no-water box stopped 250 cm over its floor;
+    above that the canals' water test (anything under -1000) took him, so a wall run that lifted his feet 2.5 m killed
+    him. The box now reaches 600 cm (the culvert is 420 tall). The sewer-run trial samples the drain's air from floor to
+    roof (`wet_air=0`, required by Verify).
+  - Oil veils (`CityDay.cpp` `OilVeil`, `Tools/create_astral_oil_day.py` -> `M_AstralOilDay`): the pantry's upright film
+    (`DockPantry.cpp` OilRim) along a line, in ~6.5 m overlapping pieces (its ends fade), two-sided, into one mesh
+    `CityDayOil`. Round Chult's ground, both breaches, every sky block (42: up off the top edge, down off the bottom), and
+    the ground edges at D1's east end, D4's lane end, the site's east edge and D6's west end (91 veils). The day material
+    is the pantry's code, a little brighter; a first, stronger pass was garish and was toned down. New rule in
+    `docs/PROJECT-BRIEF.md` ("Collided worlds").
+  - The breaches are filled with Astral blocks up to just under their lips (the gap seen from the crane).
+  - A third tricycle, `CollidedTrike`, on D6's road at day (27850, 9250), pointed east.
+  - The cistern's square pillars (`BuildToxicWorks`): 60 cm of their brick/slab, then a jagged rounded lump of earth
+    narrowing 5.2 m down to a point (the sewer's material, render tinted the pantry fragment's brown;
+    `M_VistaTerrain` read black there), with a dim warm fill off every third. Pipe stubs unchanged.
+  - Jaw grab: `AChuckCharacter::BeginMouthHeld/SetMouthHold/MouthBite/ThrowFromMouth` (a hold like the leg hold: he
+    lies across the jaws, his body turned 80 degrees about the holder's forward), and a slack-body shake in
+    `ChuckAnimInstance` (`ShakeWeight/ShakeWhip`: head, limbs and tail hang and trail each turn of the head on a damped
+    spring; limp at no sanity). `ACityAlligator` and `AChultRaptor` gain a `Shake` state: the first bite that lands and
+    every other one after seize him (two Sanity), lift, about a second of hard side-to-side shaking (the head and neck
+    turned; for the raptor through a new `FDinoAnimParams::HeadYaw/HeadLift` in `DinoAnim`), a wind-back and a whip
+    that flings him (Tumble, CrashLand or WallSlam as from a leg throw); after a fling each waits 1.6 s longer before it
+    comes again. At no sanity left he goes limp in the jaws and the Astral takes him.
+  - Tests: the gator trial checks the grab, the shake (whip > 20 degrees), the fling and his getting up (`shaken=1`,
+    required by Verify); the raptor's chase trial needs the grab and fling; its ten-scratches trial has grabs off.
+- **Contract:** no rig, scale or control change; no new clip (the shake is procedural over JumpLoop; the fling reuses
+  Tumble/CrashLand/WallSlam).
+- **Tests actually run (editor):** sewer run failures=0 spots=7/7 wet_air=0; gator failures=0 (grab, shake whip_max 26,
+  fling, up again, escaped, gave up, killed, reset); raptor 8/8 trials; crane leap leaps=1 landings=1; tour failures=0;
+  day routes 6/6. Stills of the veils, the filled breach, the trike and the cistern.
+- **Package:** `Builds/CollidedVeilsCandidate` verified: `CHUCK_PACKAGE_VERIFIED_ALL steps=67 retried=ending`
+  (`Local/verify-package-20261212-211027.log`; the ship ending step failed once and passed on its retry), promoted as
+  CollidedVeils (launcher updated; CraneLeap kept as the previous package, DayTraffic pruned; candidate removed).
+- **Evidence:** `Local/shots/city-oil/`, `Local/shots/city-cistern/`, `Local/city-1212-sewerrun-s2.log`,
+  `Local/city-1210-gator-g2.log`, `Local/raptor-1213-r3.log`, `Local/raptor-1213-r1.log` (with frames,
+  `Saved/Screenshots/WindowsEditor/Raptor/T1_*`), `Local/city-1212-leap-l2.log`, `Local/city-1211-quarter-q2.log`.
+- **Not tested, and known flaws:** nothing played by hand. The shake is procedural: from the side he reads end-on (he
+  lies across the jaws), and where the raptor's jaws meet his middle is placed by eye from its head bone. The cistern's
+  earth is smooth, not clumpy. The veils on the sky blocks are faint in daylight. Each animal grabs on alternate landed
+  bites, a fixed rule rather than a chance.
+- **Next:** D6 slice 2 (raptors on businessmen, the dinosaur, police), with the trike line.
+
 ## December 12 (evening) — Sewer run notes, the crane's golden-leaf leap, D6 slice 1 (Claude)
 
 - **Asked:** the user's sewer notes ("add more spawn points to make it a bit more merciful, remove the swinging thing it

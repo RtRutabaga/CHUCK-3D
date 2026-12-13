@@ -1,0 +1,13 @@
+# (2026-12-13) The user's notes: the Astral's oil veils round Chult's ground, the sky blocks and some breaks; the breach
+# west of Chult filled with the Astral sea; the tricycle by Chult's ground; the crane's view east over the gap.
+# Tools/Take-Shots.ps1 Tools/shots/city-oil.txt
+at CityDayCollided
+origin city
+wait 8
+fov 70
+shot CraneGap -219850 11500 4420  -213400 9700 0
+shot BreachAstral -215200 9000 320  -213400 9700 -100
+shot TrikeChult -213100 8500 240  -211800 9500 40
+shot ChultEdge -212300 10600 260  -211200 9500 30
+shot SkyOil -210500 9600 300  -207500 10700 1700
+shot SiteEdge -218200 9800 500  -220400 11000 0

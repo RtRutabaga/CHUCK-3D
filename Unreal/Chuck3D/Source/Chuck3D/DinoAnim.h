@@ -42,6 +42,9 @@ struct FDinoAnimParams
     float PelvisOffset = 0.f;
     float MaxDrop = 0.f;                  // how far the body may sink further so both legs reach their feet
     float IKAlpha = 0.f;
+    /** (2026-12-13) A shake held in the jaws: the neck and head turned HeadYaw degrees to the side and lifted HeadLift
+     *  degrees, shared between the two (Neck, Head). */
+    float HeadYaw = 0.f, HeadLift = 0.f;
 };
 
 struct FDinoAnimResult
@@ -105,7 +108,10 @@ public:
     float MaxFootGap() const { return MaxGap; }
     int32 FootGapSamples() const { return GapSamples; }
     void ResetFootGap() { MaxGap = -1e6f; GapSamples = 0; }
+    /** (2026-12-13) The head's shake (see FDinoAnimParams::HeadYaw), passed on each Tick. */
+    void SetHeadShake(float Yaw, float Lift) { HeadYaw = Yaw; HeadLift = Lift; }
 private:
+    float HeadYaw = 0.f, HeadLift = 0.f;
     struct FTrack
     {
         FName Clip;

@@ -63,7 +63,7 @@ void StartChultRaptorReview(UWorld* World)
     static constexpr int32 Count = UE_ARRAY_COUNT(Trials);
     struct FRun
     {
-        int32 Trial = 0, Failures = 0, Phase = 0, Bites = 0, Lunges = 0, Snaps = 0, Shot = 0;
+        int32 Trial = 0, Failures = 0, Phase = 0, Bites = 0, Lunges = 0, Snaps = 0, Shot = 0, Flings = 0; float WhipMax = 0;
         float Start = -1, Tick = -1, LastPress = -10, NextShot = 0;
         FVector From = FVector::ZeroVector;
         bool bSawChase = false, bSawProwl = false, bSawReturn = false;
@@ -134,6 +134,8 @@ void StartChultRaptorReview(UWorld* World)
                 break;
             }
             Run->Bites = Raptor->GetBites(); Run->Lunges = Raptor->GetLunges(); Run->Snaps = Raptor->GetSnaps(); Run->From = Raptor->GetActorLocation();
+            Run->Flings = Raptor->GetFlings(); Run->WhipMax = 0;
+            Raptor->SetNeverGrab(Trial.Kind == KKill);   // (2026-12-13: the grab has its own check, in the chase)
         }
         const float T = Now - Run->Start;
         const auto State = Raptor->GetState();
@@ -151,8 +153,14 @@ void StartChultRaptorReview(UWorld* World)
             break;
         case KChase:
             // He stands still in the open: it notices, runs him down (faster than his run), gives its tell and bites.
+            // (2026-12-13) The first bite that lands is the grab: it shakes him in its jaws (his ends whipping) and flings him;
+            // he crash-lands and gets up.
+            Run->WhipMax = FMath::Max(Run->WhipMax, FMath::Abs(Chuck->GetMouthWhip()));
             Pass = Run->bSawChase && Raptor->GetTopSpeed() > 300.f && Raptor->GetLastWindupSeconds() >= .25f
-                && Raptor->GetBites() > Run->Bites && Chuck->GetSanity() == 5 - AChultRaptor::BiteDamage;
+                && Raptor->GetBites() > Run->Bites && Chuck->GetSanity() == 5 - AChultRaptor::BiteDamage
+                && Raptor->GetFlings() > Run->Flings && Run->WhipMax > 20.f && !Chuck->IsHelpless();
+            if (Pass)
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_RAPTOR_SHAKE grabs=%d flings=%d whip_max=%.0f sanity=%d"), Raptor->GetGrabs(), Raptor->GetFlings(), Run->WhipMax, Chuck->GetSanity());
             Done = Pass;
             break;
         case KDodge:
