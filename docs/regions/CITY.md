@@ -384,6 +384,18 @@ as Chult does: about 350 × 200 m. No district loading.
     its rim, chunks of asphalt and earth hanging and turning in it, the forest beyond seen through it, uneven light and
     wind spilling out.
   - No ring, frame, runes or magic glow.
+  - **The way in (the user's choice, 2026-12-12):** "climb the crane, pick up a golden leaf at the top, and use it for a
+    long leap off the crane's arm across the Astral to the new section". D6 is its own section east of the building site
+    across the Astral. A golden leaf waits on the crane's slewing deck (another 2 s after he has none lit); its 45 s lock
+    gives here one new rule: off the counter-jib's end heading east he makes a long leap (750 cm/s forward, 450 up, eased
+    onto the landing roof as the ship's foremast leap is). Without the leaf the jump falls short into the Astral and he
+    comes back at the building site.
+  - **Slice 1 (built 2026-12-12, `BuildCollided`/`TickCraneLeap` in `CityDay.cpp`):** the counter-jib a railed walk; the
+    landing building (north side, six floors, 26 m roof, fire escape to the street); the street east between two rows,
+    road Y 8900-10300 to day X 36000; two breaches into the Astral; Astral blocks smashed into the fronts and hanging
+    over the road; Chult's ground heaved up through the asphalt (X 28300-31300) with its ferns, rocks, a tree and a palm;
+    the Astral sea round it all. Spot "City Collided Street". Not yet: raptors, businessmen, the dinosaur, police, cars,
+    sound, dressing, the tear.
 
 ### The tricycle (2026-12-10; `CityTrike.h/.cpp`)
 
@@ -621,8 +633,14 @@ vehicle never blocks him (no collision: he cannot be pinned); one bearing down o
 hit throws him tumbling onto the nearest median or sidewalk, for two Sanity. The six nearest light the wet road with their headlights and
 are heard (synthesised tyres in the wet and engines, with Doppler: `Tools/build_city_traffic_sfx.py`). Recorded CC0
 (BigSoundBank, `Tools/Fetch-CitySounds.ps1`): car and bus horns, a skid under the hit, a pass-by when one goes by him
-close, and the highway's roar, louder the nearer he is. No spray yet; the
-other streets have no traffic yet.
+close, and the highway's roar, louder the nearer he is. No spray yet.
+
+**Day traffic on D1 (2026-12-12, the user: "proceed with day traffic"):** the same vehicles in four lanes on the day avenue,
+two each way, driving on the right (eastbound south of the centre line), 7.2-10 m/s, 23 vehicles, more taxis. Where D1
+breaks off into the Astral at both ends the cars drive on down into it (nose down, a curve steepening to about 45°) and
+are hidden once under; the other way they rise out of it onto the road. No headlight beams by day; dry-road sounds
+(synthesised, `SFX_CarDry_00/01`, `SFX_BusDry_00`), no recorded wet pass-bys. A hit throws him onto the nearer sidewalk
+for two Sanity; on the tricycle it puts him off it first. D2 and the plaza have no traffic.
 - **Sewer rats:** the ship hold's aggressive chasers.
 - **Radioactive alligator** (S4):
   - much bigger than Chuck, faster than a zombie, with a zombie's durability;

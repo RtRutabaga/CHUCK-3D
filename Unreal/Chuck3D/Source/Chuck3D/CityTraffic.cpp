@@ -1,5 +1,6 @@
 #include "CityTraffic.h"
 #include "CitySetting.h"
+#include "CityTrike.h"
 #include "ChuckCharacter.h"
 #include "FeyMesh.h"
 #include "ProceduralMeshComponent.h"
@@ -37,6 +38,18 @@ namespace
         {20275.f, 1.f, 760.f, TEXT("TSVS")},
         {20625.f, 1.f, 1000.f, TEXT("SSBST")},
     };
+    // (2026-12-12) The day avenue D1's lanes (day-local Y), driving on the right: eastbound south of the centre line, the
+    // slower lane by the curb; townish speeds, more taxis, no buses' worth of gaps.
+    const FLaneSpec DayLaneSpecs[] = {
+        {-675.f, 1.f, 720.f, TEXT("STVSTS")},
+        {-225.f, 1.f, 950.f, TEXT("TSSBTS")},
+        {225.f, -1.f, 1000.f, TEXT("STTSS")},
+        {675.f, -1.f, 780.f, TEXT("SVTSTS")},
+    };
+    // Past D1's broken ends: how far on the cars go (down into the Astral, hidden past it) and how they go down.
+    constexpr float DaySink = 1500.f;
+    float SinkZ(float D) { return D <= 0.f ? 0.f : -(.43f * D + 600.f * FMath::Square(D / DaySink)); }
+    float SinkSlope(float D) { return D <= 0.f ? 0.f : .43f + 1200.f * D / FMath::Square(DaySink); }
     // Where the loop starts and ends (the bores' back walls, a bus' half length behind them).
     constexpr float WallS = EndS - TunnelBack, WallN = EndN + TunnelBack, Behind = 650.f;
     const FLinearColor Paints[] = {{.012f, .012f, .014f}, {.05f, .052f, .056f}, {.32f, .33f, .34f}, {.015f, .025f, .07f}, {.12f, .015f, .018f},
@@ -217,19 +230,23 @@ void ACityTraffic::Build()
     Missing += !Mat;
     Loop = (WallN + Behind) - (WallS - Behind);
     FRandomStream R(1209);
-    for (const FLaneSpec& L : LaneSpecs)
+    const float DayLo = static_cast<float>(DayAt.X) + D1X0 - DaySink - Behind, DayLoop = (D1X1 - D1X0) + 2.f * (DaySink + Behind);
+    for (int32 Li = 0; Li < UE_ARRAY_COUNT(LaneSpecs) + UE_ARRAY_COUNT(DayLaneSpecs); ++Li)
     {
-        const int32 LaneIndex = Lanes.Add(FLane{L.X, L.Dir, L.Speed});
+        const bool bDay = Li >= UE_ARRAY_COUNT(LaneSpecs);
+        const FLaneSpec& L = bDay ? DayLaneSpecs[Li - UE_ARRAY_COUNT(LaneSpecs)] : LaneSpecs[Li];
+        const float LaneLoop = bDay ? DayLoop : Loop;
+        const int32 LaneIndex = Lanes.Add(FLane{bDay ? static_cast<float>(DayAt.Y) + L.X : L.X, L.Dir, L.Speed, bDay, bDay ? DayLo : WallS - Behind, LaneLoop});
         // The pattern's vehicles in order, the gaps between them sharing out what is left of the loop unevenly (seeded).
         TArray<EType> Types;
         for (const TCHAR* C = L.Pattern; *C; ++C) Types.Add(*C == 'T' ? Taxi : *C == 'V' ? Van : *C == 'B' ? Bus : Sedan);
         float Used = 0; TArray<float> Weights;
         for (const EType Ty : Types) { Used += Ty == Bus ? 1200.f : Ty == Van ? 520.f : 460.f; Weights.Add(R.FRandRange(.55f, 1.6f)); }
         float WSum = 0; for (const float W : Weights) WSum += W;
-        float S = R.FRandRange(0.f, Loop);
+        float S = R.FRandRange(0.f, LaneLoop);
         for (int32 I = 0; I < Types.Num(); ++I)
         {
-            FCar Car; Car.Lane = LaneIndex; Car.Type = Types[I]; Car.Start = FMath::Fmod(S, Loop);
+            FCar Car; Car.Lane = LaneIndex; Car.Type = Types[I]; Car.Start = FMath::Fmod(S, LaneLoop);
             const FColor Paint = Car.Type == Taxi ? KC(CPaint, .75f, .52f, .04f) : Car.Type == Bus ? KC(CPaint, .55f, .1f, .07f)
                 : [&]() { const FLinearColor& Pc = Paints[R.RandRange(0, static_cast<int32>(UE_ARRAY_COUNT(Paints)) - 1)]; return KC(CPaint, Pc.R, Pc.G, Pc.B); }();
             const FBody B = Spec(Car.Type, Paint);
@@ -250,11 +267,11 @@ void ACityTraffic::Build()
             Mesh->SetMaterial(0, Mat);
             Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Mesh->SetCastShadow(true);
-            Mesh->SetRelativeRotation(FRotator(0, L.Dir > 0 ? 90.f : -90.f, 0));
+            Mesh->SetRelativeRotation(FRotator(0, bDay ? (L.Dir > 0 ? 0.f : 180.f) : (L.Dir > 0 ? 90.f : -90.f), 0));
             Triangles += Surf.T.Num() / 3;
             Car.Mesh = Mesh; Meshes.Add(Mesh);
             Cars.Add(Car);
-            S += Car.Len + (Loop - Used) * Weights[I] / WSum;
+            S += Car.Len + (LaneLoop - Used) * Weights[I] / WSum;
         }
     }
     // The headlight beams on the nearest vehicles coming, and the voices of the nearest.
@@ -271,6 +288,7 @@ void ACityTraffic::Build()
     }
     auto LoadSfx = [this](const TCHAR* Name) { USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/%s.%s"), Name, Name)); Missing += !S; return S; };
     Loops = {LoadSfx(TEXT("SFX_CarWet_00")), LoadSfx(TEXT("SFX_CarWet_01")), LoadSfx(TEXT("SFX_BusWet_00"))};
+    DryLoops = {LoadSfx(TEXT("SFX_CarDry_00")), LoadSfx(TEXT("SFX_CarDry_01")), LoadSfx(TEXT("SFX_BusDry_00"))};
     HornSounds = {LoadSfx(TEXT("SFX_CarHorn_00")), LoadSfx(TEXT("SFX_CarHorn_01")), LoadSfx(TEXT("SFX_CarHorn_02"))};
     HitSound = LoadSfx(TEXT("SFX_CarHit_00"));
     SkidSound = LoadSfx(TEXT("SFX_CarSkid_00"));
@@ -299,9 +317,12 @@ FVector ACityTraffic::CarAt(int32 I, double Seconds) const
 {
     const FCar& C = Cars[I];
     const FLane& L = Lanes[C.Lane];
-    const float S = static_cast<float>(FMath::Fmod(C.Start + L.Speed * Seconds, static_cast<double>(Loop)));
-    const float Y = L.Dir > 0 ? WallS - Behind + S : WallN + Behind - S;
-    return FVector(L.X, Y, 0.f);
+    const float S = static_cast<float>(FMath::Fmod(C.Start + L.Speed * Seconds, static_cast<double>(L.Loop)));
+    const float A = L.Dir > 0 ? L.Lo + S : L.Lo + L.Loop - S;
+    if (!L.bDay) return FVector(L.X, A, 0.f);
+    // the day's: along X; past D1's ends, down into the Astral
+    const float Past = FMath::Max(static_cast<float>(DayAt.X) + D1X0 - A, A - (static_cast<float>(DayAt.X) + D1X1));
+    return FVector(A, L.X, SinkZ(Past));
 }
 
 void ACityTraffic::Assign(const FVector& Listener)
@@ -314,14 +335,17 @@ void ACityTraffic::Assign(const FVector& Listener)
         Near.Add({static_cast<float>(FVector::Dist2D(Cars[I].Pos, Listener)), I});
     }
     Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
-    for (int32 I = 0; I < Beams.Num(); ++I) BeamCar[I] = I < Near.Num() && Near[I].Key < 6000.f ? Near[I].Value : INDEX_NONE;
+    // (the beams only on the night's cars: the day's drive in daylight)
+    TArray<TPair<float, int32>> NearNight = Near.FilterByPredicate([this](const TPair<float, int32>& P) { return !Lanes[Cars[P.Value].Lane].bDay; });
+    for (int32 I = 0; I < Beams.Num(); ++I) BeamCar[I] = I < NearNight.Num() && NearNight[I].Key < 6000.f ? NearNight[I].Value : INDEX_NONE;
     for (int32 I = 0; I < Voices.Num(); ++I)
     {
         const int32 Want = I < Near.Num() && Near[I].Key < 5000.f ? Near[I].Value : INDEX_NONE;
         if (Want == VoiceCar[I]) continue;
         VoiceCar[I] = Want;
         if (Want == INDEX_NONE) { Voices[I]->Stop(); continue; }
-        Voices[I]->SetSound(Cars[Want].Type == Bus ? Loops[2] : Loops[Want % 2]);
+        const TArray<USoundBase*>& Set = Lanes[Cars[Want].Lane].bDay ? DryLoops : Loops;
+        Voices[I]->SetSound(Cars[Want].Type == Bus ? Set[2] : Set[Want % 2]);
         Voices[I]->Play(FMath::FRandRange(0.f, 2.5f));
     }
 }
@@ -349,15 +373,27 @@ void ACityTraffic::Tick(float DeltaSeconds)
         FCar& C = Cars[I];
         const FLane& L = Lanes[C.Lane];
         C.Pos = CarAt(I, T);
-        // out of sight entirely behind a bore's back wall: not drawn
-        const bool bShown = C.Pos.Y > WallS - C.Len * .5f && C.Pos.Y < WallN + C.Len * .5f;
+        // out of sight entirely behind a bore's back wall (the day's: down in the Astral past D1's ends): not drawn
+        bool bShown = C.Pos.Y > WallS - C.Len * .5f && C.Pos.Y < WallN + C.Len * .5f;
+        if (L.bDay)
+        {
+            const float A = static_cast<float>(C.Pos.X), E0 = static_cast<float>(DayAt.X) + D1X0, E1 = static_cast<float>(DayAt.X) + D1X1;
+            const float Past = FMath::Max(E0 - A, A - E1);
+            bShown = Past < DaySink;
+            // nose down going in, nose up coming out
+            const float Pitch = FMath::RadiansToDegrees(FMath::Atan(SinkSlope(Past))) * ((A > E1) == (L.Dir > 0) ? -1.f : 1.f);
+            C.Mesh->SetRelativeRotation(FRotator(Pitch, L.Dir > 0 ? 0.f : 180.f, 0.f));
+        }
         if (C.Mesh->IsVisible() != bShown) C.Mesh->SetVisibility(bShown);
         C.Mesh->SetRelativeLocation(C.Pos);
         if (!Chuck || !bShown || Chuck->IsAstral()) continue;
-        const float Dx = static_cast<float>(FMath::Abs(ChuckL.X - C.Pos.X)), Dy = static_cast<float>((ChuckL.Y - C.Pos.Y) * L.Dir);   // Dy > 0: ahead of it
-        const bool bInLane = Dx < C.HalfW + Radius && Feet < C.H - 5.f && Feet > -60.f;   // (2026-12-09: on the road, not in the sewer under it)
+        // across the lane and along it (the highway's lanes run along Y, the day avenue's along X)
+        const float ChA = static_cast<float>(L.bDay ? ChuckL.X : ChuckL.Y), CarA = static_cast<float>(L.bDay ? C.Pos.X : C.Pos.Y);
+        const float Dx = static_cast<float>(FMath::Abs((L.bDay ? ChuckL.Y : ChuckL.X) - L.X)), Dy = (ChA - CarA) * L.Dir;   // Dy > 0: ahead of it
+        const float CarFeet = Feet - static_cast<float>(C.Pos.Z);
+        const bool bInLane = Dx < C.HalfW + Radius && CarFeet < C.H - 5.f && CarFeet > -60.f;   // (2026-12-09: on the road, not in the sewer under it)
         // Going by him close (within a lane or two, at his level): its recorded pass, pitched with its speed.
-        if (C.PrevDy > 0.f && Dy <= 0.f && Dx < 900.f && Feet < 400.f && Feet > -60.f && Now - C.PassAt > 4.0 && PassSounds.Num() && PassSounds[I % 2])
+        if (!L.bDay && C.PrevDy > 0.f && Dy <= 0.f && Dx < 900.f && Feet < 400.f && Feet > -60.f && Now - C.PassAt > 4.0 && PassSounds.Num() && PassSounds[I % 2])
         {
             C.PassAt = Now; ++Passes;
             UGameplayStatics::PlaySoundAtLocation(this, PassSounds[I % 2], Origin + C.Pos + FVector(0, 0, 50.f), FMath::Lerp(.75f, .35f, Dx / 900.f) * (C.Type == Bus ? 1.f : .85f),
@@ -365,7 +401,7 @@ void ACityTraffic::Tick(float DeltaSeconds)
         }
         C.PrevDy = Dy;
         // Bearing down on him in its lane: the horn, once.
-        if (bInLane && Dy > C.Len * .5f && Dy < C.Len * .5f + L.Speed * 1.3f && Now - C.HornAt > 6.0 && Feet < 40.f)
+        if (bInLane && Dy > C.Len * .5f && Dy < C.Len * .5f + L.Speed * 1.3f && Now - C.HornAt > 6.0 && CarFeet < 40.f)
         {
             C.HornAt = Now; ++Horns;
             if (USoundBase* Horn = HornSounds[C.Type == Bus ? 1 : (I % 2 ? 2 : 0)]) UGameplayStatics::PlaySoundAtLocation(this, Horn, Origin + C.Pos + FVector(0, 0, 80.f), .8f, C.Type == Bus ? 1.f : FMath::RandRange(.94f, 1.06f));
@@ -376,10 +412,15 @@ void ACityTraffic::Tick(float DeltaSeconds)
             // Thrown onto the nearest place out of the lanes (a median, the east walk, the building side), drifting on the
             // way it was going: the flight is about .78 s at 380 cm/s up. Thrown first (its tumble is out of his hands: the
             // hurt then only costs Sanity); in the air, the hurt alone shoves him.
+            // (2026-12-12) on the day avenue: onto the nearer sidewalk; off the tricycle first if he was riding it
+            const float Across = static_cast<float>(L.bDay ? ChuckL.Y : ChuckL.X);
             float Safe = 17340.f;
-            for (const float Sx : {18600.f, 19950.f, 20950.f}) if (FMath::Abs(Sx - ChuckL.X) < FMath::Abs(Safe - ChuckL.X)) Safe = Sx;
-            const float Side = FMath::Clamp(static_cast<float>(Safe - ChuckL.X) / .78f, -760.f, 760.f);
-            const FVector Fling(FMath::Abs(Side) < 150.f ? (Side < 0 ? -150.f : 150.f) : Side, L.Dir * 250.f, 0.f);
+            if (L.bDay) Safe = static_cast<float>(DayAt.Y) + (Across > DayAt.Y ? 1.f : -1.f) * (DRoadHalf + CurbW + 160.f);
+            else for (const float Sx : {18600.f, 19950.f, 20950.f}) if (FMath::Abs(Sx - Across) < FMath::Abs(Safe - Across)) Safe = Sx;
+            const float Side0 = FMath::Clamp((Safe - Across) / .78f, -760.f, 760.f);
+            const float Side = FMath::Abs(Side0) < 150.f ? (Side0 < 0 ? -150.f : 150.f) : Side0;
+            const FVector Fling = L.bDay ? FVector(L.Dir * 250.f, Side, 0.f) : FVector(Side, L.Dir * 250.f, 0.f);
+            if (ACityTrike* Trike = Chuck->GetTrikeMount()) Trike->Dismount();
             const FVector From = Chuck->GetActorLocation() - Fling.GetSafeNormal() * 100.f;
             const bool bThrown = Chuck->Blasted(From, static_cast<float>(Fling.Size()), 380.f);
             Chuck->TakeBite(From, static_cast<int32>(HitSanity), !bThrown, true, true);
@@ -418,8 +459,8 @@ void ACityTraffic::Tick(float DeltaSeconds)
         Voices[I]->SetRelativeLocation(C.Pos + FVector(0, 0, 60.f));
         // Doppler: its speed toward him over sound's
         const FVector To = (Listener - C.Pos).GetSafeNormal();
-        const float Closing = L.Speed * L.Dir * static_cast<float>(To.Y);
+        const float Closing = L.Speed * L.Dir * static_cast<float>(L.bDay ? To.X : To.Y);
         Voices[I]->SetPitchMultiplier(FMath::Clamp(34300.f / (34300.f - Closing), .85f, 1.15f) * (C.Type == Bus ? .95f : 1.f + .03f * (Ci % 5)));
-        Voices[I]->SetVolumeMultiplier((C.Type == Bus ? 1.f : FMath::Lerp(.55f, .85f, L.Speed / 1450.f)) * (ChuckL.Z < -300.f ? .12f : 1.f));
+        Voices[I]->SetVolumeMultiplier((C.Type == Bus ? 1.f : FMath::Lerp(.55f, .85f, L.Speed / 1450.f)) * (ChuckL.Z < -300.f ? .12f : 1.f) * (L.bDay ? .8f : 1.f));
     }
 }

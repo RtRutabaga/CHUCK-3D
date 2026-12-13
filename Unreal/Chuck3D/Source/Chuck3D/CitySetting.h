@@ -75,7 +75,7 @@ namespace City
     // Z up from the road), its footprint DayX0..DayX1 by DayY0..DayY1 (the metropolis leaves it clear). D1, the avenue: four
     // lanes (DRoadHalf), 7 m sidewalks to DWalkOut, from D1X0 to D1X1, its stone skybridge at D1BridgeX; D2 north off it at X 0.
     const FVector DayAt(-240000.f, 0.f, 0.f);
-    constexpr float DayX0 = -20000.f, DayX1 = 20000.f, DayY0 = -16000.f, DayY1 = 16000.f;
+    constexpr float DayX0 = -20000.f, DayX1 = 40000.f, DayY0 = -16000.f, DayY1 = 16000.f;   // (2026-12-12: east to D6)
     constexpr float DRoadHalf = 900.f, DWalkOut = 1600.f, D1X0 = -12000.f, D1X1 = 12000.f, D1BridgeX = 9000.f;
     constexpr float DRowX0 = -15000.f, DRowX1 = 15000.f, DInnerY = 7600.f;
     /** Where he climbs out of the sewer (day-local, the manhole on D1's south sidewalk) and the first day spot. */
@@ -97,6 +97,14 @@ namespace City
     constexpr float SiteX0 = 15500.f, SiteX1 = 19500.f, SiteY0 = 8800.f, SiteY1 = 14200.f, PartyY = 11500.f, PartyHalfGap = 90.f;
     const FVector DaySiteSpot(15900.f, 11000.f, CurbH);
     const FVector CraneMast(18900.f, 11500.f, CurbH);
+    // (2026-12-12, the user's choice) D6, the collided street: east of the building site across the Astral, reached only by the
+    // golden leaf's leap off the crane's counter-jib (its walk at the deck's level out to CraneJibEnd, east). The landing
+    // building first (north of the street, the leap onto its roof), then the street east between two rows, broken by the
+    // Astral and with Chult's ground come up through it.
+    constexpr float CraneDeckZ = CurbH + 4235.f, CraneJibEnd = 20300.f, CraneLeapForward = 750.f, CraneLeapUp = 450.f;
+    constexpr float D6X0 = 21300.f, D6X1 = 36000.f, D6RoadY0 = 8900.f, D6RoadY1 = 10300.f, D6Walk = 500.f;
+    constexpr float D6LandX1 = 24300.f, D6LandY1 = 13800.f, D6LandH = 2600.f, D6RowDepth = 3000.f;
+    const FVector DayCollidedSpot(22300.f, 10500.f, CurbH);   // (on the north sidewalk by the landing building's fire escape)
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
 }
 
@@ -211,7 +219,7 @@ private:
     void BuildBuildings(FMapSurf& S, FMapSurf& Solid);
 
     void BuildLot(FMapSurf& S, FMapSurf& Solid, const FCityLot& L, FRandomStream& R);
-    void AddLadder(FMapSurf& S, const FVector& Foot, const FVector& Out, float Top, const FVector& Lip, bool bRegister = true);
+    void AddLadder(FMapSurf& S, const FVector& Foot, const FVector& Out, float Top, const FVector& Lip, bool bRegister = true, float RailOver = 90.f);
     int32 Ladders = 0, Lots = 0;
     TArray<FCitySummit> Summits;
     FVector ChimneyFoot = FVector::ZeroVector, ChimneyWall = FVector::ForwardVector; float ChimneyTop = 0.f;
@@ -314,14 +322,24 @@ private:
     // (2026-12-12, CitySewer.cpp) the storm drain's run from the reach up to the manhole's landing, and its traps
     void BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep);
     void TickSewerRun(float Dt);
+    // (2026-12-12) the crane's golden leaf and its leap (CityDay.cpp): the leaf on the slewing deck (another while he has
+    // none lit), the boosted leap off the counter-jib's end, steered onto the landing building's roof
+    void BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral);
+    void TickCraneLeap(float Dt);
+    TWeakObjectPtr<class ACigarettePickup> CraneLeaf;
+    float CraneLeafWait = 0.f; bool bCraneOnJib = false, bCraneLeaping = false;
+public:
+    int32 CraneLeaps = 0, CraneLandings = 0, CraneLeaves = 0;
+    const TArray<FEscapeStep>& GetCraneLeapRoute() const { return CraneLeapRoute; }
+private:
+    TArray<FEscapeStep> CraneLeapRoute;
     struct FRunVent { FVector Nozzle = FVector::ZeroVector, Dir = FVector::ZeroVector; float Offset = 0.f; };
-    struct FRunSwing { UProceduralMeshComponent* Mesh = nullptr; FVector Pivot = FVector::ZeroVector; float Offset = 0.f; };
     struct FRunGate { UProceduralMeshComponent* Mesh = nullptr; float Y = 0.f, Offset = 0.f, LastBottom = 0.f; };
-    TArray<FRunVent> RunVents; TArray<FRunSwing> RunSwings; TArray<FRunGate> RunGates;
+    TArray<FRunVent> RunVents; TArray<FRunGate> RunGates;
     float RunClock = 0.f, RunPuffClock = 0.f, RunHitWait = 0.f;
 public:
     bool bRunPaused = false;   // (the route trial: traps held still)
-    int32 RunSteamHits = 0, RunSwingHits = 0, RunGateHits = 0;
+    int32 RunSteamHits = 0, RunGateHits = 0;
     static FVector SewerRunChimneyFoot();
     bool IsRunGateDropping(int32 I) const;
     const TArray<FEscapeStep>& GetSewerRunRoute() const { return SewerRunRoute; }

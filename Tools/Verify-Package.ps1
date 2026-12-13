@@ -558,12 +558,13 @@ if($raccoonProcess.ExitCode -or
 }
 }
 # (2026-12-09) The highway's traffic (CityTraffic.h): eight lanes moving, every lane's gaps fair, a hit that sounds the horn,
-# throws him clear and costs two Sanity (CityTest.cpp ReviewCityTraffic).
+# throws him clear and costs two Sanity (CityTest.cpp ReviewCityTraffic). (2026-12-12) The day avenue's four lanes too: moving,
+# a car going down into the Astral at D1's end, a hit that throws him onto the sidewalk.
 Step 'cityTraffic' {
 $trafficLog=Join-Path $evidence ('verify-city-traffic-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $trafficProcess=Start-Game @('-ChuckChultTest','-ChuckCityTrafficTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$trafficLog+'"'))
 if($trafficProcess.ExitCode -or
-   !(Test-AtLeast $trafficLog 'CHUCK_CITY_TRAFFIC_TEST failures=0 lanes=(?<lanes>\d+) vehicles=(?<vehicles>\d+) moving=1 gaps=1 hit=1 thrown=1 clear=1' @{lanes=8;vehicles=43})) {
+   !(Test-AtLeast $trafficLog 'CHUCK_CITY_TRAFFIC_TEST failures=0 lanes=(?<lanes>\d+) vehicles=(?<vehicles>\d+) moving=1 gaps=1 hit=1 thrown=1 clear=1 day_lanes=4 day_moving=1 day_sinks=1 day_hit=1 day_thrown=1 day_clear=1' @{lanes=8;vehicles=66})) {
     throw "Night city traffic verification failed. Inspect $trafficLog"
 }
 }
@@ -663,7 +664,7 @@ $quarterLog=Join-Path $evidence ('verify-city-quarter-'+(Get-Date -Format 'yyyyM
 $quarterProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeDay','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$quarterLog+'"'))
 if($quarterProcess.ExitCode -or
    !(Select-String -LiteralPath $quarterLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=(\d+) reached=\1' -Quiet) -or
-   !(Test-AtLeast $quarterLog 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=(\d+)' @{1=5}) -or
+   !(Test-AtLeast $quarterLog 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=(\d+)' @{1=6}) -or
    !(Select-String -LiteralPath $quarterLog -Pattern 'CHUCK_CITY_ESCAPE route=\d+ reached=1 .*chains=[2-9]' -Quiet) -or
    !(Test-AtLeast $quarterLog 'CHUCK_CITY_DAY_BUILT .* scaffolds=(\d+) links=(\d+) routes=\d+ cranes=(\d+)' @{1=4;2=3;3=1})) {
     throw "City scaffold quarter verification failed. Inspect $quarterLog"
@@ -671,15 +672,31 @@ if($quarterProcess.ExitCode -or
 }
 # (2026-12-12) The sewer's storm drain: the run from the reach to the manhole's landing (three chained wall runs over the
 # Astral, the steam main, the catwalk, the gates, the 9.7 m chimney) with its traps held, then each trap tried on him (a
-# steam jet, a bucket, a gate stood under hurt him; rolled under a dropping gate he comes out unhurt).
+# steam jet and a gate stood under hurt him; rolled under a dropping gate he comes out unhurt); every death point along it
+# respawns at its own spot (the user's bucket is gone, 2026-12-12).
 Step 'citySewerRun' {
 $sewerRunLog=Join-Path $evidence ('verify-city-sewer-run-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $sewerRunProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeSewer','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$sewerRunLog+'"'))
 if($sewerRunProcess.ExitCode -or
    !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=1 reached=1 done=1 probes_failed=0' -Quiet) -or
    !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE route=\d+ reached=1 .*chains=[1-9]' -Quiet) -or
-   !(Test-AtLeast $sewerRunLog 'CHUCK_CITY_SEWER_RUN pits=(\d+) vents=(\d+) swings=(\d+) gates=(\d+)' @{1=3;2=5;3=3;4=2})) {
+   !(Select-String -LiteralPath $sewerRunLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 .* spots=7/7' -Quiet) -or
+   !(Test-AtLeast $sewerRunLog 'CHUCK_CITY_SEWER_RUN pits=(\d+) vents=(\d+) gates=(\d+)' @{1=3;2=5;3=2})) {
     throw "City sewer run verification failed. Inspect $sewerRunLog"
+}
+}
+# (2026-12-12, the user's D6 approach) The crane's golden-leaf leap: on the leaf, off the counter-jib's end he lands on the
+# collided street's landing building; without it he falls short into the Astral and comes back on the building site's side.
+Step 'cityCraneLeap' {
+$leapLog=Join-Path $evidence ('verify-city-crane-leap-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$leapProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeLeap','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$leapLog+'"'))
+$noLeafLog=Join-Path $evidence ('verify-city-crane-noleaf-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$noLeafProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeLeap','-ChuckLeapNoLeaf','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$noLeafLog+'"'))
+if($leapProcess.ExitCode -or $noLeafProcess.ExitCode -or
+   !(Select-String -LiteralPath $leapLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=1 reached=1 done=1 leaps=1 landings=1' -Quiet) -or
+   !(Select-String -LiteralPath $leapLog -Pattern 'CHUCK_CITY_COLLIDED_BUILT breaches=2 chult=1' -Quiet) -or
+   !(Select-String -LiteralPath $noLeafLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 .*noleaf=1 ok=1 leaps=0 landings=0' -Quiet)) {
+    throw "City crane leap verification failed. Inspect $leapLog and $noLeafLog"
 }
 }
 Step 'phleg' {

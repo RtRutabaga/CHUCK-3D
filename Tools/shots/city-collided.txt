@@ -1,0 +1,11 @@
+# D6, the collided street (2026-12-12, first slice): from the crane's deck east over the Astral to the landing building, the
+# street, its Chult ground. Tools/Take-Shots.ps1 Tools/shots/city-collided.txt
+at CityDayCollided
+origin city
+wait 8
+fov 70
+shot CraneToLanding -219850 11500 4420  -217000 11300 2700
+shot LandingFront -216300 9300 180  -217700 12000 1500
+shot StreetEast -217600 9600 220  -210000 9600 120
+shot ChultPatch -212700 8900 380  -210200 9600 40
+shot StreetWest -205000 9600 300  -218000 9600 600

@@ -119,8 +119,9 @@ for name,code in [('SewerRock',ROCK),('SewerStream',WATER),('AstralDepth',SPACE)
         mask_y=node(mat,unreal.MaterialExpressionComponentMask,r=False,g=True,b=False,a=False)
         lib.connect_material_expressions(world,'',mask_y,'')
         chult=custom(mat,'return Y>1200000?1:0;',{'Y':mask_y},unreal.CustomMaterialOutputType.CMOT_FLOAT1)
-        spot=node(mat,unreal.MaterialExpressionConstant3Vector,constant=unreal.LinearColor(400000,2500000,0,0))
-        offset=node(mat,unreal.MaterialExpressionMultiply); lib.connect_material_expressions(spot,'',offset,'A'); lib.connect_material_expressions(chult,'',offset,'B')
+        # (2026-12-12, the user: "in the sewer the astral sea lost its stars") The city (CityOrigin(): Chult's landing spot
+        # + (0, -4800000, 0)) lies 23 km the other way and lost them the same way: its origin is taken off there too.
+        offset=custom(mat,'return Y>1200000?float3(400000,2500000,0):(Y<-1200000?float3(400000,-2300000,0):float3(0,0,0));',{'Y':mask_y},unreal.CustomMaterialOutputType.CMOT_FLOAT3)
         source=node(mat,unreal.MaterialExpressionSubtract); lib.connect_material_expressions(world,'',source,'A'); lib.connect_material_expressions(offset,'',source,'B')
     field=custom(mat,NOISE+code,{'P':source,'UV':uv,'T':time,'V':view})
     rgb=node(mat,unreal.MaterialExpressionComponentMask,r=True,g=True,b=True,a=False)

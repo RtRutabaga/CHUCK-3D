@@ -972,7 +972,7 @@ void ACitySetting::BuildToxicWorks(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge
             {{10000.f, 6670.f}, 60.f, false, Low, 160.f},
             {{10215.f, 6670.f}, 60.f, false, Low, 160.f},
             {{10215.f, 6455.f}, 60.f, false, Low, 160.f},
-            {{10215.f, 6190.f}, 110.f, false, Low, 210.f},      // rest C (sludge over its south half)
+            {{10215.f, 6190.f}, 110.f, false, Low, 210.f},      // rest C
             {{10480.f, 6190.f}, 60.f, false, Low, 160.f},
             {{10695.f, 6190.f}, 62.f, true, Low, 160.f},
             {{10910.f, 6190.f}, 60.f, false, Low, 160.f},
@@ -1004,12 +1004,9 @@ void ACitySetting::BuildToxicWorks(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge
             WorksRoute.Add({Top, true, L.From});
             ++Jumps;
         }
-        // the sludge over rest C's south half, and a pour from a broken pipe in the west wall by rest B, into the depth
+        // a pour from a broken pipe in the west wall by rest B, into the depth. (2026-12-12, the user: "don't have green sludge
+        // on the isolated jump pillar it doesnt make sense to be there": rest C's sludge and its spill are gone.)
         {
-            const FLand& Rc = Lands[14];
-            const FRect2 Half = {Rc.P.X - Rc.Half, Rc.P.Y - Rc.Half, Rc.P.X + Rc.Half, Rc.P.Y - 20.f};
-            SludgeRibbon(Sludge, {{Half.X0 + 6.f, (Half.Y0 + Half.Y1) * .5f}, {Half.X1 - 6.f, (Half.Y0 + Half.Y1) * .5f - 8.f}}, (Half.Y1 - Half.Y0) * .5f, Low + 1.5f);
-            Fall(FVector(Rc.P.X + 40.f, Rc.P.Y - Rc.Half - 2.f, Low + 1.5f), FVector(0, -1, 0), 40.f, Deepest + 500.f, 30.f);
             const FVector Pp(C.X0 - 30.f, 6670.f, Low + 320.f);
             WorksTube(Look, Pp, Pp + FVector(140.f, 0, 0), 55.f, 14, Rust);
             WorksDisc(Look, Pp + FVector(139.f, 0, 0), FVector(1, 0, 0), 0.f, 51.f, 0.f, 2.f * PI, 14, Murk);
@@ -1176,8 +1173,9 @@ void ACitySetting::BuildReach(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge)
     {
         const float Mx = (ShaftX0 + ShaftX1) * .5f;
         BuildManhole(S, Look, CityManholeSewer(), false);
-        // (2026-12-12) rusted away below 3.8 m: climbed down (the last of it a drop), never up; the way up is the storm drain
-        AddLadder(S, FVector(Mx, ShaftY1 - 20.5f, FZ + 380.f), FVector(0, -1, 0), LandingZ, FVector(Mx, ShaftY1, LandingZ));
+        // (2026-12-12) rusted away below 6.5 m: climbed down (the last of it a drop), never up; the way up is the storm drain.
+        // (It was 3.8 m: the user got up the wall onto it and skipped the drain.)
+        AddLadder(S, FVector(Mx, ShaftY1 - 20.5f, FZ + 650.f), FVector(0, -1, 0), LandingZ, FVector(Mx, ShaftY1, LandingZ));
         for (int32 I = 0; I < 5; ++I) Bar(Look, FVector(Mx - 40.f + I * 22.f, ShaftY1 - 60.f - I * 13.f, FZ + 2.f), FVector(Mx - 10.f + I * 19.f, ShaftY1 - 35.f - I * 17.f, FZ + 3.f), 2.5f, Rust);
         for (const float Sx : {-20.f, 20.f}) Bar(Look, FVector(Mx + Sx, ShaftY1 - 20.f, FZ), FVector(Mx + Sx * 1.4f, ShaftY1 - 26.f, FZ + 70.f), 3.f, Rust);
     }
@@ -1296,21 +1294,21 @@ void ACitySetting::BuildManhole(FMapSurf& S, FMapSurf& Look, const FVector& O, b
     auto P = [&](float X, float Y, float Z) { return O + FVector(X, Y, Z); };
     const float Hx = (ShaftX1 - ShaftX0) * .5f, Floor = RLow - (LidZ + 40.f), Land = LandingZ - (LidZ + 40.f);
     const float S0 = ReachRect.Y1 - LandingY1, Sh = ShaftY1 - LandingY1, Base = Floor - 200.f, Open = RLow + RH - (LidZ + 40.f);
-    Block(S, P(-Hx - 40.f, S0, Base), P(-Hx, 40.f, 0.f), MBrick);                 // the west wall
+    Block(S, P(-Hx - 40.f, S0, Base), P(-Hx, 40.f, -2.f), MBrick);                 // the west wall
     // east, with an opening onto the landing (2026-12-12: the storm drain's chimney comes up behind it in the sewer; under the
     // day city a dark recess)
     Block(S, P(Hx, S0, Base), P(Hx + 40.f, 40.f, Land), MBrick);
-    Block(S, P(Hx, S0, Land + 190.f), P(Hx + 40.f, 40.f, 0.f), MBrick);
+    Block(S, P(Hx, S0, Land + 190.f), P(Hx + 40.f, 40.f, -2.f), MBrick);
     Block(S, P(Hx, S0, Land), P(Hx + 40.f, Sh + 10.f, Land + 190.f), MBrick);
     Block(S, P(Hx, -10.f, Land), P(Hx + 40.f, 40.f, Land + 190.f), MBrick);
     if (bDayCity) Block(S, P(Hx + 40.f, Sh, Land - 40.f), P(Hx + 140.f, 0.f, Land + 230.f), MDark);
-    Block(S, P(-Hx, 0.f, Base), P(Hx, 40.f, 0.f), MBrick);                        // north
-    Block(S, P(-Hx, S0, bDayCity ? Base : Open), P(Hx, S0 + 40.f, 0.f), MBrick);   // south: over the hall's ceiling (whole by day)
+    Block(S, P(-Hx, 0.f, Base), P(Hx, 40.f, -2.f), MBrick);                        // north
+    Block(S, P(-Hx, S0, bDayCity ? Base : Open), P(Hx, S0 + 40.f, -2.f), MBrick);   // south: over the hall's ceiling (whole by day)
     Block(S, P(-Hx, S0, Base), P(Hx, Sh, Floor), MConc);                            // the notch's floor
     Block(S, P(-Hx, Sh, Base), P(Hx, 0.f, Land), MConc);                            // the landing
     // the roof, round the manhole (a square cut, a round iron collar over its corners above and below)
     const float HoleY = -40.f, HoleR = 36.f;
-    const FColor Top = bDayCity ? K(KSlab, .5f, .48f, .45f) : MDark;
+    const FColor Top = bDayCity ? K(KSlab, .95f, .94f, .92f) : MDark;   // (2026-12-12: the day sidewalk's own slab, CityDay.cpp DaySlab: it read as a darker square)
     for (const FVector2D& Y : {FVector2D(S0, HoleY - HoleR), FVector2D(HoleY + HoleR, 40.f)})
     {
         Block(S, P(-Hx - 40.f, Y.X, -40.f), P(Hx + 40.f, Y.Y, -2.f), MDark);
@@ -1341,7 +1339,9 @@ void ACitySetting::BuildManhole(FMapSurf& S, FMapSurf& Look, const FVector& O, b
         WorksDisc(Look, P(0.f, HoleY, 159.f), FVector::DownVector, 0.f, HoleR + 2.f, 0.f, 2.f * PI, 24, K(KGlow, .8f, .84f, .9f));
     }
     // the ladder up the north wall, through the hole, out over its north rim
-    AddLadder(S, P(0.f, -20.5f, Land), FVector(0, -1, 0), O.Z, P(0.f, 60.f, 0.f));
+    // (2026-12-12, the user: "The ladder sides should not stick up above the manhole in day city arrival") under the street
+    // the rails stop at the collar, as a real manhole's do; in the sewer they run on up the neck
+    AddLadder(S, P(0.f, -20.5f, Land), FVector(0, -1, 0), O.Z, P(0.f, 60.f, 0.f), true, bDayCity ? -3.f : 90.f);
     // the light: the day's down the hole, a caged lamp in the notch; a pipe up the corner
     AddColorLamp(P(0.f, HoleY - 40.f, -110.f), FLinearColor(.75f, .82f, 1.f), 14.f, 600.f);
     AddLamp(P(-Hx + 40.f, Sh - 120.f, Floor + 600.f), 60.f, 900.f, false);
@@ -1354,8 +1354,8 @@ void ACitySetting::BuildManhole(FMapSurf& S, FMapSurf& Look, const FVector& O, b
 // the manhole (the shaft's maintenance ladder has rusted away below 3.8 m: it can be climbed down, not up). Through a door
 // in the reach's north wall: an overflow culvert 1.8 m wide whose floor has fallen into the Astral in three places (chained
 // wall runs, as the temple's pit gallery); a steam main along a low corridor whose split pipes vent scalding steam across
-// it on a beat (the temple's fire jets); a catwalk over the Astral under a gantry where broken dredge buckets swing across
-// on their chains (its axes); sluice gates that slam down to 38 cm and hang there (roll under, or pass while they are up:
+// it on a beat (the temple's fire jets); a catwalk over the Astral (2026-12-12: its swinging dredge buckets removed, the user
+// found them out of place); sluice gates that slam down to 38 cm and hang there (roll under, or pass while they are up:
 // its saws); a 1 m chimney up 9.7 m (wall jumps) to the landing's new east opening.
 // ======================================================================================================================
 
@@ -1372,8 +1372,6 @@ namespace
     constexpr FRunPit RunPits[] = {{7800.f, 8020.f}, {8250.f, 8710.f}, {9110.f, 9280.f}};
     constexpr float VentX[] = {16350.f, 16750.f, 17100.f, 17450.f, 17750.f};
     constexpr float VentPeriod = 2.6f, VentWarn = .6f, VentBurn = 1.1f;
-    constexpr float SwingY[] = {9080.f, 8840.f, 8640.f};
-    constexpr float SwingArm = 300.f, SwingAmp = 42.f, SwingPeriod = 2.3f;
     constexpr float GateY[] = {8380.f, 8130.f};
     constexpr float GatePeriod = 3.1f, GateUp = 1.4f, GateDrop = .2f, GateHold = 1.f, GateLow = 38.f, GateHigh = 240.f;
 }
@@ -1385,6 +1383,8 @@ void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
     using namespace City;
     const float Bot = RunZ - 800.f, Top = RunZ + RunH;
     int32 Lights = 0;
+    // (2026-12-12, the user: "slightly increase lighting in this area") every lamp here half as bright again, reaching further
+    auto RunLamp = [this](const FVector& P, const FLinearColor& C, float I, float R) { AddColorLamp(P, C, I * 1.5f, R * 1.2f); };
     // ---- leg 1, the culvert (north from the reach's door): its walls down into the Astral, its floor in pieces
     Block(S, FVector(L1X0 - 40.f, L1Y0, Bot), FVector(L1X0, L2Y1 + 40.f, Top), OldBrick);                    // west (on round the corner)
     Block(S, FVector(L1X1, L1Y0, Bot), FVector(L1X1 + 40.f, L2Y0, Top), OldBrick);                           // east
@@ -1403,9 +1403,9 @@ void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
     Block(S, FVector(L1X0 - 40.f, L1Y0 - 40.f, Top), FVector(L1X1 + 40.f, L2Y0, Top + 40.f), WDark);
     // the culvert's bands of brick and its drip-stains; two caged lamps
     for (float Y = L1Y0 + 200.f; Y < L1Y1; Y += 400.f) Block(Look, FVector(L1X0, Y, Top - 30.f), FVector(L1X1, Y + 30.f, Top), OldBrick);
-    AddColorLamp(FVector((L1X0 + L1X1) * .5f, 7700.f, Top - 40.f), FLinearColor(1.f, .78f, .5f), 26.f, 900.f); ++Lights;
-    AddColorLamp(FVector((L1X0 + L1X1) * .5f, 8850.f, Top - 40.f), FLinearColor(1.f, .78f, .5f), 26.f, 900.f); ++Lights;
-    for (const FRunPit& Pt : RunPits) { AddColorLamp(FVector((L1X0 + L1X1) * .5f, (Pt.Y0 + Pt.Y1) * .5f, RunZ - 300.f), FLinearColor(.35f, .55f, 1.f), 30.f, 700.f); ++Lights; }
+    RunLamp(FVector((L1X0 + L1X1) * .5f, 7700.f, Top - 40.f), FLinearColor(1.f, .78f, .5f), 26.f, 900.f); ++Lights;
+    RunLamp(FVector((L1X0 + L1X1) * .5f, 8850.f, Top - 40.f), FLinearColor(1.f, .78f, .5f), 26.f, 900.f); ++Lights;
+    for (const FRunPit& Pt : RunPits) { RunLamp(FVector((L1X0 + L1X1) * .5f, (Pt.Y0 + Pt.Y1) * .5f, RunZ - 300.f), FLinearColor(.35f, .55f, 1.f), 30.f, 700.f); ++Lights; }
 
     // ---- leg 2, the steam main (east): its walls, the big pipes along the south wall, the vents' split stubs
     Block(S, FVector(L1X1, L2Y0 - 40.f, Bot), FVector(L3X0, L2Y0, Top), OldBrick);                           // south
@@ -1427,7 +1427,7 @@ void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
         // scalded, the walls stained round it
         Look.Face(FVector(VentX[I] - 70.f, Wy + Out * 1.f, RunZ + 5.f), FVector(VentX[I] - 70.f, Wy + Out * 1.f, RunZ + 160.f), FVector(VentX[I] + 70.f, Wy + Out * 1.f, RunZ + 160.f), FVector(VentX[I] + 70.f, Wy + Out * 1.f, RunZ + 5.f), FVector(0, Out, 0), K(KRender, .5f, .47f, .4f));
     }
-    for (const float X : {16550.f, 17300.f}) { AddColorLamp(FVector(X, (L2Y0 + L2Y1) * .5f, Top - 40.f), FLinearColor(1.f, .7f, .45f), 24.f, 900.f); ++Lights; }
+    for (const float X : {16550.f, 17300.f}) { RunLamp(FVector(X, (L2Y0 + L2Y1) * .5f, Top - 40.f), FLinearColor(1.f, .7f, .45f), 24.f, 900.f); ++Lights; }
 
     // ---- leg 3 (south): the gantry hall over the Astral with its catwalk, then the gate passage
     Block(S, FVector(ChX1, ChY1 + 40.f, Bot), FVector(L3X0, L2Y0 - 40.f, Top), OldBrick);                    // west (north of the chimney; its own walls and door below)
@@ -1440,24 +1440,9 @@ void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
     for (float Y = CatY0 + 6.f; Y < L2Y0; Y += 18.f) Bar(Look, FVector(CatX0, Y, RunZ + .5f), FVector(CatX1, Y, RunZ + .5f), 2.f, Rust);
     for (float Y = CatY0 + 120.f; Y < L2Y0; Y += 300.f) Bar(S, FVector((CatX0 + CatX1) * .5f, Y, RunZ - 600.f), FVector((CatX0 + CatX1) * .5f, Y, RunZ - 10.f), 12.f, Rust);   // its legs
     Block(S, FVector(L3X0, L3Y0, Bot), FVector(L3X1, CatY0, RunZ), WConc);                                   // the gate passage's floor
-    // the gantry: a beam along the hall under the roof on brackets, the buckets' pivots on it
-    Bar(Look, FVector((CatX0 + CatX1) * .5f, CatY0, Top - 18.f), FVector((CatX0 + CatX1) * .5f, L2Y0, Top - 18.f), 22.f, WYellow);
-    for (int32 I = 0; I < UE_ARRAY_COUNT(SwingY); ++I)
-    {
-        FMapSurf B;
-        // the chain (links as short bars) and a dented iron dredge bucket with its teeth, swinging across the catwalk
-        for (float Z = 0.f; Z > -SwingArm + 60.f; Z -= 18.f) Bar(B, FVector(0, (int32(Z / 18.f) % 2) * 3.f, Z), FVector(0, (int32(Z / 18.f) % 2) * 3.f, Z - 16.f), 4.f, Iron);
-        Block(B, FVector(-34.f, -40.f, -SwingArm - 40.f), FVector(34.f, 40.f, -SwingArm + 30.f), Rust);
-        Block(B, FVector(-38.f, -44.f, -SwingArm + 22.f), FVector(38.f, 44.f, -SwingArm + 32.f), Iron);
-        for (float Y = -36.f; Y <= 36.f; Y += 18.f) Bar(B, FVector(-30.f, Y, -SwingArm - 40.f), FVector(-30.f, Y, -SwingArm - 62.f), 5.f, Iron);
-        Bar(B, FVector(0, -40.f, -SwingArm + 30.f), FVector(0, 0, -SwingArm + 62.f), 3.f, Iron); Bar(B, FVector(0, 40.f, -SwingArm + 30.f), FVector(0, 0, -SwingArm + 62.f), 3.f, Iron);
-        FRunSwing Sw; Sw.Pivot = FVector((CatX0 + CatX1) * .5f, SwingY[I], Top - 30.f); Sw.Offset = I * .77f;
-        Sw.Mesh = Emit(*FString::Printf(TEXT("CitySewerRunSwing%d"), I), B, StreetMid ? static_cast<UMaterialInterface*>(StreetMid) : Street, false, true);
-        if (Sw.Mesh) Sw.Mesh->SetRelativeLocation(Sw.Pivot);
-        RunSwings.Add(Sw);
-    }
-    AddColorLamp(FVector(L3X1 - 30.f, 8900.f, Top - 60.f), FLinearColor(1.f, .75f, .5f), 30.f, 1100.f); ++Lights;
-    AddColorLamp(FVector((CatX0 + CatX1) * .5f, 8900.f, RunZ - 350.f), FLinearColor(.35f, .55f, 1.f), 40.f, 900.f); ++Lights;
+    // (2026-12-12, the user: "remove the swinging thing it feels too thematically out of place") no gantry, no buckets
+    RunLamp(FVector(L3X1 - 30.f, 8900.f, Top - 60.f), FLinearColor(1.f, .75f, .5f), 30.f, 1100.f); ++Lights;
+    RunLamp(FVector((CatX0 + CatX1) * .5f, 8900.f, RunZ - 350.f), FLinearColor(.35f, .55f, 1.f), 40.f, 900.f); ++Lights;
     // the sluice gates: guide channels in both walls, the gate (riveted plate, ribs, a toothed bottom edge, hazard paint)
     for (int32 I = 0; I < UE_ARRAY_COUNT(GateY); ++I)
     {
@@ -1471,7 +1456,7 @@ void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
         if (Gt.Mesh) Gt.Mesh->SetRelativeLocation(FVector((L3X0 + L3X1) * .5f, Gt.Y, RunZ + GateHigh));
         RunGates.Add(Gt);
     }
-    AddColorLamp(FVector((L3X0 + L3X1) * .5f, 8250.f, Top - 40.f), FLinearColor(1.f, .55f, .3f), 22.f, 800.f); ++Lights;
+    RunLamp(FVector((L3X0 + L3X1) * .5f, 8250.f, Top - 40.f), FLinearColor(1.f, .55f, .3f), 22.f, 800.f); ++Lights;
 
     // ---- the chimney: from the gate passage's end through a low door west into a 1 m slot between the landing's east wall
     // and this wall, 9.7 m up to the landing's east opening (its sill the lip)
@@ -1484,7 +1469,7 @@ void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
     Block(S, FVector(ChX0, ChY1, Bot), FVector(ChX1, ChY1 + 40.f, LidZ + 20.f), OldBrick);
     Block(S, FVector(ChX0, ChY0, Bot), FVector(ChX1, ChY1, RunZ), WConc);                                    // its floor
     Block(S, FVector(ChX0 - 40.f, ChY0 - 40.f, LidZ + 20.f), FVector(ChX1 + 40.f, ChY1 + 40.f, LidZ + 60.f), WDark);   // its roof
-    AddColorLamp(FVector(ChX1 - 20.f, (ChY0 + ChY1) * .5f, RunZ + 500.f), FLinearColor(1.f, .75f, .5f), 18.f, 700.f); ++Lights;
+    RunLamp(FVector(ChX1 - 20.f, (ChY0 + ChY1) * .5f, RunZ + 500.f), FLinearColor(1.f, .75f, .5f), 18.f, 700.f); ++Lights;
     // rungs long gone: their stubs in the wall
     for (float Z = RunZ + 120.f; Z < LandingZ; Z += 90.f) Bar(Look, FVector(ChX1 - 1.f, ChY0 + 40.f, Z), FVector(ChX1 - 8.f, ChY0 + 40.f, Z - 4.f), 3.f, Rust);
 
@@ -1510,12 +1495,12 @@ void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
     Add(SewerRunChimneyFoot());
     Add(FVector(17560.f, ClimbY, LandingZ), 3, FVector(-1, 0, 0));
     Add(FVector(17450.f, 7860.f, LandingZ));
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RUN pits=%d vents=%d swings=%d gates=%d lights=%d route=%d"), int32(UE_ARRAY_COUNT(RunPits)), RunVents.Num(), RunSwings.Num(), RunGates.Num(), Lights, SewerRunRoute.Num());
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RUN pits=%d vents=%d gates=%d lights=%d route=%d"), int32(UE_ARRAY_COUNT(RunPits)), RunVents.Num(), RunGates.Num(), Lights, SewerRunRoute.Num());
 }
 
 void ACitySetting::TickSewerRun(float Dt)
 {
-    if (!RunVents.Num() && !RunSwings.Num() && !RunGates.Num()) return;
+    if (!RunVents.Num() && !RunGates.Num()) return;
     if (!bRunPaused) RunClock += Dt;
     AChuckCharacter* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
     const FVector L = Chuck ? CityLocal(Chuck->GetActorLocation()) : FVector(0, 0, 1e9f);
@@ -1536,23 +1521,6 @@ void ACitySetting::TickSewerRun(float Dt)
         if (Chuck && bBurn && RunHitWait <= 0.f && FMath::Abs(L.X - V.Nozzle.X) < 55.f && L.Y > L2Y0 && L.Y < L2Y1 && Feet < RunZ + 150.f && Feet > RunZ - 40.f)
             if (Chuck->TakeBite(Chuck->GetActorLocation() - V.Dir * 60.f, 1))
             { ++RunSteamHits; RunHitWait = .8f; UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RUN_STEAM sanity=%d at=%s"), Chuck->GetSanity(), *L.ToCompactString()); }
-    }
-    // the buckets
-    for (FRunSwing& Sw : RunSwings)
-    {
-        const float A = SwingAmp * FMath::Sin(2.f * PI * (RunClock + Sw.Offset) / SwingPeriod);
-        const float Rate = FMath::Cos(2.f * PI * (RunClock + Sw.Offset) / SwingPeriod);
-        const FQuat Q(FVector(0, 1, 0), FMath::DegreesToRadians(A));
-        if (Sw.Mesh) Sw.Mesh->SetRelativeRotation(Q);
-        const FVector Bob = Sw.Pivot + Q.RotateVector(FVector(0, 0, -SwingArm - 5.f));
-        if (Chuck && RunHitWait <= 0.f && FVector::Dist2D(L, Bob) < 58.f && FMath::Abs(static_cast<float>(L.Z - Bob.Z)) < 75.f)
-        {
-            const FVector Push = Q.RotateVector(FVector(Rate >= 0.f ? -1.f : 1.f, 0, 0)).GetSafeNormal2D();
-            Chuck->TakeBite(Chuck->GetActorLocation() - Push * 60.f, 1, false, true);
-            Chuck->Blasted(Chuck->GetActorLocation() - Push * 60.f, 520.f, 260.f);
-            ++RunSwingHits; RunHitWait = 1.f;
-            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RUN_SWING sanity=%d at=%s"), Chuck->GetSanity(), *L.ToCompactString());
-        }
     }
     // the gates: up, slam down to 38 cm, hang, rise
     for (FRunGate& G : RunGates)

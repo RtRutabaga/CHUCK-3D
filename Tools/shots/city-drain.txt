@@ -1,0 +1,10 @@
+# The sewer's storm drain after the user's notes of 2026-12-12: lighter, no bucket, the Astral's stars back in the pits.
+# Tools/Take-Shots.ps1 Tools/shots/city-drain.txt
+at CitySewerDrain
+origin city
+wait 8
+fov 70
+shot DrainPits 15910 7650 -1120  15910 8600 -1350
+shot DrainPitDown 15910 8200 -1180  15910 8450 -2200
+shot DrainSteam 15990 9450 -1130  17500 9450 -1280
+shot DrainCatwalk 17965 9600 -1100  17965 8300 -1280

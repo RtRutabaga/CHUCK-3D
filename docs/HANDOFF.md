@@ -77,7 +77,21 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
     dredge buckets over a catwalk, sluice gates to roll under, a 9.7 m wall-jump chimney to the manhole's landing; spot
     City Sewer Storm Drain); the shaft's ladder rusted away at its foot, so the drain is the way up; eight people and
     cigarettes in the day city. Verify step `citySewerRun`.
-  - **Not yet built:** day city D5-D6 and their summits, traffic, Animal Control and police by day.
+  - **Day traffic and fixes (December 12, afternoon):** D1 has four lanes of traffic (`CityTraffic.cpp`, the highway's
+    cars generalised: lanes along X or Y), driving on the right, dry-road sounds (`SFX_CarDry_00/01`, `SFX_BusDry_00`),
+    no beams; at D1's broken ends the cars drive down into the Astral and come up out of it. A hit throws him onto the
+    nearer sidewalk (off the trike first if he is on it). Fixes: his paws let go of the trike's grip pose after he gets
+    off; the day manhole's ladder rails stop at the collar; the square round the manhole matches the paving and its
+    walls no longer share a face with its top. Verify `cityTraffic` now needs the day lanes too.
+  - **Sewer notes, crane leap, D6 slice 1 (December 12, evening):** the storm drain has six more respawn spots (each death
+    respawns on its own stretch), no swinging bucket, brighter lamps, no sludge on the lone pillar, and the rusted
+    ladder starts 6.5 m up; the Astral's stars are back (`M_AstralDepth` lost them to float precision 23 km out). The
+    crane's counter-jib is a railed walk; a golden leaf on its deck gives a long leap off its end east across the Astral
+    onto D6's landing building (without the leaf he falls short). D6 slice 1: the collided street, breaches into the
+    Astral, Astral blocks, Chult's ground through the asphalt. Trial `-ChuckEscapeLeap` (`-ChuckLeapNoLeaf`), Verify
+    step `cityCraneLeap`.
+  - **Not yet built:** D5, D6's raptors, businessmen, dinosaur, police and tear, the summits there, traffic on D2,
+    Animal Control and police by day.
   - Package verified (`Local/verify-package-20261210-014204.log`: 59 steps, CHUCK_PACKAGE_VERIFIED_ALL; phleg passed
     on its retry) and promoted as **SewerCanal**. Not played by hand. See
     [agent-handoffs/CLAUDE.md](agent-handoffs/CLAUDE.md).

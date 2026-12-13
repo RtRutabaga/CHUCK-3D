@@ -434,12 +434,12 @@ namespace
     }
 }
 
-void ACitySetting::AddLadder(FMapSurf& S, const FVector& Foot, const FVector& Out, float Top, const FVector& Lip, bool bRegister)
+void ACitySetting::AddLadder(FMapSurf& S, const FVector& Foot, const FVector& Out, float Top, const FVector& Lip, bool bRegister, float RailOver)
 {
-    // Iron rails and rungs against what it climbs (its line 20 cm out from them), from the floor at Foot to 90 cm over Top.
+    // Iron rails and rungs against what it climbs (its line 20 cm out from them), from the floor at Foot to RailOver (90 cm) over Top.
     const FVector Line = Foot - Out * 20.5f;
     const FVector Side = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
-    const float Z0 = static_cast<float>(Foot.Z), Z1 = Top + 90.f;
+    const float Z0 = static_cast<float>(Foot.Z), Z1 = Top + RailOver;
     for (const float Sd : {-22.f, 22.f}) Bar(S, FVector(Line.X, Line.Y, Z0) + Side * Sd, FVector(Line.X, Line.Y, Z1) + Side * Sd, 4.f, Iron);
     for (float Z = Z0 + 28.f; Z < Top + 10.f; Z += 28.f) Bar(S, FVector(Line.X, Line.Y, Z) - Side * 22.f, FVector(Line.X, Line.Y, Z) + Side * 22.f, 3.f, Iron);
     if (!bRegister) return;
@@ -1297,11 +1297,20 @@ const TArray<FCitySpot>& CitySpots()
         // (2026-12-10) S4's: inside the alligator's reach, on its landing by the cistern's passage
         {TEXT("CitySewerReach"), TEXT("City Sewer Reach"), FVector(12800.f, 5200.f, -1300.f), 0.f},
         {TEXT("CitySewerDrain"), TEXT("City Sewer Storm Drain"), FVector(15910.f, 7250.f, -1300.f), 90.f},   // (2026-12-12) at its door
+        // (2026-12-12, the user: "add more spawn points to make it a bit more merciful") one past each stage of the drain:
+        // after the first break, before the last, the steam main, the catwalk, the gates, the chimney's foot
+        {TEXT("CitySewerDrainPits"), TEXT("City Sewer Drain Culvert"), FVector(15910.f, 8135.f, -1300.f), 90.f},
+        {TEXT("CitySewerDrainLast"), TEXT("City Sewer Drain Last Break"), FVector(15910.f, 8910.f, -1300.f), 90.f},
+        {TEXT("CitySewerDrainSteam"), TEXT("City Sewer Steam Main"), FVector(15950.f, 9450.f, -1300.f), 0.f},
+        {TEXT("CitySewerDrainCatwalk"), TEXT("City Sewer Catwalk"), FVector(17965.f, 9450.f, -1300.f), -90.f},
+        {TEXT("CitySewerDrainGates"), TEXT("City Sewer Sluice Gates"), FVector(17965.f, 8490.f, -1300.f), -90.f},
+        {TEXT("CitySewerDrainChimney"), TEXT("City Sewer Chimney"), FVector(17690.f, 7925.f, -1300.f), 180.f},
         // (2026-12-10) the day city's (CityDay.cpp): D1, by the manhole he climbs out of
         {TEXT("CityDayAvenue"), TEXT("City Day Avenue"), DayAt + DaySpotAt, 0.f},
         {TEXT("CityDayPlaza"), TEXT("City Day Plaza"), DayAt + DayPlazaSpot, 90.f},   // (2026-12-11) D3, south of the fountain
         {TEXT("CityDayQuarter"), TEXT("City Day Scaffolds"), DayAt + DayQuarterSpot, 0.f},   // (2026-12-11) D4, in its lane
         {TEXT("CityDaySite"), TEXT("City Day Building Site"), DayAt + DaySiteSpot, 0.f},   // (2026-12-12) across the party walls
+        {TEXT("CityDayCollided"), TEXT("City Collided Street"), DayAt + DayCollidedSpot, 0.f},   // (2026-12-12) D6, below the landing building
     };
     return Spots;
 }
@@ -1326,12 +1335,26 @@ FVector CityRespawn(const FVector& World)
     {
         // (2026-12-12) only from the spots on his side of the chasm before the building site (no crossing it by dying), and
         // never a summit's (high: no climb skipped)
+        // (2026-12-12) three sides now: the avenue's, the building site's, and D6's past the Astral (the crane's leap): a fall
+        // short of D6's landing building comes down west of it, so back at the site
+        auto Side = [](float X) { return X > D6X0 - 50.f ? 2 : X > SiteX0 - 100.f ? 1 : 0; };
         int32 Near = CitySpotOf(TEXT("CityDayAvenue")); double NearD = 1e30;
-        const bool bSite = L.X - DayAt.X > SiteX0 - 100.f;
+        const int32 Mine = Side(static_cast<float>(L.X - DayAt.X));
         for (int32 I = 0; I < Every.Num(); ++I)
-            if (InCityDay(CityWorld(Every[I].At)) && (Every[I].At.X - DayAt.X > SiteX0 - 100.f) == bSite && Every[I].At.Z < 500.f)
+            if (InCityDay(CityWorld(Every[I].At)) && Side(static_cast<float>(Every[I].At.X - DayAt.X)) == Mine && Every[I].At.Z < 500.f)
             { const double D = FVector::DistSquared2D(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
         return CitySpotWorld(Near);
+    }
+    // (2026-12-12) in the storm drain (CitySewer.cpp BuildSewerRun), at its floor or under it: the spot of the stage he died
+    // in, never one past a stage he has not crossed (the nearest could be over the next break)
+    if (L.X > 15700.f && L.X < 18250.f && L.Y > 7450.f && L.Y < 9700.f && L.Z < -1050.f)
+    {
+        const TCHAR* Key = nullptr;
+        if (L.X < 16040.f && L.Y < 9300.f) Key = L.Y < 8060.f ? TEXT("CitySewerDrain") : L.Y < 8730.f ? TEXT("CitySewerDrainPits") : TEXT("CitySewerDrainLast");
+        else if (L.Y >= 9300.f) Key = L.X < 17780.f ? TEXT("CitySewerDrainSteam") : TEXT("CitySewerDrainCatwalk");
+        else if (L.X >= 17780.f) Key = L.Y < 8550.f ? TEXT("CitySewerDrainGates") : TEXT("CitySewerDrainCatwalk");
+        else if (L.X > 17620.f && L.Y > 7650.f && L.Y < 8050.f) Key = TEXT("CitySewerDrainChimney");
+        if (Key) return CitySpotWorld(CitySpotOf(Key));
     }
     // (2026-12-09) in the sewer: its nearest spot (they lie along its one way through)
     if (InCitySewer(World) || UnderCitySewer(World))   // (2026-12-10: or fallen out of it into the Astral under the cistern)
@@ -1340,7 +1363,10 @@ FVector CityRespawn(const FVector& World)
         // (the reach's spot only for the reach: a fall at the cistern's exit ledge goes back to the cistern's door)
         const int32 ReachSpot = CitySpotOf(TEXT("CitySewerReach"));
         for (int32 I = 0; I < Every.Num(); ++I)
+        {
+            { const FString K(Every[I].Key); if (K.StartsWith(TEXT("CitySewerDrain")) && K.Len() > 14) continue; }   // (the drain's own, above)
             if (Every[I].At.Z < -200.f && (I != ReachSpot || L.X > 12400.f)) { const double D = FVector::DistSquared(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
+        }
         return CitySpotWorld(Near);
     }
     if (L.X > HwyX1) return CitySpotWorld(CitySpotOf(TEXT("CitySewerWorks")));
@@ -1590,6 +1616,7 @@ void ACitySetting::Tick(float DeltaSeconds)
     TickSludge(FMath::Min(DeltaSeconds, .1f));
     TickSteam(FMath::Min(DeltaSeconds, .1f));
     TickSewerRun(FMath::Min(DeltaSeconds, .1f));
+    TickCraneLeap(FMath::Min(DeltaSeconds, .1f));
     TickDay(FMath::Min(DeltaSeconds, .1f));
 }
 

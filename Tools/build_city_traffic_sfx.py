@@ -7,6 +7,7 @@ python Tools/build_city_traffic_sfx.py  -> SourceAssets/Audio/SFX/City/SFX_*.wav
   SFX_CarWet_00/01  3 s seamless loops: tyres on a wet road (spray hiss over a low road roar) and a petrol engine's hum.
                     CityTraffic plays them on the nearest cars, with Doppler from their speed toward him.
   SFX_BusWet_00     3 s seamless loop: the same, heavier, with a diesel's slow throb.
+  SFX_CarDry_00/01, SFX_BusDry_00  (2026-12-12) the same on the day city's dry avenue: little spray, more tyre roar.
   SFX_CarHit_00     the hit: a body thump, a crumple of plastic and a metallic ring.
 """
 import math
@@ -61,6 +62,10 @@ def loop(seconds, seed, engine_hz, throb_hz, hiss, roar, engine, harmonics):
 write('SFX_CarWet_00', loop(3., 11, 58., 0., 1., .55, .14, [(1, 1.), (2, .5), (3, .3), (4, .2)]), .7)
 write('SFX_CarWet_01', loop(3., 12, 71., 0., 1.1, .5, .12, [(1, 1.), (2, .6), (4, .25), (6, .1)]), .7)
 write('SFX_BusWet_00', loop(3., 13, 31., 4.5, .9, .8, .35, [(1, 1.), (2, .7), (3, .5), (5, .3), (7, .15)]), .8)
+# (2026-12-12) the day's dry road: the spray down to a whisper of tread, the roar and the engine up
+write('SFX_CarDry_00', loop(3., 21, 58., 0., .12, .8, .2, [(1, 1.), (2, .5), (3, .3), (4, .2)]), .7)
+write('SFX_CarDry_01', loop(3., 22, 71., 0., .14, .75, .18, [(1, 1.), (2, .6), (4, .25), (6, .1)]), .7)
+write('SFX_BusDry_00', loop(3., 23, 31., 4.5, .12, 1., .45, [(1, 1.), (2, .7), (3, .5), (5, .3), (7, .15)]), .8)
 
 
 def horn(f1, f2, seconds, seed):

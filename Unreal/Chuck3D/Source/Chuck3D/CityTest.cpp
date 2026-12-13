@@ -10,6 +10,7 @@
 #include "CityTrike.h"
 #include "ChuckAnimInstance.h"
 #include "CityTraffic.h"
+#include "ProceduralMeshComponent.h"
 #include "CityAwnings.h"
 #include "CigarettePickup.h"
 #include "CityThrow.h"
@@ -568,7 +569,9 @@ void ReviewCityTraffic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
     const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityHighway"));
     struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Hold0 = 0, Hits0 = 0, Horns0 = 0, Sanity0 = 0, Frames = 0, Lane = 2;
-                  bool bDone = false, bMoving = false, bHit = false, bThrown = false, bClear = false, bGaps = false; TArray<FVector> Pos0; ACameraActor* Cam = nullptr; };
+                  bool bDone = false, bMoving = false, bHit = false, bThrown = false, bClear = false, bGaps = false; TArray<FVector> Pos0; ACameraActor* Cam = nullptr;
+                  // (2026-12-12) the day avenue's lanes: moving, a car going down into the Astral, a hit on D1
+                  bool bDayMoving = false, bDayHit = false, bDayThrown = false, bDayClear = false, bDaySinks = false; int32 DayLane = INDEX_NONE; };
     auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
@@ -623,7 +626,7 @@ void ReviewCityTraffic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 for (int32 I = 0; I < Along.Num(); ++I)
                 {
                     const TPair<float, float>& Behind = Along[I], &Ahead = Along[(I + 1) % Along.Num()];
-                    float G = Ahead.Value - Behind.Key; if (G < 0) G += Tr->GetLoop();
+                    float G = Ahead.Value - Behind.Key; if (G < 0) G += Lanes[L].Loop;
                     MinG = FMath::Min(MinG, G); MaxG = FMath::Max(MaxG, G);
                 }
                 const float Sp = Lanes[L].Speed;
@@ -631,8 +634,15 @@ void ReviewCityTraffic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 Gaps += FString::Printf(TEXT(" L%d=%.1f-%.1fs"), L, MinG / Sp, MaxG / Sp);
             }
             W->bGaps = GoodLanes == Lanes.Num();
+            {
+                // (2026-12-12) the day's cars moving along D1 (X), the night's along the highway (Y)
+                int32 DayMoved = 0, DayCars = 0;
+                for (int32 I = 0; I < Cars.Num(); ++I) if (Lanes[Cars[I].Lane].bDay) { ++DayCars; DayMoved += FMath::Abs(Cars[I].Pos.X - W->Pos0[I].X) > 300.f; }
+                W->bDayMoving = DayCars > 0 && DayMoved == DayCars;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_DAY lanes=%d vehicles=%d moved=%d"), Tr->GetDayLanes(), DayCars, DayMoved);
+            }
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_BUILT lanes=%d vehicles=%d moved=%d triangles=%d missing=%d gaps_ok=%d%s"), Lanes.Num(), Cars.Num(), Moved, Tr->GetTriangles(), Tr->GetMissing(), GoodLanes, *Gaps);
-            W->Failures += !W->bMoving || !W->bGaps || Tr->GetMissing() != 0 || Lanes.Num() != 8;
+            W->Failures += !W->bMoving || !W->bGaps || Tr->GetMissing() != 0 || Lanes.Num() - Tr->GetDayLanes() != 8 || Tr->GetDayLanes() != 4 || !W->bDayMoving;
             Look(FVector(17050.f, 1500.f, 420.f), FVector(19200.f, 7500.f, 40.f));
             W->Phase = 2; W->StepAt = Now; return;
         }
@@ -682,7 +692,7 @@ void ReviewCityTraffic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 for (const auto& C : Cars)
                     bInside |= FMath::Abs(L.X - C.Pos.X) < C.HalfW && FMath::Abs(L.Y - C.Pos.Y) < C.Len * .5f;
                 const float LaneX = Tr->GetLanes()[W->Lane].X;
-                bool bInLane = false; for (const auto& Ln : Tr->GetLanes()) bInLane |= FMath::Abs(L.X - Ln.X) < 150.f;
+                bool bInLane = false; for (const auto& Ln : Tr->GetLanes()) bInLane |= !Ln.bDay && FMath::Abs(L.X - Ln.X) < 150.f;
                 W->bClear = !bInside && !bInLane && FMath::Abs(L.X - LaneX) > 120.f && Chuck->GetCharacterMovement()->IsMovingOnGround() && !Chuck->IsThrown();
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_HIT_RESULT hit=%d thrown=%d sanity=%d->%d horns=%d clear=%d inside=%d at=%s gait=%s"),
                     W->bHit, W->bThrown, W->Sanity0, Chuck->GetSanity(), Tr->GetHorns() - W->Horns0, W->bClear, bInside, *L.ToCompactString(), Chuck->GetGaitName());
@@ -699,7 +709,72 @@ void ReviewCityTraffic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (T < 4.1) return;
             const float Fps = W->Frames / 4.f;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_FPS fps=%.0f"), Fps);
-            Quit(FString::Printf(TEXT("lanes=%d vehicles=%d moving=%d gaps=%d hit=%d thrown=%d clear=%d"), Tr->GetLanes().Num(), Cars.Num(), W->bMoving, W->bGaps, W->bHit, W->bThrown, W->bClear));
+            W->Phase = 9; W->StepAt = Now; W->Hold0 = 0; return;
+        }
+        // (2026-12-12) The day avenue: down D1 from the manhole's sidewalk; a car going down into the Astral at D1's east end;
+        // then he stands in an eastbound lane ahead of a car coming, and is thrown onto the south sidewalk.
+        const FVector Dy0 = DayAt;
+        if (W->Phase == 9)
+        {
+            if (T < .1) { Chuck->ResetAtLocation(CityWorld(DayAt + FVector(-5600.f, -1300.f, CurbH + 40.f))); return; }
+            Look(Dy0 + FVector(-6400.f, -1500.f, 260.f), Dy0 + FVector(0.f, 0.f, 80.f));
+            if (T < 1.5) return;
+            Shot(TEXT("Traffic_DayAvenue")); W->Hold = 3; W->Phase = 10; W->StepAt = Now; return;
+        }
+        if (W->Phase == 10)   // an eastbound car at D1's east end, going down
+        {
+            int32 Best = INDEX_NONE;
+            for (int32 I = 0; I < Cars.Num(); ++I)
+            {
+                const ACityTraffic::FLane& Ln = Tr->GetLanes()[Cars[I].Lane];
+                const float Past = static_cast<float>(Cars[I].Pos.X - (DayAt.X + D1X1));
+                if (Ln.bDay && Ln.Dir > 0 && Past > 250.f && Past < 700.f) { Best = I; break; }
+            }
+            if (Best == INDEX_NONE) { if (T > 40.0) { W->Phase = 12; W->StepAt = Now; } return; }
+            const FVector C = Cars[Best].Pos;
+            W->bDaySinks = C.Z < -100.f && Cars[Best].Mesh->IsVisible();
+            Look(Dy0 + FVector(D1X1 - 1500.f, 300.f, 220.f), C + FVector(0, 0, 40.f));   // (from the avenue, behind it)
+            if (++W->Hold0 < 6) return;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_DAY_SINK car=%d z=%.0f pitch=%.0f"), Best, C.Z, Cars[Best].Mesh->GetRelativeRotation().Pitch);
+            Shot(TEXT("Traffic_DayAstral")); W->Hold = 3; W->Phase = 11; W->StepAt = Now; return;
+        }
+        if (W->Phase == 11)   // in D1's eastbound kerb lane, 8 m ahead of its next car
+        {
+            if (PC) PC->SetViewTarget(Chuck);
+            int32 Next = INDEX_NONE;
+            for (int32 I = 0; I < Cars.Num(); ++I)
+            {
+                const ACityTraffic::FLane& Ln = Tr->GetLanes()[Cars[I].Lane];
+                if (!Ln.bDay || Ln.Dir < 0 || Ln.X > DayAt.Y - 500.f) continue;
+                const float Ahead = static_cast<float>(Cars[I].Pos.X - DayAt.X) + Cars[I].Len * .5f + 800.f;
+                if (Ahead > D1X0 + 1500.f && Ahead < D1X1 - 4000.f && FMath::Abs(Ahead - DayManhole.X) > 600.f && FMath::Abs(Ahead) > 1800.f) { Next = I; W->DayLane = Cars[I].Lane; break; }
+            }
+            if (Next == INDEX_NONE) { if (T > 20.0) { W->Failures++; Quit(TEXT("day_hit_setup=0")); } return; }
+            const ACityTraffic::FCar& C = Cars[Next];
+            Chuck->SetSanity(AChuckCharacter::MaxSanity);
+            Chuck->ResetAtLocation(CityWorld(FVector(C.Pos.X + C.Len * .5f + 800.f, Tr->GetLanes()[W->DayLane].X, 36.65f + 1.f)));
+            Chuck->SetActorRotation(FRotator(0, 90.f, 0)); Chuck->Recenter();
+            W->Hits0 = Tr->GetHits(); W->Sanity0 = Chuck->GetSanity();
+            W->Phase = 12; W->StepAt = Now; W->bDayHit = false; return;
+        }
+        if (W->Phase == 12)
+        {
+            if (W->DayLane != INDEX_NONE && !W->bDayHit && Tr->GetHits() > W->Hits0) { W->bDayHit = true; W->StepAt = Now; return; }
+            if (W->bDayHit)
+            {
+                W->bDayThrown |= Chuck->IsThrown();
+                if (T > .25 && T < .3) Shot(TEXT("Traffic_DayHit"));
+                if (T < 3.5) return;
+                const FVector L = CityLocal(Chuck->GetActorLocation()) - DayAt;
+                W->bDayClear = FMath::Abs(L.Y) > DRoadHalf && Chuck->GetCharacterMovement()->IsMovingOnGround() && !Chuck->IsThrown();
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRAFFIC_DAY_HIT_RESULT hit=1 thrown=%d sanity=%d->%d clear=%d at=%s gait=%s"),
+                    W->bDayThrown, W->Sanity0, Chuck->GetSanity(), W->bDayClear, *L.ToCompactString(), Chuck->GetGaitName());
+            }
+            else if (T < 6.0 && W->DayLane != INDEX_NONE) return;
+            W->Failures += !(W->bDayHit && W->bDayThrown && W->bDayClear && W->bDaySinks && Chuck->GetSanity() <= W->Sanity0 - 2);
+            Quit(FString::Printf(TEXT("lanes=%d vehicles=%d moving=%d gaps=%d hit=%d thrown=%d clear=%d day_lanes=%d day_moving=%d day_sinks=%d day_hit=%d day_thrown=%d day_clear=%d"),
+                Tr->GetLanes().Num() - Tr->GetDayLanes(), Cars.Num(), W->bMoving, W->bGaps, W->bHit, W->bThrown, W->bClear,
+                Tr->GetDayLanes(), W->bDayMoving, W->bDaySinks, W->bDayHit, W->bDayThrown, W->bDayClear));
         }
     }, 1.f / 60.f, true);
 }
@@ -1317,9 +1392,11 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     // (2026-12-12) -ChuckEscapeSewer: the storm drain's run from the reach to the manhole's landing (traps held still), then
     // each trap tried on him: a steam jet, a bucket, a gate standing, a gate rolled under
     const bool bSewerRun = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeSewer"));
-    const bool bStarted = Mode && Mode->StartFromMenu(bSewerRun ? TEXT("CitySewerDrain") : bDayRoutes ? TEXT("CityDayQuarter") : TEXT("CityArrival"));
-    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0, Sub = 0, Deaths0 = 0, Chains0 = 0, Probe = 0, Sanity0 = 0, Hits0 = 0, ProbeFails = 0; double KickAt = -1.0; bool bDone = false, bOn = false, bDay = false, bSewer = false; TArray<int32> Todo; TArray<TArray<ACitySetting::FEscapeStep>> Own; };
-    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted; W->bDay = bDayRoutes; W->bSewer = bSewerRun;
+    // (2026-12-12) -ChuckEscapeLeap: the crane's golden-leaf leap to D6 (on the leaf, off the counter-jib onto the roof)
+    const bool bLeapRun = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeLeap"));
+    const bool bStarted = Mode && Mode->StartFromMenu(bLeapRun ? TEXT("CityDaySite") : bSewerRun ? TEXT("CitySewerDrain") : bDayRoutes ? TEXT("CityDayQuarter") : TEXT("CityArrival"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0, Sub = 0, Deaths0 = 0, Chains0 = 0, Probe = 0, Sanity0 = 0, Hits0 = 0, ProbeFails = 0; double KickAt = -1.0; bool bDone = false, bOn = false, bDay = false, bSewer = false, bLeap = false; TArray<int32> Todo; TArray<TArray<ACitySetting::FEscapeStep>> Own; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted; W->bDay = bDayRoutes || bLeapRun; W->bSewer = bSewerRun; W->bLeap = bLeapRun;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
         if (W->bDone) return;
@@ -1335,19 +1412,34 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         };
         if (!S) { if (T > 10.0) { ++W->Failures; Quit(TEXT("city=0")); } return; }
         if (W->bSewer && !W->Own.Num()) { W->Own.Add(S->GetSewerRunRoute()); const_cast<ACitySetting*>(S)->bRunPaused = true; }
-        const TArray<TArray<ACitySetting::FEscapeStep>>& Routes = W->bSewer ? W->Own : W->bDay ? S->GetDayRoutes() : S->GetEscapeRoutes();
+        if (W->bLeap && !W->Own.Num()) W->Own.Add(S->GetCraneLeapRoute());
+        const TArray<TArray<ACitySetting::FEscapeStep>>& Routes = (W->bSewer || W->bLeap) ? W->Own : W->bDay ? S->GetDayRoutes() : S->GetEscapeRoutes();
         if (W->Phase == 9)   // (sewer) the traps on him, one by one
         {
             ACitySetting* M = const_cast<ACitySetting*>(S);
             struct FProbe { const TCHAR* Name; FVector At; FVector Face; bool bRoll; };
             const FProbe Probes[] = {{TEXT("steam"), FVector(16750.f, 9450.f, -1300.f), FVector(1, 0, 0), false},
-                                     {TEXT("swing"), FVector(17965.f, 8840.f, -1300.f), FVector(0, -1, 0), false},
                                      {TEXT("gate"), FVector(17965.f, 8380.f, -1300.f), FVector(0, -1, 0), false},
                                      {TEXT("gate_roll"), FVector(17965.f, 8450.f, -1300.f), FVector(0, -1, 0), true}};
-            const int32 Hits = M->RunSteamHits + M->RunSwingHits + M->RunGateHits;
+            const int32 Hits = M->RunSteamHits + M->RunGateHits;
             if (W->Probe >= int32(UE_ARRAY_COUNT(Probes)))
             {
-                Quit(FString::Printf(TEXT("done=1 probes_failed=%d steam=%d swing=%d gate=%d"), W->ProbeFails, M->RunSteamHits, M->RunSwingHits, M->RunGateHits));
+                // (2026-12-12) a death at each stage re-forms him at that stage's spot (falls under each break, the steam
+                // main, off the catwalk, at the gates, in the chimney), never past it
+                struct FDeath { FVector At; const TCHAR* Want; };
+                const FDeath Deaths[] = {{FVector(15910.f, 7900.f, -1800.f), TEXT("CitySewerDrain")}, {FVector(15910.f, 8480.f, -1800.f), TEXT("CitySewerDrainPits")},
+                                         {FVector(15910.f, 9200.f, -1800.f), TEXT("CitySewerDrainLast")}, {FVector(16750.f, 9450.f, -1300.f), TEXT("CitySewerDrainSteam")},
+                                         {FVector(17860.f, 9000.f, -1800.f), TEXT("CitySewerDrainCatwalk")}, {FVector(17965.f, 8380.f, -1300.f), TEXT("CitySewerDrainGates")},
+                                         {FVector(17690.f, 7850.f, -1250.f), TEXT("CitySewerDrainChimney")}};
+                int32 SpotsOk = 0;
+                for (const FDeath& D : Deaths)
+                {
+                    const bool bOk = FVector::Dist(CityRespawn(CityWorld(D.At)), CitySpotWorld(CitySpotOf(D.Want))) < 1.f;
+                    SpotsOk += bOk;
+                    if (!bOk) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RUN_SPOT_BAD at=%s want=%s got=%s"), *D.At.ToCompactString(), D.Want, *CityLocal(CityRespawn(CityWorld(D.At))).ToCompactString());
+                }
+                W->Failures += SpotsOk != int32(UE_ARRAY_COUNT(Deaths));
+                Quit(FString::Printf(TEXT("done=1 probes_failed=%d steam=%d gate=%d spots=%d/%d"), W->ProbeFails, M->RunSteamHits, M->RunGateHits, SpotsOk, int32(UE_ARRAY_COUNT(Deaths))));
                 return;
             }
             const FProbe& Pr = Probes[W->Probe];
@@ -1395,9 +1487,33 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         }
         if (W->Phase == 1)
         {
-            if (++W->Route >= W->Todo.Num()) { if (W->bSewer) { W->Phase = 9; W->Sub = 0; W->StepAt = Now; return; } Quit(TEXT("done=1")); return; }
+            if (++W->Route >= W->Todo.Num())
+            {
+                if (W->bSewer) { W->Phase = 9; W->Sub = 0; W->StepAt = Now; return; }
+                if (W->bLeap)
+                {
+                    const ACitySetting* Cs = S;
+                    if (FParse::Param(FCommandLine::Get(), TEXT("ChuckLeapNoLeaf")))
+                    {
+                        if (W->KickAt < 0.0) W->KickAt = Now;
+                        if (Now - W->KickAt < 3.0) { --W->Route; return; }   // (a moment for the respawn)
+                        // (no leaf) no boost: he falls short into the Astral and comes back on the building site's side
+                        const float Back = static_cast<float>((CityLocal(Chuck->GetActorLocation()) - City::DayAt).X);
+                        const bool bOk = Cs->CraneLeaps == 0 && Cs->CraneLandings == 0 && Chuck->GetFallDeaths() > W->Deaths0 && Back > City::SiteX0 - 200.f && Back < City::D6X0;
+                        W->Failures = W->Failures - (W->Tried - W->Reached) + !bOk;   // (the route is meant to fail)
+                        Quit(FString::Printf(TEXT("done=1 noleaf=1 ok=%d leaps=%d landings=%d back_x=%.0f"), bOk, Cs->CraneLeaps, Cs->CraneLandings, Back));
+                        return;
+                    }
+                    FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("CityDay/Collided_Landed.png"), true, false);
+                    W->Failures += !(Cs->CraneLeaps >= 1 && Cs->CraneLandings >= 1 && Cs->CraneLeaves >= 1);
+                    Quit(FString::Printf(TEXT("done=1 leaps=%d landings=%d leaves=%d"), Cs->CraneLeaps, Cs->CraneLandings, Cs->CraneLeaves));
+                    return;
+                }
+                Quit(TEXT("done=1")); return;
+            }
             const TArray<ACitySetting::FEscapeStep>& Way = Routes[W->Todo[W->Route]];
             Chuck->ResetAtLocation(CityWorld(Way[0].P) + FVector(0, 0, 36.65f)); Chuck->Recenter();
+            if (W->bLeap && !FParse::Param(FCommandLine::Get(), TEXT("ChuckLeapNoLeaf"))) Chuck->LockStamina(45.f);   // (as the deck's golden leaf gives)
             W->Step = 1; W->bOn = false; W->Sub = 0; W->Phase = 2; W->StepAt = Now; ++W->Tried;
             W->Deaths0 = Chuck->GetFallDeaths(); W->Chains0 = Chuck->GetWallChains();
             return;

@@ -3823,6 +3823,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     if (!IsSprinting() && SprintWeight < .01f) SprintWeight = 0;
 
     FChuckAnimParams& P = Anim->Params;
+    P.GripWeight = 0.f;   // (2026-12-12) off the tricycle the paws are his own again (the ride pose set it; this update never cleared it)
     P.ClipA = Clips[static_cast<int32>(Base)];
     P.TimeA = BaseTime;
     P.PeriodA = Period(Base);

@@ -2,6 +2,79 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 12 (evening) — Sewer run notes, the crane's golden-leaf leap, D6 slice 1 (Claude)
+
+- **Asked:** the user's sewer notes ("add more spawn points to make it a bit more merciful, remove the swinging thing it
+  feels too thematically out of place for our setting, slightly increase lighting in this area. also overall in the sewer
+  the astral sea lost its stars so add them back, and don't have green sludge on the isolated jump pillar"), then start
+  the heavily Astral-impacted region as a new section reached by the crane; the user chose "climb the crane, pick up a
+  golden leaf at the top, and use it for a long leap off the crane's arm across the Astral to the new section".
+- **Source:** `main` at e33002f0 plus the uncommitted DayTraffic round (above), committed together.
+- **Done:**
+  - Sewer (`CitySewer.cpp`, `CitySetting.cpp/.h`): six more spots along the storm drain (culvert, last break, steam main,
+    catwalk, sluice gates, chimney) and a drain branch in `CityRespawn` that picks the stretch he died on; the bucket
+    and its gantry are gone (`FRunSwing` removed); the run's lamps 1.5x brighter, 1.2x reach; the sludge ribbon off rest
+    C (the lone pillar); the rusted reach-shaft ladder's foot raised to 6.5 m (the user found it climbable from the floor,
+    skipping the drain). The Astral's stars: `M_AstralDepth` took its star offset from world position, about 23 km out
+    in the city, where float precision lost them; `create_sewer_cave_materials.py` now subtracts the city's (and Chult
+    canyon's) origin by Y band, rebuilt with `-ChuckAstralOnly`.
+  - The crane (`CityDay.cpp`): the counter-jib is a railed grate walk at the deck's level (with collision), out east to
+    its end over the Astral, the deck's east rail parted for it, the weights slung under it.
+  - The leaf and leap (`TickCraneLeap`): a golden leaf on the deck by the walk (another 2 s after he has none lit); off
+    the walk's end on the leaf, heading east at speed, he is given 750 cm/s forward and 450 up (the ship's foremast leap's
+    way), eased onto the landing roof when aimed near it. Without the leaf the jump is an ordinary one and falls short.
+  - D6 slice 1 (`BuildCollided`): `DayX1` to 40000; a street east of the site (road Y 8900-10300) between two rows; the
+    landing building (six floors, 26 m roof, fire escape down its front, its route a day route); two breaches into the
+    Astral (torn sides, Astral 6 m down); Astral blocks smashed into the fronts and hanging over the road; Chult's ground
+    heaved up through the asphalt (the fall's jungle floor, ferns, elephant ears, shrubs, mossy rocks, a tree, a palm);
+    the Astral sea round the island. Spot `CityDayCollided`; `CityRespawn` has three day sides (avenue, site, D6).
+  - Trials: `-ChuckEscapeLeap` (the leap, with `-ChuckLeapNoLeaf` the fall short); sewer run Phase 9 checks seven death
+    points respawn at their own spot. Verify: `citySewerRun` needs `spots=7/7` (no swings); `cityQuarter` at least six
+    routes; new step `cityCraneLeap`. Shot lists `Tools/shots/city-drain.txt`, `city-collided.txt`.
+- **Contract:** no rig, scale, clip or control change. The golden leaf's leap is a new rule only at the crane.
+- **Tests actually run (editor):** sewer run failures=0, route reached, probes ok, spots=7/7; leap: takeoff go=1, landed
+  on the roof (leaps=1 landings=1); no leaf: go=0, fell into the Astral, back at the site (x 15900); day routes 6/6
+  (the landing building's fire escape included); tour every spot pass (CityDayCollided included); toxic failures=0
+  29/29; gator failures=0; stills of the drain (stars back in the pits) and D6.
+- **Package:** `Builds/CraneLeapCandidate` verified: `CHUCK_PACKAGE_VERIFIED_ALL steps=67 retried=phleg` (`Local/verify-package-20261212-142120.log`; the Phlegethos step ran its full 596 s and failed once with no test failure logged, then passed on its retry). Promoted as **CraneLeap** (previous package kept, SewerRun pruned). The DayTraffic round is committed with this one.
+- **Evidence:** `Local/shots/city-drain/`, `Local/shots/city-collided/`, `Local/city-1212-leap-l1.log`,
+  `Local/city-1212-leap-n1.log`, `Local/city-1212-sewerrun-s1.log`, `Local/city-1211-quarter-q1.log`.
+- **Not tested, and known flaws:** nothing played by hand. The leap's feel (speed, height, the steer) is untuned by a
+  player; the leaf is placed on the deck, not yet lit or framed for the eye. D6 has no people, raptors, cars, sound or
+  set dressing yet; the Astral blocks are plain cubes; the hanging ones have no collision. The street's east end stops
+  at the Astral. The breaches' Astral is only seen from close to their edge.
+- **Next:** D6 slice 2: raptors attacking businessmen (men only), the dinosaur over the prone businessman, police, the
+  Beholder music; trike-friendly space; later the portal.
+
+## December 12 (afternoon) — Trike grip, the day manhole, day traffic (Claude)
+
+- **Asked:** "when i tried the tricycle, chucks grip position stayed stuck after getting off it. The ladder sides should
+  not stick up above the manhole in day city arrival. the rectangle around the manhole is glitchy. Fix these things then
+  proceed with day traffic".
+- **Source:** `main` at e33002f0.
+- **Done:**
+  - Grip: `UpdateRidePose` set `GripWeight` but the ordinary pose update (`ChuckCharacter.cpp`, the `FChuckAnimParams&
+    P` block) never cleared it, so the grip IK stayed after `EndTrike`. It is now cleared there each frame.
+  - Manhole (`CitySewer.cpp` `BuildManhole`): `AddLadder` takes `RailOver` (default 90 cm); the day chamber's ladder
+    rails stop 3 cm under the collar. The chamber's walls stop 2 cm under the roof top (they shared its top face: the
+    flicker), and the day roof's top is the sidewalk's slab colour (it read as a darker square).
+  - Day traffic (`CityTraffic.h/.cpp`): `FLane` gains `bDay`, `Lo`, `Loop`; day lanes run along X at day-local Y
+    -675/-225 (eastbound) and 225/675 (westbound); `SinkZ`/`SinkSlope` take the cars down into the Astral past D1's ends
+    (hidden past 15 m); beams only on night cars; voices use `DryLoops`; the hit's fling works across either axis and
+    dismounts the trike first. `Tools/build_city_traffic_sfx.py` writes the dry loops; `import_city_traffic_sfx.py`
+    takes `CHUCK_SFX_ONLY`. Trial `-ChuckCityTrafficTest` gains day phases (avenue still, a car going down, a hit on
+    D1). Verify `cityTraffic` needs `day_lanes=4 ... day_clear=1`, vehicles at least 66. Shot list
+    `Tools/shots/city-manhole.txt`.
+- **Contract:** no rig, scale, clip or control change.
+- **Tests actually run (editor):** traffic d2: failures=0, 12 lanes, 66 vehicles, all gaps fair, night hit and day hit
+  thrown clear (sanity 5->3), day car sinking (z -149, pitch -30); trike 0 failures; day 0 failures; manhole stills.
+- **Package:** `Builds/DayTrafficCandidate` built from the working tree on e33002f, verified 66 steps, none failed or retried (`CHUCK_PACKAGE_VERIFIED_ALL`, `Local/verify-package-20261212-110504.log`), promoted as **DayTraffic** (previous kept as `Windows-Previous-20261212-DayTraffic`, ScaffoldQuarter pruned). Not committed on its own: the sewer fixes and D6 were written into the same files after the package was built, so these changes are committed together with them once the next package passes (the launcher runs this build; git is behind it until then).
+- **Evidence:** `Local/shots/city-manhole/`, `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/CityTraffic/Traffic_Day*.png`,
+  `Local/city-1209-traffic-d2.log`.
+- **Not tested, and known flaws:** nothing played by hand; the grip fix has no trial of its own (the cause is plain in
+  the code). Cars don't stop at the zebra crossing or for people; nothing drives on D2. The view past D1's east end is a
+  flat pale haze (as before).
+
 ## December 12 — Slice 4 (the crane site) and the overnight list: the sewer's storm drain, railings, people (Claude)
 
 - **Asked:** (1) the vista death loop; glitchy leaves and windows by day; paws on the trike's grips; a trike in the day

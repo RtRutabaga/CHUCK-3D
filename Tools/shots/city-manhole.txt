@@ -1,0 +1,9 @@
+# The day city's open manhole after the user's notes of 2026-12-12: the ladder's rails no longer standing up out of it, the
+# square round it no longer flickering. Tools/Take-Shots.ps1 Tools/shots/city-manhole.txt
+at CityDayAvenue
+origin city
+wait 8
+fov 60
+shot ManholeLow -245780 -1000 70  -246000 -1090 15
+shot ManholeHigh -245700 -800 260  -246000 -1090 15
+shot ManholeAbove -246000 -1000 320  -246000 -1090 15

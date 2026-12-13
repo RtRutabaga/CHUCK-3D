@@ -1,5 +1,11 @@
 #include "CitySetting.h"
 #include "ChuckCharacter.h"
+#include "CigarettePickup.h"
+#include "ProceduralMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Engine/StaticMesh.h"
 #include "FeyMesh.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -225,7 +231,12 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
     // (2026-12-12) the chasm east of D4 to the building site, and round the site's island (Dir 3: -Y)
     for (const FBreak& B : {FBreak{DRowX0, -DWalkOut, D1X0, DWalkOut, 0, D1X0}, FBreak{D1X1, -DWalkOut, DRowX1, DWalkOut, 1, D1X1}, FBreak{D4LaneEnd, D4LaneY0, DRowX1, D4LaneY1, 1, D4LaneEnd},
                             FBreak{DRowX1, DInnerY, SiteX0, DayY1, 1, D4LaneEnd},
-                            FBreak{SiteX0, SiteY1, DayX1, DayY1, 2, SiteY1}, FBreak{SiteX0, DInnerY, DayX1, SiteY0, 3, SiteY0}, FBreak{SiteX1, SiteY0, DayX1, SiteY1, 1, SiteX1}})
+                            FBreak{SiteX0, SiteY1, D6X0, DayY1, 2, SiteY1}, FBreak{SiteX0, DInnerY, D6X0, SiteY0, 3, SiteY0}, FBreak{SiteX1, SiteY0, D6X0, SiteY1, 1, SiteX1},
+                            // (2026-12-12) the Astral sea between the site and D6, south of the site, and round D6's island
+                            FBreak{DRowX1, D6RoadY0 - D6Walk - D6RowDepth - 3000.f, D6X0, DInnerY, 3, DInnerY},
+                            FBreak{D6X0, D6RoadY1 + D6Walk + D6RowDepth, D6X1 + 3000.f, DayY1, 2, D6RoadY1 + D6Walk + D6RowDepth},
+                            FBreak{D6X0, D6RoadY0 - D6Walk - D6RowDepth - 3000.f, D6X1 + 3000.f, D6RoadY0 - D6Walk - D6RowDepth, 3, D6RoadY0 - D6Walk - D6RowDepth},
+                            FBreak{D6X1, D6RoadY0 - D6Walk - D6RowDepth, D6X1 + 3000.f, D6RoadY1 + D6Walk + D6RowDepth, 1, D6X1}})
         for (float X = B.X0 + 150.f; X < B.X1; X += 300.f)
             for (float Y = B.Y0 + 150.f; Y < B.Y1; Y += 300.f)
             {
@@ -962,7 +973,9 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
             for (const float Sg : {-1.f, 1.f}) for (const float Hh : {55.f, 105.f})
             {
                 DBar(Props, D(Mx - 300.f, My + Sg * 260.f, Deck + Hh), D(Mx + 300.f, My + Sg * 260.f, Deck + Hh), 4.f, Yellow);
-                DBar(Props, D(Mx + Sg * 300.f, My - 260.f, Deck + Hh), D(Mx + Sg * 300.f, My + 260.f, Deck + Hh), 4.f, Yellow);
+                // (2026-12-12) the east rail parted over the counter-jib's walk
+                if (Sg > 0.f) for (const FVector2D& Y : {FVector2D(-260.f, -80.f), FVector2D(80.f, 260.f)}) DBar(Props, D(Mx + 300.f, My + Y.X, Deck + Hh), D(Mx + 300.f, My + Y.Y, Deck + Hh), 4.f, Yellow);
+                else DBar(Props, D(Mx + Sg * 300.f, My - 260.f, Deck + Hh), D(Mx + Sg * 300.f, My + 260.f, Deck + Hh), 4.f, Yellow);
             }
             DBlock(Props, D(Mx - 120.f, My + 120.f, Deck), D(Mx + 80.f, My + 250.f, Deck + 230.f), Yellow);   // the cab
             DBlock(Walls, D(Mx - 122.f, My + 150.f, Deck + 110.f), D(Mx + 82.f, My + 252.f, Deck + 210.f), DK(DWindow, .2f, .25f, .3f));
@@ -982,8 +995,13 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
                     DBar(Walls, D(X - 100.f, My, Jz + 140.f), D(X - 200.f, My + Sg * 70.f, Jz), 4.f, Yellow);
                 }
             for (float X = Mx - 100.f; X > JibEnd; X -= 200.f) DBar(Walls, D(X, My - 70.f, Jz), D(X, My + 70.f, Jz), 4.f, Yellow);
-            DBlock(Walls, D(Mx + 200.f, My - 90.f, Jz - 10.f), D(CounterEnd, My + 90.f, Jz + 6.f), Grate);   // the counter-jib's walk
-            DBlock(Walls, D(CounterEnd - 400.f, My - 110.f, Jz - 260.f), D(CounterEnd - 20.f, My + 110.f, Jz - 10.f), Concrete);   // its weights
+            // (2026-12-12, the user's D6 approach) the counter-jib's walk at the deck's level, railed, out over the Astral to its
+            // end (open: the golden leaf's leap goes off it, east); its weights slung under it
+            DBlock(Props, D(Mx + 300.f, My - 80.f, Deck - 15.f), D(CounterEnd, My + 80.f, Deck), Grate);
+            for (const float Sg : {-1.f, 1.f}) for (const float Hh : {55.f, 105.f}) DBar(Props, D(Mx + 300.f, My + Sg * 80.f, Deck + Hh), D(CounterEnd - 10.f, My + Sg * 80.f, Deck + Hh), 4.f, Yellow);
+            for (float X = Mx + 500.f; X < CounterEnd; X += 300.f) for (const float Sg : {-1.f, 1.f}) DBar(Props, D(X, My + Sg * 80.f, Deck), D(X, My + Sg * 80.f, Deck + 105.f), 4.f, Yellow);
+            for (float X = Mx + 300.f; X < CounterEnd; X += 200.f) for (const float Sg : {-1.f, 1.f}) DBar(Walls, D(X, My + Sg * 80.f, Deck - 15.f), D(X + 100.f, My + Sg * 90.f, Jz), 4.f, Yellow);
+            DBlock(Walls, D(CounterEnd - 400.f, My - 110.f, Deck - 275.f), D(CounterEnd - 20.f, My + 110.f, Deck - 15.f), Concrete);   // its weights
             for (const float Tx : {JibEnd + 400.f, 16900.f, CounterEnd - 200.f}) DBar(Walls, D(Mx, My, Deck + 1100.f), D(Tx, My, Jz + 140.f), 3.f, Grate);   // the pendants
             // the trolley out on the jib, the hoist rope down to a hook block lifting a bundle of beams over the frame
             const float Tx = 17300.f, HookZ = TopF + 700.f;
@@ -1054,6 +1072,7 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
         UGameplayStatics::SpawnSoundAttached(Splash, RootComponent, NAME_None, FountainAt + FVector(0, 0, 150.f), EAttachLocation::KeepRelativeOffset, false, .3f, 1.15f, 0.f, Att);
     }
     else ++Missing;
+    BuildCollided(Walls, Solid, Ground, Props, Astral);
     DayLots = Lots - Lots0;
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_BUILT lots=%d posts=%d trees=%d doors=%d planters=%d lamps=%d banners=%d arcades=%d scaffolds=%d links=%d routes=%d cranes=%d"), DayLots, Posts, DayTrees, Doors, Planters, Lamps.Num() - Lamps0, Banners, Arcades, Scaffolds, Links, DayRoutes.Num(), Cranes);
 }
@@ -1134,4 +1153,242 @@ void ACitySetting::TickDay(float Dt)
         UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_MANHOLE up rel=%s gait=%s"), *Rel.ToCompactString(), Chuck->GetGaitName());
     }
     if (InCityDay(Chuck->GetActorLocation()) != bDay) SetDay(InCityDay(Chuck->GetActorLocation()));
+}
+
+// ======================================================================================================================
+// (2026-12-12) D6, the collided street (CITY.md "D6"; the 2D game's City Day 6), first slice. The user chose the way in: the
+// crane's golden leaf, picked up on its slewing deck, and a long leap off the counter-jib's end east across the Astral onto
+// the roof of the torn north building, then down its fire escape to the street. Built here: the landing building, the street
+// between two rows (its road broken into the Astral in places), Chult's ground come up through the asphalt with its ferns,
+// rocks and a tree, Astral blocks smashed into the buildings and hanging over the street. The raptors, the businessmen they
+// chase, the dinosaur, the police and the portal come next.
+// ======================================================================================================================
+void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral)
+{
+    FRandomStream R(1213);
+    auto D = [](float X, float Y, float Z) { return DayLocal(X, Y, Z); };
+    const float SY0 = D6RoadY0 - D6Walk, NY1 = D6RoadY1 + D6Walk, SRow0 = SY0 - D6RowDepth;
+    // where the street is broken: two breaches into the Astral, and Chult's patch (its own ground, below)
+    struct FRect { float X0, Y0, X1, Y1; };
+    const FRect Breaches[] = {{25900.f, 9150.f, 27300.f, 10300.f}, {32600.f, SY0, 34000.f, 9800.f}};
+    const FRect Chult = {28300.f, SY0, 31300.f, D6RoadY1 + 200.f};
+    TArray<FRect> Cuts(Breaches, UE_ARRAY_COUNT(Breaches)); Cuts.Add(Chult);
+    // a rectangle less the cuts, as blocks (split along X at the cuts' edges, then along Y round those in each strip)
+    auto Paved = [&](FMapSurf& S, const FRect& Rc, float Z0, float Z1, const FColor& Col)
+    {
+        TArray<float> Xs = {Rc.X0, Rc.X1};
+        for (const FRect& C : Cuts) for (const float X : {C.X0, C.X1}) if (X > Rc.X0 && X < Rc.X1) Xs.AddUnique(X);
+        Xs.Sort();
+        for (int32 I = 0; I + 1 < Xs.Num(); ++I)
+        {
+            const float Xa = Xs[I], Xb = Xs[I + 1], Xm = (Xa + Xb) * .5f;
+            TArray<FVector2D> Spans = {FVector2D(Rc.Y0, Rc.Y1)};
+            for (const FRect& C : Cuts)
+            {
+                if (Xm < C.X0 || Xm > C.X1) continue;
+                TArray<FVector2D> Next;
+                for (const FVector2D& Sp : Spans)
+                {
+                    if (C.Y1 <= Sp.X || C.Y0 >= Sp.Y) { Next.Add(Sp); continue; }
+                    if (C.Y0 > Sp.X) Next.Add(FVector2D(Sp.X, C.Y0));
+                    if (C.Y1 < Sp.Y) Next.Add(FVector2D(C.Y1, Sp.Y));
+                }
+                Spans = Next;
+            }
+            for (const FVector2D& Sp : Spans) if (Sp.Y - Sp.X > 1.f) DBlock(S, D(Xa, Sp.X, Z0), D(Xb, Sp.Y, Z1), Col);
+        }
+    };
+    // ---- the ground: road, curbs, sidewalks (the street's west end open on the Astral toward the building site)
+    Paved(Ground, {D6X0, D6RoadY0, D6X1, D6RoadY1}, -300.f, 0.f, DayAsphalt);
+    for (const float Sd : {-1.f, 1.f})
+    {
+        const float Yc = Sd < 0 ? D6RoadY0 : D6RoadY1;
+        Paved(Ground, {D6X0, FMath::Min(Yc, Yc + Sd * CurbW), D6X1, FMath::Max(Yc, Yc + Sd * CurbW)}, -300.f, CurbH, DayCurb);
+        Paved(Ground, {D6X0, Sd < 0 ? SY0 : D6RoadY1 + CurbW, D6X1, Sd < 0 ? D6RoadY0 - CurbW : NY1}, -300.f, CurbH, DaySlab);
+    }
+    for (float X = D6X0 + 300.f; X < D6X1 - 300.f; X += 900.f)
+        if (!Cuts.ContainsByPredicate([&](const FRect& C) { return X + 450.f > C.X0 - 60.f && X < C.X1 + 60.f && C.Y1 > (D6RoadY0 + D6RoadY1) * .5f && C.Y0 < (D6RoadY0 + D6RoadY1) * .5f; }))
+        DBlock(Ground, D(X, (D6RoadY0 + D6RoadY1) * .5f - 6.f, 0.f), D(X + 450.f, (D6RoadY0 + D6RoadY1) * .5f + 6.f, .5f), DayLine);
+    // the breaches' broken lips, and the Astral under them
+    for (const FRect& B : Breaches)
+    {
+        for (float X = B.X0 + 40.f; X < B.X1; X += 110.f) for (const float Y : {B.Y0, B.Y1}) DBlock(Props, D(X - 35.f, Y - 20.f, -60.f + R.FRandRange(0.f, 40.f)), D(X + 35.f, Y + 20.f, R.FRandRange(-30.f, 10.f)), DayAsphalt);
+        // (its torn sides down to the Astral filling it from 6 m down, so the hole never opens on the void under the street)
+        DBlock(Walls, D(B.X0 - 20.f, B.Y0 - 20.f, -600.f), D(B.X0, B.Y1 + 20.f, -1.f), DayDark); DBlock(Walls, D(B.X1, B.Y0 - 20.f, -600.f), D(B.X1 + 20.f, B.Y1 + 20.f, -1.f), DayDark);
+        DBlock(Walls, D(B.X0, B.Y0 - 20.f, -600.f), D(B.X1, B.Y0, -1.f), DayDark); DBlock(Walls, D(B.X0, B.Y1, -600.f), D(B.X1, B.Y1 + 20.f, -1.f), DayDark);
+        Astral.Box(D((B.X0 + B.X1) * .5f, (B.Y0 + B.Y1) * .5f, -900.f), FVector((B.X1 - B.X0) * .5f, (B.Y1 - B.Y0) * .5f, 300.f), 0.f, DayAstral);
+        for (float X = B.X0 + 150.f; X < B.X1; X += 300.f) for (float Y = B.Y0 + 150.f; Y < B.Y1; Y += 300.f)
+            Astral.Box(D(X + R.FRandRange(-40.f, 40.f), Y + R.FRandRange(-40.f, 40.f), -560.f - R.FRandRange(0.f, 150.f)), FVector(110.f, 110.f, 90.f), R.FRandRange(-20.f, 20.f), DayAstral);
+    }
+
+    // ---- the rows: the landing building (north, the street's west end: brick, six floors, a fire escape down its front to
+    // the sidewalk), towers east of it; towers along the south
+    {
+        FCityLot L;
+        L.Min = FVector2D(DayAt.X + D6X0, DayAt.Y + NY1); L.Max = FVector2D(DayAt.X + D6LandX1, DayAt.Y + D6LandY1);
+        L.Front = 3; L.Style = 0; L.bInner = false; L.bFireEscape = true; L.bLadder = false; L.bShops = true; L.bBareRoof = true;
+        L.Rows = 6; L.Floor = 335.f; L.H = D6LandH;
+        const int32 Esc0 = EscapeRoutes.Num();
+        BuildLot(Walls, Solid, L, R);
+        // its fire escape's way up is a day route (the trial drives every one)
+        while (EscapeRoutes.Num() > Esc0) { DayRoutes.Add(EscapeRoutes.Last()); EscapeRoutes.Pop(); }
+    }
+    for (const FRect& Row : {FRect{D6LandX1, NY1, D6X1, NY1 + D6RowDepth}, FRect{D6X0, SRow0, D6X1, SY0}})
+    {
+        const bool bNorth = Row.Y0 > D6RoadY1;
+        float A = Row.X0;
+        while (Row.X1 - A > 1.f)
+        {
+            float Wd = R.FRandRange(1800.f, 3200.f);
+            if (Row.X1 - (A + Wd) < 1800.f) Wd = Row.X1 - A;
+            FCityLot L;
+            L.Min = FVector2D(DayAt.X + A, DayAt.Y + Row.Y0); L.Max = FVector2D(DayAt.X + A + Wd, DayAt.Y + Row.Y1);
+            L.Front = bNorth ? 3 : 2; L.Style = 3; L.bInner = false; L.bFireEscape = false; L.bLadder = false; L.bShops = true;
+            L.Rows = R.RandRange(8, 18); L.Floor = R.FRandRange(370.f, 410.f); L.H = 480.f + L.Rows * L.Floor + 110.f;
+            BuildLot(Walls, Solid, L, R);
+            A += Wd;
+        }
+    }
+    // the rows' foundations where the Astral has the ground from round them
+    for (const FRect& F : {FRect{D6X0, NY1, D6X1, NY1 + D6RowDepth}, FRect{D6X0, SRow0, D6X1, SY0}})
+    {
+        DBlock(Walls, D(F.X0, F.Y0, -2600.f), D(F.X1, F.Y1, 0.f), DayDark);
+        DBlock(Solid, D(F.X0, F.Y0, -2600.f), D(F.X1, F.Y1, 0.f), DayDark);
+    }
+
+    // ---- the Astral come into the street (the 2D game's "street-view Astral Sea blocks"): blocks smashed into the landing
+    // building's front and roof edge, and into the towers; a few hanging over the road (no collision: the Astral's)
+    for (int32 I = 0; I < 9; ++I)
+    {
+        const float X = R.FRandRange(D6X0 + 300.f, D6LandX1 - 300.f), Z = R.FRandRange(900.f, D6LandH + 100.f);
+        Astral.Box(D(X, NY1 + R.FRandRange(-60.f, 120.f), Z), FVector(R.FRandRange(80.f, 170.f), R.FRandRange(80.f, 170.f), R.FRandRange(80.f, 160.f)), R.FRandRange(0.f, 40.f), DayAstral);
+    }
+    for (int32 I = 0; I < 26; ++I)
+    {
+        const bool bNorth = R.FRand() < .5f;
+        const float X = R.FRandRange(D6LandX1 + 200.f, D6X1 - 200.f), Z = R.FRandRange(500.f, 3500.f);
+        Astral.Box(D(X, bNorth ? NY1 + R.FRandRange(-80.f, 150.f) : SY0 - R.FRandRange(-80.f, 150.f), Z), FVector(R.FRandRange(90.f, 220.f), R.FRandRange(90.f, 220.f), R.FRandRange(90.f, 200.f)), R.FRandRange(0.f, 40.f), DayAstral);
+    }
+    for (int32 I = 0; I < 7; ++I)
+        Astral.Box(D(R.FRandRange(D6X0 + 1500.f, D6X1 - 500.f), R.FRandRange(D6RoadY0 + 200.f, D6RoadY1 - 200.f), R.FRandRange(700.f, 1600.f)), FVector(R.FRandRange(70.f, 140.f), R.FRandRange(70.f, 140.f), R.FRandRange(60.f, 120.f)), R.FRandRange(0.f, 90.f), DayAstral);
+
+    // ---- Chult come up through the street: the asphalt heaved up in slabs round a mound of its red-brown ground, with its
+    // ferns, mossy rocks and a tree (Chult's own meshes and its cliff material)
+    {
+        FMapSurf Soil;
+        const int32 NX = 20, NY = 14;
+        auto Hz = [&](float U, float V) { const float Rx = FMath::Abs(U * 2.f - 1.f), Ry = FMath::Abs(V * 2.f - 1.f); const float E = 1.f - FMath::Max(Rx, Ry); return -20.f + 160.f * FMath::SmoothStep(0.f, .6f, E) + 25.f * FMath::Sin(U * 13.f) * FMath::Sin(V * 9.f) * E; };
+        auto P = [&](int32 I, int32 J) { const float U = float(I) / NX, V = float(J) / NY; return D(FMath::Lerp(Chult.X0, Chult.X1, U), FMath::Lerp(Chult.Y0, Chult.Y1, V), Hz(U, V)); };
+        const FColor Earth = FColor(255, 255, 255, 255);
+        for (int32 I = 0; I < NX; ++I) for (int32 J = 0; J < NY; ++J)
+        {
+            const FVector A = P(I, J), B = P(I + 1, J), C = P(I + 1, J + 1), E = P(I, J + 1);
+            const FVector N = FVector::CrossProduct(C - A, E - B).GetSafeNormal();
+            Soil.Face(A, B, C, E, N.Z < 0.f ? -N : N, Earth);
+        }
+        // its skirt down to the depth (no gap under its edges)
+        for (int32 I = 0; I < NX; ++I) for (const int32 J : {0, NY})
+            Soil.Face(P(I, J), P(I + 1, J), P(I + 1, J) - FVector(0, 0, 400.f), P(I, J) - FVector(0, 0, 400.f), FVector(0, J == 0 ? -1.f : 1.f, 0), Earth);
+        for (int32 J = 0; J < NY; ++J) for (const int32 I : {0, NX})
+            Soil.Face(P(I, J), P(I, J + 1), P(I, J + 1) - FVector(0, 0, 400.f), P(I, J) - FVector(0, 0, 400.f), FVector(I == 0 ? -1.f : 1.f, 0, 0), Earth);
+        if (UProceduralMeshComponent* M = Emit(TEXT("CityCollidedChultGround"), Soil, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Cutscenes/FallToChult/M_FallGround.M_FallGround")), true, true)) (void)M;   // (the jungle floor of the fall into Chult)
+        // the heaved asphalt round it: slabs tipped up at its edges (as blocks stood on end, leaning by their height)
+        for (float X = Chult.X0 + 120.f; X < Chult.X1; X += 260.f) for (const float Y : {Chult.Y0 + 40.f, Chult.Y1 - 40.f})
+            if (Y > D6RoadY0 - 40.f) DBlock(Props, D(X - 110.f + R.FRandRange(-20.f, 20.f), Y - 40.f, -40.f), D(X + 110.f, Y + 40.f, R.FRandRange(30.f, 110.f)), DayAsphalt);
+        // ferns, rocks and a tree
+        auto Mesh = [&](const TCHAR* Path, const FVector& At, float Yaw, float Scale, bool bCollide)
+        {
+            UStaticMesh* SM = LoadObject<UStaticMesh>(nullptr, Path);
+            if (!SM) { ++Missing; return; }
+            auto* C = NewObject<UStaticMeshComponent>(this);
+            C->SetStaticMesh(SM); C->SetupAttachment(RootComponent); C->SetMobility(EComponentMobility::Movable);
+            C->SetRelativeLocationAndRotation(At, FRotator(0, Yaw, 0)); C->SetRelativeScale3D(FVector(Scale));
+            C->SetCollisionEnabled(bCollide ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+            C->RegisterComponent();
+        };
+        auto GroundAt = [&](float X, float Y) { return Hz((X - Chult.X0) / (Chult.X1 - Chult.X0), (Y - Chult.Y0) / (Chult.Y1 - Chult.Y0)); };
+        // (as the Chult canyon's planting: ferns, elephant ears and shrubs, with a palm)
+        for (int32 I = 0; I < 46; ++I)
+        {
+            const float X = R.FRandRange(Chult.X0 + 150.f, Chult.X1 - 150.f), Y = R.FRandRange(Chult.Y0 + 120.f, Chult.Y1 - 120.f);
+            const int32 Type = I % 6;
+            const FString Path = Type < 4 ? FString::Printf(TEXT("/Game/Art/ChultNature/SM_ChultFern%d.SM_ChultFern%d"), Type, Type) : Type == 4 ? FString(TEXT("/Game/Art/Cutscenes/FallToChult/SM_FallElephantEar.SM_FallElephantEar")) : FString(TEXT("/Game/Art/Cutscenes/FallToChult/SM_FallShrub.SM_FallShrub"));
+            Mesh(*Path, D(X, Y, GroundAt(X, Y) - 4.f), R.FRandRange(0.f, 360.f), R.FRandRange(1.4f, 2.4f) * (Type < 4 ? 1.f : .6f), false);
+        }
+        Mesh(TEXT("/Game/Art/Cutscenes/FallToChult/SM_FallPalm.SM_FallPalm"), D(Chult.X0 + 700.f, Chult.Y0 + 500.f, GroundAt(Chult.X0 + 700.f, Chult.Y0 + 500.f) - 20.f), 120.f, .8f, false);
+        for (int32 I = 0; I < 5; ++I)
+        {
+            const float X = R.FRandRange(Chult.X0 + 300.f, Chult.X1 - 300.f), Y = R.FRandRange(Chult.Y0 + 250.f, Chult.Y1 - 250.f);
+            Mesh(*FString::Printf(TEXT("/Game/Art/ChultNature/SM_ChultRock%d.SM_ChultRock%d"), I, I), D(X, Y, GroundAt(X, Y) - 20.f), R.FRandRange(0.f, 360.f), R.FRandRange(.6f, 1.f), true);
+        }
+        Mesh(TEXT("/Game/Art/ChultNature/SM_ChultIslandTree.SM_ChultIslandTree"), D((Chult.X0 + Chult.X1) * .5f + 200.f, (Chult.Y0 + Chult.Y1) * .5f, GroundAt((Chult.X0 + Chult.X1) * .5f + 200.f, (Chult.Y0 + Chult.Y1) * .5f) - 30.f), 30.f, .5f, false);
+        Mesh(TEXT("/Game/Art/ChultNature/SM_ChultIslandTrunkCollision.SM_ChultIslandTrunkCollision"), D((Chult.X0 + Chult.X1) * .5f + 200.f, (Chult.Y0 + Chult.Y1) * .5f, GroundAt((Chult.X0 + Chult.X1) * .5f + 200.f, (Chult.Y0 + Chult.Y1) * .5f) - 30.f), 30.f, .5f, true);
+    }
+
+    // ---- the crossing: the run out along the counter-jib and the leap (TickCraneLeap), for the trial
+    CraneLeapRoute.Reset();
+    {
+        FEscapeStep A; A.P = D(CraneMast.X + 360.f, CraneMast.Y, CraneDeckZ); CraneLeapRoute.Add(A);
+        FEscapeStep B; B.Move = 1; B.Edge = D(CraneJibEnd - 40.f, CraneMast.Y, CraneDeckZ); B.P = D(D6X0 + 800.f, CraneMast.Y, D6LandH); CraneLeapRoute.Add(B);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_COLLIDED_BUILT breaches=%d chult=1 landing_roof=%.0f jib_end=%.0f"), int32(UE_ARRAY_COUNT(Breaches)), D6LandH, CraneJibEnd);
+}
+
+void ACitySetting::TickCraneLeap(float Dt)
+{
+    UWorld* World = GetWorld();
+    AChuckCharacter* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+    // the leaf on the deck by the counter-jib's walk; another 2 s after he has none and none is lit
+    const bool bLeafThere = CraneLeaf.IsValid() && CraneLeaf->IsGoldenAvailable();
+    if (!bLeafThere && !(Chuck && Chuck->IsStaminaLocked()))
+    {
+        if ((CraneLeafWait += Dt) > 2.f)
+        {
+            CraneLeafWait = 0.f;
+            CraneLeaf = ACigarettePickup::SpawnGolden(World, CityWorld(DayLocal(CraneMast.X + 220.f, CraneMast.Y, CraneDeckZ + 2.f)));
+            ++CraneLeaves;
+        }
+    }
+    else CraneLeafWait = 0.f;
+    if (!Chuck) return;
+    auto* M = Chuck->GetCharacterMovement();
+    const FVector L = CityLocal(Chuck->GetActorLocation()) - DayAt;
+    const float Feet = static_cast<float>(L.Z) - Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    const bool bGround = M->IsMovingOnGround();
+    const bool bFree = !bGround && FCString::Strcmp(Chuck->GetGaitName(), TEXT("Air")) == 0;
+    // off the counter-jib's end on the golden leaf, heading east (a running jump, a sprint leap or a step off): the long leap
+    if (bCraneOnJib && bFree && !bCraneLeaping && L.X > CraneJibEnd - 250.f && L.X < CraneJibEnd + 200.f && Feet > CraneDeckZ - 80.f)
+    {
+        const FVector H(M->Velocity.X, M->Velocity.Y, 0.f);
+        const bool bGo = Chuck->IsStaminaLocked() && M->Velocity.Z > -150.f && H.Size() > 120.f && H.GetSafeNormal().X > .6f;
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CRANE_TAKEOFF go=%d locked=%d at=%s v=%s"), bGo, Chuck->IsStaminaLocked(), *L.ToCompactString(), *M->Velocity.ToCompactString());
+        if (bGo) { M->Velocity = H.GetSafeNormal() * CraneLeapForward + FVector(0, 0, CraneLeapUp); bCraneLeaping = true; ++CraneLeaps; }
+        bCraneOnJib = false;
+    }
+    if (bGround || Chuck->IsOnLadder() || Chuck->IsHanging())
+        bCraneOnJib = bGround && L.X > CraneMast.X + 300.f && L.X < CraneJibEnd && FMath::Abs(L.Y - CraneMast.Y) < 90.f && FMath::Abs(Feet - CraneDeckZ) < 40.f;
+    if (!bCraneLeaping) return;
+    if (bGround || Chuck->IsOnLadder() || Chuck->IsHanging() || Chuck->IsAstral() || L.Z < -2000.f)
+    {
+        bCraneLeaping = false;
+        const bool bRoof = bGround && L.X > D6X0 && L.X < D6LandX1 && Feet > D6LandH - 60.f;
+        if (bRoof) { ++CraneLandings; M->Velocity = FVector(M->Velocity.X, M->Velocity.Y, 0.f).GetClampedToMaxSize(40.f); }
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CRANE_LEAP_END roof=%d at=%s"), bRoof, *L.ToCompactString());
+        return;
+    }
+    // drawn gently onto the roof when aimed near it (the ship's foremast leap's way): the horizontal speed eased toward
+    // what lands 10 m in from its west edge
+    const float G = -static_cast<float>(M->GetGravityZ());
+    const FVector Target(D6X0 + 1000.f, FMath::Clamp(static_cast<float>(L.Y), D6RoadY1 + D6Walk + 400.f, D6LandY1 - 400.f), D6LandH + 36.65f);
+    const float Vz = static_cast<float>(M->Velocity.Z), Drop = static_cast<float>(L.Z - Target.Z);
+    const float Disc = Vz * Vz + 2.f * G * Drop;
+    if (G <= 0.f || Disc < 0.f || L.X > Target.X - 100.f) return;
+    const float T = (Vz + FMath::Sqrt(Disc)) / G;
+    if (T < .08f) return;
+    const FVector Want = FVector(Target.X - L.X, Target.Y - L.Y, 0.f) / T;
+    const FVector H(M->Velocity.X, M->Velocity.Y, 0.f);
+    const float Cos = static_cast<float>(FVector::DotProduct(H.GetSafeNormal(), Want.GetSafeNormal()));
+    if (Cos < FMath::Cos(FMath::DegreesToRadians(25.f)) || Want.Size() > H.Size() * 1.5f || Want.Size() < H.Size() * .55f) return;
+    const FVector NewH = FMath::Lerp(H, Want, FMath::Min(1.f, 4.f * Dt));
+    M->Velocity = FVector(NewH.X, NewH.Y, M->Velocity.Z);
 }
