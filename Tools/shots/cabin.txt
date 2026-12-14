@@ -46,8 +46,8 @@ shot FromKitchen 520 610 165  40 440 150
 # the ceiling from where the video stands (IMG_3526 at 3 s, 2 s, 5 s, 4.5 s)
 shot CeilA 500 660 140  385 480 262
 shot PhoBars 215 445 150  296 552 262
-shot PanelCorner 400 600 125  560 685 85
-shot PanelClose 520 688 156  592 705 148
+shot PanelCorner 345 525 150  545 700 135
+shot PanelClose 480 610 152  588 704 148
 shot PhoBeam 395 285 150  120 420 190
 shot PhoKitchen 345 600 160  560 600 195
 shot PhoStove 165 400 85  400 590 215

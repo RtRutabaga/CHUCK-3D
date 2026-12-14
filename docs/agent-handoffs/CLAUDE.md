@@ -9,7 +9,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   plywood takes its wildness from the sheet's UV column (0 plain, 1, 2 flames), so a sheet's offset picks its grain. Lamps moved to
   the slots (Y 368, 505, 611; the fireplace's at X 206). Stills `Pho*` stand about where each photograph did.
 - **Then:** the loft's corner from the photographs: two dowels tied with string, the side rail lying on the front one (still `PhoBars`).
-- **Then:** the breaker panel moved to the cabinet wall by the corner, its door open; the uppers 9 cm shorter to leave it room. Stills
+- **Then:** the breaker panel moved to the cabinet wall by the corner, its door
+  swung across the corner facing the room with the circuit list on it (the user's marked photograph); the uppers slid 32 cm out over the range. Stills
   `PanelCorner`, `PanelClose`. Roller blinds, a thermometer and a heater went in with it (10d15f1a) and came out again: the user had
   asked for them by accident. "Windows are good as is"; do not add them.
 - **Left out on purpose:** the family's sign.

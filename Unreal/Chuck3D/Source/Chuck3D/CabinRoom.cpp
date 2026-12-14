@@ -205,7 +205,7 @@ void ACabinSetting::BuildRoom(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMap
         const FQuat Tv = Turned(135.f); Puff(S, FVector(580.f, 275.f, 168.f), FVector(16.f, 20.f, 17.f), CK(KPaint, .02f, .02f, .022f), 9.f, Tv, 32, 20); Puff(Look, FVector(580.f, 275.f, 169.f) + Tv.RotateVector(FVector(14.6f, 0, 0)), FVector(2.f, 15.f, 12.f), CK(KCounter, .022f, .026f, .026f), 6.f, Tv, 24, 14);
         Rod(S, FVector(584.f, 380.f, 0), FVector(584.f, 380.f, 2.4f), 13.f, 12.f, Walnut, 20); Rod(S, FVector(584.f, 380.f, 2.f), FVector(584.f, 380.f, 138.f), 1.6f, 1.2f, Walnut, 10); for (const float Zz : {26.f, 62.f, 100.f}) Puff(Look, FVector(584.f, 380.f, Zz), FVector(2.8f, 2.8f, 4.f), Walnut, 2.f, None, 14, 8); for (int32 I = 0; I < 3; ++I) { const float An = I * 2.094f; Rod(Look, FVector(584.f, 380.f, 138.f), FVector(584.f + 6.f * FMath::Cos(An), 380.f + 6.f * FMath::Sin(An), 143.f), .5f, .5f, Brass, 6); Puff(Look, FVector(584.f + 6.f * FMath::Cos(An), 380.f + 6.f * FMath::Sin(An), 147.f), FVector(1.8f, 1.8f, 3.2f), Globe, 2.f, None, 10, 8); }
         { const FVector2D Sh[] = {{7.f, 170.f}, {12.f, 163.f}, {18.f, 151.f}, {22.f, 138.f}}; Curtain.LatheSmooth(FVector(584.f, 380.f, 0), Sh, 24, FColor(150, 134, 98, 160), 3); }   // the cone shade
-        Bench(S, FVector(566.f, 418.f, 0), 90.f, 52.f, 24.f, 42.f, CK(KWood, .36f, .42f, .3f)); Frame(Look, FVector(W - Thick, 402.f, 168.f), -X, 14.f, 10.f, Walnut, CK(KPaint, .22f, .22f, .2f)); Puff(Look, FVector(W - Thick - 1.f, 536.f, 182.f), FVector(1.f, 3.4f, 3.4f), CK(KPaint, .12f, .2f, .1f), 2.f, None, 12, 8);
+        Bench(S, FVector(566.f, 418.f, 0), 90.f, 52.f, 24.f, 42.f, CK(KWood, .36f, .42f, .3f)); Frame(Look, FVector(W - Thick, 402.f, 168.f), -X, 14.f, 10.f, Walnut, CK(KPaint, .22f, .22f, .2f)); Puff(Look, FVector(W - Thick - 1.f, 512.f, 182.f), FVector(1.f, 3.4f, 3.4f), CK(KPaint, .12f, .2f, .1f), 2.f, None, 12, 8);
     }
     // the curtains: nubby cream over the two front windows, lit through by the room
     for (const FVector2D& U : {FVector2D(50.f, 200.f), FVector2D(399.f, 541.f)})
@@ -258,26 +258,27 @@ void ACabinSetting::BuildKitchen(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, F
     for (const FVector2D& U : {FVector2D(424.f, 496.f), FVector2D(502.f, 574.f)}) for (const FBand& B : {FBand{134.f, 7.f, Gauze}, FBand{127.f, .8f, Line}, FBand{126.2f, 8.2f, Gauze}, FBand{118.f, .8f, Line}, FBand{117.2f, 5.f, Gauze}, FBand{112.2f, 4.4f, Yolk}}) Cloth(Curtain, FVector(U.X, Wy - 5.f, B.Z), FVector(U.Y, Wy - 5.f, B.Z), B.H, 2.f, 8.f, B.C, .65f, 2.f);   // (the short tier over the sink)
     for (const FVector2D& U : {FVector2D(424.f, 440.f), FVector2D(558.f, 574.f)}) Cloth(Curtain, FVector(U.X, Wy - 4.f, 206.f), FVector(U.Y, Wy - 4.f, 206.f), 104.f, 2.2f, 8.f, FColor(165, 165, 158, 220), 1.3f, static_cast<float>(U.X)); Rod(Look, FVector(420.f, Wy - 5.f, 221.f), FVector(578.f, Wy - 5.f, 221.f), .7f, .7f, White, 8);
     Rod(Look, FVector(408.f, Wy - 8.f, 130.f), FVector(408.f, Wy - 8.f, 158.f), 5.8f, 5.8f, CK(KCloth, .66f, .66f, .62f), 18); Box(Look, FVector(404.f, Wy - 10.f, 158.f), FVector(412.f, Wy, 160.f), White); Box(Look, FVector(402.f, Wy - 1.f, 113.f), FVector(414.f, Wy, 125.f), CK(KPaint, .5f, .42f, .26f));
-    // the breaker panel, between the uppers and the corner, its door left standing open with the list of circuits on it
+    // the breaker panel, between the uppers and the corner, its door swung wide across the corner, facing the room, with the list of circuits on it
     {
-        const FColor Gray = CK(KPaint, .2f, .225f, .235f), Dark = CK(KPaint, .03f, .032f, .035f); constexpr float A = 695.5f, B = 719.f, Za = 116.f, Zb = 182.f, Xf = Wx - 8.f;
+        const FColor Gray = CK(KPaint, .15f, .182f, .198f), Dark = CK(KPaint, .03f, .032f, .035f); constexpr float A = 666.f, B = 694.f, Za = 116.f, Zb = 182.f, Xf = Wx - 8.f;
         Box(S, FVector(Xf, A, Za), FVector(Wx, B, Zb), Gray); Box(Look, FVector(Xf - .9f, A - .6f, Za - 1.f), FVector(Xf, B + .6f, Za + 9.f), Gray); Box(Look, FVector(Xf - .9f, A - .6f, Zb - 9.f), FVector(Xf, B + .6f, Zb + 1.f), Gray);
         for (const float V : {A + 1.6f, B - 1.6f}) Box(Look, FVector(Xf - .9f, V - 2.2f, Za + 9.f), FVector(Xf, V + 2.2f, Zb - 9.f), Gray);
-        Box(Look, FVector(Xf - .3f, A + 3.f, Za + 9.f), FVector(Xf + .2f, B - 3.f, Zb - 9.f), CK(KPaint, .13f, .145f, .15f));
+        Box(Look, FVector(Xf - .3f, A + 3.f, Za + 9.f), FVector(Xf + .2f, B - 3.f, Zb - 9.f), CK(KPaint, .115f, .14f, .152f));
         for (int32 I = 0; I < 10; ++I) for (const float Sd : {-1.f, 1.f}) { const float V = (A + B) * .5f + Sd * 3.6f, Zz = Za + 18.f + I * 2.9f; Box(Look, FVector(Xf - 1.3f, V - 3.2f, Zz - 1.2f), FVector(Xf, V + 3.2f, Zz + 1.2f), Dark); Box(Look, FVector(Xf - 2.2f, V + Sd * .2f - .8f, Zz - .6f), FVector(Xf - 1.3f, V + Sd * .2f + .8f, Zz + .6f), I % 4 == 1 ? White : CK(KPaint, .09f, .09f, .095f)); }
         Box(Look, FVector(Xf - .6f, A + 5.f, Zb - 15.f), FVector(Xf, B - 5.f, Zb - 12.f), White); Box(Look, FVector(Xf - 1.4f, (A + B) * .5f - 3.5f, Za + 11.f), FVector(Xf, (A + B) * .5f + 3.5f, Za + 15.f), Dark);
-        const FVector Hg(Xf - 1.f, B - .4f, 0), Dd = FVector(-1.f, -.62f, 0).GetSafeNormal(), Dq(-Dd.Y, Dd.X, 0); auto P = [&](float U, float O, float Zz) { return Hg + Dd * U + Dq * O + Z * Zz; };   // (the door's inside looks at the room)
-        Bar(S, P(0, 0, (Za + Zb) * .5f), P(22.f, 0, (Za + Zb) * .5f), .8f, 54.f, Gray); for (const float Zz : {Za + 6.6f, Zb - 6.6f}) Bar(Look, P(0, 0, Zz), P(22.f, 0, Zz), 2.f, .8f, Gray); Bar(Look, P(21.6f, 0, Za + 6.f), P(21.6f, 0, Zb - 6.f), .8f, 2.f, Gray, Dq);
-        const float In = FVector::DotProduct(Dq, Y) < 0.f ? 1.f : -1.f; const FColor Paper = CK(KPaint, .6f, .59f, .52f), Pencil = CK(KPaint, .24f, .24f, .26f);
-        Bar(Look, P(6.f, In * .5f, Za + 34.f), P(16.f, In * .5f, Za + 34.f), .16f, 15.f, Paper); for (int32 I = 0; I < 9; ++I) Bar(Look, P(7.f, In * .6f, Za + 28.f + I * 1.5f), P(11.f + (I * 7) % 4, In * .6f, Za + 28.f + I * 1.5f), .1f, .22f, Pencil);
+        const FVector Hg(Xf - 1.f, B - .4f, 0), Dd = FVector(-.6f, .8f, 0).GetSafeNormal(), Dq(-Dd.Y, Dd.X, 0); auto P = [&](float U, float O, float Zz) { return Hg + Dd * U + Dq * O + Z * Zz; };   // (the door's inside looks at the room)
+        Bar(S, P(0, 0, (Za + Zb) * .5f), P(26.f, 0, (Za + Zb) * .5f), .8f, 54.f, Gray); for (const float Zz : {Za + 6.6f, Zb - 6.6f}) Bar(Look, P(0, 0, Zz), P(26.f, 0, Zz), 2.f, .8f, Gray); Bar(Look, P(25.6f, 0, Za + 6.f), P(25.6f, 0, Zb - 6.f), .8f, 2.f, Gray, Dq);
+        const float In = FVector::DotProduct(Dq, X) < 0.f ? 1.f : -1.f; const FColor Paper = CK(KPaint, .6f, .59f, .52f), Pencil = CK(KPaint, .24f, .24f, .26f);
+        Bar(Look, P(8.f, In * .5f, Za + 34.f), P(18.5f, In * .5f, Za + 34.f), .16f, 15.f, Paper); for (int32 I = 0; I < 9; ++I) Bar(Look, P(9.f, In * .6f, Za + 28.f + I * 1.5f), P(13.f + (I * 7) % 4, In * .6f, Za + 28.f + I * 1.5f), .1f, .22f, Pencil);
     }
-    // ---- the uppers over the side run, and what lives on them
-    Box(S, FVector(Wx - 33.f, Cy, 138.f), FVector(Wx, 693.f, 213.f), Cabinet, 2); for (int32 I = 0; I < 4; ++I) Front4(FVector(Wx - 33.f, Cy + I * 29.75f, 0), FVector(Wx - 33.f, Cy + (I + 1) * 29.75f, 0), 139.f, 212.f, -X, I % 2 == 1); Box(Look, FVector(Wx - 34.f, Cy - 1.f, 212.f), FVector(Wx, 694.f, 215.f), Trim, 1);
-    Box(Look, FVector(Wx - 26.f, 600.f, 215.f), FVector(Wx - 6.f, 660.f, 223.f), CK(KPaint, .03f, .03f, .034f)); Box(Look, FVector(Wx - 24.f, 664.f, 215.f), FVector(Wx - 8.f, 690.f, 221.f), White);
-    Puff(Look, FVector(Wx - 18.f, 648.f, 229.f), FVector(6.f, 6.f, 6.f), CK(KPaint, .5f, .05f, .12f), 2.f, None, 16, 10); Box(Look, FVector(Wx - 27.f, 666.f, 221.f), FVector(Wx - 4.f, 691.f, 233.f), CK(KPaint, .34f, .2f, .11f), 1);
+    // ---- the uppers over the side run and part of the range, and what lives on them
+    constexpr float Uy = 536.f;
+    Box(S, FVector(Wx - 33.f, Uy, 138.f), FVector(Wx, Uy + 128.f, 213.f), Cabinet, 2); for (int32 I = 0; I < 4; ++I) Front4(FVector(Wx - 33.f, Uy + I * 32.f, 0), FVector(Wx - 33.f, Uy + (I + 1) * 32.f, 0), 139.f, 212.f, -X, I % 2 == 1); Box(Look, FVector(Wx - 34.f, Uy - 1.f, 212.f), FVector(Wx, Uy + 129.f, 215.f), Trim, 1);
+    Box(Look, FVector(Wx - 26.f, 568.f, 215.f), FVector(Wx - 6.f, 628.f, 223.f), CK(KPaint, .03f, .03f, .034f)); Box(Look, FVector(Wx - 24.f, 632.f, 215.f), FVector(Wx - 8.f, 658.f, 221.f), White);
+    Puff(Look, FVector(Wx - 18.f, 616.f, 229.f), FVector(6.f, 6.f, 6.f), CK(KPaint, .5f, .05f, .12f), 2.f, None, 16, 10); Box(Look, FVector(Wx - 27.f, 634.f, 221.f), FVector(Wx - 4.f, 659.f, 233.f), CK(KPaint, .34f, .2f, .11f), 1);
     for (int32 L = 0; L < 2; ++L) for (int32 I = 0; I <= 10; ++I)   // the wire racks put up there
     {
-        const float Zr = 218.f + L * 7.f, V = 578.f + I * 4.6f; Rod(Look, FVector(Wx - 30.f, V, Zr), FVector(Wx - 5.f, V, Zr), .25f, .25f, Iron, 4, false); if (I < 6) Rod(Look, FVector(Wx - 30.f + I * 5.f, 578.f, Zr), FVector(Wx - 30.f + I * 5.f, 624.f, Zr), .25f, .25f, Iron, 4, false);
+        const float Zr = 218.f + L * 7.f, V = 546.f + I * 4.6f; Rod(Look, FVector(Wx - 30.f, V, Zr), FVector(Wx - 5.f, V, Zr), .25f, .25f, Iron, 4, false); if (I < 6) Rod(Look, FVector(Wx - 30.f + I * 5.f, 546.f, Zr), FVector(Wx - 30.f + I * 5.f, 592.f, Zr), .25f, .25f, Iron, 4, false);
         if (!L && I % 5 == 0) for (const float U : {30.f, 5.f}) Rod(Look, FVector(Wx - U, V, 216.f), FVector(Wx - U, V, 226.f), .3f, .3f, Iron, 4, false);
     }
     // the coffee maker, jars, the crock of utensils, a radio
