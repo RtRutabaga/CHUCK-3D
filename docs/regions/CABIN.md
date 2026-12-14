@@ -11,6 +11,9 @@ Written by Claude.
   have the space become psychedelic and impossible and make it a parkour challenge of leaping and parkouring around shifting
   small platforms of land appearing and disappearing in the astral chaos but for all this **I'll give you more info later**."
 
+- "The woods are Douglas fir, western hemlock, western white pine, with salal and evergreen huckleberry underbrush, very mossy."
+  (2026-12-14)
+
 So this slice is the real place on a clear night. **Not built, waiting for the user:** the activation and its Astral parkour; the
 seated light entities and their glyph lines (2D `cabin.json`); the awakened map; the region's music.
 
@@ -40,6 +43,9 @@ modeling brief's estimates (6.1 m wide, 9.9 m long) agree. `CabinKit.h` (`Cabin:
 Cabin frame: X from the closed side to the forest side, Y front to rear, Z up from the porch floor.
 
 - The old Douglas fir he walks out of stands at the head of the drive, 19 m in front. The 2D game has him emerge from a fir.
+- The woods: about half Douglas fir, a third western hemlock (most of the young trees too), the rest western white pine; salal and
+  evergreen huckleberry below, a few sword ferns, rhododendron only by the cabin as in the photographs. Moss up the trunks, beard
+  moss on the limbs, green windfalls and old stumps with huckleberry growing out of them; the trodden ground stays bare.
 - Forest along the +X side with colour-changing solar mushroom lights along its edge and the cabin's side.
 - The craft from the map stands off the porch's +X corner, dark.
 - The fire, its log benches and the turf strip are behind the rear steps; the clearing is about 12 m across.

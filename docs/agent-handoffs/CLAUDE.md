@@ -9,6 +9,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Done:** plan, measures and file list in [../regions/CABIN.md](../regions/CABIN.md). The cabin with both porches, its room and
   kitchen, the drive, side path, fire clearing, woodshed, craft and 116 firs, under the Milky Way; the Astral close along the
   closed side. He gets there through the fir in the city's torn end (no fade). Menu page "Cabin", six spots.
+- **The woods (the user, same night):** Douglas fir, western hemlock, western white pine over salal and evergreen huckleberry, very
+  mossy: new tree meshes and foliage cells (`make_cabin_leaves.py`, `build_cabin_kit.py`), beard moss, windfalls, old stumps.
 - **City change:** the tear's box tree is now the cabin's old fir (`SM_CabinGiantStub`), with bushes and ferns round it.
 - **Validation (editor):** `-ChuckChultTest -ChuckCabinTest` 0 failures: through the fir, 20 places on foot, six spots, the fall
   off the Astral's side and back; 50 fps at 1280x720, longest frame 0.40 s. 31 stills compared with the photographs.

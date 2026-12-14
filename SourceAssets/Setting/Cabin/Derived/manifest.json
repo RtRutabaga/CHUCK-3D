@@ -4,87 +4,226 @@
  "assets": [
   {
    "file": "SM_CabinFir0.fbx",
-   "triangles": 4746,
+   "triangles": 5018,
    "dimensions_cm": [
-    845.4,
-    810.0,
+    759.6,
+    787.8,
     2771.2
    ],
    "slots": [
     "CabinBark",
     "CabinNeedle"
    ],
-   "sha256": "1BD678D9FCC4C5CFAC74C9F9A5A6CAAFD539D36819B183F71D75832FE68C8DA4"
+   "sha256": "D179A1C46733ED452DAB9B91D244EC6DDF8D54F7B3EF618F55E1AF39738D146C"
   },
   {
    "file": "SM_CabinFir1.fbx",
-   "triangles": 4978,
+   "triangles": 5234,
    "dimensions_cm": [
-    772.2,
-    736.6,
+    708.6,
+    731.1,
     2433.5
    ],
    "slots": [
     "CabinBark",
     "CabinNeedle"
    ],
-   "sha256": "6270B155D5C0931E59739FBCF7C46FF2D4B1F9DB5D1B52E58796342EFE414E49"
+   "sha256": "86F3D3ABE8F401B9EDE653B01F6C947A49097902433ABD29BA176E95BE64EFA0"
   },
   {
    "file": "SM_CabinFir2.fbx",
-   "triangles": 4786,
+   "triangles": 4986,
    "dimensions_cm": [
-    847.5,
-    854.1,
+    875.5,
+    890.8,
     3060.7
    ],
    "slots": [
     "CabinBark",
     "CabinNeedle"
    ],
-   "sha256": "59301F1FB4858F940EB9A1EC953A3D78B85E11A08B80D77A3501F6FD39619C3F"
+   "sha256": "B14DF92497630835021A635EE3BB74198F3A05ACD4503AB476F5AE949438E388"
   },
   {
    "file": "SM_CabinFirYoung0.fbx",
-   "triangles": 2786,
+   "triangles": 2858,
    "dimensions_cm": [
-    502.0,
-    512.1,
-    651.2
+    493.7,
+    499.1,
+    669.0
    ],
    "slots": [
     "CabinBark",
     "CabinNeedle"
    ],
-   "sha256": "CD4179F7061924132D94B6C57951B8B40253921B9A158B272CB90E7961B71251"
+   "sha256": "E9BC66043B840F9A3E1AC11CF20F158ABEEB96D616F34BB20B31480BD71D1C2C"
   },
   {
    "file": "SM_CabinFirYoung1.fbx",
-   "triangles": 4314,
+   "triangles": 4602,
    "dimensions_cm": [
-    644.0,
-    606.4,
-    1012.6
+    610.8,
+    621.7,
+    1020.4
    ],
    "slots": [
     "CabinBark",
     "CabinNeedle"
    ],
-   "sha256": "90FCD2AD8066DC0321E86CE05364A2396CF1D615DE01B261C86000E22DABA90D"
+   "sha256": "4BAEAC16565E8953E4C62C9C7CD55C881D17D8684B1C1CD8FAFCE891B977E8D6"
+  },
+  {
+   "file": "SM_CabinHemlock0.fbx",
+   "triangles": 5914,
+   "dimensions_cm": [
+    743.3,
+    717.0,
+    2525.1
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "E905870C8417384AF83A592E984D4CF8748EC4630F24C2A6F5C9ACFDB076A7D4"
+  },
+  {
+   "file": "SM_CabinHemlock1.fbx",
+   "triangles": 5866,
+   "dimensions_cm": [
+    771.2,
+    768.8,
+    2075.1
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "F20434866D5EECB8C78DABDF3DB1C66AE349E1D17DC311F4E32E82149517CD7D"
+  },
+  {
+   "file": "SM_CabinHemYoung0.fbx",
+   "triangles": 2370,
+   "dimensions_cm": [
+    326.0,
+    373.5,
+    520.9
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "076C94A5DCC4713E69ABD2D6C422D6C82D39DDEB9C5C1E55DC49D9D1A8F5E2D6"
+  },
+  {
+   "file": "SM_CabinHemYoung1.fbx",
+   "triangles": 4002,
+   "dimensions_cm": [
+    460.4,
+    476.1,
+    842.6
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "6B51E1CCD0C97E6A694946AFC3B1E02CCBB4FF945ADD2320129AE2494A9CB53D"
+  },
+  {
+   "file": "SM_CabinPine0.fbx",
+   "triangles": 9194,
+   "dimensions_cm": [
+    772.0,
+    782.8,
+    2875.1
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "BF24AC47099DB1C598E3B6D57A4D6513827CAC0E9B150200146EB3820E05903B"
+  },
+  {
+   "file": "SM_CabinPine1.fbx",
+   "triangles": 7746,
+   "dimensions_cm": [
+    729.9,
+    701.2,
+    2434.7
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "4911CDD86012047E49FF8646B56B657C7A2777F8F5CB187E30E689287FCE090C"
+  },
+  {
+   "file": "SM_CabinPineYoung0.fbx",
+   "triangles": 3866,
+   "dimensions_cm": [
+    386.2,
+    426.8,
+    618.7
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "51B252FBABCF3CB5F523C6A76A5EEEFFFC0512F731B5A7686EA06F707834538A"
+  },
+  {
+   "file": "SM_CabinWindfall0.fbx",
+   "triangles": 428,
+   "dimensions_cm": [
+    563.7,
+    160.4,
+    70.1
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "607AACC11E4307234061398E4B9B334888276F9E83EB15836ECDD40A150C4AC6"
+  },
+  {
+   "file": "SM_CabinWindfall1.fbx",
+   "triangles": 444,
+   "dimensions_cm": [
+    422.7,
+    136.8,
+    66.6
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "A94DB1288185F9B58242C75F6362AD7529A73DFD17FCAD5BFA2B42F265C3033C"
+  },
+  {
+   "file": "SM_CabinOldStump.fbx",
+   "triangles": 330,
+   "dimensions_cm": [
+    150.0,
+    151.2,
+    153.0
+   ],
+   "slots": [
+    "CabinBark"
+   ],
+   "sha256": "9938A03C1442646B7D58CC6AA906B5271A7E334D7089EAE276BA8517082B00C5"
   },
   {
    "file": "SM_CabinGiant.fbx",
-   "triangles": 8948,
+   "triangles": 9460,
    "dimensions_cm": [
-    1134.3,
-    1110.8,
-    3753.6
+    1230.8,
+    1117.1,
+    3753.8
    ],
    "slots": [
     "CabinBark",
     "CabinNeedle"
    ],
-   "sha256": "79349382C8EF54745F7EA9CAAE60EFA2A29CACAB789A1992DC61A6AB5CF2A21C"
+   "sha256": "B1750FFC3FE28F232030B7541812668C8C2256B96355B99837BFE3428AC4BC51"
   },
   {
    "file": "SM_CabinGiantCollision.fbx",
@@ -97,20 +236,21 @@
    "slots": [
     "CabinBark"
    ],
-   "sha256": "7BDD09143D19181FFDBBAA029132068AEBA928A73ADDBD113333ADFFB1234529"
+   "sha256": "2FC1F9B723521C42FF764B27AC154F4229EB9CE01A454984F10FBC57C9B5E3EB"
   },
   {
    "file": "SM_CabinGiantStub.fbx",
-   "triangles": 2460,
+   "triangles": 2668,
    "dimensions_cm": [
-    581.0,
-    466.9,
+    484.5,
+    533.5,
     1670.0
    ],
    "slots": [
-    "CabinBark"
+    "CabinBark",
+    "CabinNeedle"
    ],
-   "sha256": "B0AE7A4C704D61BAC1D53291795B933C5388629949838C2FC1002DA77B032F7F"
+   "sha256": "3333FC6B39E20B8F2CF24F85F6CFA22DAD3C5C06499DE28EFA7BCAD59CA9D932"
   },
   {
    "file": "SM_CabinHuckle0.fbx",
@@ -124,7 +264,7 @@
     "CabinBark",
     "CabinLeaves"
    ],
-   "sha256": "ED0633AFD89F73BAA8FE938FED593D1BAA86B59013B118AC71C53EEA825ED9AD"
+   "sha256": "A93FC7905BF6A89E5C709694A509DC2639B29E4B17D7C656B3D2DD64E3688DE7"
   },
   {
    "file": "SM_CabinHuckle1.fbx",
@@ -138,7 +278,7 @@
     "CabinBark",
     "CabinLeaves"
    ],
-   "sha256": "31B45834377F03944019120A4D7A01AA6ACAE8AE7BCB6250DA21EE68CF26D2F4"
+   "sha256": "12D965D0FED2AA3E448CFD4530A53BF41D43C028693B8D5FECF5BE26486AF1A2"
   },
   {
    "file": "SM_CabinSalal.fbx",
@@ -152,7 +292,7 @@
     "CabinBark",
     "CabinLeaves"
    ],
-   "sha256": "524C6B96C561630D488B543060046A40049C5A410263ABD4E3C5E8FB13A34B5D"
+   "sha256": "2FEB22B47121CCFDEE0024BDD1D3A73461F8FB1F05ACBB62533B3BAD4AFB7537"
   },
   {
    "file": "SM_CabinRhodo.fbx",
@@ -166,7 +306,7 @@
     "CabinBark",
     "CabinLeaves"
    ],
-   "sha256": "8F4CA82F554C435E279DDC05693E65284F39A16E580623C6B07650DFAD555E40"
+   "sha256": "9E8D24497B0F05027189B06687603DD7D872723AD337845ECD8B44A2C7470500"
   },
   {
    "file": "SM_CabinSwordFern0.fbx",
@@ -179,7 +319,7 @@
    "slots": [
     "CabinLeaves"
    ],
-   "sha256": "07FA65A23CC3C6824B24B30F4689EF93980CBF54603DF67DEC658D7E80285FD4"
+   "sha256": "E6D17BFBBF7B7B97F2F11AA40B500F5B8A5EF321968BED83EA5EDB46B9EDB653"
   },
   {
    "file": "SM_CabinSwordFern1.fbx",
@@ -192,7 +332,7 @@
    "slots": [
     "CabinLeaves"
    ],
-   "sha256": "D881D492E54EBDBA87B5DC9BAAAB5A3FEC65852FD87BBFFB222789855EEAB04D"
+   "sha256": "08CC0EFA43B4D6057B9F1666216DAAEC2E6654DB60E9920C6BA12DAF3E15EF9F"
   },
   {
    "file": "SM_CabinLog.fbx",
@@ -206,7 +346,7 @@
     "CabinBark",
     "CabinSurface"
    ],
-   "sha256": "6C41E851B4EEAA528F7764FC892C2CAE7E3B173E6745EAEBB628C9B0FC286918"
+   "sha256": "70501E8DDDD3E9A2F96C8CA299EC88A5A3B6C5E728C6C4C28DC2F9EE3B140C9B"
   },
   {
    "file": "SM_CabinStump.fbx",
@@ -220,7 +360,7 @@
     "CabinBark",
     "CabinSurface"
    ],
-   "sha256": "020CCB6A4FB93B3643862CD35A154F0DC3AFBA85F32C6FCF24D06CC499D73FA3"
+   "sha256": "0062E7CB109A6478C5FDD1C875B5FD03A08F82C88166DADDDAC2457794BBCC9E"
   },
   {
    "file": "SM_CabinSplit0.fbx",
@@ -234,7 +374,7 @@
     "CabinBark",
     "CabinSurface"
    ],
-   "sha256": "6E0C9954325A0E05FA41206CEE3B636DD4C94DFF5DAFA9616816A5FDEA647D16"
+   "sha256": "5D1F1C7A00CE4A96D6919E65511DEC3ED07C19B45731FC61A81414A9C03B367C"
   },
   {
    "file": "SM_CabinSplit1.fbx",
@@ -248,7 +388,7 @@
     "CabinBark",
     "CabinSurface"
    ],
-   "sha256": "480CE4242BA78EBBA1F7154B4F824C4841B2AF4DB3776D22DCA950753A6DE398"
+   "sha256": "F09850164E4724C75E16D55DFA54C3A1C80A74FEB8C3F7F6EE05240D5A937A34"
   },
   {
    "file": "SM_CabinSplit2.fbx",
@@ -262,7 +402,7 @@
     "CabinBark",
     "CabinSurface"
    ],
-   "sha256": "5E2E53BFB31C3B848FA8BAE5B39F59CCDDD75740C68F9D3D1BBBD7AE46CBEEB5"
+   "sha256": "FB555897EFA8054042654DAC3CCBF80D0347ECBE49725D5994796A2BE75BF596"
   },
   {
    "file": "SM_CabinGoose.fbx",
@@ -275,7 +415,7 @@
    "slots": [
     "CabinSurface"
    ],
-   "sha256": "AF8288A724ACE08296F5784B5691B26201C0A11B3BF648276A27A00B28C9B980"
+   "sha256": "826998875F3B4F479E889EABC7FEE3D45CF851081B1CBA27A63F507A77079906"
   },
   {
    "file": "SM_CabinGooseLid.fbx",
@@ -288,7 +428,7 @@
    "slots": [
     "CabinSurface"
    ],
-   "sha256": "D5F89B122D2D3282AF0C9AAAA205A3BF9969CB81E0910E0DE4B17E86AA931FC6"
+   "sha256": "DB3B2E5716247ADA533628FABA7E10CFFF13E5BA30974E8F22FE3C2CCED6C287"
   },
   {
    "file": "SM_CabinSaucer.fbx",
@@ -301,7 +441,7 @@
    "slots": [
     "CabinSurface"
    ],
-   "sha256": "DD36835300B74D4DB9D7808445AFAE5B7C9F72F3468B9F495B407B34EAF35986"
+   "sha256": "F57D26ECA4D7718D9426916976930550A56FB3C8529B0179CCDF4009B73C976B"
   },
   {
    "file": "SM_CabinCone.fbx",
@@ -314,7 +454,7 @@
    "slots": [
     "CabinSurface"
    ],
-   "sha256": "20A6F6F0B6AE4717A639401F1F3966A3D49B411BE0AA9D9E29FF849A911F0EA7"
+   "sha256": "59BAD823CF80BB76199D5D02E99AA7E939E23C6D76E2155002C932A9E730A19E"
   }
  ]
 }

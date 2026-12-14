@@ -2,7 +2,8 @@
 
 python Tools/make_cabin_leaves.py  ->  SourceAssets/Setting/Cabin/T_CabinFirSpray.png, T_CabinLeaves.png  (RGBA: colour, opacity)
 
-T_CabinFirSpray: one flat Douglas fir spray, its twig's foot at the bottom middle, tip at the top.
+T_CabinFirSpray: four cells, two by two: Douglas fir spray, western hemlock spray / western white pine tufts, hanging beard moss (the
+user's woods, 2026-12-14). Each grows from the cell's bottom middle to its top (the moss hangs, so its card points down).
 T_CabinLeaves: four cells, two by two: evergreen huckleberry sprig, salal sprig / rhododendron whorl (seen from above, round its
 middle), sword fern frond. Each grows from the cell's bottom middle except the whorl.
 """
@@ -48,6 +49,54 @@ def fir():
 
     twig(N / 2, N - 4, math.pi / 2, N * .93, 0)
     return bleed(im.resize((1024, 1024), Image.LANCZOS))
+
+
+def hemlock(d, N, rng):
+    """Flat and lacy: short blunt needles of uneven length, many fine alternate twigs, the tips nodding."""
+    def twig(x, y, a, ln, depth):
+        steps = max(7, int(ln / (6 * SS))); px, py = x, y; bend = rng.uniform(-.006, .006) * (1 + depth)
+        for i in range(steps):
+            t = i / steps; a += bend; nx, ny = px + math.cos(a) * ln / steps, py - math.sin(a) * ln / steps
+            d.line([(px, py), (nx, ny)], fill=(84, 64, 44, 255), width=max(2, int((4.6 - 1.4 * depth) * (1 - .6 * t) * SS)))
+            for s in (-1, 1):
+                k = rng.uniform(.7, 1.2) * (1 + .2 * t); nl = rng.choice((8, 12, 17)) * SS; b = a + s * rng.uniform(1., 1.45)
+                d.line([(nx, ny), (nx + math.cos(b) * nl, ny - math.sin(b) * nl)], fill=(int(66 * k), int(100 * k), int(52 * k), 255), width=int(4.2 * SS))
+            if depth < 2 and i > 1 and i % (9 if depth == 0 else 8) == 0 and t < .95:
+                s = 1 if (i // (9 if depth == 0 else 8)) % 2 else -1
+                twig(nx, ny, a + s * rng.uniform(.8, 1.05), ln * (.5 if depth == 0 else .36) * (1 - t * .7) * rng.uniform(.8, 1.15), depth + 1)
+            px, py = nx, ny
+    twig(N / 2, N - 4, math.pi / 2, N * .86, 0)
+
+
+def pine(d, N, rng):
+    """Western white pine: open bare twigs, each ending in a brush of long thin blue-green needles in fives."""
+    def twig(x, y, a, ln, w):
+        px, py = x, y; steps = 10; pts = []
+        for i in range(steps):
+            a += rng.uniform(-.05, .05); nx, ny = px + math.cos(a) * ln / steps, py - math.sin(a) * ln / steps
+            d.line([(px, py), (nx, ny)], fill=(98, 82, 62, 255), width=max(3, int(w * (1 - .05 * i)))); px, py = nx, ny; pts.append((px, py, a))
+        for (qx, qy, b) in pts[4:]:
+            for _ in range(5):
+                c = b + rng.uniform(-.85, .85); k = rng.uniform(.75, 1.2)
+                for _ in range(5):
+                    e = c + rng.uniform(-.09, .09); nl = rng.uniform(95, 135) * SS
+                    d.line([(qx, qy), (qx + math.cos(e) * nl, qy - math.sin(e) * nl)], fill=(int(66 * k), int(98 * k), int(74 * k), 255), width=int(2.6 * SS))
+        return pts
+    main = twig(N / 2, N - 4, math.pi / 2, N * .8, 11 * SS)
+    for i, s in ((2, -1), (3, 1), (5, -1), (6, 1), (7, -1)):
+        x, y, a = main[i]; twig(x, y, a + s * rng.uniform(.75, 1.), N * (.4 - .03 * i), 8 * SS)
+
+
+def moss(d, N, rng):
+    """Beard moss: hanging strands, long in the middle, forked and ragged."""
+    for i in range(105):
+        u = rng.uniform(-.42, .42); x = N / 2 + u * N; y = N - 4; ln = N * (.95 - 1.5 * abs(u)) * rng.uniform(.3, 1.) + N * .06; a = math.pi / 2; k = rng.uniform(.7, 1.2); steps = int(ln / (9 * SS))
+        for j in range(steps):
+            t = j / steps; a += rng.uniform(-.11, .11) + (math.pi / 2 - a) * .12; nx, ny = x + math.cos(a) * ln / steps, y - math.sin(a) * ln / steps
+            col = (int(112 * k), int(122 * k), int(62 * k), 255); d.line([(x, y), (nx, ny)], fill=col, width=max(3, int(9 * SS * (1 - t) ** .7)))
+            for s in (-1, 1):
+                if rng.random() < .5: b = a + s * rng.uniform(.5, 1.1); nl = rng.uniform(8, 24) * SS * (1 - .5 * t); d.line([(nx, ny), (nx + math.cos(b) * nl, ny - math.sin(b) * nl)], fill=col, width=3 * SS)
+            x, y = nx, ny
 
 
 def leaf(d, x, y, a, ln, w, col, vein, notch=0.):
@@ -110,7 +159,9 @@ def sword(d, N, rng):
 
 
 if __name__ == '__main__':
-    OUT.mkdir(parents=True, exist_ok=True); fir().save(OUT / 'T_CabinFirSpray.png')
+    OUT.mkdir(parents=True, exist_ok=True); atlas = Image.new('RGBA', (2048, 2048)); atlas.paste(fir(), (0, 0))
+    for i, fn in ((1, hemlock), (2, pine), (3, moss)): atlas.paste(cell(fn), ((i % 2) * 1024, (i // 2) * 1024))
+    atlas.save(OUT / 'T_CabinFirSpray.png')
     atlas = Image.new('RGBA', (2048, 2048))
     for i, fn in enumerate((huckle, salal, rhodo, sword)): atlas.paste(cell(fn), ((i % 2) * 1024, (i // 2) * 1024))
     atlas.save(OUT / 'T_CabinLeaves.png'); print('CHUCK_CABIN_LEAVES written')

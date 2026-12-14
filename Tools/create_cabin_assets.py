@@ -171,7 +171,7 @@ def surface(m):
 BARK = NOISE + r'''
 float2 q=UV*float2(.55,.5);float3 d=Texture2DSample(D,DSampler,q).rgb;float l=dot(d,float3(.3,.55,.15));
 float3 c=lerp(float3(l,l,l),d,.45)*float3(.62,.52,.46)*lerp(.75,1.2,VC.g);
-float m=smoothstep(.45,.8,VC.r*.75+F.B(P.xy/21.+P.z/34.)*.5);c=lerp(c,float3(.07,.085,.022)*lerp(.6,1.4,l*2.),m*.85);
+float m=smoothstep(.42,.74,VC.r*.75+F.B(P.xy/21.+P.z/34.)*.5)*(1.-VC.b);c=lerp(c,lerp(float3(.075,.095,.018),float3(.15,.165,.032),F.N(P.xy/13.+P.z/17.))*lerp(.5,1.35,F.N(P.xy/1.9+P.z/2.3)),m*.94);
 c=lerp(c,float3(.006,.005,.005),smoothstep(.1,.9,VC.b));Rough=.93;
 float3 n=Texture2DSample(Nm,NmSampler,q).rgb;n.xy=n.xy*2.-1.;n.z=sqrt(saturate(1.-dot(n.xy,n.xy)));Nor=normalize(float3(n.xy*1.3*(1.-m*.6),n.z));
 return c;
@@ -296,6 +296,6 @@ if os.environ.get('CHUCK_CABIN_MESHES', '1') != '0':
         t.options = o; TOOLS.import_asset_tasks([t]); mesh = unreal.load_asset(f'{DEST}/{file.stem}')
         if not mesh: raise RuntimeError('Import failed: ' + file.stem)
         for i, slot in enumerate(mesh.static_materials): mesh.set_material(i, unreal.load_asset(f'{DEST}/{SLOTS[str(slot.material_slot_name).split(".")[0]]}'))
-        if file.stem in ('SM_CabinGiantCollision', 'SM_CabinLog', 'SM_CabinStump', 'SM_CabinSaucer'): mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        if file.stem in ('SM_CabinGiantCollision', 'SM_CabinLog', 'SM_CabinWindfall0', 'SM_CabinWindfall1', 'SM_CabinOldStump', 'SM_CabinStump', 'SM_CabinSaucer'): mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         ASSETS.save_loaded_asset(mesh, only_if_is_dirty=False); unreal.log(f'CHUCK_CABIN_MESH {file.stem} triangles={rec["triangles"]}')
 unreal.log('CHUCK_CABIN_ASSETS done')

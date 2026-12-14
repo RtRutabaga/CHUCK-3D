@@ -87,48 +87,107 @@ def card(k, base, along, side, length, width, slot, cell, shade, droop=.0, segs=
 
 FULL = (0., 0., 1., 1.)
 # (the atlas: image rows run down, V runs up)
+FIR, HEM, PINE, MOSS = (0., .5, .5, 1.), (.5, .5, 1., 1.), (0., 0., .5, .5), (.5, 0., 1., .5)
 HUCKLE, SALAL, RHODO, SWORD = (0., .5, .5, 1.), (.5, .5, 1., 1.), (0., 0., .5, .5), (.5, 0., 1., .5)
 
 
 def bark_col(h, seed, moss=1.):
     def f(p, t, a):
-        # R: moss (its north side, low down); G: a shade
-        m = clamp((.55 + .45 * math.cos(a - seed)) * (1.1 - p.z / (h * .75)) + .25 * lumps(p.x * 3, p.y * 3, p.z * .8, seed)) * moss
+        # R: moss (thick at the foot and up its north side: a very mossy wood); G: a shade
+        m = clamp((.95 + .25 * math.cos(a - seed)) * (1.15 - p.z / (h * .8)) + .3 * lumps(p.x * 3, p.y * 3, p.z * .8, seed) + .45 * smooth(170, 0, p.z)) * moss
         return (m, .5 + .25 * lumps(p.x * 2, p.y * 2, p.z, seed + 2), 0., 1.)
     return f
 
 
-def bough(k, rng, p, a, ln, rise, shade, r0):
-    """A main bough, rising a little then drooping, its sprays hanging from both sides and its tip."""
-    d = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-d.y, d.x, 0)); pts = []
-    for i in range(5):
-        t = i / 4; pts.append(p + d * (ln * t) + UP * (rise * ln * t - .42 * ln * t * t))
-    tube(k, pts, [r0 * (1 - .8 * i / 4) for i in range(5)], 4, lambda q, t, a_: (.35, .45, 0, 1), 0, cap=False)
+def beard(k, rng, q, side, size):
+    """Beard moss hanging from a limb at q, spread along side."""
+    card(k, q + UP * 2, Vector((rng.uniform(-.12, .12), rng.uniform(-.12, .12), -1)), side, size, size * rng.uniform(.6, .95), 1, MOSS, rng.uniform(.75, 1.15), 0., 2, .1, UP, rng.random())
+
+
+def bough(k, rng, p, a, ln, rise, shade, r0, cell=FIR, fall=.42, hang=(-.38, -.1), size=1., mossy=0.):
+    """A main bough, rising a little then drooping, its sprays along both sides and its tip, moss hanging from it."""
+    d = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-d.y, d.x, 0)); pts = []; at = lambda t: p + d * (ln * t) + UP * (rise * ln * t - fall * ln * t * t)
+    for i in range(5): pts.append(at(i / 4))
+    tube(k, pts, [r0 * (1 - .8 * i / 4) for i in range(5)], 4, lambda q, t, a_: (.35 + .6 * mossy, .45, 0, 1), 0, cap=False)
     n = max(2, int(ln / 62))
     for i in range(n):
-        t = .28 + .66 * i / max(1, n - 1); q = pts[0].lerp(pts[-1], t); q.z = p.z + rise * ln * t - .42 * ln * t * t
+        t = .28 + .66 * i / max(1, n - 1); q = at(t)
         for s in (-1, 1):
-            sz = (112 + .28 * ln) * (1.05 - .42 * t) * rng.uniform(.8, 1.15)
-            al = (d * rng.uniform(.45, .8) + side * s * .85 + UP * rng.uniform(-.38, -.1))
-            card(k, q, al, al.cross(UP).normalized() + UP * rng.uniform(-.25, .25), sz, sz * .74, 1, FULL, shade * rng.uniform(.8, 1.15), rng.uniform(.18, .4), 2, .12, (UP + d * .5).normalized(), rng.random())
-    al = (pts[-1] - pts[-2]).normalized(); card(k, pts[-2], al, side, ln * .25 + 110, 105, 1, FULL, shade * 1.15, .25, 2, .12, (UP + d * .5).normalized(), rng.random())
+            sz = (112 + .28 * ln) * (1.05 - .42 * t) * rng.uniform(.8, 1.15) * size
+            al = (d * rng.uniform(.45, .8) + side * s * .85 + UP * rng.uniform(*hang))
+            card(k, q, al, al.cross(UP).normalized() + UP * rng.uniform(-.25, .25), sz, sz * (.95 if cell == PINE else .74), 1, cell, shade * rng.uniform(.8, 1.15), rng.uniform(.18, .4) if cell != PINE else .06, 2, .12, (UP + d * .5).normalized(), rng.random())
+    al = (pts[-1] - pts[-2]).normalized(); card(k, pts[-2], al, side, ln * .25 + 110 * size, 105 * size, 1, cell, shade * 1.15, .25 if cell != PINE else -.1, 2, .12, (UP + d * .5).normalized(), rng.random())
+    if rng.random() < mossy:
+        for t in (rng.uniform(.15, .35), rng.uniform(.4, .65)): beard(k, rng, at(t), d + side * rng.uniform(-.5, .5), rng.uniform(45, 105))
+
+
+def trunk(k, rng, seed, h, r, snags, first, moss=1.):
+    lean = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * h * .012; path = []; radii = []; n = 16
+    for i in range(n + 1):
+        t = (i / n) ** 1.25; path.append(lean * (t * t) + UP * (h * t) + Vector((math.sin(t * 5 + seed) * 5, math.cos(t * 4 + seed) * 5, 0)) * t); radii.append(r * (1 - .9 * t) * (1 + .38 * math.exp(-t * h / 38.)))
+    path[0] -= UP * 25; tube(k, path, radii, 12, bark_col(h, seed, moss), 0, .05, seed, around=round(2 * math.pi * r / 100, 0) or 1.)
+    at = lambda z: lean * ((z / h) ** 2) + UP * z
+    for i in range(snags):   # bare broken lower limbs, bearded with moss
+        z = h * rng.uniform(.1, first + .06); a = rng.uniform(0, 6.283); ln = rng.uniform(35, 190) * (.5 + z / h); d = Vector((math.cos(a), math.sin(a), rng.uniform(-.35, .12))); q = at(z)
+        tube(k, [q, q + d * ln * .5 - UP * 3, q + d * ln - UP * ln * .16], [2.6, 1.7, .5], 4, lambda p, t, a_: (.95, .5, 0, 1), 0, cap=False)
+        if ln > 60 and i % 3: beard(k, rng, q + d * ln * rng.uniform(.35, .7) - UP * 3, d, rng.uniform(35, 80))
+    return at
 
 
 def fir(k, seed, h, r, first, spread, snags=16):
-    """A tall fir: trunk, dead snags below, boughs from first (a fraction of its height) up."""
-    rng = random.Random(seed); lean = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * h * .012; path = []; radii = []; n = 16
-    for i in range(n + 1):
-        t = (i / n) ** 1.25; path.append(lean * (t * t) + UP * (h * t) + Vector((math.sin(t * 5 + seed) * 5, math.cos(t * 4 + seed) * 5, 0)) * t); radii.append(r * (1 - .9 * t) * (1 + .38 * math.exp(-t * h / 38.)))
-    path[0] -= UP * 25; tube(k, path, radii, 12, bark_col(h, seed), 0, .05, seed, around=round(2 * math.pi * r / 100, 0) or 1.)
-    at = lambda z: lean * ((z / h) ** 2) + UP * z
-    for i in range(snags):   # bare broken lower limbs
-        z = h * rng.uniform(.1, first + .06); a = rng.uniform(0, 6.283); ln = rng.uniform(35, 190) * (.5 + z / h); d = Vector((math.cos(a), math.sin(a), rng.uniform(-.35, .12))); q = at(z)
-        tube(k, [q, q + d * ln * .5 - UP * 3, q + d * ln - UP * ln * .16], [2.6, 1.7, .5], 4, lambda p, t, a_: (.5, .5, 0, 1), 0, cap=False)
-    z = h * first; a = rng.uniform(0, 6)
+    """A tall Douglas fir: trunk, dead snags below, boughs from first (a fraction of its height) up."""
+    rng = random.Random(seed); at = trunk(k, rng, seed, h, r, snags, first); z = h * first; a = rng.uniform(0, 6)
     while z < h * .985:
         t = (z / h - first) / (1 - first); ln = spread * (1 - t) ** .8 * (.55 + .45 * smooth(0, .22, t)) + 38
-        bough(k, rng, at(z), a + rng.uniform(-.35, .35), ln * rng.uniform(.75, 1.15), rng.uniform(.0, .22) + .25 * t, .72 + .42 * t, 4.5 * (1 - .7 * t)); a += 2.399; z += lerp(40, 22, t) * rng.uniform(.8, 1.25) * h / 2600. ** 1. if h > 1200 else 15 * rng.uniform(.8, 1.2)
-    for i in range(4): card(k, at(h * .965), Vector((math.cos(i * 1.57) * .25, math.sin(i * 1.57) * .25, 1)), Vector((math.cos(i * 1.57 + 1.57), math.sin(i * 1.57 + 1.57), 0)), 120 * min(1, h / 1500) + 25, 70 * min(1, h / 1500) + 15, 1, FULL, 1.2, 0., 2)
+        bough(k, rng, at(z), a + rng.uniform(-.35, .35), ln * rng.uniform(.75, 1.15), rng.uniform(.0, .22) + .25 * t, .72 + .42 * t, 4.5 * (1 - .7 * t), mossy=.75 * (1 - t) ** 2 if snags else 0.); a += 2.399; z += lerp(40, 22, t) * rng.uniform(.8, 1.25) * h / 2600. ** 1. if h > 1200 else 15 * rng.uniform(.8, 1.2)
+    for i in range(4): card(k, at(h * .965), Vector((math.cos(i * 1.57) * .25, math.sin(i * 1.57) * .25, 1)), Vector((math.cos(i * 1.57 + 1.57), math.sin(i * 1.57 + 1.57), 0)), 120 * min(1, h / 1500) + 25, 70 * min(1, h / 1500) + 15, 1, FIR, 1.2, 0., 2)
+
+
+def hemlock(k, seed, h, r, first, spread, snags=12):
+    """A western hemlock: slim, feathery well down its trunk, its limbs sweeping out and drooping, its very top nodding over."""
+    rng = random.Random(seed); at = trunk(k, rng, seed, h, r, snags, first, 1.1); z = h * first; a = rng.uniform(0, 6); big = h > 1200
+    while z < h * .97:
+        t = (z / h - first) / (1 - first); ln = spread * (1 - t) ** .72 * (.6 + .4 * smooth(0, .15, t)) + 30
+        bough(k, rng, at(z), a + rng.uniform(-.4, .4), ln * rng.uniform(.7, 1.15), rng.uniform(.02, .2), .8 + .4 * t, 3.4 * (1 - .7 * t), HEM, .62, (-.6, -.25), 1. if big else .62, mossy=.8 * (1 - t) ** 2 if snags else 0.)
+        a += 2.399; z += lerp(42, 24, t) * rng.uniform(.8, 1.25) * h / 2600. if big else 14 * rng.uniform(.8, 1.2)
+    top = at(h * .95); nod = Vector((math.cos(seed), math.sin(seed), 0)); s = 1. if big else .45
+    for i in range(4): e = i * 1.57; card(k, top, nod * .55 + UP * 1. + Vector((math.cos(e), math.sin(e), 0)) * .22, Vector((math.cos(e + 1.57), math.sin(e + 1.57), 0)), 170 * s, 70 * s, 1, HEM, 1.25, .75, 4)
+
+
+def whitepine(k, seed, h, r, first, spread, snags=8):
+    """A western white pine: a straight mast, one ring of limbs a year, level then turned up at their ends, in long soft tufts."""
+    rng = random.Random(seed); at = trunk(k, rng, seed, h, r, snags, first, .85); z = h * first; big = h > 1200
+    while z < h * .975:
+        t = (z / h - first) / (1 - first); ln = spread * (1 - t) ** .6 * (.65 + .35 * smooth(0, .2, t)) + 34; a0 = rng.uniform(0, 6.28); n = 5 if t < .8 else 4
+        for i in range(n): bough(k, rng, at(z + rng.uniform(-8, 8)), a0 + i * 6.283 / n + rng.uniform(-.2, .2), ln * rng.uniform(.7, 1.2), rng.uniform(-.08, .08) + .3 * t, .85 + .35 * t, 4. * (1 - .7 * t), PINE, -.2, (.02, .4), .78 if big else .5, mossy=.5 * (1 - t) ** 2 if snags else 0.)
+        z += (lerp(118, 62, t) if big else lerp(58, 36, t)) * rng.uniform(.85, 1.15)
+    s = 1. if big else .5
+    for i in range(4): e = i * 1.57; card(k, at(h * .955), Vector((math.cos(e) * .2, math.sin(e) * .2, 1)), Vector((math.cos(e + 1.57), math.sin(e + 1.57), 0)), 120 * s, 100 * s, 1, PINE, 1.2, 0., 2)
+
+
+def windfall(k, seed, ln, r):
+    """A fallen trunk long under the moss: its length half sunk, green over all its top, beard hanging from its broken limbs."""
+    rng = random.Random(seed); n = 10; path = [Vector((ln * (i / n - .5), math.sin(i * .9 + seed) * 5, r * .55 + math.sin(i * .6 + seed) * 4)) for i in range(n + 1)]
+    tube(k, path, [r * (1.12 - .3 * i / n) * (1 + .05 * math.sin(i * 2.3)) for i in range(n + 1)], 14, lambda p, t, a: (clamp(.55 + .02 * (p.z - r * .4) + .25 * lumps(p.x * 4, p.y * 4, p.z * 4, seed)), .5, 0, 1), 0, .1, seed, cap=False, around=3)
+    wood_end(k, path[-1], Vector((1, 0, 0)), r * .8, 14, 0., (.2, .13, .07)); wood_end(k, path[0], Vector((-1, 0, 0)), r * 1.1, 14, 0., (.2, .13, .07))
+    for i in range(6):
+        q = path[2 + i]; s = rng.choice((-1, 1)); d = Vector((rng.uniform(-.4, .4), s, rng.uniform(.3, 1.2))).normalized(); e = q + d * (r + rng.uniform(15, 60)); tube(k, [q + d * r * .7, q.lerp(e, .8), e], [3.5, 2.5, 1.2], 5, lambda p, t, a: (.9, .5, 0, 1), 0, cap=False)
+        if e.z > r + 25: beard(k, rng, q.lerp(e, .85), Vector((1, 0, 0)), min(e.z - 4, rng.uniform(28, 55)))
+
+
+def oldstump(k, seed, r, h):
+    """An old felled giant's stump, rotted and mossed over, its top broken in (huckleberry is planted on it)."""
+    rng = random.Random(seed); zs = [-20, 0, 18, 45, h * .6, h * .85, h, h * .93]; sides = 22; rows = []
+    for i, z in enumerate(zs):
+        row = []
+        for s in range(sides):
+            a = 2 * math.pi * s / sides; rr = r * (1 + .55 * math.exp(-max(z, 0) / 26.) * (1 + .4 * math.cos(a * 5 + seed)) + .05 * math.sin(a * 9 + z * .05)) * (.7 if i == len(zs) - 1 else 1.); zz = z + (h * .13 * math.sin(a * 3 + seed) + h * .07 * math.sin(a * 7)) * smooth(h * .5, h, z)
+            row.append(k.vert((math.cos(a) * rr, math.sin(a) * rr, zz), (clamp(.6 + .4 * lumps(math.cos(a) * 90, math.sin(a) * 90, z * 2, seed) + .4 * smooth(h * .7, h, z)), .45, 0, 1)))
+        rows.append(row)
+    for i in range(len(zs) - 1):
+        for s in range(sides): j = (s + 1) % sides; k.face((rows[i][s], rows[i][j], rows[i + 1][j], rows[i + 1][s]), 0, [(s / sides * 4, zs[i] / 100), ((s + 1) / sides * 4, zs[i] / 100), ((s + 1) / sides * 4, zs[i + 1] / 100), (s / sides * 4, zs[i + 1] / 100)])
+    mid = k.vert((0, 0, h * .82), (1, .5, 0, 1))
+    for s in range(sides): k.face((rows[-1][s], rows[-1][(s + 1) % sides], mid), 0, [(0, 0), (.3, 0), (.15, .4)])
 
 
 HOLLOW_H = 150.
@@ -174,9 +233,9 @@ def giant(k, solid, stub=0.):
     rng = random.Random(77); z = h * .34; a = 0.
     for i in range(26):
         zz = (stub or h) * rng.uniform(.07 if not stub else .18, .34 if not stub else .95); aa = rng.uniform(0, 6.28); ln = rng.uniform(60, 320); d = Vector((math.cos(aa), math.sin(aa), rng.uniform(-.3, .05))); q = UP * zz
-        tube(k, [q, q + d * ln * .5 - UP * 4, q + d * ln - UP * ln * .18], [5, 3, .8], 5, lambda p, t, a_: (.6, .5, 0, 1), 0, cap=False)
+        tube(k, [q, q + d * ln * .5 - UP * 4, q + d * ln - UP * ln * .18], [5, 3, .8], 5, lambda p, t, a_: (.95, .5, 0, 1), 0, cap=False); beard(k, rng, q + d * ln * .45 - UP * 4, d, rng.uniform(50, 120))
     while not stub and z < h * .98:
-        t = (z / h - .34) / .66; bough(k, rng, UP * z, a, (520 * (1 - t) ** .8 * (.6 + .4 * smooth(0, .2, t)) + 50) * rng.uniform(.75, 1.15), .1 + .2 * t, .72 + .4 * t, 8 * (1 - .7 * t)); a += 2.399; z += lerp(58, 30, t)
+        t = (z / h - .34) / .66; bough(k, rng, UP * z, a, (520 * (1 - t) ** .8 * (.6 + .4 * smooth(0, .2, t)) + 50) * rng.uniform(.75, 1.15), .1 + .2 * t, .72 + .4 * t, 8 * (1 - .7 * t), mossy=.9 * (1 - t) ** 2); a += 2.399; z += lerp(58, 30, t)
 
 
 def bush(k, seed, cell, radius, height, count, size, leaves_flat=False):
@@ -323,6 +382,10 @@ def build(name, slots, fn, *args, **kw):
 
 build('SM_CabinFir0', TREE, fir, 3, 2700., 27., .4, 330.); build('SM_CabinFir1', TREE, fir, 8, 2350., 22., .34, 290.); build('SM_CabinFir2', TREE, fir, 15, 3000., 33., .46, 370., 22)
 build('SM_CabinFirYoung0', TREE, fir, 21, 520., 7., .06, 150., 0); build('SM_CabinFirYoung1', TREE, fir, 27, 900., 11., .1, 210., 2)
+build('SM_CabinHemlock0', TREE, hemlock, 5, 2500., 21., .2, 300.); build('SM_CabinHemlock1', TREE, hemlock, 12, 2050., 17., .16, 270.)
+build('SM_CabinHemYoung0', TREE, hemlock, 23, 420., 5.5, .05, 130., 0); build('SM_CabinHemYoung1', TREE, hemlock, 31, 760., 8.5, .06, 180., 0)
+build('SM_CabinPine0', TREE, whitepine, 4, 2850., 24., .36, 300.); build('SM_CabinPine1', TREE, whitepine, 9, 2400., 20., .3, 270.); build('SM_CabinPineYoung0', TREE, whitepine, 17, 560., 7., .08, 140., 0)
+build('SM_CabinWindfall0', TREE, windfall, 3, 560., 27.); build('SM_CabinWindfall1', TREE, windfall, 8, 420., 21.); build('SM_CabinOldStump', ['CabinBark'], oldstump, 4, 44., 112.)
 build('SM_CabinGiant', TREE, giant, False, flip_inner=True); build('SM_CabinGiantCollision', ['CabinBark'], giant, True, flip_inner=True); build('SM_CabinGiantStub', TREE, giant, False, 1640., flip_inner=True)
 build('SM_CabinHuckle0', PLANT, bush, 2, HUCKLE, 78., 120., 130, 66.); build('SM_CabinHuckle1', PLANT, bush, 6, HUCKLE, 105., 185., 190, 74.)
 build('SM_CabinSalal', PLANT, bush, 4, SALAL, 75., 70., 80, 58.); build('SM_CabinRhodo', PLANT, bush, 12, RHODO, 120., 215., 190, 46., True)

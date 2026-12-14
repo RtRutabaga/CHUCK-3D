@@ -92,7 +92,7 @@ void ACabinSetting::BuildGround()
         const FVector N = FVector(GroundZ(Xx - 10.f, Yy) - GroundZ(Xx + 10.f, Yy), GroundZ(Xx, Yy - 10.f) - GroundZ(Xx, Yy + 10.f), 20.f).GetSafeNormal();
         float Way = -999.f; for (int32 K = 0; K + 1 < UE_ARRAY_COUNT(Trod); ++K) Way = FMath::Max(Way, Capsule(P, Trod[K], Trod[K + 1], 120.f));
         Way = FMath::Max(Way, Capsule(P, FVector2D(735.f, -250.f), FVector2D(735.f, 1250.f), 70.f)); Way = FMath::Max(Way, 260.f - static_cast<float>((P - FireAt).Size()));
-        const float Moss = Smooth(140.f, -120.f, Op) * .55f + .3f * (.5f + .5f * FMath::Sin(Xx * .0071f + 2.f) * FMath::Sin(Yy * .0063f)), T = Smooth(-40.f, 60.f, Way);
+        const float Moss = Smooth(150.f, -60.f, Op) * .85f + .34f * (.5f + .5f * FMath::Sin(Xx * .0071f + 2.f) * FMath::Sin(Yy * .0063f)), T = Smooth(-40.f, 60.f, Way);
         return V = S.Vert(FVector(Xx, Yy, GroundZ(Xx, Yy)), N, FVector2D(Xx, Yy) / 100., FColor(uint8(255.f * FMath::Clamp(Moss * (1.f - .8f * T), 0.f, 1.f)), uint8(255.f * T), 0, 255));
     };
     for (int32 J = 0; J < Ny; ++J) for (int32 I = 0; I < Nx; ++I)
@@ -175,22 +175,32 @@ void ACabinSetting::BuildWoods()
     {
         const float X = R.FRandRange(-600.f, 4000.f), Y = R.FRandRange(-3100.f, 3500.f), O = Open(X, Y); if (O > -40.f || Land(X, Y) < 90.f) continue;
         const float Room = O > -500.f ? 205.f : O > -1100.f ? 300.f : 390.f; bool bClear = true; for (const FVector& P : Put) if (FVector2D::DistSquared(FVector2D(P.X, P.Y), FVector2D(X, Y)) < FMath::Square(Room * .5f + P.Z * .5f + 30.f)) { bClear = false; break; }
-        if (!bClear) continue; Fir(X, Y, R.RandRange(0, 2), R.FRandRange(.78f, 1.14f), R.FRandRange(0.f, 360.f)); Put.Last().Z = Room;
+        if (!bClear) continue; const float Kind = R.FRand(), Sc = R.FRandRange(.78f, 1.14f), Yaw = R.FRandRange(0.f, 360.f);   // Douglas fir, western hemlock, western white pine (the user, 2026-12-14)
+        if (Kind < .46f) Fir(X, Y, R.RandRange(0, 2), Sc, Yaw);
+        else { struct FKind { const TCHAR* M; float Rr; }; const FKind Ks[] = {{TEXT("SM_CabinHemlock0"), 21.f}, {TEXT("SM_CabinHemlock1"), 17.f}, {TEXT("SM_CabinPine0"), 24.f}, {TEXT("SM_CabinPine1"), 20.f}}; const FKind& T = Ks[(Kind < .82f ? 0 : 2) + R.RandRange(0, 1)]; const FVector P = OnGround(X, Y, -6.f); Plant(T.M, P, Yaw, Sc, R.FRandRange(-1.6f, 1.6f)); Stem(P, T.Rr * Sc, 700.f); Put.Add(FVector(X, Y, 150.f)); ++Trees; }
+        Put.Last().Z = Room;
     }
     for (int32 K = 0, N = 0; K < 3000 && N < 60; ++K)   // the young ones in the light at the edge
     {
         const float X = R.FRandRange(-500.f, 2200.f), Y = R.FRandRange(-2300.f, 2700.f), O = Open(X, Y); if (O > -165.f || O < -560.f || Land(X, Y) < 60.f) continue;
         bool bClear = true; for (const FVector& P : Put) if (FVector2D::DistSquared(FVector2D(P.X, P.Y), FVector2D(X, Y)) < FMath::Square(95.f)) { bClear = false; break; } if (!bClear) continue;
-        const int32 Big = R.FRand() < .4f; const float Sc = R.FRandRange(.6f, 1.15f); const FVector P = OnGround(X, Y, -3.f); Plant(Big ? TEXT("SM_CabinFirYoung1") : TEXT("SM_CabinFirYoung0"), P, R.FRandRange(0.f, 360.f), Sc); Stem(P, (Big ? 11.f : 7.f) * Sc, 260.f); Put.Add(FVector(X, Y, 80.f)); ++N;
+        const float V = R.FRand(), Sc = R.FRandRange(.6f, 1.15f); const FVector P = OnGround(X, Y, -3.f); Plant(V < .35f ? TEXT("SM_CabinHemYoung0") : V < .62f ? TEXT("SM_CabinHemYoung1") : V < .74f ? TEXT("SM_CabinPineYoung0") : V < .88f ? TEXT("SM_CabinFirYoung1") : TEXT("SM_CabinFirYoung0"), P, R.FRandRange(0.f, 360.f), Sc); Stem(P, 8.f * Sc, 260.f);   // (mostly hemlock: it grows in the shade) Put.Add(FVector(X, Y, 80.f)); ++N;
     }
-    // the undergrowth: ferns and salal everywhere, huckleberry on the old stumps' line, thick where the light reaches
+    // old felled giants' stumps, mossed over, huckleberry grown out of them
+    for (int32 K = 0, N = 0; K < 2000 && N < 14; ++K)
+    {
+        const float X = R.FRandRange(-450.f, 2200.f), Y = R.FRandRange(-2400.f, 2700.f), O = Open(X, Y); if (O > -120.f || O < -480.f || Land(X, Y) < 140.f) continue;
+        bool bClear = true; for (const FVector& P : Put) if (FVector2D::DistSquared(FVector2D(P.X, P.Y), FVector2D(X, Y)) < FMath::Square(N % 2 ? 120.f : 135.f)) { bClear = false; break; } if (!bClear) continue;
+        const float Sc = R.FRandRange(.75f, 1.2f), Yaw = R.FRandRange(0.f, 360.f); const FVector P = OnGround(X, Y, -4.f); Place(TEXT("SM_CabinOldStump"), P, Yaw, Sc, true); Plant(N % 3 ? TEXT("SM_CabinHuckle0") : TEXT("SM_CabinSalal"), P + FVector(0, 0, 88.f * Sc), Yaw, .8f); if (N % 4 == 1) Plant(TEXT("SM_CabinHemYoung0"), P + FVector(8.f, 5.f, 84.f * Sc), Yaw, .7f); Put.Add(FVector(X, Y, 120.f)); ++N;
+    }
+    // the undergrowth: salal and evergreen huckleberry, a sword fern here and there, thick where the light reaches (rhododendron only by the cabin)
     TArray<FVector2D> Low;
     for (int32 K = 0; K < 26000 && Low.Num() < 1250; ++K)
     {
         const float X = R.FRandRange(-600.f, 3600.f), Y = R.FRandRange(-2900.f, 3200.f), O = Open(X, Y); if (O > 2.f || Land(X, Y) < 35.f) continue; if (O < -350.f && R.FRand() < .72f) continue;
         bool bClear = true; const float Gap = O > -200.f ? 62.f : 95.f; for (const FVector2D& P : Low) if (FMath::Abs(P.X - X) < Gap && FVector2D::DistSquared(P, FVector2D(X, Y)) < Gap * Gap) { bClear = false; break; } if (!bClear) continue;
         const float Patch = .5f + .5f * FMath::Sin(X * .0048f + 1.f) * FMath::Sin(Y * .0055f + 2.f), V = R.FRand(), Yaw = R.FRandRange(0.f, 360.f), Sc = R.FRandRange(.72f, 1.2f) * (O > -60.f ? .8f : 1.f); const FVector P = OnGround(X, Y, -2.f);
-        const TCHAR* M = V < .42f ? (K % 2 ? TEXT("SM_CabinSwordFern0") : TEXT("SM_CabinSwordFern1")) : V < .42f + .4f * Patch ? TEXT("SM_CabinSalal") : V < .93f ? (K % 2 ? TEXT("SM_CabinHuckle0") : TEXT("SM_CabinHuckle1")) : TEXT("SM_CabinRhodo");
+        const TCHAR* M = V < .13f ? (K % 2 ? TEXT("SM_CabinSwordFern0") : TEXT("SM_CabinSwordFern1")) : V < .3f + .45f * Patch ? TEXT("SM_CabinSalal") : K % 3 ? TEXT("SM_CabinHuckle0") : TEXT("SM_CabinHuckle1");
         Plant(M, P, Yaw, Sc); Low.Add(FVector2D(X, Y));
     }
     // the photographs' own: rhododendrons and salal along the front rails and under the bay's window
@@ -199,7 +209,7 @@ void ACabinSetting::BuildWoods()
         Plant(B.M, OnGround(B.X, B.Y, -3.f), B.X * 3.f, B.Sc);
     for (const FVector& B : {FVector(690.f, 60.f, .8f), FVector(655.f, 250.f, .55f), FVector(20.f, -250.f, .9f), FVector(520.f, -180.f, .8f), FVector(-95.f, 250.f, .8f), FVector(-100.f, 880.f, .75f), FVector(640.f, 1130.f, .7f)}) Plant(TEXT("SM_CabinSwordFern0"), OnGround(B.X, B.Y, -2.f), B.Y, B.Z);
     // fallen timber in the forest, cones and the odd windfall on the open ground
-    for (const FVector& L : {FVector(1500.f, -900.f, 20.f), FVector(1350.f, 620.f, 75.f), FVector(1700.f, 1500.f, -30.f), FVector(1250.f, -1650.f, 110.f), FVector(-120.f, -1250.f, 80.f)}) for (int32 I = -1; I <= 1; ++I) { const float A = FMath::DegreesToRadians(L.Z); const float X = L.X + FMath::Cos(A) * 240.f * I, Y = L.Y + FMath::Sin(A) * 240.f * I; LogAt(OnGround(X, Y, -7.f), L.Z, 1.25f); }
+    for (const FVector& L : {FVector(1500.f, -900.f, 20.f), FVector(1350.f, 620.f, 75.f), FVector(1700.f, 1500.f, -30.f), FVector(1250.f, -1650.f, 110.f), FVector(-120.f, -1250.f, 80.f), FVector(1010.f, -700.f, 62.f), FVector(1130.f, 1950.f, 100.f), FVector(-230.f, 2050.f, 120.f)}) { Place(L.X > 1400.f ? TEXT("SM_CabinWindfall0") : TEXT("SM_CabinWindfall1"), OnGround(L.X, L.Y, -6.f), 90.f - L.Z, 1.f, true); Plant(TEXT("SM_CabinSalal"), OnGround(L.X + 60.f, L.Y + 60.f, -4.f), L.Y, .8f); }
     for (int32 K = 0, N = 0; K < 900 && N < 170; ++K) { const float X = R.FRandRange(-250.f, 1300.f), Y = R.FRandRange(-2000.f, 2300.f); if (Open(X, Y) < -60.f || (X > -40.f && X < 660.f && Y > -230.f && Y < 1060.f) || Land(X, Y) < 30.f) continue; Plant(TEXT("SM_CabinCone"), OnGround(X, Y, .6f), R.FRandRange(0.f, 360.f), R.FRandRange(.8f, 1.5f)); ++N; }
     Turn(Trunk); if (auto* C = Emit(TEXT("CabinTrunkBlock"), Trunk, TEXT("M_CabinBark"), true, false)) C->SetVisibility(false);
 }

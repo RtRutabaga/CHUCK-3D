@@ -178,7 +178,7 @@ void ACabinSetting::Build()
         {
             const FString N = G.Key.ToString(); auto* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Cabin/%s.%s"), *N, *N)); if (!M) { ++Missing; UE_LOG(LogTemp, Warning, TEXT("CHUCK_CABIN_MISSING %s"), *N); continue; }
             auto* C = NewObject<UInstancedStaticMeshComponent>(this, FName(*(TEXT("Plants_") + N))); C->SetupAttachment(RootComponent); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->NumCustomDataFloats = 0;
-            const bool bFir = N.Contains(TEXT("Fir")); if (!bFir) C->SetCullDistances(2600, 3400); C->bWorldPositionOffsetWritesVelocity = false;
+            const bool bTree = N.Contains(TEXT("Fir")) || N.Contains(TEXT("Hem")) || N.Contains(TEXT("Pine")); if (!bTree) C->SetCullDistances(2600, 3400); C->bWorldPositionOffsetWritesVelocity = false;
             C->RegisterComponent(); C->AddInstances(G.Value, false); Plants.Add(G.Key, C); Triangles += M->GetNumTriangles(0) * G.Value.Num();
         }
         Planted.Empty();

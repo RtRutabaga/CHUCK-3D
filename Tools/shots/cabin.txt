@@ -7,7 +7,7 @@ fov 80
 shot Front 330 -760 20  305 100 90
 shot FrontCorner 700 -520 -40  280 120 80
 shot Porch 560 60 140  120 200 80
-shot Side 1120 260 60  600 700 60
+shot Side 790 -60 20  610 760 40
 shot RearClose 640 1150 60  330 760 90
 shot RearPorch 560 935 150  400 735 110
 shot Rear 420 1560 40  330 960 100
@@ -36,3 +36,8 @@ shot Goose 440 400 150  600 432 166
 shot Macrame 170 370 150  20 352 160
 shot Loft 560 300 130  150 620 290
 shot MapOnCounter 470 440 135  484 480 91
+# the woods themselves: Douglas fir, western hemlock, western white pine, salal and evergreen huckleberry, all of it mossy
+shot WoodsFire 250 1700 20  1100 2500 120
+shot WoodsSide 735 500 -20  1500 900 60
+shot WoodsIn 1250 300 -40  1900 900 40
+shot Windfall 1200 880 0  1350 620 -90
