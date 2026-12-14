@@ -215,39 +215,72 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
     }
     Bar(Look, FVector(Xm, E0 - 4.f, Rz - 2.f), FVector(Xm, Front, Rz - 2.f), 4.f, 24.f, BlueWood);
     Bar(Look, FVector(Xm, Rear, Rz - 8.f), FVector(Xm, E1 + 1.f, Rz - 8.f), 4.f, 20.f, BlueWood);
-    // ---- inside, from the user's walkthrough: level ties from wall to wall at the plate, the long one at the loft's edge, spare boards
-    // laid up over them, the ridge no more than a dark seam, and the wiring slot the lamps hang from
-    const FColor Edge = CK(KWood, .44f, .26f, .12f), Gap = CK(KPaint, .008f, .006f, .005f);
-    for (const float V : {338.f, 466.f, 594.f}) Bar(S, FVector(V > PartY ? PartX : Thick, V, 227.5f), FVector(W - Thick, V, 227.5f), 8.6f, 13.f, Beam);
-    Bar(S, FVector(PartX - 5.f, 338.f, 229.f), FVector(PartX - 5.f, Rear - Thick, 229.f), 5.f, 14.f, Edge);
-    for (int32 I = 0; I < 6; ++I) { const float U = 508.f + I * 14.f, Zb0 = 235.2f + (I == 1 || I == 4 ? 2.2f : 0.f); Bar(S, FVector(U, 318.f + (I * 37) % 19, Zb0), FVector(U + 1.5f, 622.f + (I * 29) % 41, Zb0), I == 2 ? 8.f : 11.5f, 2.f, I % 3 == 0 ? CK(KWood, .27f, .11f, .06f) : I % 3 == 1 ? CK(KWood, .3f, .17f, .09f) : CK(KWood, .19f, .12f, .08f)); }   // (out by the side wall)
-    auto Seam = [&](float U, float Wd, float Ya, float Yb)
-    {
-        const float Sl = U > Xm ? -Pitch : Pitch; const FVector Dn = FVector(1, 0, Sl).GetSafeNormal(), Nn = FVector(Sl, 0, -1).GetSafeNormal(), A = FVector(U, Ya, RoofZ(U)) + Nn * .4f, B = FVector(U, Yb, RoofZ(U)) + Nn * .4f;
-        CabinKit::Face(Look, A - Dn * Wd, A + Dn * Wd, B + Dn * Wd, B - Dn * Wd, Nn, Gap, Dn, Y);
-    };
-    // the gaps as the video shows them: the black slot the length of the room, a pale hairline close by it, the ridge's ragged seam,
-    // and the dark joints across both slopes where the sheets meet
+    // ---- inside, read off the user's photographs of the ceiling (2026-12-14): level ties at the plate, two red and the rear one golden;
+    // on them the long beam, a red board and a golden one side by side from the front wall to the rear, out past the hook wall with the
+    // loft's floor run over to it; two black slots the lamps hang from, the framing's edge bridging them every 2 ft; plywood in 8 ft sheets
+    const FColor Edge = CK(KWood, .44f, .28f, .14f), Gap = CK(KCloth, .006f, .005f, .004f), RedTie = CK(KWood, .3f, .125f, .07f), Gold = CK(KWood, .42f, .25f, .1f);
+    for (const float V : {338.f, 466.f, 594.f}) Bar(S, FVector(V > PartY ? PartX : Thick, V, PartTop - 6.5f), FVector(W - Thick, V, PartTop - 6.5f), 8.6f, 13.f, V > PartY ? Gold : RedTie);
+    Bar(S, FVector(328.f, Front + Thick, PartTop + 7.5f), FVector(328.f, Rear - Thick, PartTop + 7.5f), 4.f, 15.f, CK(KWood, .2f, .075f, .045f)); Bar(S, FVector(332.f, Front + Thick, PartTop + 6.2f), FVector(332.f, Rear - Thick, PartTop + 6.2f), 3.8f, 13.4f, Gold);
+    Bar(Look, FVector(336.f, 288.f, PartTop + 1.6f), FVector(336.f, 545.f, PartTop + 1.6f), 4.f, 2.2f, CK(KPaint, .3f, .28f, .24f));   // the wiring's channel under it
+    Box(S, FVector(PartX - 2.f, PartY - 2.f, PartTop), FVector(326.f, Rear - Thick, PartTop + 2.6f), CK(KPly, .24f, .15f, .085f), 1);
     auto On = [&](float U, float V, float Dn) { const float Sl = U > Xm ? -Pitch : Pitch; return FVector(U, V, RoofZ(U)) + FVector(Sl, 0, -1).GetSafeNormal() * Dn; };
-    auto Across = [&](float V, float Ua, float Ub, float Wd, const FColor& C) { const FVector A = On(Ua, V, .45f), B = On(Ub, V, .45f), T(0, Wd * .5f, 0), Nn = FVector(Ub > Xm + 1.f ? -Pitch : Pitch, 0, -1).GetSafeNormal(); CabinKit::Face(Look, A - T, B - T, B + T, A + T, Nn, C, (B - A).GetSafeNormal(), Y); };
-    const FColor Hair = CK(KPaint, .34f, .2f, .085f); constexpr float In = 1.2f;
-    Seam(SlotX, 4.4f, Front + Thick, Rear - Thick);
-    { const FVector Dn = FVector(1, 0, -Pitch).GetSafeNormal(), Nn = FVector(-Pitch, 0, -1).GetSafeNormal(), A = On(SlotX + 14.f, Front + Thick, .42f), B = On(SlotX + 14.f, Rear - Thick, .42f); CabinKit::Face(Look, A - Dn * .25f, A + Dn * .25f, B + Dn * .25f, B - Dn * .25f, Nn, Hair, Dn, Y); }
-    for (int32 I = 0; I < 120; ++I)   // the ridge: never quite shut, here and there a wider bite
+    auto Strip = [&](float Ua, float Ub, float Va, float Vb, float Dn, const FColor& C)   // a flat piece of the ceiling
+    { const float Sl = (Ua + Ub) * .5f > Xm ? -Pitch : Pitch; CabinKit::Face(Look, On(Ua, Va, Dn), On(Ub, Va, Dn), On(Ub, Vb, Dn), On(Ua, Vb, Dn), FVector(Sl, 0, -1), C, FVector(1, 0, Sl).GetSafeNormal(), Y); };
+    // a sheet of plywood, its own colour; K picks how wild its grain is (0 plain, 1 some, 2 flames), M which piece of it; bTurned: the grain across the slope
+    auto PlySheet = [&](float Ua, float Ub, float Va, float Vb, const FColor& C, int32 K, int32 M, bool bTurned = false)
     {
-        const float L = (End - Front - 2.f * Thick) / 120.f, Ya = Front + Thick + I * L; Seam(Xm - In, (I % 23 == 9 ? 1.25f : .6f) + .22f * FMath::Abs(FMath::Sin(I * 2.3f)), Ya, Ya + L);
+        const float Sl = (Ua + Ub) * .5f > Xm ? -Pitch : Pitch; const FVector Dn = FVector(1, 0, Sl).GetSafeNormal(), A = On(Ua, Va, .2f), Gu = bTurned ? Y : Dn, Gv = bTurned ? Dn : Y;
+        CabinKit::Face(Look, A, On(Ub, Va, .2f), On(Ub, Vb, .2f), On(Ua, Vb, .2f), FVector(Sl, 0, -1), C, Gu, Gv, FVector2D(K * 1.2192 + .0015 - FVector::DotProduct(A, Gu) / 100., M * 2.4384 + .0015 - FVector::DotProduct(A, Gv) / 100.));
+    };
+    const float F0 = Front + Thick, R0 = Rear - Thick; constexpr float Hs = 4.4f, Wl = 545.f;
+    const FColor Plum = CK(KPly, .13f, .052f, .04f), Pink = CK(KPly, .29f, .145f, .08f), Honey = CK(KPly, .33f, .185f, .088f);
+    // the kitchen's slope: front, then rear of the joint by the middle lamp
+    PlySheet(Xm + 1.f, 395.f, F0, JointY, CK(KPly, .29f, .165f, .08f), 0, 3); PlySheet(395.f, SlotX - Hs, F0, JointY, CK(KPly, .31f, .165f, .08f), 0, 5); PlySheet(SlotX + Hs, Wl, F0, JointY, CK(KPly, .3f, .145f, .068f), 1, 7);
+    PlySheet(Xm + 1.f, SlotX - Hs, JointY, R0, CK(KPly, .4f, .235f, .115f), 2, 2); PlySheet(SlotX + Hs, SlotX + 17.f, JointY, R0, CK(KPly, .36f, .2f, .1f), 2, 8); PlySheet(SlotX + 17.f, Wl, JointY, R0, Pink, 1, 4);
+    PlySheet(Wl, W - Thick, F0, 338.f, Plum, 0, 1); for (int32 I = 0; I < 3; ++I) Strip(Wl + I * 18.f, Wl + (I + 1) * 18.f, 338.f, 466.f, .2f, I == 1 ? CK(KWood, .2f, .16f, .11f) : CK(KWood, .24f, .15f, .085f)); PlySheet(Wl, W - Thick, 466.f, 594.f, CK(KPly, .29f, .155f, .07f), 0, 6); PlySheet(Wl, W - Thick, 594.f, R0, Plum, 0, 9);
+    // the fireplace's
+    PlySheet(244.f, Xm - 1.f, F0, JointY, CK(KPly, .27f, .145f, .085f), 0, 11); PlySheet(SlotL + Hs, 244.f, F0, JointY, CK(KPly, .28f, .155f, .09f), 0, 12); PlySheet(88.f, SlotL - Hs, F0, JointY, CK(KPly, .37f, .205f, .095f), 2, 13);
+    PlySheet(46.f, 88.f, F0, 338.f, CK(KPly, .26f, .165f, .09f), 1, 14); PlySheet(Thick, 46.f, F0, 338.f, CK(KPly, .35f, .165f, .07f), 1, 15); PlySheet(Thick, 88.f, 338.f, JointY - 12.f, CK(KPly, .36f, .22f, .1f), 1, 16, true); PlySheet(Thick, 88.f, JointY - 12.f, R0, CK(KPly, .28f, .165f, .08f), 0, 17, true);
+    PlySheet(SlotL, Xm - 1.f, JointY, 619.f, CK(KPly, .31f, .18f, .095f), 1, 18); PlySheet(SlotL, Xm - 1.f, 619.f, R0, Honey, 1, 19); PlySheet(88.f, SlotL, JointY, 619.f, CK(KPly, .28f, .19f, .1f), 1, 20, true); PlySheet(88.f, SlotL, 619.f, R0, CK(KPly, .26f, .17f, .09f), 0, 21, true);
+    // the pale lines where the sheets are nailed to the framing
+    const FColor Nailed = CK(KPly, .39f, .235f, .125f);
+    for (int32 I = 1; I < 8; ++I)
+    {
+        const float V = F0 - 2.f + I * 61.f; if (I == 4) continue;
+        Strip(Xm + 1.f, SlotX - Hs, V - 1.2f, V + 1.2f, .3f, Nailed); if (I > 4) Strip(SlotX + 17.f, 530.f, V - 1.f, V + 1.f, .3f, CK(KPly, .37f, .2f, .11f)); Strip(SlotL + (I > 4 ? 1.f : Hs), Xm - 1.f, V - 1.2f, V + 1.2f, .3f, CK(KPly, .35f, .2f, .115f));
+        for (const float U : {318.f, 350.f, 384.f, 452.f, 486.f, 520.f, 226.f, 262.f, 290.f, 110.f, 142.f, 176.f}) Puff(Look, On(U, V + 1.6f * FMath::Sin(U), .4f), FVector(.6f, .6f, .25f), CK(KMetal, .3f, .29f, .27f), 2.f, FQuat::Identity, 8, 4);   // the nails' heads
     }
-    for (const float V : {378.f, 500.f, 622.f}) { Across(V, Xm + In, SlotX - 4.4f, .7f, Gap); Across(V + .6f, SlotX + 4.4f, W - Thick, V == 500.f ? 1.f : .6f, Gap); Across(V, Thick, Xm - In, .9f, Gap); }
-    for (const float V : {317.f, 439.f, 561.f, 683.f}) { Across(V, Xm + In, SlotX - 4.4f, .5f, Hair); Across(V, Thick, Xm - In, .5f, Hair); }   // the nail lines between, filled pale
-    // the front sheets' sapwood: pale bands wandering along the grain
-    const FColor Sap = CK(KPly, .4f, .225f, .105f), SapDark = CK(KPly, .245f, .115f, .058f); struct FBandP { float U, Wd, Ph; FColor C; };
-    for (const FBandP& B : {FBandP{447.f, 5.f, 0.f, SapDark}, FBandP{461.f, 6.f, 1.3f, Sap}, FBandP{478.f, 4.f, 2.9f, SapDark}, FBandP{491.f, 7.f, 4.f, Sap}})
-        for (int32 I = 0; I < 24; ++I)
-        {
-            const float L = (498.f - Front - Thick) / 24.f, Va = Front + Thick + I * L, Vb = Va + L; auto Way = [&](float V) { return B.U + 2.2f * FMath::Sin(V * .031f + B.Ph) + 1.1f * FMath::Sin(V * .083f + B.Ph * 2.f); }; auto Hf = [&](float V) { return B.Wd * (.75f + .35f * FMath::Sin(V * .024f + B.Ph * 1.7f)); };
-            CabinKit::Face(Look, On(Way(Va) - Hf(Va), Va, .3f), On(Way(Va) + Hf(Va), Va, .3f), On(Way(Vb) + Hf(Vb), Vb, .3f), On(Way(Vb) - Hf(Vb), Vb, .3f), FVector(-Pitch, 0, -1).GetSafeNormal(), B.C, FVector(1, 0, -Pitch).GetSafeNormal(), Y);
-        }
-    for (float V = 301.f; V < Rear - 20.f; V += 61.f) Bar(Look, On(SlotX - 4.6f, V, .4f), On(SlotX + 4.6f, V, .4f), 2.6f, 1.2f, Edge);   // the framing's edge, bridging the slot every two feet
+    // the gaps: both slots, the ridge's ragged seam, the joints
+    Strip(SlotX - Hs, SlotX + Hs, F0, R0, .42f, Gap); Strip(SlotL - Hs, SlotL + Hs, F0, JointY, .42f, Gap); Strip(SlotL - .35f, SlotL + .35f, JointY, R0, .42f, Gap);
+    for (int32 I = 1; I < 8; ++I) { const float V = F0 - 2.f + I * 61.f; Bar(Look, On(SlotX - Hs - .4f, V, .5f), On(SlotX + Hs + .4f, V, .5f), 3.6f, 1.2f, Edge); if (I < 4) Bar(Look, On(SlotL - Hs - .4f, V, .5f), On(SlotL + Hs + .4f, V, .5f), 3.6f, 1.2f, Edge); }
+    for (int32 I = 0; I < 120; ++I)
+    {
+        const float L = (End - Front - 2.f * Thick) / 120.f, Ya = F0 + I * L, Wd = (I % 10 == 9 ? 2.6f : 1.1f) + .5f * FMath::Abs(FMath::Sin(I * 2.3f)); Strip(Xm - 1.2f - Wd, Xm - 1.2f, Ya, Ya + L, .42f, Gap);
+    }
+    Strip(Xm, Wl, JointY - .4f, JointY + .4f, .42f, Gap); Strip(Thick, Xm, JointY - .35f, JointY + .35f, .42f, Gap);
+    Strip(394.7f, 395.3f, F0, JointY, .42f, Gap); Strip(SlotX + 16.8f, SlotX + 17.2f, JointY, R0, .42f, Gap); Strip(Wl - .4f, Wl + .4f, F0, R0, .42f, Gap); Strip(243.8f, 244.2f, 400.f, 640.f, .42f, Gap); Strip(87.4f, 88.4f, F0, R0, .42f, Gap); Strip(45.5f, 46.4f, F0, 338.f, .42f, Gap);
+    Strip(588.f, 596.f, 470.f, 590.f, .42f, Gap);   // (behind the bundle, by the wall)
+    // the front sheet's sapwood: one broad pale sweep, two red tongues running out into it from the joint
+    auto Sweep = [&](float Ya, float Yb, TFunctionRef<float(float)> Lo, TFunctionRef<float(float)> Hi, float Dn, const FColor& C)
+    {
+        constexpr int32 N = 36; const FVector Nn(-Pitch, 0, -1), Du = FVector(1, 0, -Pitch).GetSafeNormal(); const FVector2D Off(1.2192 * 4 - FVector::DotProduct(On(SlotX + Hs, 0.f, 0.f), Du) / 100. + .0015, 2.4384 * 7 + .0015 - F0 / 100.);
+        for (int32 I = 0; I < N; ++I) { const float Va = FMath::Lerp(Ya, Yb, float(I) / N), Vb = FMath::Lerp(Ya, Yb, float(I + 1) / N); CabinKit::Face(Look, On(Lo(Va), Va, Dn), On(Hi(Va), Va, Dn), On(Hi(Vb), Vb, Dn), On(Lo(Vb), Vb, Dn), Nn, C, Du, Y, Off); }
+    };
+    const FColor Sap = CK(KPly, .5f, .31f, .135f), Red = CK(KPly, .33f, .155f, .07f);
+    Sweep(F0 + 6.f, JointY - .6f, [](float V) { return 458.f + 2.5f * FMath::Sin(V * .03f) + 1.2f * FMath::Sin(V * .11f); }, [](float V) { return 512.f + 5.f * FMath::Sin(V * .022f + 1.f) + 2.f * FMath::Sin(V * .09f); }, .27f, Sap);
+    Sweep(372.f, JointY - .6f, [](float V) { return 478.f + 1.5f * FMath::Sin(V * .06f); }, [](float V) { return 478.5f + 1.5f * FMath::Sin(V * .06f) + 6.f * FMath::Pow((V - 372.f) / 125.f, .6f); }, .32f, Red);
+    Sweep(410.f, JointY - .6f, [](float V) { return 493.f + 1.2f * FMath::Sin(V * .07f); }, [](float V) { return 493.4f + 1.2f * FMath::Sin(V * .07f) + 4.f * FMath::Pow((V - 410.f) / 87.f, .6f); }, .32f, Red);
+    // laid up on the ties: a bundle of thin strips sagging between them, the red fishing rod on it; two laths on the other side
+    for (int32 I = 0; I < 15; ++I)
+    {
+        const int32 Ly = I / 6; const float U = 525.f + (I % 6) * 5.3f + Ly * 2.2f, Zl = PartTop + .7f + Ly * 1.3f, Ya = 316.f + (I * 37) % 23, Yb = 590.f + (I * 29) % 31, Sg = 2.2f + (I * 13) % 5 * .5f; const FColor C = I % 4 == 0 ? CK(KWood, .5f, .33f, .17f) : I % 4 == 1 ? CK(KWood, .4f, .24f, .12f) : I % 4 == 2 ? CK(KWood, .46f, .29f, .14f) : CK(KWood, .3f, .16f, .085f);
+        auto At = [&](float V) { const float Sp = V < 338.f ? 0.f : V < 466.f ? FMath::Sin((V - 338.f) / 128.f * PI) : V < 594.f ? FMath::Sin((V - 466.f) / 128.f * PI) : 0.f; return FVector(U + .8f * FMath::Sin(V * .02f + I), V, Zl - Sg * Sp); };
+        constexpr int32 N = 18; for (int32 K = 0; K < N; ++K) Bar(Look, At(FMath::Lerp(Ya, Yb, float(K) / N)), At(FMath::Lerp(Ya, Yb, float(K + 1) / N)), 4.4f, 1.1f, C);
+    }
+    Rod(Look, FVector(526.f, 596.f, PartTop + 5.f), FVector(523.f, 384.f, PartTop + 5.4f), .35f, .75f, CK(KPaint, .4f, .035f, .02f), 8); Rod(Look, FVector(523.f, 384.f, PartTop + 5.4f), FVector(522.6f, 346.f, PartTop + 5.4f), 1.3f, 1.4f, CK(KPaint, .015f, .014f, .014f), 10); Puff(Look, FVector(518.f, 364.f, PartTop + 2.6f), FVector(2.4f, 3.f, 3.f), CK(KMetal, .2f, .03f, .03f), 2.2f, FQuat::Identity, 14, 9);
+    for (int32 I = 0; I < 4; ++I) Bar(Look, FVector(60.f + I * 2.6f, I < 2 ? 282.f + I * 40.f : 326.f, PartTop + .8f + (I % 2)), FVector(57.f + I * 2.4f, I < 2 ? 463.f : 366.f + I * 14.f, PartTop + .8f + (I % 2)), 2.5f, 1.2f, I % 2 ? CK(KWood, .42f, .27f, .13f) : CK(KWood, .52f, .35f, .18f));
+    // the flue's rough hole, and the stopped end of an older one over the stool
+    Strip(212.f, 240.f, 496.f, 519.f, .5f, Gap); Rod(Look, FVector(104.f, 532.f, RoofZ(104.f) - 9.f), FVector(104.f, 532.f, RoofZ(104.f)), 7.f, 7.f, CK(KPaint, .012f, .011f, .011f), 16);
 }
 
 void ACabinSetting::BuildPorches(FMapSurf& S, FMapSurf& Look, FMapSurf& Block)

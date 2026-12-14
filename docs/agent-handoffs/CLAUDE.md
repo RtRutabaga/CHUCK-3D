@@ -2,6 +2,14 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 14 (day, third) — the cabin's ceiling from eight photographs (Claude)
+
+- **Asked:** match the ceiling's gaps to the photographs; eight more sent (both slots, beams, sheets, loft dowels).
+- **Done:** see CABIN.md's checklist. Spacing read from the photographs against the 2 ft framing and 8 ft sheets. `M_CabinSurface`'s
+  plywood takes its wildness from the sheet's UV column (0 plain, 1, 2 flames), so a sheet's offset picks its grain. Lamps moved to
+  the slots (Y 368, 505, 611; the fireplace's at X 206). Stills `Pho*` stand about where each photograph did.
+- **Not done:** roller blinds, breaker panel door, wall thermometer, space heater and the family's sign seen in them.
+
 ## December 14 (day, second) — the cabin's doors' glass, the lava lamp, the stools (Claude)
 
 - **Asked:** a video frame showing the two doors' corner behind the open blue rear door (matches what was built); the lava lamp on the

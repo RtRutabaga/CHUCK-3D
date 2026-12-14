@@ -78,5 +78,9 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
 - [x] Second corrections (December 14): tall panes in both outside doors, the lava lamp on the blue stool left of the fire, white round stools,
   upright wooden bars instead of a curtain at the loft's rear end, the wood floor out to the hearth's front edge,
   the ceiling's slot, seams, sheet joints and loose boards placed from the video
+- [x] The ceiling again from the user's eight photographs (December 14): a slot on each slope (the fireplace's stops at the 8 ft joint,
+  with its own lamp), the long beam of two boards from front wall to rear on top of the ties (two red, the rear one golden), the loft's
+  floor out to it, round dark dowels and a pale rail round the loft, each plywood sheet its own colour and grain, the sapwood sweep, the
+  sagging bundle of strips with the fishing rod, laths, the flue's hole. Wall plate in the room 230 cm (`PartTop`)
 - [ ] Package and promote those
 - [ ] The user's further corrections (they look at home); music from them; then the activation, when they have described it

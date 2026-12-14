@@ -45,9 +45,14 @@ shot OverCounter 540 625 165  420 255 165
 shot FromKitchen 520 610 165  40 440 150
 # the ceiling from where the video stands (IMG_3526 at 3 s, 2 s, 5 s, 4.5 s)
 shot CeilA 500 660 140  385 480 262
-shot CeilB 480 690 140  340 600 275
-shot CeilC 530 640 150  495 400 235
-shot CeilD 540 560 150  420 400 245
+shot PhoBeam 395 285 150  120 420 190
+shot PhoKitchen 345 600 160  560 600 195
+shot PhoStove 165 400 85  400 590 215
+shot PhoSlot 200 330 130  250 440 300
+shot PhoSlot2 180 310 125  180 420 270
+shot PhoLaths 130 330 130  55 400 235
+shot PhoFront 300 420 110  520 365 260
+shot PhoRear 160 360 90  440 520 260
 shot LoftBars 500 560 140  290 655 275
 shot FloorEdge 330 300 150  330 470 0
 shot LavaStool 190 385 115  118 535 60

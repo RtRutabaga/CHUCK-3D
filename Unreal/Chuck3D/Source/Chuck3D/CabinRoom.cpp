@@ -109,9 +109,11 @@ void ACabinSetting::BuildRoom(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMap
         Rod(Look, FVector(PartX + 2.f, V, 158.f), FVector(PartX + 1.8f, V, 136.f), .5f, .4f, Iron, 6); Puff(Look, FVector(PartX + 1.8f, V, 132.5f), FVector(.7f, 2.f, 3.4f), Iron, 2.4f, None, 12, 8); if (V > 600.f) for (const float T : {-1.4f, 0.f, 1.4f}) Rod(Look, FVector(PartX + 1.8f, V + T, 131.f), FVector(PartX + 1.8f, V + T, 126.f), .35f, .25f, Iron, 5);
     }
     Frame(Look, FVector(130.f, PartY, 158.f), -Y, 9.f, 11.f, Walnut, CK(KPaint, .16f, .15f, .13f));
-    // ---- the loft over them: upright wooden bars from the long beam to a rail under the roof (the user), what gets put up there and forgotten
-    const FColor Slat = CK(KWood, .2f, .1f, .05f); Bar(S, FVector(PartX - 5.f, 599.f, 322.f), FVector(PartX - 5.f, Rear - Thick, 322.f), 5.f, 7.f, CK(KWood, .32f, .17f, .08f));
-    for (int32 I = 0; I < 9; ++I) { const float V = 602.f + I * 14.3f; Bar(S, FVector(PartX - 5.f, V, 235.5f), FVector(PartX - 5.f, V, I % 8 ? 319.f : RoofZ(PartX - 5.f)), 3.6f, 5.6f, Slat, X); }   // (the end ones go on up to the roof)
+    // ---- the loft over them: round dark dowels under a rough pale rail, along the front over the tiles and back along the kitchen's side
+    // (the user's photographs), what gets put up there and forgotten
+    const FColor Dowel = CK(KPaint, .16f, .066f, .042f), Rail = CK(KWood, .46f, .33f, .19f); constexpr float Rz = 279.f;
+    Bar(S, FVector(134.f, PartY + 5.f, Rz), FVector(PartX + 3.f, PartY + 5.f, Rz), 8.6f, 3.8f, Rail); Bar(S, FVector(PartX - 3.f, PartY + 9.4f, Rz - .2f), FVector(PartX - 3.f, Rear - Thick, Rz - .2f), 8.6f, 3.8f, Rail);
+    for (int32 I = 0; I < 8; ++I) Rod(S, FVector(PartX - 2.f - I * 20.5f, PartY + 5.f, PartTop + 2.f), FVector(PartX - 2.f - I * 20.5f, PartY + 5.f, Rz - 1.8f), 1.9f, 1.9f, Dowel, 14); for (int32 I = 1; I < 10; ++I) Rod(S, FVector(PartX - 3.f, PartY + 5.f + I * 17.5f, PartTop + 2.f), FVector(PartX - 3.f, PartY + 5.f + I * 17.5f, Rz - 1.8f), 1.9f, 1.9f, Dowel, 14);
     const FColor Card = CK(KPaint, .34f, .22f, .12f);
     Box(S, FVector(228.f, 570.f, PartTop), FVector(276.f, 606.f, PartTop + 30.f), Card); Box(S, FVector(236.f, 576.f, PartTop + 30.f), FVector(270.f, 602.f, PartTop + 52.f), CK(KPaint, .28f, .18f, .1f)); Box(S, FVector(160.f, 566.f, PartTop), FVector(212.f, 596.f, PartTop + 17.f), CK(KCloth, .08f, .11f, .09f));
     Puff(S, FVector(192.f, 640.f, PartTop + 14.f), FVector(52.f, 15.f, 14.f), CK(KCloth, .2f, .07f, .06f), 2.6f, Turned(12.f)); Puff(S, FVector(150.f, 690.f, PartTop + 12.f), FVector(15.f, 50.f, 12.f), CK(KCloth, .1f, .13f, .08f), 2.6f); Box(S, FVector(246.f, 660.f, PartTop), FVector(286.f, 712.f, PartTop + 26.f), Card);
@@ -203,7 +205,7 @@ void ACabinSetting::BuildRoom(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMap
     }
     // the globe lamps on their cords
     FMapSurf Globes;   // (no shadow: the lamp burns inside them)
-    for (const FVector& G : {FVector(150.f, 350.f, 188.f), FVector(SlotX, 378.f, 188.f), FVector(SlotX, 506.f, 190.f), FVector(SlotX, 648.f, 190.f)}) { Puff(Globes, G, FVector(13.f, 13.f, 13.f), Globe, 2.f, None, 28, 18); Rod(Globes, G + FVector(0, 0, 12.5f), G + FVector(0, 0, 16.f), 4.f, 3.f, Brass, 14); Rod(Look, G + FVector(0, 0, 15.f), FVector(G.X, G.Y, RoofZ(static_cast<float>(G.X))), .35f, .35f, CK(KPaint, .42f, .38f, .3f), 5); Puff(Look, FVector(G.X, G.Y, RoofZ(static_cast<float>(G.X)) - 1.5f), FVector(5.5f, 5.5f, 3.f), Brass, 2.4f, None, 18, 10); }
+    for (const FVector& G : {FVector(SlotL, 368.f, 186.f), FVector(SlotX, 368.f, 186.f), FVector(SlotX, 505.f, 186.f), FVector(SlotX, 611.f, 186.f)}) { Puff(Globes, G, FVector(13.f, 13.f, 13.f), Globe, 2.f, None, 28, 18); Rod(Globes, G + FVector(0, 0, 12.5f), G + FVector(0, 0, 16.f), 4.f, 3.f, Brass, 14); Rod(Look, G + FVector(0, 0, 15.f), FVector(G.X, G.Y, RoofZ(static_cast<float>(G.X))), .35f, .35f, CK(KPaint, .42f, .38f, .3f), 5); Puff(Look, FVector(G.X, G.Y, RoofZ(static_cast<float>(G.X)) - 1.5f), FVector(5.5f, 5.5f, 3.f), Brass, 2.4f, None, 18, 10); }
     Turn(Globes); Emit(TEXT("CabinGlobes"), Globes, TEXT("M_CabinSurface"), false, false);
     BuildKitchen(S, Look, Clear, Curtain);
     // the goose: on the +X wall between the counter and the picture, looking down the room at him

@@ -146,9 +146,10 @@ namespace Cabin
     constexpr float Bay = 305.f;                      // the closed bay's width: half the cabin, under the ridge
     constexpr float Plate = 230.f, Pitch = .4f;       // the side walls' top, and the roof's rise (4.8 in 12)
     constexpr float Eave = 45.f, Gable = 40.f;        // the roof past the walls
-    constexpr float PartX = 300.f, PartY = 545.f, PartTop = 222.f;   // the closed rooms' two faces in the room, and their low tops under the open loft
+    constexpr float PartX = 300.f, PartY = 545.f, PartTop = 230.f;   // the closed rooms' two faces in the room, and their low tops under the open loft
     constexpr float AlcX = 214.f, AlcY = 640.f;       // the corner by the rear door where the two shut doors meet (the user, 2026-12-14): the bathroom's faces +X, the bedroom's -Y
     constexpr float SlotX = 425.f;                    // the dark wiring slot along the ceiling that the lamps hang from
+    constexpr float SlotL = 206.f, JointY = 497.f;    // the fireplace side's slot, which stops at the sheets' joint (8 ft from the front wall) short of the flue
     constexpr float FrontGround = -140.f, RearGround = -65.f;
     inline float RoofZ(float X) { return Plate + Pitch * FMath::Min(X, W - X); }
 }

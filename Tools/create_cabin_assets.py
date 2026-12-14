@@ -126,9 +126,9 @@ else if(kind<2.5){ // the panelling: printed grain, dark V grooves at the sheet'
  base=tint*lerp(.6,1.06,smoothstep(.0,.6,ring))*lerp(.8,1.05,F.N(float2(u.x*170.,u.y*6.)))*lerp(.86,1.1,s);
  base*=1.-.9*g;rough=lerp(.42,.8,g);bend.x=g*.2;}
 else if(kind<3.5){ // plywood: wild rotary-cut grain, sheet joints
- float q=F.B(float2(u.x*3.6,u.y*.8)+tint.b*3.)*13.+F.N(float2(u.x*14.,u.y*1.8))*1.3;float ring=abs(frac(q)-.5)*2.;
+ float wild=fmod(abs(floor(u.x/1.2192)),3.)*.5;float q=F.B(float2(u.x*lerp(4.,6.5,wild),u.y*lerp(.8,1.7,wild)))*lerp(16.,30.,wild)+F.N(float2(u.x*16.,u.y*lerp(2.5,7.,wild)))*2.4+F.N(float2(u.x*48.,u.y*lerp(6.,20.,wild)))*.7;float ring=abs(frac(q)-.5)*2.;   // (the sheet's column says how wild: 0 plain, 1, 2 flames)
  float2 j=abs(frac(u/float2(1.2192,2.4384)+.5)-.5)*float2(1.2192,2.4384);
- base=tint*lerp(.86,1.05,smoothstep(.0,.8,ring))*lerp(.88,1.04,F.N(float2(u.x*150.,u.y*9.)))*lerp(.8,1.08,F.B(u*1.1));
+ base=tint*lerp(float3(1,1,1)*lerp(.88,.7,wild),lerp(1.04,1.1,wild),smoothstep(.05,.8,ring))*lerp(.88,1.04,F.N(float2(u.x*150.,u.y*9.)))*lerp(.8,1.08,F.B(u*1.1));
  base*=1.-.6*max(F.G(j.x,.0012,fw.x),F.G(j.y,.0012,fw.y));rough=.62;}
 else if(kind<4.5){ // terracotta, 12 in, grey grout, each tile its own fire, smudged
  float2 q=u/.3048;float2 id=floor(q),f=abs(frac(q)-.5);float d=(.5-max(f.x,f.y))*.3048;float g=F.G(d,.0042,max(fw.x,fw.y));float h=F.H(id+3.);

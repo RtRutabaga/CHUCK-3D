@@ -206,7 +206,8 @@ void ACabinSetting::BuildLight()
     Attach(NightLook); NightLook->SetVisibility(true);
     // ---- the room's lamps: the four globes, the floor lamp, the swing-arm lamp, the stove's fire
     const FLinearColor Warm(1.f, .78f, .54f);
-    for (const FVector& G : {FVector(150.f, 350.f, 188.f), FVector(Cabin::SlotX, 378.f, 188.f), FVector(Cabin::SlotX, 506.f, 190.f), FVector(Cabin::SlotX, 648.f, 190.f)}) Lamp(G, Warm, 3.2f, 640.f, true, 12.f);
+    for (const FVector& G : {FVector(Cabin::SlotL, 368.f, 186.f), FVector(Cabin::SlotX, 368.f, 186.f), FVector(Cabin::SlotX, 505.f, 186.f), FVector(Cabin::SlotX, 611.f, 186.f)}) Lamp(G, Warm, 3.2f, 640.f, true, 12.f);
+    Lamp(FVector(352.f, 520.f, 262.f), Warm, .45f, 260.f, false, 10.f);   // (what the ceiling throws back into the loft)
     Lamp(FVector(582.f, 372.f, 132.f), Warm, 1.2f, 300.f, false, 8.f); Lamp(FVector(39.f, 462.f, 170.f), Warm, 1.4f, 320.f, false, 8.f); Lamp(FVector(106.f, 522.f, 69.f), FLinearColor(1.f, .12f, .3f), .22f, 170.f, false, 6.f);
     Lamp(FVector(222.f, 462.f, 50.f), FLinearColor(1.f, .4f, .12f), 2.2f, 380.f, false, 12.f); Flickers.Add(Lamps.Last()); FlickerBase.Add(Lamps.Last()->Intensity);
     if (AChuckFlames* F = AChuckFlames::Get(GetWorld())) F->Add(this, CabinWorld(FVector(222.f, 494.f, 39.f)), 24.f, 20.f);
