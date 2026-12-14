@@ -501,6 +501,20 @@ arch, a glass office tower's maintenance cradle on D1, the plaza's monument (a c
 construction crane in D4 (its scaffolding the route up), the tallest skyscraper's spire north of D3 (the hardest; it
 replaces the metropolis's far spire, which stands at the same place).
 
+**The broken overpass and the high points, as built (2026-12-13; `CityHeights.cpp`, trial `-ChuckEscapeHigh`, package step
+`cityHigh`):**
+- **D5:** an on-ramp opens on D1's south side (X 34-46 m) and climbs to an elevated road 9 m up, the Astral under it. West:
+  a crack (a running leap), a 1.9 m gap (a sprint), one girder snapped in the middle, a side wall run on the sound wall,
+  four slabs adrift on Astral blocks, the last length and its sign gantry. Only stopped cars. Two spots.
+- **Clock tower:** up the arch by wall jumps between a buttress and its face, a ladder, the ledge under the four dials, the
+  belfry, the railed walk at its spire's foot (40 m).
+- **Statue column:** a ledge winds up it, broken in five places (leaps round the curve); a bronze businessman in a
+  bowler on top (24 m).
+- **Glass tower:** wall jumps to its terrace from the ramp; the cradle rides up by itself; two leaps along the maintenance
+  ledge, a ladder, the roof crane (96 m).
+- **The spire:** down the lane north of the plaza; the builders' hoist to the second setback (340 m); three pairs of wall
+  jumps, a broken ledge, a wall run, three ladders, the mast's deck (406 m). It replaces the metropolis' far spire by day.
+
 **People and hazards.** Businessmen and businesswomen on every street ("Ah! A rat!"), the lady in red on the plaza, no
 homeless man. Traffic on D1 and D2. Animal Control (nets, the four-second hold) from D2 on; police (aimed, telegraphed
 shots) from D3 on, and firing at the dinosaur in D6. Cigarettes as in the night city.

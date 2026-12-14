@@ -48,6 +48,9 @@ public:
     };
     static constexpr float HitSanity = 2;
     static ACityTraffic* Get(UWorld* World);
+    /** (2026-12-13) A vehicle's shape (X forward, its middle on the road at the origin) in one of the paints: the overpass's
+     *  stopped cars. */
+    static void Shape(struct FMapSurf& S, EType Type, int32 Paint);
     int32 GetPasses() const { return Passes; }
     /** The loudest of the cars' voices now, and the highway's roar (tests). */
     float GetVoiceNow() const { return VoiceNow; }

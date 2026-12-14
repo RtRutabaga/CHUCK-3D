@@ -1398,9 +1398,12 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     const bool bSewerRun = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeSewer"));
     // (2026-12-12) -ChuckEscapeLeap: the crane's golden-leaf leap to D6 (on the leaf, off the counter-jib onto the roof)
     const bool bLeapRun = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeLeap"));
-    const bool bStarted = Mode && Mode->StartFromMenu(bLeapRun ? TEXT("CityDaySite") : bSewerRun ? TEXT("CitySewerDrain") : bDayRoutes ? TEXT("CityDayQuarter") : TEXT("CityArrival"));
-    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0, Sub = 0, Deaths0 = 0, Chains0 = 0, Probe = 0, Sanity0 = 0, Hits0 = 0, ProbeFails = 0; double KickAt = -1.0; bool bDone = false, bOn = false, bDay = false, bSewer = false, bLeap = false; TArray<int32> Todo; TArray<TArray<ACitySetting::FEscapeStep>> Own; };
-    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted; W->bDay = bDayRoutes || bLeapRun; W->bSewer = bSewerRun; W->bLeap = bLeapRun;
+    // (2026-12-13) -ChuckEscapeHigh: the broken overpass and the four high points (CityHeights.cpp), each from the street to its
+    // end; -ChuckHighOnly=N one of them; -ChuckHighStills: stills of each from outside first, and one at every step
+    const bool bHighRun = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeHigh"));
+    const bool bStarted = Mode && Mode->StartFromMenu(bHighRun ? TEXT("CityDayAvenue") : bLeapRun ? TEXT("CityDaySite") : bSewerRun ? TEXT("CitySewerDrain") : bDayRoutes ? TEXT("CityDayQuarter") : TEXT("CityArrival"));
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0, Sub = 0, Deaths0 = 0, Chains0 = 0, Probe = 0, Sanity0 = 0, Hits0 = 0, ProbeFails = 0; double KickAt = -1.0; bool bDone = false, bOn = false, bDay = false, bSewer = false, bLeap = false, bHigh = false, bStills = false; float Angle = 0.f; int32 Still = 0; class ACameraActor* Cam = nullptr; TArray<int32> Todo; TArray<TArray<ACitySetting::FEscapeStep>> Own; };
+    auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted; W->bDay = bDayRoutes || bLeapRun || bHighRun; W->bHigh = bHighRun; W->bStills = bHighRun && FParse::Param(FCommandLine::Get(), TEXT("ChuckHighStills")); W->bSewer = bSewerRun; W->bLeap = bLeapRun;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
         if (W->bDone) return;
@@ -1417,7 +1420,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (!S) { if (T > 10.0) { ++W->Failures; Quit(TEXT("city=0")); } return; }
         if (W->bSewer && !W->Own.Num()) { W->Own.Add(S->GetSewerRunRoute()); const_cast<ACitySetting*>(S)->bRunPaused = true; }
         if (W->bLeap && !W->Own.Num()) W->Own.Add(S->GetCraneLeapRoute());
-        const TArray<TArray<ACitySetting::FEscapeStep>>& Routes = (W->bSewer || W->bLeap) ? W->Own : W->bDay ? S->GetDayRoutes() : S->GetEscapeRoutes();
+        const TArray<TArray<ACitySetting::FEscapeStep>>& Routes = (W->bSewer || W->bLeap) ? W->Own : W->bHigh ? S->GetHighRoutes() : W->bDay ? S->GetDayRoutes() : S->GetEscapeRoutes();
         if (W->Phase == 9)   // (sewer) the traps on him, one by one
         {
             ACitySetting* M = const_cast<ACitySetting*>(S);
@@ -1494,7 +1497,38 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             for (int32 K = 0; K < Want && Order.Num(); ++K) W->Todo.AddUnique(Order[FMath::Min(Order.Num() - 1, K * Order.Num() / Want)]);
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE_START routes=%d testing=%d"), Routes.Num(), W->Todo.Num());
             if (!W->Todo.Num()) { ++W->Failures; Quit(TEXT("routes=0")); return; }
-            W->Phase = 1; return;
+            if (int32 Only = -1; W->bHigh && FParse::Value(FCommandLine::Get(), TEXT("ChuckHighOnly="), Only)) W->Todo = {Only};
+            W->Phase = W->bStills ? 7 : 1; W->StepAt = Now; return;
+        }
+        if (W->Phase == 7)   // (high) stills of the overpass and the high points from outside
+        {
+            struct FView { const TCHAR* Name; FVector From, To; };
+            static const FView Views[] = {
+                {TEXT("RampMouth"), FVector(3000.f, 300.f, 220.f), FVector(4100.f, -3500.f, 420.f)}, {TEXT("Ramp"), FVector(4000.f, -4200.f, 420.f), FVector(4000.f, -11000.f, 900.f)},
+                {TEXT("DeckWest"), FVector(2600.f, -10900.f, 1250.f), FVector(-6000.f, -11700.f, 700.f)}, {TEXT("DeckEast"), FVector(3000.f, -11900.f, 1200.f), FVector(9500.f, -11400.f, 900.f)},
+                {TEXT("OverpassWide"), FVector(3000.f, -15500.f, 2600.f), FVector(-5500.f, -11000.f, 500.f)}, {TEXT("Girders"), FVector(-3900.f, -12900.f, 1350.f), FVector(-6000.f, -11500.f, 800.f)},
+                {TEXT("SoundWall"), FVector(-6500.f, -12000.f, 1200.f), FVector(-8200.f, -10650.f, 950.f)}, {TEXT("Slabs"), FVector(-8400.f, -12300.f, 1300.f), FVector(-9700.f, -11300.f, 750.f)},
+                {TEXT("Gantry"), FVector(-9900.f, -11900.f, 1050.f), FVector(-11300.f, -11400.f, 1250.f)}, {TEXT("ClockSouth"), FVector(-900.f, 3200.f, 250.f), FVector(0.f, 8300.f, 2600.f)},
+                {TEXT("ClockNorth"), FVector(-2400.f, 12600.f, 700.f), FVector(-300.f, 8300.f, 2500.f)}, {TEXT("ClockClimb"), FVector(-3500.f, 9900.f, 300.f), FVector(-2500.f, 8750.f, 900.f)},
+                {TEXT("Column"), FVector(-900.f, 9300.f, 900.f), FVector(-2800.f, 10550.f, 1300.f)}, {TEXT("Statue"), FVector(-2100.f, 10000.f, 2750.f), FVector(-2800.f, 10550.f, 2600.f)},
+                {TEXT("Glass"), FVector(1500.f, 1200.f, 500.f), FVector(6200.f, -4000.f, 4500.f)}, {TEXT("GlassTerrace"), FVector(4750.f, -2700.f, 1700.f), FVector(5350.f, -4700.f, 1300.f)},
+                {TEXT("GlassTop"), FVector(3800.f, -2300.f, 9300.f), FVector(5500.f, -4000.f, 8800.f)}, {TEXT("GlassRoof"), FVector(5500.f, -2300.f, 9500.f), FVector(6150.f, -4500.f, 9250.f)},
+                {TEXT("SpirePlaza"), FVector(-200.f, 10000.f, 250.f), FVector(0.f, 20000.f, 9000.f)}, {TEXT("SpireFoot"), FVector(-700.f, 14800.f, 260.f), FVector(700.f, 16600.f, 900.f)},
+                {TEXT("SpireFar"), FVector(-21000.f, -13000.f, 24000.f), FVector(0.f, 20000.f, 22000.f)}, {TEXT("SpireCrown"), FVector(-6000.f, 13500.f, 38500.f), FVector(0.f, 20000.f, 38000.f)},
+                {TEXT("SpireLedge"), FVector(-2600.f, 17600.f, 35900.f), FVector(-1000.f, 18700.f, 35000.f)}, {TEXT("SpireWest"), FVector(-3000.f, 18900.f, 36000.f), FVector(-1400.f, 19400.f, 35300.f)}};
+            auto* PC = Cast<APlayerController>(Chuck->GetController());
+            if (!W->Cam)
+            {
+                FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                W->Cam = World->SpawnActor<ACameraActor>(P);
+                W->Cam->GetCameraComponent()->SetFieldOfView(75.f); W->Cam->GetCameraComponent()->bConstrainAspectRatio = false;
+            }
+            if (W->Still >= int32(UE_ARRAY_COUNT(Views))) { if (PC) PC->SetViewTarget(Chuck); W->Phase = 1; W->StepAt = Now; return; }
+            const FView& V = Views[W->Still];
+            if (W->Sub == 0) { const FVector From = CityWorld(City::DayAt + V.From), To = CityWorld(City::DayAt + V.To); W->Cam->SetActorLocationAndRotation(From, (To - From).Rotation()); if (PC) PC->SetViewTarget(W->Cam); W->Sub = 1; W->StepAt = Now; return; }
+            if (W->Sub == 1 && T > 1.6) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("CityHigh/View%02d_%s.png"), W->Still, V.Name), true, false); W->Sub = 2; W->StepAt = Now; return; }
+            if (W->Sub == 2 && T > .3) { ++W->Still; W->Sub = 0; }
+            return;
         }
         if (W->Phase == 1)
         {
@@ -1520,7 +1554,13 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     Quit(FString::Printf(TEXT("done=1 leaps=%d landings=%d leaves=%d"), Cs->CraneLeaps, Cs->CraneLandings, Cs->CraneLeaves));
                     return;
                 }
-                Quit(TEXT("done=1")); return;
+                if (W->bHigh)   // (off the overpass he comes back on it, this side of where he fell)
+                {
+                    const bool bNear = CityRespawn(CityWorld(City::DayLocal(-4900.f, -11500.f, -900.f))).Equals(CitySpotWorld(CitySpotOf(TEXT("CityDayOverpass"))), 1.f);
+                    const bool bFar = CityRespawn(CityWorld(City::DayLocal(-9300.f, -11500.f, -900.f))).Equals(CitySpotWorld(CitySpotOf(TEXT("CityDayOverpassFar"))), 1.f);
+                    W->Failures += !bNear + !bFar;
+                }
+                Quit(W->bHigh ? FString::Printf(TEXT("done=1 high=%d rides=%d"), Routes.Num(), S->LiftRides) : FString(TEXT("done=1"))); return;
             }
             const TArray<ACitySetting::FEscapeStep>& Way = Routes[W->Todo[W->Route]];
             Chuck->ResetAtLocation(CityWorld(Way[0].P) + FVector(0, 0, 36.65f)); Chuck->Recenter();
@@ -1555,6 +1595,26 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (FMath::Fmod(T, .5) < 1.0 / 60.0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE_CHIMNEY t=%.1f sub=%d gait=%s at=%s jumps=%d"), T, W->Sub, Chuck->GetGaitName(), *L.ToCompactString(), Chuck->GetWallJumps());
             bNext = W->Sub == 2 && bGround && FMath::Abs(Feet - static_cast<float>(St.P.Z)) < 30.f && FVector::Dist2D(L, St.P) < 90.f;
         }
+        else if (St.Move == 5)
+        {
+            // (2026-12-13) a lift: he stands still on it until it has carried him to its other end
+            Chuck->SetRunHeld(false); Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            if (FMath::Fmod(T, 2.0) < 1.0 / 60.0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE_LIFT t=%.1f at=%s gait=%s ground=%d"), T, *L.ToCompactString(), Chuck->GetGaitName(), Chuck->GetCharacterMovement()->IsMovingOnGround());
+            bNext = S->IsLiftAtRest(St.P, St.Top) && FMath::Abs(Feet - St.Top) < 12.f && Chuck->GetCharacterMovement()->IsMovingOnGround();
+        }
+        else if (St.Move == 6)
+        {
+            // (2026-12-13) a running leap round a column: along the ledge's middle line, off at its broken edge, down past it
+            const FVector Rd = (L - St.Edge).GetSafeNormal2D(), Tg(-Rd.Y, Rd.X, 0.f);
+            const float Rad = static_cast<float>(FVector::Dist2D(St.P, St.Edge)), A = FMath::Atan2(Rd.Y, Rd.X);
+            const float Past = FMath::FindDeltaAngleRadians(St.Top, A), PastP = FMath::FindDeltaAngleRadians(static_cast<float>(FMath::Atan2(St.P.Y - St.Edge.Y, St.P.X - St.Edge.X)), A);
+            const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround();
+            Chuck->SetRunHeld(true);
+            Chuck->SetTestHoldWorld((Tg + Rd * ((Rad - static_cast<float>(FVector::Dist2D(L, St.Edge))) / 40.f)).GetSafeNormal2D());
+            if (W->Sub == 0 && bGround && Past > 0.f && Past < 1.f) { Chuck->JumpPressed(); W->Sub = 1; }
+            if (Feet < St.P.Z - 60.f) W->StepAt = Now - 100.0;   // (fell)
+            bNext = W->Sub == 1 && bGround && PastP > -.2f && FMath::Abs(Feet - static_cast<float>(St.P.Z)) < 30.f;
+        }
         else if (St.Move != 0)
         {
             // (2026-12-12) a running leap, or a side wall run and a kick across (the building site's party walls): on the line
@@ -1567,6 +1627,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (W->Sub == 0)
             {
                 Chuck->SetTestHoldWorld(Dir - Off / 60.f);
+                if (St.Move == 4 && bGround && Along > -620.f && !Chuck->IsSprinting()) { Chuck->SetStamina(1.f); Chuck->TrySprint(); }   // (2026-12-13: from a sprint)
                 if (bGround && Along > -16.f) { Chuck->JumpPressed(); W->Sub = 1; }
             }
             else
@@ -1599,6 +1660,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         }
         if (bNext)
         {
+            if (W->bStills) FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("CityHigh/R%d_S%02d.png"), W->Todo[W->Route], W->Step), true, false);
             W->bOn = false; W->Sub = 0; W->StepAt = Now;
             if (++W->Step >= Way.Num())
             {
@@ -1608,7 +1670,8 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             return;
         }
-        if (T < (St.Move == 3 ? 40.0 : St.LadderOut.IsNearlyZero() ? 14.0 : 14.0 + FMath::Max(0.0, (St.Top - St.P.Z) / 60.0))) return;   // (long ladders: the crane's mast)
+        if (W->bHigh && T < 100.0 && Chuck->GetFallDeaths() > W->Deaths0) { W->StepAt = Now - 200.0; return; }   // (fell: fail now)
+        if (T < (St.Move == 5 ? 75.0 : St.Move == 3 ? 40.0 : St.LadderOut.IsNearlyZero() ? 14.0 : 14.0 + FMath::Max(0.0, (St.Top - St.P.Z) / 60.0))) return;   // (long ladders: the crane's mast)
         Chuck->SetTestHoldWorld(FVector::ZeroVector); ++W->Failures;
         UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE route=%d reached=0 stuck_step=%d of=%d want=%s at=%s gait=%s"), W->Todo[W->Route], W->Step, Way.Num(), *St.P.ToCompactString(), *L.ToCompactString(), Chuck->GetGaitName());
         if (W->Shots < 6) { ++W->Shots; FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("CityRoofs/EscapeStuck%d.png"), W->Todo[W->Route]), true, false); }

@@ -2,6 +2,32 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 13 (night) — the broken overpass (D5) and the day city's four high points (Claude)
+
+- **Asked:** "Do both": the broken overpass south of the first avenue, with committed jumps along it, and the four high
+  points left (the clock tower over the arch, the window-cleaning cradle on a glass tower, the plaza's statue column, the
+  tallest skyscraper's spire as the hardest climb).
+- **Source:** `main` at 0077eaa1.
+- **Done:**
+  - `CityHeights.cpp` (new): `BuildOverpass` (on-ramp at day-local X 3400-4600 up to Z 900; west along it a crack, a 1.9 m
+    gap off a sprint, a snapped girder, a wall run on the sound wall, four adrift slabs, the last length and its sign
+    gantry; stopped cars only) and `BuildHeights` (the four climbs, each a summit with its cigarette, and their
+    routes), `AddLift`/`TickLifts` (the cradle and the builders' hoist: they go a moment after he stands on them, no prompt)
+    and the wind that rises with height.
+  - `CityDayKit.h` (new): the day city's builders, out of `CityDay.cpp`, plus `DSlabB`, `DBeam`, `DWindows`.
+  - `CityDay.cpp`: the back row south of D1, part of its front row and the plaza's north row came out for the room (two
+    north blocks with a 9 m lane between them); the other lots keep their random layout. Maple limbs are true slanted
+    beams now (steep ones stood loose of the trunk).
+  - The metropolis' far spire is its own mesh, night only; the real one stands in its place by day (`SpireAt`, `TowerAt`).
+  - Two spots: City Day Overpass, City Day Overpass Far; a fall off it comes back to one of them.
+  - Test: `-ChuckCityEscapeTest -ChuckEscapeHigh` (`-ChuckHighOnly=N`, `-ChuckHighStills`), package step `cityHigh`;
+    `citySummit` now wants nine summits.
+- **Validation (editor):** all 0 failures: the five new routes from the street to their ends, both lifts ridden, the two spots;
+  nine summits; the six scaffold-quarter routes, the night's eight, the crane leap, `CityDay`, `CityDayLife`, `CityCarnage`.
+  Stills viewed (the statue's hat moved after the last of them).
+- **Flaws / not done:** not played by hand, not heard on speakers. The far end of the overpass stops at the edge of the
+  metropolis' clear block (a pale parapet in the fog). The spire's tiers are plain from close to.
+
 ## December 13 (evening) — quieter manhole, D6 eased, the lady in red, Animal Control, day police (Claude)
 
 - **Asked:** no super loud day traffic before he leaves the manhole; no more day traffic; D6's individual screams quieter and more
@@ -26,6 +52,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   turned; a catch held 4.01 s, no Sanity lost; run from, never caught; police hit 1 Sanity; hidden, no shot).
   `CityCarnage` 0 failures (a mauling raptor ignored him 5 s at 3 m; the guard went for him; walked past it to the tear unhurt).
   `CityDay` 0 failures (traffic 0.00 below, at most .44 in the shaft). Stills viewed.
+- **Package:** verified (`Local/verify-package-20261213-131140.log`: 69 steps, VERIFIED_ALL, none retried) and promoted as
+  **DayLife** (commit 0077eaa1).
 - **Flaws / not done:** not heard on speakers or played by hand. Animal Control's clothes read as a knitted shirt close to.
   Officers do not see each other or raptors outside D6. No voices. D5 and the last summits remain.
 

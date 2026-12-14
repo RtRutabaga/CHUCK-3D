@@ -8,6 +8,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/StaticMesh.h"
 #include "FeyMesh.h"
+#include "CityDayKit.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
@@ -28,104 +29,15 @@
 //
 // Everything here is day-local (DayLocal: X east along D1, Y north, Z up from the road) turned into the city's local frame.
 using namespace City;
+using namespace CityDayKit;
 
-namespace
-{
-    // M_CityStreet's surfaces (CitySetting.cpp's: vertex alpha the kind, RGB the tint).
-    enum EDayKind : uint8 { DAsphalt, DSlab, DBrick, DStone, DMetal, DWindow, DGlow, DPaint, DCard, DRender };
-    FColor DK(EDayKind Kind, float R, float G, float B)
-    {
-        return FColor(uint8(FMath::Clamp(R, 0.f, 1.f) * 255.f + .5f), uint8(FMath::Clamp(G, 0.f, 1.f) * 255.f + .5f), uint8(FMath::Clamp(B, 0.f, 1.f) * 255.f + .5f), uint8(12 + 25 * Kind));
-    }
-    const FColor DayAsphalt = DK(DAsphalt, .2f, .2f, .21f), DaySlab = DK(DSlab, .95f, .94f, .92f), DayCurb = DK(DStone, .78f, .77f, .75f);
-    const FColor DayGranite = DK(DStone, .92f, .9f, .86f), DayDark = DK(DStone, .34f, .33f, .32f), DayIron = DK(DPaint, .02f, .022f, .025f);   // (2026-12-11: painted black; the metal kind's rust read as orange blotches by day)
-    const FColor DayBrass = DK(DMetal, .62f, .5f, .28f), DayLine = DK(DPaint, .82f, .82f, .8f), DayLantern = DK(DGlow, 1.f, .78f, .5f);
-    const FColor DayBark = DK(DCard, .07f, .055f, .045f), DayEarth = DK(DCard, .05f, .04f, .03f), DayAstral = DK(DGlow, .2f, .5f, .8f);
-    const FColor DayCanopy = DK(DMetal, .16f, .17f, .18f), DayDownlight = DK(DGlow, 1.f, .86f, .65f);
-    const FColor DayBanner = DK(DPaint, .05f, .09f, .28f), DayStar = DK(DPaint, .93f, .93f, .9f), DayShopGlow = DK(DGlow, .24f, .17f, .095f);
-    const FColor DayMaroon = DK(DPaint, .34f, .05f, .07f), DaySetts = DK(DBrick, .5f, .48f, .46f);
-
-    void DBlock(FMapSurf& S, const FVector& A, const FVector& B, const FColor& Col) { S.Box((A + B) * .5f, (B - A).GetAbs() * .5f, 0.f, Col); }
-    void DCan(FMapSurf& S, const FVector& Foot, float R, float H, int32 Segs, const FColor& Col)
-    {
-        const FVector2D Prof[] = {{0.f, H}, {R, H}, {R, 0.f}};
-        S.Lathe(Foot, Prof, Segs, Col);
-    }
-    void DBar(FMapSurf& S, const FVector& A, const FVector& B, float W, const FColor& Col)
-    {
-        const FVector D = B - A; const float L = static_cast<float>(D.Size());
-        if (L < .5f) return;
-        const FVector C = (A + B) * .5f;
-        const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
-        if (FMath::Abs(D.Z) > L * .7f) { S.Box(C, FVector(W * .5f, W * .5f, L * .5f + W * .5f), 0.f, Col); return; }   // (an upright)
-        if (FMath::Abs(D.Z) < 1.f) { S.Box(C, FVector(L * .5f + W * .5f, W * .5f, W * .5f), Yaw, Col); return; }       // (a level bar)
-        // a sloped bar: as a run of short level pieces
-        const int32 N = FMath::Max(2, FMath::CeilToInt(L / W));
-        for (int32 I = 0; I < N; ++I)
-        {
-            const FVector P = A + D * ((I + .5f) / N);
-            S.Box(P, FVector(L / N * .5f + W * .3f, W * .5f, W * .5f), Yaw, Col);
-        }
-    }
-    // (2026-12-11, D2) A wall Len long along Al, Th thick out along Ou, H high, pierced by round-headed arches (Ops: each
-    // opening's middle along it and half width), springing at Spring: piers as boxes, over each opening strips of spandrel
-    // to the top with the curved soffit under them. Into Sol too (collision) when given.
-    void DArchWall(FMapSurf& S, FMapSurf* Sol, const FVector& O, const FVector& Al, const FVector& Ou, float Len, float Th, float H, TArrayView<const FVector2D> Ops, float Spring, const FColor& Col, int32 Strips = 14)
-    {
-        auto P = [&](float U, float V, float Z) { return O + Al * U + Ou * V + FVector(0, 0, Z); };
-        const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Al.Y, Al.X));
-        auto Slab = [&](float U0, float U1, float Z0, float Z1)
-        {
-            if (U1 - U0 < 1.f || Z1 - Z0 < 1.f) return;
-            const FVector C = P((U0 + U1) * .5f, Th * .5f, (Z0 + Z1) * .5f), Hf((U1 - U0) * .5f, Th * .5f, (Z1 - Z0) * .5f);
-            S.Box(C, Hf, Yaw, Col); if (Sol) Sol->Box(C, Hf, Yaw, Col);
-        };
-        auto Both = [&](const FVector& A, const FVector& B, const FVector& Cc, const FVector& Dd, const FVector& Nn) { S.Face(A, B, Cc, Dd, Nn, Col); if (Sol) Sol->Face(A, B, Cc, Dd, Nn, Col); };
-        float U = 0.f;
-        for (const FVector2D& Op : Ops)
-        {
-            const float C = Op.X, Wd = Op.Y;
-            Slab(U, C - Wd, 0.f, H);
-            for (int32 K = 0; K < Strips; ++K)
-            {
-                const float Ua = C - Wd + 2.f * Wd * K / Strips, Ub = C - Wd + 2.f * Wd * (K + 1) / Strips;
-                const float Za = Spring + FMath::Sqrt(FMath::Max(0.f, Wd * Wd - (Ua - C) * (Ua - C))), Zb = Spring + FMath::Sqrt(FMath::Max(0.f, Wd * Wd - (Ub - C) * (Ub - C)));
-                Both(P(Ua, Th, Za), P(Ub, Th, Zb), P(Ub, Th, H), P(Ua, Th, H), Ou);
-                Both(P(Ua, 0.f, Za), P(Ub, 0.f, Zb), P(Ub, 0.f, H), P(Ua, 0.f, H), -Ou);
-                const float Um = (Ua + Ub) * .5f, Zm = (Za + Zb) * .5f;
-                Both(P(Ua, 0.f, Za), P(Ub, 0.f, Zb), P(Ub, Th, Zb), P(Ua, Th, Za), (Al * (C - Um) + FVector(0, 0, Spring - Zm)).GetSafeNormal());
-            }
-            Both(P(C - Wd, 0.f, H), P(C + Wd, 0.f, H), P(C + Wd, Th, H), P(C - Wd, Th, H), FVector::UpVector);
-            U = C + Wd;
-        }
-        Slab(U, Len, 0.f, H);
-    }
-    // A star of Pts points flat on a banner (its plane across Ax and up), facing Nn.
-    void DStar(FMapSurf& S, const FVector& C, const FVector& Ax, const FVector& Nn, float R, int32 Pts, const FColor& Col)
-    {
-        const int32 Ci = S.Vert(C, Nn, FVector2D(.5f, .5f), Col);
-        TArray<int32> Rim;
-        for (int32 K = 0; K < Pts * 2; ++K)
-        {
-            const float A = PI * K / Pts + PI * .5f, Rr = K % 2 ? R * .3f : (K % 4 ? R * .62f : R);
-            Rim.Add(S.Vert(C + Ax * (FMath::Cos(A) * Rr) + FVector(0, 0, FMath::Sin(A) * Rr), Nn, FVector2D(.5f, .5f), Col));
-        }
-        for (int32 K = 0; K < Rim.Num(); ++K) S.TriFacing(Ci, Rim[K], Rim[(K + 1) % Rim.Num()], Nn);
-    }
-    // A leaf card for M_CityLeaf (its colour the card's seed; alpha 255 autumn maple, 60 evergreen).
-    void DLeaf(FMapSurf& Leaves, const FVector& C, const FVector& Nn, float Hs, const FColor& Seed)
-    {
-        const FVector U = FVector::CrossProduct(Nn, FMath::Abs(Nn.Z) > .9f ? FVector::ForwardVector : FVector::UpVector).GetSafeNormal(), V = FVector::CrossProduct(Nn, U);
-        const int32 I0 = Leaves.Vert(C - U * Hs - V * Hs, Nn, FVector2D(0, 0), Seed), I1 = Leaves.Vert(C + U * Hs - V * Hs, Nn, FVector2D(1, 0), Seed);
-        const int32 I2 = Leaves.Vert(C + U * Hs + V * Hs, Nn, FVector2D(1, 1), Seed), I3 = Leaves.Vert(C - U * Hs + V * Hs, Nn, FVector2D(0, 1), Seed);
-        Leaves.Quad(I0, I1, I2, I3);
-    }
-}
 
 bool InCityDay(const FVector& World)
 {
     const FVector L = CityLocal(World) - DayAt;
-    return L.X > DayX0 && L.X < DayX1 && L.Y > DayY0 && L.Y < DayY1 && L.Z > -6000.f && L.Z < 400000.f;
+    if (L.Z < -6000.f || L.Z > 400000.f) return false;
+    return (L.X > DayX0 && L.X < DayX1 && L.Y > DayY0 && L.Y < DayY1)
+        || (FMath::Abs(L.X) < DTowerHalf && L.Y >= DayY1 && L.Y < DTowerY1);   // (2026-12-13) and the tallest tower's ground
 }
 
 void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Leaves, FMapSurf& Astral, FMapSurf& Water, FMapSurf& Falls)
@@ -148,6 +60,8 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
         {DPlazaHalf, DLaneY1, D4X0, DayY1, 1, 7, 16, 2400.f, 3600.f, false, true},
         {-DPlazaHalf, DPlazaY1, DPlazaHalf, DayY1, 3, 6, 12, 2400.f, 3400.f, false, false},
     };
+    constexpr float GapX0 = 3400.f, GapX1 = 7800.f;
+    FRandomStream RKept(1307); TArray<FCityLot> Kept;
     for (const FRow& Rw : Rows)
     {
         const float S0 = Rw.bAlongY ? Rw.Y0 : Rw.X0, S1 = Rw.bAlongY ? Rw.Y1 : Rw.X1;
@@ -162,9 +76,44 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
             L.Front = Rw.Front; L.Style = 3; L.bInner = false; L.bFireEscape = false; L.bLadder = false; L.bShops = Rw.bShops;
             L.Rows = R.RandRange(Rw.RowsMin, Rw.RowsMax); L.Floor = R.FRandRange(370.f, 410.f);
             L.H = 480.f + L.Rows * L.Floor + 110.f;
+            // (2026-12-13) the overpass's on-ramp and the glass tower stand in the south row now, the overpass where the row
+            // behind it was, and the way to the tallest tower through the plaza's north row (CityHeights.cpp): those lots are
+            // made all the same, so that the same numbers are drawn and every other building stays as it was, and taken out
+            const int32 RowI = static_cast<int32>(&Rw - Rows);
+            const bool bOut = RowI == 3 || RowI == 7 || (RowI == 0 && A < GapX1 && A + Wd > GapX0);
+            const int32 NW[] = {Walls.V.Num(), Walls.T.Num()}, NS[] = {Solid.V.Num(), Solid.T.Num()}, Lots1 = Lots, Fac1 = Facades.Num(), Lamps1 = Lamps.Num();
+            ACityAwnings* const Aw = Awnings;
+            if (bOut) Awnings = nullptr;   // (nor an awning left hanging)
             BuildLot(Walls, Solid, L, R);
+            Awnings = Aw;
+            if (bOut)
+            {
+                for (FMapSurf* S : {&Walls, &Solid})
+                {
+                    const int32* N = S == &Walls ? NW : NS;
+                    S->V.SetNum(N[0]); S->N.SetNum(N[0]); S->UV.SetNum(N[0]); S->Tan.SetNum(N[0]); S->C.SetNum(N[0]); S->T.SetNum(N[1]);
+                }
+                Lots = Lots1; Facades.SetNum(Fac1);
+                while (Lamps.Num() > Lamps1) Lamps.Pop()->DestroyComponent();
+                if (RowI == 0)   // (what is left of it either side of the gap)
+                    for (const FVector2D& Sp : {FVector2D(A, FMath::Min(A + Wd, GapX0)), FVector2D(FMath::Max(A, GapX1), A + Wd)})
+                        if (Sp.Y - Sp.X > 60.f) { Kept.Add(L); Kept.Last().Min.X = DayAt.X + Sp.X; Kept.Last().Max.X = DayAt.X + Sp.Y; }
+            }
             A += Wd;
         }
+    }
+    for (FCityLot& L : Kept)
+    {
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_KEPT x0=%.0f x1=%.0f rows=%d"), L.Min.X - DayAt.X, L.Max.X - DayAt.X, L.Rows);
+        BuildLot(Walls, Solid, L, RKept);
+    }
+    for (const float Sd : {-1.f, 1.f})   // the plaza's north side: two blocks, the way to the tallest tower between them
+    {
+        FCityLot L;
+        L.Min = FVector2D(DayAt.X + (Sd < 0.f ? -DPlazaHalf : 450.f), DayAt.Y + DPlazaY1); L.Max = FVector2D(DayAt.X + (Sd < 0.f ? -450.f : DPlazaHalf), DayAt.Y + DayY1);
+        L.Front = 3; L.Style = 3; L.bInner = false; L.bFireEscape = false; L.bLadder = false; L.bShops = false;
+        L.Rows = Sd < 0.f ? 8 : 6; L.Floor = 390.f; L.H = 480.f + L.Rows * L.Floor + 110.f;
+        BuildLot(Walls, Solid, L, RKept);
     }
     {   // the civic building: low and broad, fronting D2 behind its terrace and colonnade
         FCityLot L;
@@ -326,7 +275,7 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
             const float A = 2.f * PI * (K + T.FRand() * .5f) / 4.f;
             const FVector Mid = Fork + FVector(FMath::Cos(A) * 60.f, FMath::Sin(A) * 60.f, T.FRandRange(120.f, 170.f));
             const FVector Tip = Mid + FVector(FMath::Cos(A) * 70.f, FMath::Sin(A) * 70.f, T.FRandRange(140.f, 210.f));
-            DBar(Props, Fork, Mid, 9.f, DayBark); DBar(Props, Mid, Tip, 5.f, DayBark);
+            DBeam(Props, Fork - FVector(0, 0, 12.f), Mid, 9.f, DayBark); DBeam(Props, Mid, Tip, 5.f, DayBark);   // (2026-12-13: true slanted limbs; the steep ones stood as loose uprights)
             Tips.Add(Tip); Tips.Add(Mid);
         }
         const FVector Crown = Fork + FVector(0, 0, 270.f);
@@ -385,7 +334,8 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
         for (float X = D1X0 + 700.f + (Sd > 0 ? 1300.f : 0.f); X < D1X1 - 500.f; X += 2600.f)
         {
             if (!Clear(X, Sd)) continue;
-            Post(D(X, Sd * (DRoadHalf + CurbW + 80.f), CurbH), FVector::ZeroVector);
+            if (Sd > 0.f || FMath::Abs(X - 4000.f) > 700.f)   // (2026-12-13: none in the mouth of the overpass's on-ramp)
+                Post(D(X, Sd * (DRoadHalf + CurbW + 80.f), CurbH), FVector::ZeroVector);
             const float Tx = X + 1300.f;   // the maple half way to the next post
             if (!Clear(Tx, Sd) || Tx > D1X1 - 500.f) continue;
             Tree(D(Tx, Sd * (DRoadHalf + CurbW + 110.f), CurbH), 0);
@@ -562,10 +512,15 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
         DBlock(Solid, D(-DPlazaHalf, DArchY0 - 20.f, ArchTop), D(DPlazaHalf, DArchY1 + 20.f, ArchTop + 50.f), DayCurb);
         for (const float Yr : {DArchY0 - 4.f, DArchY1 + 4.f})
         {
-            DBlock(Walls, D(-DPlazaHalf, Yr - 12.f, ArchTop + 145.f), D(DPlazaHalf, Yr + 12.f, ArchTop + 160.f), DayGranite);
-            DBlock(Solid, D(-DPlazaHalf, Yr - 12.f, ArchTop + 50.f), D(DPlazaHalf, Yr + 12.f, ArchTop + 160.f), DayGranite);
+            for (const FVector2D& Sp : Yr > DArchY1 ? TArray<FVector2D>{{-DPlazaHalf, -2670.f}, {-2330.f, DPlazaHalf}} : TArray<FVector2D>{{-DPlazaHalf, DPlazaHalf}})
+                DBlock(Walls, D(Sp.X, Yr - 12.f, ArchTop + 145.f), D(Sp.Y, Yr + 12.f, ArchTop + 160.f), DayGranite);
+            // (2026-12-13) the north one is open at the head of the climb up the arch (CityHeights.cpp, the clock tower)
+            const bool bGap = Yr > DArchY1;
+            if (bGap) { DBlock(Solid, D(-DPlazaHalf, Yr - 12.f, ArchTop + 50.f), D(-2670.f, Yr + 12.f, ArchTop + 160.f), DayGranite); DBlock(Solid, D(-2330.f, Yr - 12.f, ArchTop + 50.f), D(DPlazaHalf, Yr + 12.f, ArchTop + 160.f), DayGranite); }
+            else DBlock(Solid, D(-DPlazaHalf, Yr - 12.f, ArchTop + 50.f), D(DPlazaHalf, Yr + 12.f, ArchTop + 160.f), DayGranite);
             for (float X = -DPlazaHalf + 30.f; X < DPlazaHalf - 20.f; X += 40.f)
             {
+                if (Yr > DArchY1 && X > -2680.f && X < -2320.f) continue;
                 if (FMath::Abs(FMath::Fmod(X + DPlazaHalf, 1000.f)) < 40.f) { DBlock(Walls, D(X - 20.f, Yr - 16.f, ArchTop + 50.f), D(X + 20.f, Yr + 16.f, ArchTop + 165.f), DayGranite); continue; }
                 const FVector2D Bal[] = {{0.f, 95.f}, {6.f, 95.f}, {4.f, 80.f}, {7.f, 45.f}, {4.f, 12.f}, {6.f, 0.f}};
                 Walls.Lathe(D(X, Yr, ArchTop + 50.f), Bal, 6, DayGranite);
@@ -1083,6 +1038,8 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
     }
     else ++Missing;
     BuildCollided(Walls, Solid, Ground, Props, Astral);
+    BuildOverpass(Walls, Solid, Ground, Props, Astral);
+    BuildHeights(Walls, Solid, Ground, Props, Astral);
     DayLots = Lots - Lots0;
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_BUILT lots=%d posts=%d trees=%d doors=%d planters=%d lamps=%d banners=%d arcades=%d scaffolds=%d links=%d routes=%d cranes=%d"), DayLots, Posts, DayTrees, Doors, Planters, Lamps.Num() - Lamps0, Banners, Arcades, Scaffolds, Links, DayRoutes.Num(), Cranes);
 }
@@ -1126,6 +1083,7 @@ void ACitySetting::SetDay(bool bOn)
     }
     if (SkyMid) SkyMid->SetScalarParameterValue(TEXT("Day"), bOn ? 1.f : 0.f);
     if (FarMid) FarMid->SetScalarParameterValue(TEXT("Day"), bOn ? 1.f : 0.f);
+    if (FarSpire) FarSpire->SetVisibility(!bOn);   // (2026-12-13: by day the real one stands there, CityHeights.cpp)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAYLIGHT day=%d"), bOn ? 1 : 0);
 }
 

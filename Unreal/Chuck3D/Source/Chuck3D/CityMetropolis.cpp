@@ -102,6 +102,11 @@ namespace
         const bool bDay = X1 > DayAt.X + DayX0 && X0 < DayAt.X + DayX1 && Y1 > DayAt.Y + DayY0 && Y0 < DayAt.Y + DayY1;
         return bDay || (X1 > MinX - 8000.f && X0 < EastX + 8000.f && Y1 > OuterS - 8000.f && Y0 < OuterN + 8000.f);
     }
+    // (2026-12-13) the block the day city's tallest tower stands on (CityHeights.cpp), past the day city's north edge
+    bool InTowerBlock(float X0, float Y0, float X1, float Y1)
+    {
+        return X1 > DayAt.X - DTowerHalf && X0 < DayAt.X + DTowerHalf && Y1 > DayAt.Y + DayY1 && Y0 < DayAt.Y + DTowerY1;
+    }
     bool InRiver(float X) { return X > RiverX0 && X < RiverX1; }
 }
 
@@ -126,7 +131,7 @@ void ACitySetting::BuildMetropolis()
         {
             const float X0 = I * Block, X1 = X0 + Block;
             int32 Kind = 0;
-            if (I < N && FVector2D(X0 + Block * .5f, Y0 + Block * .5f).Size() < MetroRadius && !InCityHole(X0, Y0, X1, Y1))
+            if (I < N && FVector2D(X0 + Block * .5f, Y0 + Block * .5f).Size() < MetroRadius && !InCityHole(X0, Y0, X1, Y1) && !InTowerBlock(X0, Y0, X1, Y1))
                 Kind = (InRiver(X0 + Block * .5f) || Y0 + Block * .5f < BayY) ? 2 : 1;
             if (Kind != RunKind) { Close(X0); RunKind = Kind; RunX0 = X0; }
         }
@@ -148,6 +153,7 @@ void ACitySetting::BuildMetropolis()
             bool bLandmark = false;
             for (const FVector2D& L : {SpireAt, ClockAt, GlassAt[0], GlassAt[1], GlassAt[2]}) bLandmark |= FMath::Abs(L.X - Mid.X) < Block * .5f && FMath::Abs(L.Y - Mid.Y) < Block * .5f;
             if (bLandmark) continue;
+            const int32 V1 = S.V.Num(), T1 = S.T.Num();
             const float Fill = Out < 150000.f ? 1.f : Out < 300000.f ? .8f : .45f;
             if (R.FRand() > Fill) continue;
             const float Down = FMath::Exp(-FMath::Square(static_cast<float>(FVector2D::Distance(Mid, DowntownAt)) / 115000.f));
@@ -206,22 +212,28 @@ void ACitySetting::BuildMetropolis()
                     ++F.Lights;
                 }
             }
+            // (the tower's block: its old buildings drawn up for the random numbers, so all the others stay, and taken out)
+            if (InTowerBlock(X0 - AvenueHalf, Y0 - AvenueHalf, X1 + AvenueHalf, Y1 + AvenueHalf))
+            { S.V.SetNum(V1); S.N.SetNum(V1); S.UV.SetNum(V1); S.Tan.SetNum(V1); S.C.SetNum(V1); S.T.SetNum(T1); }
         }
+    FMapSurf Spire;
     // The landmarks downtown (seen from the night city's summits; the day city will stand among them).
     {
         // the tallest skyscraper: three setbacks and a spire, its top in the cloud
         const FColor Win = KF(FWin, .6f, .45f, .9f), Stone = KF(FBody, .62f, .6f, .56f);
+        FMapSurf SpireS; FFar Fs{SpireS, R};   // (2026-12-13) its own mesh: by night only (by day the real one stands there, CityHeights.cpp)
         const float Tiers[][2] = {{3600.f, 22000.f}, {2600.f, 34000.f}, {1800.f, 42000.f}};
         float Z = 0.f;
         for (const auto& T : Tiers)
         {
-            F.Walls(SpireAt.X - T[0], SpireAt.Y - T[0], SpireAt.X + T[0], SpireAt.Y + T[0], Z, T[1], Win);
-            F.Roof(SpireAt.X - T[0], SpireAt.Y - T[0], SpireAt.X + T[0], SpireAt.Y + T[0], T[1], Stone);
-            F.Box(FVector(SpireAt.X - T[0] - 10.f, SpireAt.Y - T[0] - 10.f, T[1] - 500.f), FVector(SpireAt.X + T[0] + 10.f, SpireAt.Y + T[0] + 10.f, T[1] - 250.f), KF(FGlow, 1.f, .85f, .6f));
+            Fs.Walls(SpireAt.X - T[0], SpireAt.Y - T[0], SpireAt.X + T[0], SpireAt.Y + T[0], Z, T[1], Win);
+            Fs.Roof(SpireAt.X - T[0], SpireAt.Y - T[0], SpireAt.X + T[0], SpireAt.Y + T[0], T[1], Stone);
+            Fs.Box(FVector(SpireAt.X - T[0] - 10.f, SpireAt.Y - T[0] - 10.f, T[1] - 500.f), FVector(SpireAt.X + T[0] + 10.f, SpireAt.Y + T[0] + 10.f, T[1] - 250.f), KF(FGlow, 1.f, .85f, .6f));
             Z = T[1];
         }
-        F.Bar(FVector(SpireAt, Z), FVector(SpireAt, Z + 12000.f), 300.f, Stone);
-        F.Blink(FVector(SpireAt, Z + 12200.f), 700.f);
+        Fs.Bar(FVector(SpireAt, Z), FVector(SpireAt, Z + 12000.f), 300.f, Stone);
+        Fs.Blink(FVector(SpireAt, Z + 12200.f), 700.f);
+        Spire = MoveTemp(SpireS);
         ++F.Buildings;
         // the clock tower: a lit face on each side under a pyramid roof
         const float Cw = 1000.f, Ct = 10000.f;
@@ -372,6 +384,7 @@ void ACitySetting::BuildMetropolis()
         FarMid->SetVectorParameterValue(TEXT("Origin"), FLinearColor(O.X, O.Y, O.Z, 0.f));
         FarMid->SetScalarParameterValue(TEXT("CloudZ"), static_cast<float>(O.Z) + 34000.f);
     }
+    FarSpire = Emit(TEXT("CityFarSpire"), Spire, FarMid ? static_cast<UMaterialInterface*>(FarMid) : Far, false, false);
     auto* Mesh = Emit(TEXT("CityMetropolis"), S, FarMid ? static_cast<UMaterialInterface*>(FarMid) : Far, false, false);
     Mesh->SetBoundsScale(2.f);
     FarBuildings = F.Buildings; FarTriangles = S.T.Num() / 3;

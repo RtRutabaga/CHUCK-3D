@@ -543,7 +543,7 @@ Step 'citySummit' {
 $summitLog=Join-Path $evidence ('verify-city-summit-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $summitProcess=Start-Game @('-ChuckChultTest','-ChuckCitySummitTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$summitLog+'"'))
 if($summitProcess.ExitCode -or
-   !(Select-String -LiteralPath $summitLog -Pattern 'CHUCK_CITY_SUMMIT_TEST failures=0 summits=([4-9]|\d\d+) reached=\1 chimney=1' -Quiet)) {
+   !(Select-String -LiteralPath $summitLog -Pattern 'CHUCK_CITY_SUMMIT_TEST failures=0 summits=(9|\d\d+) reached=\1 chimney=1' -Quiet)) {
     throw "Night city summit verification failed. Inspect $summitLog"
 }
 }
@@ -700,6 +700,18 @@ if($quarterProcess.ExitCode -or
    !(Select-String -LiteralPath $quarterLog -Pattern 'CHUCK_CITY_ESCAPE route=\d+ reached=1 .*chains=[2-9]' -Quiet) -or
    !(Test-AtLeast $quarterLog 'CHUCK_CITY_DAY_BUILT .* scaffolds=(\d+) links=(\d+) routes=\d+ cranes=(\d+)' @{1=4;2=3;3=1})) {
     throw "City scaffold quarter verification failed. Inspect $quarterLog"
+}
+}
+# (2026-12-13) The overpass and the day city's high points (CityHeights.cpp), each from the street to its end: the broken road's
+# leaps, girders, wall run and adrift slabs to its gantry; the clock tower; the statue's column; the glass tower by its
+# cradle; the tallest tower by its hoist and the climb over it; and the overpass' two respawn spots.
+Step 'cityHigh' {
+$highLog=Join-Path $evidence ('verify-city-high-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$highProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeHigh','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$highLog+'"'))
+if($highProcess.ExitCode -or
+   !(Select-String -LiteralPath $highLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=([5-9]) reached=\1 done=1 high=\d+ rides=[2-9]' -Quiet) -or
+   !(Test-AtLeast $highLog 'CHUCK_CITY_HEIGHTS routes=(\d+) summits=(\d+) lifts=(\d+) missing=0' @{1=5;2=9;3=2})) {
+    throw "City overpass and high points verification failed. Inspect $highLog"
 }
 }
 # (2026-12-12) The sewer's storm drain: the run from the reach to the manhole's landing (three chained wall runs over the

@@ -224,6 +224,16 @@ void ACityTraffic::BeginPlay()
     Build();
 }
 
+void ACityTraffic::Shape(FMapSurf& S, EType Type, int32 Paint)
+{
+    const FLinearColor& Pc = Paints[FMath::Clamp(Paint, 0, static_cast<int32>(UE_ARRAY_COUNT(Paints)) - 1)];
+    FBody B = Spec(Type, Type == Taxi ? KC(CPaint, .75f, .52f, .04f) : Type == Bus ? KC(CPaint, .55f, .1f, .07f) : KC(CPaint, Pc.R, Pc.G, Pc.B));
+    B.bLitInside = false;
+    BuildBody(S, B);
+    if (Type == Taxi) { Lamp(S, FVector(-20.f, 0.f, 150.f), FVector(16.f, 26.f, 7.f), KC(CTrim, .5f, .42f, .2f)); Lamp(S, FVector(-20.f, 0.f, 142.f), FVector(10.f, 20.f, 2.f), KC(CTrim, .02f, .02f, .02f)); }
+    if (Type == Bus) Lamp(S, FVector(597.f, 0.f, 268.f), FVector(3.f, 85.f, 16.f), KC(CTrim, .02f, .02f, .02f));
+}
+
 void ACityTraffic::Build()
 {
     UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityCar.M_CityCar"));

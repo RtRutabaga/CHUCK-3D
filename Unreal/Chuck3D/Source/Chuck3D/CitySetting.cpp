@@ -1333,6 +1333,8 @@ const TArray<FCitySpot>& CitySpots()
         {TEXT("CityDayQuarter"), TEXT("City Day Scaffolds"), DayAt + DayQuarterSpot, 0.f},   // (2026-12-11) D4, in its lane
         {TEXT("CityDaySite"), TEXT("City Day Building Site"), DayAt + DaySiteSpot, 0.f},   // (2026-12-12) across the party walls
         {TEXT("CityDayCollided"), TEXT("City Collided Street"), DayAt + DayCollidedSpot, 0.f},   // (2026-12-12) D6, below the landing building
+        {TEXT("CityDayOverpass"), TEXT("City Day Overpass"), DayAt + DayOverpassSpot, 180.f},   // (2026-12-13) D5, on the deck before the first gap
+        {TEXT("CityDayOverpassFar"), TEXT("City Day Overpass West"), DayAt + DayOverpassFarSpot, 180.f},   // past the sound wall, before the adrift slabs
     };
     return Spots;
 }
@@ -1359,11 +1361,13 @@ FVector CityRespawn(const FVector& World)
         // never a summit's (high: no climb skipped)
         // (2026-12-12) three sides now: the avenue's, the building site's, and D6's past the Astral (the crane's leap): a fall
         // short of D6's landing building comes down west of it, so back at the site
+        // (2026-12-13) off the overpass: its spot, or the one past its sound wall once he is past that
+        if (L.Y - DayAt.Y < -DInnerY && L.X - DayAt.X < D1X1 && L.X - DayAt.X > DRowX0) return CitySpotWorld(CitySpotOf(L.X - DayAt.X < DayOverpassFarSpot.X - 100.f ? TEXT("CityDayOverpassFar") : TEXT("CityDayOverpass")));
         auto Side = [](float X) { return X > D6X0 - 50.f ? 2 : X > SiteX0 - 100.f ? 1 : 0; };
         int32 Near = CitySpotOf(TEXT("CityDayAvenue")); double NearD = 1e30;
         const int32 Mine = Side(static_cast<float>(L.X - DayAt.X));
         for (int32 I = 0; I < Every.Num(); ++I)
-            if (InCityDay(CityWorld(Every[I].At)) && Side(static_cast<float>(Every[I].At.X - DayAt.X)) == Mine && Every[I].At.Z < 500.f)
+            if (InCityDay(CityWorld(Every[I].At)) && Side(static_cast<float>(Every[I].At.X - DayAt.X)) == Mine && Every[I].At.Z < 1000.f)
             { const double D = FVector::DistSquared2D(Every[I].At, L); if (D < NearD) { NearD = D; Near = I; } }
         return CitySpotWorld(Near);
     }
@@ -1640,6 +1644,7 @@ void ACitySetting::Tick(float DeltaSeconds)
     TickSewerRun(FMath::Min(DeltaSeconds, .1f));
     TickCraneLeap(FMath::Min(DeltaSeconds, .1f));
     TickDay(FMath::Min(DeltaSeconds, .1f));
+    TickLifts(FMath::Min(DeltaSeconds, .1f));
 }
 
 // (2026-12-09, CITY.md traffic: "they enter and leave out of sight at the street's ends") The highway runs into a tunnel at

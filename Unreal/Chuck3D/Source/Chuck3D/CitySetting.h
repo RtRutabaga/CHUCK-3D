@@ -68,7 +68,7 @@ namespace City
     // river west of the night city (its banks), the bay's shore south, the elevated rail line north, how far it all reaches,
     // and the downtown landmarks 2-3 km west where the day city will stand.
     constexpr float RiverX0 = -112000.f, RiverX1 = -80000.f, BayY = -272000.f, RailY = 56000.f, MetroRadius = 560000.f;
-    const FVector2D DowntownAt(-260000.f, 0.f), SpireAt(-248000.f, 20000.f), ClockAt(-188000.f, -36000.f);
+    const FVector2D DowntownAt(-260000.f, 0.f), SpireAt(-240000.f, 20000.f), ClockAt(-188000.f, -36000.f);
     // (2026-12-10: the middle glass tower moved 160 m south, out of the day city's footprint)
     const FVector2D GlassAt[3] = {FVector2D(-212000.f, 28000.f), FVector2D(-228000.f, -28000.f), FVector2D(-276000.f, -28000.f)};
     // (2026-12-10, CITY.md "Day city layout") The day city: downtown, its day-local frame at DayAt (X east along D1, Y north,
@@ -110,6 +110,12 @@ namespace City
     constexpr float D6LandX1 = 24300.f, D6LandY1 = 13800.f, D6LandH = 2600.f, D6RowDepth = 3000.f;
     const FVector LandingTrikeAt(22750.f, 10420.f, 200.f);
     const FVector DayCollidedSpot(22300.f, 10500.f, CurbH);   // (on the north sidewalk by the landing building's fire escape)
+    // (2026-12-13, CityHeights.cpp) the tallest tower, north of the plaza (day-local): its middle; the ground it stands on runs
+    // north of DayY1 to DTowerY1 over DTowerHalf each way (the metropolis leaves that block clear too)
+    const FVector2D TowerAt(0.f, 20000.f);
+    constexpr float DTowerHalf = 8000.f, DTowerY1 = 24000.f;
+    // D5, the broken overpass south of D1's south towers: where he stands before its first gap (on the deck, 9 m up)
+    const FVector DayOverpassSpot(1500.f, -11400.f, 900.f), DayOverpassFarSpot(-8150.f, -11300.f, 900.f);   // (and past its sound wall)
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
 }
 
@@ -210,6 +216,23 @@ private:
     /** (2026-12-10, CityDay.cpp) The day city: D1 and the first of D2, its towers, the skybridge, the Astral breaks. */
     void BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Leaves, FMapSurf& Astral, FMapSurf& Water, FMapSurf& Falls);
     FVector FountainAt = FVector::ZeroVector;
+    /** (2026-12-13, CityHeights.cpp) D5, the broken overpass; the clock tower, the statue's column, the glass tower's cradle
+     *  and the spire; and the lifts (the cradle, the spire's hoist): platforms that go by themselves with him on them. */
+    void BuildOverpass(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral);
+    void BuildHeights(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral);
+    struct FLift
+    {
+        UProceduralMeshComponent* Mesh = nullptr; UProceduralMeshComponent* Gate = nullptr; UAudioComponent* Hum = nullptr;
+        FBox2D Area; float Lo = 0.f, Hi = 0.f, Z = 0.f, V = 0.f, Speed = 300.f, Goal = -1e6f, On = 0.f, Off = 100.f; bool bRode = false;
+    };
+    TArray<FLift> Lifts;
+    UPROPERTY() TArray<UProceduralMeshComponent*> LiftMeshes;
+    UPROPERTY() TArray<UAudioComponent*> LiftHums;
+    UPROPERTY() UAudioComponent* HighWind = nullptr;
+    UPROPERTY() class USkeletalMeshComponent* Statue = nullptr;
+    UPROPERTY() UProceduralMeshComponent* FarSpire = nullptr;   // (the metropolis' own, by night only)
+    void AddLift(const TCHAR* Name, FMapSurf& S, FMapSurf* Gate, const FBox2D& Area, float Lo, float Hi, float Speed);
+    void TickLifts(float Dt);
     void TickDay(float Dt);
     UPROPERTY() UMaterialInterface* Street = nullptr;
     UPROPERTY() UMaterialInstanceDynamic* StreetMid = nullptr;
@@ -267,16 +290,22 @@ public:
     /** (2026-12-10) Each fire escape's way up (local): from the street to its drop ladder, up the stairs landing by landing, to
      *  its roof ladder and onto the roof. A step with LadderOut set is a ladder whose foot is P, climbed to Top. */
     // (2026-12-12) Move: 0 walk (or a ladder, by LadderOut); 1 a running leap from Edge to P; 2 a side wall run from Edge,
-    // a kick across to the facing wall (a chained run), down at P
+    // a kick across to the facing wall (a chained run), down at P; 3 a chimney (Edge: the way to its first wall); (2026-12-13)
+    // 4 a leap from a sprint; 5 a lift ridden, standing at P, until its deck is at Top; 6 a running leap round a column (Edge:
+    // its middle; Top: the angle he takes off at, radians)
     struct FEscapeStep { FVector P = FVector::ZeroVector; FVector LadderOut = FVector::ZeroVector; float Top = 0.f; uint8 Move = 0; FVector Edge = FVector::ZeroVector; };
     const TArray<TArray<FEscapeStep>>& GetEscapeRoutes() const { return EscapeRoutes; }
     const TArray<TArray<FEscapeStep>>& GetDayRoutes() const { return DayRoutes; }   // (2026-12-11, D4's scaffolds and rooftop links)
+    const TArray<TArray<FEscapeStep>>& GetHighRoutes() const { return HighRoutes; }   // (2026-12-13, the overpass and the high points)
+    int32 LiftRides = 0;
+    /** The lift under this place (local) stands still with its deck at Z. */
+    bool IsLiftAtRest(const FVector& Local, float Z) const;
     int32 GetSludgeBurns() const { return SludgeBurns; }
 private:
     TArray<FSewerWay> SewerRoute;
     TArray<FSewerWay> WorksRoute;
     TArray<FSewerWay> ReachRoute, StonesRoute;
-    TArray<TArray<FEscapeStep>> EscapeRoutes, DayRoutes;
+    TArray<TArray<FEscapeStep>> EscapeRoutes, DayRoutes, HighRoutes;
     TArray<FVector> SewerSounds;
     TArray<FVector> SludgeSounds;
     float SludgeClock = 0.f, NextBurn = 0.f;
