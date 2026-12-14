@@ -117,20 +117,20 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
     Box(S, FVector(FDoor.A, Front - 2.f, -1.f), FVector(FDoor.B, Front + Thick, 1.2f), Alu, 0);
     Box(S, FVector(RDoor.A, Rear - Thick, -1.f), FVector(RDoor.B, Rear + 2.f, 1.2f), Alu, 0);
     // A leaf hinged at H, standing at Deg (0 along +X, 90 along +Y), Wd wide. Its face on the left of that way is the painted
-    // outside, the other raw orange wood; one pane at its top.
+    // outside, the other raw orange wood; one tall pane over a plain foot (the user's walkthrough, both doors).
     auto Leaf = [&](const FVector2D& H, float Deg, float Wd)
     {
         const FVector D(FMath::Cos(FMath::DegreesToRadians(Deg)), FMath::Sin(FMath::DegreesToRadians(Deg)), 0), N(-D.Y, D.X, 0), O(H.X, H.Y, 0);
         auto P = [&](float U, float V, float Zz) { return O + D * U + N * V + FVector(0, 0, Zz); };
-        constexpr float T = 2.1f, Za = 2.f, Zc = 201.f, Ga = 140.f, Gb = 188.f;
+        constexpr float T = 2.1f, Za = 2.f, Zc = 201.f, Ga = 103.f, Gb = 190.f;
         const float Ua = 12.f, Ub = Wd - 12.f;
         for (const float Sd : {-1.f, 1.f})
         {
             const FColor C = Sd > 0 ? CK(KPaint, .075f, .125f, .18f) : Orange;
             auto Q = [&](float U0, float U1, float Z0, float Z1) { CabinKit::Face(S, P(U0, Sd * T, Z0), P(U1, Sd * T, Z0), P(U1, Sd * T, Z1), P(U0, Sd * T, Z1), N * Sd, C, D, Z); };
             Q(0, Wd, Za, Ga); Q(0, Ua, Ga, Gb); Q(Ub, Wd, Ga, Gb); Q(0, Wd, Gb, Zc);
-            for (const float Zz : {22.f, 122.f}) Bar(Look, P(12.f, Sd * (T + .4f), Zz), P(Wd - 12.f, Sd * (T + .4f), Zz), 1.f, 1.4f, C);   // the lower panel's outline
-            for (const float U : {12.f, Wd - 12.f}) Bar(Look, P(U, Sd * (T + .4f), 22.f), P(U, Sd * (T + .4f), 122.f), 1.4f, 1.f, C, N);
+            for (const float U : {Ua, Ub}) Bar(Look, P(U, Sd * (T * .5f + .2f), Ga), P(U, Sd * (T * .5f + .2f), Gb), 1.4f, T + .4f, C, N);   // the pane's edge, painted with its face
+            for (const float Zz : {Ga, Gb}) Bar(Look, P(Ua, Sd * (T * .5f + .2f), Zz), P(Ub, Sd * (T * .5f + .2f), Zz), T + .4f, 1.4f, C);
             Rod(Look, P(Wd - 7.f, Sd * T, 96.f), P(Wd - 7.f, Sd * (T + 4.f), 96.f), 1.1f, 1.1f, Alu, 10);
             Puff(Look, P(Wd - 7.f, Sd * (T + 6.f), 96.f), FVector(3.1f, 3.1f, 3.1f), Alu, 2.2f, FQuat::Identity, 14, 9);
             Rod(Look, P(Wd - 7.f, Sd * T, 112.f), P(Wd - 7.f, Sd * (T + 1.5f), 112.f), 2.4f, 2.2f, Alu, 12);
@@ -138,8 +138,7 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
         for (const float U : {0.f, Wd}) CabinKit::Face(S, P(U, -T, Za), P(U, T, Za), P(U, T, Zc), P(U, -T, Zc), D * (U > 0 ? 1.f : -1.f), Orange, N, Z);
         CabinKit::Face(S, P(0, -T, Zc), P(Wd, -T, Zc), P(Wd, T, Zc), P(0, T, Zc), Z, Orange, N, D);
         CabinKit::Face(S, P(0, -T, Za), P(Wd, -T, Za), P(Wd, T, Za), P(0, T, Za), -Z, Orange, N, D);
-        for (const float U : {Ua, Ub}) Bar(Look, P(U, 0, Ga), P(U, 0, Gb), 1.4f, T * 2.f + .8f, Trim, N);
-        for (const float Zz : {Ga, Gb}) Bar(Look, P(Ua, 0, Zz), P(Ub, 0, Zz), T * 2.f + .8f, 1.4f, Trim);
+        Bar(Block, P(Ua, 0, (Ga + Gb) * .5f), P(Ub, 0, (Ga + Gb) * .5f), 1.2f, Gb - Ga, Black);   // (the pane is solid)
         CabinKit::Face(Clear, P(Ua, 0, Ga), P(Ub, 0, Ga), P(Ub, 0, Gb), P(Ua, 0, Gb), N, Glass, D, Z);
     };
     // The aluminium screen door, the same way: screens above, a plain panel at its foot.

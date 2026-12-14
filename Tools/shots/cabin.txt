@@ -43,6 +43,8 @@ shot OwlClose 371 296 155  371 255 155
 shot TapestryClose 88 320 152  11 320 152
 shot OverCounter 540 625 165  420 255 165
 shot FromKitchen 520 610 165  40 440 150
+shot LavaStool 190 385 115  118 535 60
+shot Stools 360 345 135  490 435 60
 shot Loft 560 300 130  150 620 290
 shot MapOnCounter 470 440 135  484 480 91
 # the woods themselves: Douglas fir, western hemlock, western white pine, salal and evergreen huckleberry, all of it mossy

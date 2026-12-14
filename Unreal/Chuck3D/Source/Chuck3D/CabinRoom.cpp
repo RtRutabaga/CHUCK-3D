@@ -163,16 +163,17 @@ void ACabinSetting::BuildRoom(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMap
         Box(Look, FVector(48.f, 296.f, 59.f), FVector(60.f, 318.f, 67.f), CK(KPaint, .5f, .46f, .42f)); Puff(Look, FVector(54.f, 307.f, 69.f), FVector(3.f, 5.f, 4.f), CK(KCloth, .7f, .7f, .68f), 2.2f, None, 12, 8);   // tissues
         Box(Look, FVector(40.f, 262.f, 59.f), FVector(49.f, 293.f, 60.6f), Oak, 1); for (int32 I = 0; I < 18; ++I) for (const float U : {42.f, 44.f, 47.f}) Rod(Look, FVector(U, 265.f + I * 1.5f, 60.5f), FVector(U, 265.f + I * 1.5f, 60.75f), .3f, .3f, BlackP, 5);   // the cribbage board
         Rod(Look, FVector(56.f, 268.f, 59.f), FVector(56.f, 268.f, 67.f), 3.4f, 3.7f, CK(KPaint, .42f, .04f, .03f), 14); Bottle(Look, FVector(62.f, 282.f, 59.f), 3.f, 17.f, CK(KPaint, .03f, .07f, .16f)); Puff(Look, FVector(23.f, 305.f, 62.f), FVector(4.f, 4.f, 3.f), CK(KPaint, .5f, .3f, .1f), 2.f, None, 14, 8);
-        // the lava lamp: its base and cap; the glass is its own mesh
-        Rod(Look, FVector(27.f, 278.f, 59.f), FVector(27.f, 278.f, 66.f), 5.f, 3.6f, Iron, 20); Rod(Look, FVector(27.f, 278.f, 66.f), FVector(27.f, 278.f, 70.f), 3.6f, 5.4f, Iron, 20); Rod(Look, FVector(27.f, 278.f, 93.f), FVector(27.f, 278.f, 103.f), 3.5f, 2.6f, Iron, 20);
+        // the lava lamp on the little blue stool against the wall left of the fire (the user): its base and cap; the glass is its own mesh
+        Bench(S, FVector(106.f, 529.f, 0), 0.f, 50.f, 26.f, 44.f, CK(KWood, .05f, .22f, .22f));
+        const FVector Lv(106.f, 529.f, 44.f - 59.f);   // (the heights below are from a 59 cm table)
+        Rod(Look, Lv + Z * 59.f, Lv + Z * 66.f, 5.f, 3.6f, Iron, 20); Rod(Look, Lv + Z * 66.f, Lv + Z * 70.f, 3.6f, 5.4f, Iron, 20); Rod(Look, Lv + Z * 93.f, Lv + Z * 103.f, 3.5f, 2.6f, Iron, 20);
         {
             FMapSurf G; const FVector2D Pf[] = {{3.5f, 93.f}, {4.6f, 86.f}, {5.6f, 79.f}, {6.2f, 74.f}, {5.5f, 70.f}}; const int32 N = UE_ARRAY_COUNT(Pf), Sg = 24;
-            for (int32 I = 0; I < N; ++I) for (int32 J = 0; J <= Sg; ++J) { const float An = UE_TWO_PI * J / Sg; const FVector D(FMath::Cos(An), FMath::Sin(An), 0); G.Vert(FVector(27.f, 278.f, Pf[I].Y) + D * Pf[I].X, D, FVector2D(float(J) / Sg, (Pf[I].Y - 70.f) / 23.f), FColor::White); }
+            for (int32 I = 0; I < N; ++I) for (int32 J = 0; J <= Sg; ++J) { const float An = UE_TWO_PI * J / Sg; const FVector D(FMath::Cos(An), FMath::Sin(An), 0); G.Vert(Lv + Z * Pf[I].Y + D * Pf[I].X, D, FVector2D(float(J) / Sg, (Pf[I].Y - 70.f) / 23.f), FColor::White); }
             for (int32 I = 0; I + 1 < N; ++I) for (int32 J = 0; J < Sg; ++J) { const int32 P = I * (Sg + 1) + J; G.TriFacing(P, P + 1, P + Sg + 2, G.N[P]); G.TriFacing(P, P + Sg + 2, P + Sg + 1, G.N[P]); }
             Turn(G); Emit(TEXT("CabinLava"), G, TEXT("M_CabinLava"), false, false);
         }
         Armchair(S, Look, FVector(56.f, 372.f, 0), 8.f, Mustard); Armchair(S, Look, FVector(56.f, 455.f, 0), -5.f, Mustard);
-        Bench(S, FVector(212.f, 378.f, 0), 4.f, 62.f, 26.f, 44.f, CK(KWood, .05f, .22f, .22f));
     }
     // ---- on the far wall: the woven hanging, the wood sign, a photo, the brown swing-arm lamp; the oars in the corner
     {
@@ -274,10 +275,10 @@ void ACabinSetting::BuildKitchen(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, F
         for (const float Zz : {14.f, 40.f, 64.f}) for (float U = 444.f; U < Fx - 10.f;) { const float Rr = R.FRandRange(3.2f, 5.6f), H = R.FRandRange(9.f, Zz > 60.f ? 17.f : 21.f); const FVector C(U + Rr, R.FRandRange(Yb - 18.f, Yb - 10.f), Zz); const FColor& T = Tins[R.RandRange(0, 5)]; if (R.FRand() < .6f) Rod(Look, C, C + Z * H, Rr, Rr, T, 14); else Box(Look, C - FVector(Rr, Rr * .6f, 0), C + FVector(Rr, Rr * .6f, H), T); U += Rr * 2.f + R.FRandRange(.6f, 3.f); }
         Box(S, FVector(Xa + 9.f, Yp + 3.f, 1.f), FVector(435.f, Yb + 4.f, 84.f), BlackP); Box(Look, FVector(Xa + 10.f, Yb + 4.f, 3.f), FVector(434.f, Yb + 6.4f, 60.f), BlackP); Box(Look, FVector(Xa + 10.f, Yb + 4.f, 62.f), FVector(434.f, Yb + 6.4f, 82.f), BlackP); Bar(Look, FVector(427.f, Yb + 9.f, 34.f), FVector(427.f, Yb + 9.f, 56.f), 1.8f, 1.8f, Chrome); Box(Look, FVector(395.f, Yb + 6.4f, 72.f), FVector(407.f, Yb + 6.8f, 75.f), Chrome);
         { const FColor Bin = CK(KPaint, .06f, .085f, .04f); const FVector C(462.f, Yb + 17.f, 0); for (int32 K = 0; K < 4; ++K) { const FVector2D Cn[] = {{-13, -10}, {13, -10}, {13, 10}, {-13, 10}}; const FVector2D A = Cn[K], B = Cn[(K + 1) % 4]; const FVector N(A.Y - B.Y == 0 ? 0 : (A.X + B.X), A.X - B.X == 0 ? 0 : (A.Y + B.Y), 0); for (const float In : {1.f, -1.f}) CabinKit::Face(S, C + FVector(A.X * .8f, A.Y * .8f, 0), C + FVector(B.X * .8f, B.Y * .8f, 0), C + FVector(B.X, B.Y, 54.f), C + FVector(A.X, A.Y, 54.f), N * In, Bin, X, Z); } Puff(Look, C + Z * 47.f, FVector(11.f, 8.f, 8.f), CK(KCloth, .6f, .6f, .6f), 3.f, None, 18, 10); }
-        // the stools: chrome hoops and legs, grey round seats; the old shop chair at the end
+        // the stools: chrome hoops and legs, white round seats (the user); the old shop chair at the end
         for (const FVector2D& P : {FVector2D(438.f, 430.f), FVector2D(480.f, 426.f), FVector2D(522.f, 431.f)})
         {
-            const FVector C(P.X, P.Y, 0); Puff(S, C + Z * 64.f, FVector(16.5f, 16.5f, 4.f), CK(KPaint, .11f, .1f, .1f), 4.f, None, 24, 10); Rod(S, C + Z * 59.5f, C + Z * 62.f, 17.f, 17.f, Chrome, 24); for (int32 K = 0; K < 4; ++K) { const float A = K * UE_HALF_PI + .785f; Rod(S, C + FVector(FMath::Cos(A) * 20.f, FMath::Sin(A) * 20.f, 0), C + FVector(FMath::Cos(A) * 13.f, FMath::Sin(A) * 13.f, 60.f), 1.2f, 1.2f, Chrome, 8); }
+            const FVector C(P.X, P.Y, 0); const FVector2D Seat[] = {{0.f, 68.8f}, {11.f, 68.4f}, {16.2f, 67.2f}, {17.8f, 65.f}, {18.f, 62.5f}, {17.2f, 60.5f}}; S.LatheSmooth(C, Seat, 32, CK(KPaint, .62f, .6f, .55f), 4); Rod(S, C + Z * 58.5f, C + Z * 61.f, 17.f, 17.f, Chrome, 32); for (int32 K = 0; K < 4; ++K) { const float A = K * UE_HALF_PI + .785f; Rod(S, C + FVector(FMath::Cos(A) * 20.f, FMath::Sin(A) * 20.f, 0), C + FVector(FMath::Cos(A) * 13.f, FMath::Sin(A) * 13.f, 60.f), 1.2f, 1.2f, Chrome, 8); }
             for (int32 J = 0; J < 20; ++J) { const float A = UE_TWO_PI * J / 20, B = UE_TWO_PI * (J + 1) / 20; Rod(Look, C + FVector(FMath::Cos(A) * 17.f, FMath::Sin(A) * 17.f, 22.f), C + FVector(FMath::Cos(B) * 17.f, FMath::Sin(B) * 17.f, 22.f), 1.f, 1.f, Chrome, 6, false); }
         }
         {
@@ -288,7 +289,7 @@ void ACabinSetting::BuildKitchen(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, F
         // on it: the tree-round board, a bottle, cans; the desert map the strangers left, two odd dice on it
         Rod(S, FVector(556.f, 484.f, Top + .8f), FVector(556.f, 484.f, Top + 6.f), 15.f, 14.6f, CK(KWood, .24f, .14f, .07f), 22); Bottle(Look, FVector(414.f, 506.f, Top + .8f), 3.4f, 24.f, CK(KCounter, .01f, .03f, .16f)); for (const FVector2D& P : {FVector2D(400.f, 500.f), FVector2D(394.f, 508.f)}) Rod(Look, FVector(P.X, P.Y, Top + .8f), FVector(P.X, P.Y, Top + 15.f), 3.1f, 3.1f, CK(KPaint, .012f, .014f, .012f), 14); for (int32 I = 0; I < 5; ++I) Bottle(Look, FVector(578.f + (I % 2) * 9.f, 458.f + I * 7.f, Top + .8f), 2.6f + (I % 3) * .5f, 9.f + I * 2.f, Tins[I], false);
         {   // the steel bowl
-            const FVector Bw(534.f, 500.f, Top + .8f); const FVector2D Ou[] = {{16.f, 13.f}, {14.5f, 8.f}, {10.f, 2.5f}, {5.5f, 0.f}}, Inn[] = {{15.7f, 13.f}, {14.f, 8.3f}, {9.5f, 3.2f}, {0.f, 1.f}};
+            const FVector Bw(534.f, 500.f, Top + .8f); const FVector2D Ou[] = {{16.f, 13.f}, {14.5f, 8.f}, {10.f, 2.5f}, {5.5f, 0.f}}, Inn[] = {{0.f, 1.f}, {9.5f, 3.2f}, {14.f, 8.3f}, {15.7f, 13.f}};
             Look.LatheSmooth(Bw, Ou, 28, Chrome, 4); Look.LatheSmooth(Bw, Inn, 28, Chrome, 4); Puff(Look, Bw + Z * 7.f, FVector(11.f, 8.f, 5.f), CK(KCounter, .3f, .26f, .42f), 2.6f, Turned(30.f), 18, 10);
         }
         const FVector M(484.f, 478.f, Top + 1.3f); const FQuat Mq = Turned(-9.f); const FColor Hide = CK(KCloth, .52f, .38f, .2f), Ink = CK(KPaint, .1f, .045f, .02f); auto P = [&](float U, float V, float Zz = 0.f) { return M + Mq.RotateVector(FVector(U, V, Zz)); };

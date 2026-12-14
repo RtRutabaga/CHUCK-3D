@@ -75,5 +75,6 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
 - [x] Packaged and promoted as Cabin (December 14, bc4ff2b8, 71 steps, `cabin` passed first time)
 - [x] First corrections (December 14): the two doors' corner, the jute owl by the front door and the woven hanging
   (`CabinCraft.cpp`, after their photographs), level ties and spare boards, kitchen curtains, darker panelling, the drive's moss strip
+- [x] Second corrections (December 14): tall panes in both outside doors, the lava lamp on the blue stool left of the fire, white round stools
 - [ ] Package and promote those
 - [ ] The user's further corrections (they look at home); music from them; then the activation, when they have described it

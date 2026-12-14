@@ -2,6 +2,15 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 14 (day, second) — the cabin's doors' glass, the lava lamp, the stools (Claude)
+
+- **Asked:** a video frame showing the two doors' corner behind the open blue rear door (matches what was built); the lava lamp on the
+  little blue stool against the wall left of the fire; the backless counter stools white and round.
+- **Done:** both outside doors have one tall pane over a plain foot, its edge painted with each face (from the frame; they had a small
+  square window), the pane solid; the blue stool and lava lamp, with its light, moved; white round seats; the steel bowl's inside was wound
+  the wrong way (a lathe profile runs from the top down to face outward).
+- **Validation (editor):** cabin test 0 failures, 27 places, 49.9 fps; 45 stills. The package started before this was stopped and restarted.
+
 ## December 14 (day) — the cabin corrected after the user's videos and photographs (Claude)
 
 - **Asked:** the bathroom and bedroom doors are the corner right of the back door; new photographs of the two wall hangings and the
