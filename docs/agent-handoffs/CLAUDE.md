@@ -8,6 +8,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Done:** see CABIN.md's checklist. Spacing read from the photographs against the 2 ft framing and 8 ft sheets. `M_CabinSurface`'s
   plywood takes its wildness from the sheet's UV column (0 plain, 1, 2 flames), so a sheet's offset picks its grain. Lamps moved to
   the slots (Y 368, 505, 611; the fireplace's at X 206). Stills `Pho*` stand about where each photograph did.
+- **Then:** the loft's corner from the photographs: two dowels tied with string, the side rail lying on the front one (still `PhoBars`).
 - **Not done:** roller blinds, breaker panel door, wall thermometer, space heater and the family's sign seen in them.
 
 ## December 14 (day, second) — the cabin's doors' glass, the lava lamp, the stools (Claude)

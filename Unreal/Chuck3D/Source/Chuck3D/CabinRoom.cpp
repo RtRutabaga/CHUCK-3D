@@ -112,8 +112,17 @@ void ACabinSetting::BuildRoom(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMap
     // ---- the loft over them: round dark dowels under a rough pale rail, along the front over the tiles and back along the kitchen's side
     // (the user's photographs), what gets put up there and forgotten
     const FColor Dowel = CK(KPaint, .16f, .066f, .042f), Rail = CK(KWood, .46f, .33f, .19f); constexpr float Rz = 279.f;
-    Bar(S, FVector(134.f, PartY + 5.f, Rz), FVector(PartX + 3.f, PartY + 5.f, Rz), 8.6f, 3.8f, Rail); Bar(S, FVector(PartX - 3.f, PartY + 9.4f, Rz - .2f), FVector(PartX - 3.f, Rear - Thick, Rz - .2f), 8.6f, 3.8f, Rail);
-    for (int32 I = 0; I < 8; ++I) Rod(S, FVector(PartX - 2.f - I * 20.5f, PartY + 5.f, PartTop + 2.f), FVector(PartX - 2.f - I * 20.5f, PartY + 5.f, Rz - 1.8f), 1.9f, 1.9f, Dowel, 14); for (int32 I = 1; I < 10; ++I) Rod(S, FVector(PartX - 3.f, PartY + 5.f + I * 17.5f, PartTop + 2.f), FVector(PartX - 3.f, PartY + 5.f + I * 17.5f, Rz - 1.8f), 1.9f, 1.9f, Dowel, 14);
+    Bar(S, FVector(134.f, PartY + 5.f, Rz), FVector(PartX + 5.f, PartY + 5.f, Rz), 8.6f, 3.8f, Rail); Bar(S, FVector(PartX - 3.f, PartY - 5.f, Rz + 3.8f), FVector(PartX - 3.f, Rear - Thick, Rz + 3.8f), 8.6f, 3.8f, Rail);   // (the side one lies on the front one, its end out past it)
+    for (int32 I = 0; I < 8; ++I) Rod(S, FVector(PartX - 2.f - I * 20.5f, PartY + 5.f, PartTop + 2.f), FVector(PartX - 2.f - I * 20.5f, PartY + 5.f, Rz - 1.8f), 1.9f, 1.9f, Dowel, 14); for (int32 I = 1; I < 10; ++I) Rod(S, FVector(PartX - 3.f, PartY + 5.f + I * 17.5f, PartTop + 2.f), FVector(PartX - 3.f, PartY + 5.f + I * 17.5f, Rz + 2.f), 1.9f, 1.9f, Dowel, 14);
+    // two dowels together at the corner, string round their tops and an end of it hanging
+    Rod(S, FVector(PartX + 1.9f, PartY + 5.6f, PartTop + 2.f), FVector(PartX + 1.9f, PartY + 5.6f, Rz - 1.8f), 1.9f, 1.9f, Dowel, 14);
+    const FColor Cord = CK(KCloth, .5f, .46f, .38f); const FVector Tie(PartX, PartY + 5.3f, 0.f);
+    for (int32 I = 0; I < 4; ++I) for (int32 K = 0; K < 16; ++K)
+    {
+        auto At = [&](int32 J) { const float A = J * PI / 8.f; return Tie + FVector(4.2f * FMath::Cos(A), 2.3f * FMath::Sin(A), Rz - 3.2f - I * .75f + .4f * FMath::Sin(A + I)); };
+        Rod(Look, At(K), At(K + 1), .32f, .32f, Cord, 5);
+    }
+    for (int32 K = 0; K < 10; ++K) { auto At = [&](int32 J) { return Tie + FVector(-.6f + 1.1f * FMath::Sin(J * .55f), -2.7f - .4f * FMath::Sin(J * .8f), Rz - 4.f - J * 2.5f); }; Rod(Look, At(K), At(K + 1), .3f, .3f, Cord, 5); }
     const FColor Card = CK(KPaint, .34f, .22f, .12f);
     Box(S, FVector(228.f, 570.f, PartTop), FVector(276.f, 606.f, PartTop + 30.f), Card); Box(S, FVector(236.f, 576.f, PartTop + 30.f), FVector(270.f, 602.f, PartTop + 52.f), CK(KPaint, .28f, .18f, .1f)); Box(S, FVector(160.f, 566.f, PartTop), FVector(212.f, 596.f, PartTop + 17.f), CK(KCloth, .08f, .11f, .09f));
     Puff(S, FVector(192.f, 640.f, PartTop + 14.f), FVector(52.f, 15.f, 14.f), CK(KCloth, .2f, .07f, .06f), 2.6f, Turned(12.f)); Puff(S, FVector(150.f, 690.f, PartTop + 12.f), FVector(15.f, 50.f, 12.f), CK(KCloth, .1f, .13f, .08f), 2.6f); Box(S, FVector(246.f, 660.f, PartTop), FVector(286.f, 712.f, PartTop + 26.f), Card);
