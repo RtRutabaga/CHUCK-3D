@@ -1,0 +1,320 @@
+{
+ "blender": "4.5.14",
+ "script": "Tools/build_cabin_kit.py",
+ "assets": [
+  {
+   "file": "SM_CabinFir0.fbx",
+   "triangles": 4746,
+   "dimensions_cm": [
+    845.4,
+    810.0,
+    2771.2
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "1BD678D9FCC4C5CFAC74C9F9A5A6CAAFD539D36819B183F71D75832FE68C8DA4"
+  },
+  {
+   "file": "SM_CabinFir1.fbx",
+   "triangles": 4978,
+   "dimensions_cm": [
+    772.2,
+    736.6,
+    2433.5
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "6270B155D5C0931E59739FBCF7C46FF2D4B1F9DB5D1B52E58796342EFE414E49"
+  },
+  {
+   "file": "SM_CabinFir2.fbx",
+   "triangles": 4786,
+   "dimensions_cm": [
+    847.5,
+    854.1,
+    3060.7
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "59301F1FB4858F940EB9A1EC953A3D78B85E11A08B80D77A3501F6FD39619C3F"
+  },
+  {
+   "file": "SM_CabinFirYoung0.fbx",
+   "triangles": 2786,
+   "dimensions_cm": [
+    502.0,
+    512.1,
+    651.2
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "CD4179F7061924132D94B6C57951B8B40253921B9A158B272CB90E7961B71251"
+  },
+  {
+   "file": "SM_CabinFirYoung1.fbx",
+   "triangles": 4314,
+   "dimensions_cm": [
+    644.0,
+    606.4,
+    1012.6
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "90FCD2AD8066DC0321E86CE05364A2396CF1D615DE01B261C86000E22DABA90D"
+  },
+  {
+   "file": "SM_CabinGiant.fbx",
+   "triangles": 8948,
+   "dimensions_cm": [
+    1134.3,
+    1110.8,
+    3753.6
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "79349382C8EF54745F7EA9CAAE60EFA2A29CACAB789A1992DC61A6AB5CF2A21C"
+  },
+  {
+   "file": "SM_CabinGiantCollision.fbx",
+   "triangles": 2228,
+   "dimensions_cm": [
+    272.4,
+    247.7,
+    3730.0
+   ],
+   "slots": [
+    "CabinBark"
+   ],
+   "sha256": "7BDD09143D19181FFDBBAA029132068AEBA928A73ADDBD113333ADFFB1234529"
+  },
+  {
+   "file": "SM_CabinGiantStub.fbx",
+   "triangles": 2460,
+   "dimensions_cm": [
+    581.0,
+    466.9,
+    1670.0
+   ],
+   "slots": [
+    "CabinBark"
+   ],
+   "sha256": "B0AE7A4C704D61BAC1D53291795B933C5388629949838C2FC1002DA77B032F7F"
+  },
+  {
+   "file": "SM_CabinHuckle0.fbx",
+   "triangles": 1152,
+   "dimensions_cm": [
+    221.9,
+    242.6,
+    200.1
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinLeaves"
+   ],
+   "sha256": "ED0633AFD89F73BAA8FE938FED593D1BAA86B59013B118AC71C53EEA825ED9AD"
+  },
+  {
+   "file": "SM_CabinHuckle1.fbx",
+   "triangles": 1632,
+   "dimensions_cm": [
+    332.1,
+    299.9,
+    245.5
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinLeaves"
+   ],
+   "sha256": "31B45834377F03944019120A4D7A01AA6ACAE8AE7BCB6250DA21EE68CF26D2F4"
+  },
+  {
+   "file": "SM_CabinSalal.fbx",
+   "triangles": 752,
+   "dimensions_cm": [
+    221.4,
+    214.8,
+    124.9
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinLeaves"
+   ],
+   "sha256": "524C6B96C561630D488B543060046A40049C5A410263ABD4E3C5E8FB13A34B5D"
+  },
+  {
+   "file": "SM_CabinRhodo.fbx",
+   "triangles": 1632,
+   "dimensions_cm": [
+    283.2,
+    294.8,
+    255.8
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinLeaves"
+   ],
+   "sha256": "8F4CA82F554C435E279DDC05693E65284F39A16E580623C6B07650DFAD555E40"
+  },
+  {
+   "file": "SM_CabinSwordFern0.fbx",
+   "triangles": 340,
+   "dimensions_cm": [
+    162.5,
+    132.2,
+    37.7
+   ],
+   "slots": [
+    "CabinLeaves"
+   ],
+   "sha256": "07FA65A23CC3C6824B24B30F4689EF93980CBF54603DF67DEC658D7E80285FD4"
+  },
+  {
+   "file": "SM_CabinSwordFern1.fbx",
+   "triangles": 340,
+   "dimensions_cm": [
+    160.5,
+    152.0,
+    42.0
+   ],
+   "slots": [
+    "CabinLeaves"
+   ],
+   "sha256": "D881D492E54EBDBA87B5DC9BAAAB5A3FEC65852FD87BBFFB222789855EEAB04D"
+  },
+  {
+   "file": "SM_CabinLog.fbx",
+   "triangles": 168,
+   "dimensions_cm": [
+    200.3,
+    37.4,
+    35.3
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinSurface"
+   ],
+   "sha256": "6C41E851B4EEAA528F7764FC892C2CAE7E3B173E6745EAEBB628C9B0FC286918"
+  },
+  {
+   "file": "SM_CabinStump.fbx",
+   "triangles": 168,
+   "dimensions_cm": [
+    42.9,
+    45.4,
+    45.2
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinSurface"
+   ],
+   "sha256": "020CCB6A4FB93B3643862CD35A154F0DC3AFBA85F32C6FCF24D06CC499D73FA3"
+  },
+  {
+   "file": "SM_CabinSplit0.fbx",
+   "triangles": 24,
+   "dimensions_cm": [
+    38.3,
+    8.6,
+    8.3
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinSurface"
+   ],
+   "sha256": "6E0C9954325A0E05FA41206CEE3B636DD4C94DFF5DAFA9616816A5FDEA647D16"
+  },
+  {
+   "file": "SM_CabinSplit1.fbx",
+   "triangles": 24,
+   "dimensions_cm": [
+    36.9,
+    7.0,
+    7.0
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinSurface"
+   ],
+   "sha256": "480CE4242BA78EBBA1F7154B4F824C4841B2AF4DB3776D22DCA950753A6DE398"
+  },
+  {
+   "file": "SM_CabinSplit2.fbx",
+   "triangles": 24,
+   "dimensions_cm": [
+    37.7,
+    7.2,
+    7.2
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinSurface"
+   ],
+   "sha256": "5E2E53BFB31C3B848FA8BAE5B39F59CCDDD75740C68F9D3D1BBBD7AE46CBEEB5"
+  },
+  {
+   "file": "SM_CabinGoose.fbx",
+   "triangles": 2284,
+   "dimensions_cm": [
+    27.9,
+    34.8,
+    34.0
+   ],
+   "slots": [
+    "CabinSurface"
+   ],
+   "sha256": "AF8288A724ACE08296F5784B5691B26201C0A11B3BF648276A27A00B28C9B980"
+  },
+  {
+   "file": "SM_CabinGooseLid.fbx",
+   "triangles": 168,
+   "dimensions_cm": [
+    1.8,
+    2.1,
+    2.2
+   ],
+   "slots": [
+    "CabinSurface"
+   ],
+   "sha256": "D5F89B122D2D3282AF0C9AAAA205A3BF9969CB81E0910E0DE4B17E86AA931FC6"
+  },
+  {
+   "file": "SM_CabinSaucer.fbx",
+   "triangles": 4082,
+   "dimensions_cm": [
+    362.0,
+    362.0,
+    198.5
+   ],
+   "slots": [
+    "CabinSurface"
+   ],
+   "sha256": "DD36835300B74D4DB9D7808445AFAE5B7C9F72F3468B9F495B407B34EAF35986"
+  },
+  {
+   "file": "SM_CabinCone.fbx",
+   "triangles": 224,
+   "dimensions_cm": [
+    7.0,
+    2.9,
+    3.0
+   ],
+   "slots": [
+    "CabinSurface"
+   ],
+   "sha256": "20A6F6F0B6AE4717A639401F1F3966A3D49B411BE0AA9D9E29FF849A911F0EA7"
+  }
+ ]
+}

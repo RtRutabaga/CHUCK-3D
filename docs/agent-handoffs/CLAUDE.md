@@ -2,6 +2,20 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 14 (night) — the cabin, first slice (Claude)
+
+- **Asked:** start on the cabin, "a star lit night", the user's real cabin with dimensions "as close to real as possible", the
+  bedroom and bathroom closed. The activation (the Astral taking the area, parkour on shifting land) waits for their details.
+- **Done:** plan, measures and file list in [../regions/CABIN.md](../regions/CABIN.md). The cabin with both porches, its room and
+  kitchen, the drive, side path, fire clearing, woodshed, craft and 116 firs, under the Milky Way; the Astral close along the
+  closed side. He gets there through the fir in the city's torn end (no fade). Menu page "Cabin", six spots.
+- **City change:** the tear's box tree is now the cabin's old fir (`SM_CabinGiantStub`), with bushes and ferns round it.
+- **Validation (editor):** `-ChuckChultTest -ChuckCabinTest` 0 failures: through the fir, 20 places on foot, six spots, the fall
+  off the Astral's side and back; 50 fps at 1280x720, longest frame 0.40 s. 31 stills compared with the photographs.
+- **Flaws / not done:** no music (region 70 is silent); the bathroom door's place is a guess; not played by hand or heard.
+- **Privacy:** the user's photographs, plans and video stay in `docs/cabin/`, kept out of Git by `.git/info/exclude`.
+- **CityHeights promoted** (December 13): build a4be0318, `CHUCK_PACKAGE_VERIFIED_ALL steps=70 retried=feyLife,citySewerRun`.
+
 ## December 13 (night) — the broken overpass (D5) and the day city's four high points (Claude)
 
 - **Asked:** "Do both": the broken overpass south of the first avenue, with committed jumps along it, and the four high

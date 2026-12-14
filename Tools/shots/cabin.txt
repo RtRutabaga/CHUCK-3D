@@ -1,0 +1,38 @@
+# (2026-12-13) The cabin from where the user's photographs were taken (docs/regions/CABIN.md). Points in the cabin's own frame:
+# X closed side to forest side, Y front to rear, Z up from the porch floor. Tools/Take-Shots.ps1 Tools/shots/cabin.txt
+at CabinFront
+origin cabin
+wait 14
+fov 80
+shot Front 330 -760 20  305 100 90
+shot FrontCorner 700 -520 -40  280 120 80
+shot Porch 560 60 140  120 200 80
+shot Side 1120 260 60  600 700 60
+shot RearClose 640 1150 60  330 760 90
+shot RearPorch 560 935 150  400 735 110
+shot Rear 420 1560 40  330 960 100
+shot FirePit 520 1480 70  230 1760 -30
+shot Shed 260 1500 60  -260 1660 20
+shot Clearing 250 2280 60  300 900 120
+shot Craft 560 -260 120  1010 -330 20
+shot Drive 900 -1700 -60  400 -300 80
+shot FirFront 760 -1430 20  900 -1900 40
+shot Brink -120 -480 120  -240 700 -20
+shot High 300 -900 2600  300 900 -100
+shot FirInside 900 -1990 -90  900 -1500 -90
+shot Stars 330 -420 -60  330 600 900
+fov 85
+shot RoomFromDoor 310 275 150  260 545 90
+shot RoomLeft 560 420 150  60 380 90
+shot RoomRight 60 440 150  590 330 100
+shot Stove 250 320 120  222 500 70
+shot Couch 260 450 140  60 280 70
+shot Futon 380 440 140  560 270 70
+shot Kitchen 330 470 155  560 720 100
+shot KitchenSink 400 560 150  500 730 100
+shot Counter 320 400 140  560 480 80
+shot CounterBack 420 640 150  480 450 70
+shot Goose 440 400 150  600 432 166
+shot Macrame 170 370 150  20 352 160
+shot Loft 560 300 130  150 620 290
+shot MapOnCounter 470 440 135  484 480 91

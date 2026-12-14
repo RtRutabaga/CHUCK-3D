@@ -1,0 +1,324 @@
+// The cabin's shell and porches (Claude, 2026-12-13; docs/regions/CABIN.md), in the cabin's frame (CabinKit.h), after the user's
+// photographs: painted siding, the open rafters, the lattice band across the front, the rear porch cut out of one corner, the
+// mossy roof, the barred windows, the two flights of steps. The street number on the front post is left off.
+#include "CabinSetting.h"
+#include "CabinKit.h"
+
+using namespace CabinKit;
+using namespace Cabin;
+
+namespace
+{
+    const FColor Blue = CK(KSiding, .155f, .225f, .285f), BlueWood = CK(KWood, .2f, .275f, .335f), BlueDark = CK(KPaint, .13f, .18f, .23f), Deck = CK(KWood, .185f, .145f, .115f), Tread = CK(KWood, .21f, .12f, .085f);
+    const FColor White = CK(KPaint, .55f, .55f, .5f), Grey = CK(KWood, .27f, .24f, .19f), Alu = CK(KMetal, .5f, .5f, .5f), Rusty = CK(KMetal, .2f, .1f, .055f), Shingle = CK(KShingle, .05f, .048f, .045f);
+    const FColor Post = CK(KWood, .3f, .13f, .07f), Pier = CK(KPaint, .3f, .29f, .26f), Skirt = CK(KPaint, .25f, .28f, .22f), Black = CK(KMetal, .012f, .012f, .013f), Glass(10, 14, 18, 60), Screen(40, 42, 44, 120);
+    const FColor Panel = CK(KPanel, .15f, .08f, .037f), PanelPale = CK(KPanel, .25f, .155f, .075f), Ply = CK(KPly, .25f, .135f, .07f), Beam = CK(KWood, .34f, .17f, .075f), Orange = CK(KWood, .34f, .135f, .05f), Trim = CK(KWood, .17f, .075f, .032f);
+    const FColor Carpet = CK(KCarpet, .19f, .215f, .125f), Strips = CK(KFloor, .2f, .1f, .05f), Joist = CK(KWood, .13f, .085f, .055f);
+
+    // A 4 x 4 ft aluminium slider in a wall along X at its outer face At (Out its way out), with rusty security bars.
+    void Window(FMapSurf& Block, FMapSurf& Look, FMapSurf& Clear, float At, float Out, const FHole& H, const FColor& Frame)
+    {
+        auto P = [&](float U, float O, float Z) { return FVector(U, At + Out * O, Z); };
+        for (const float Z : {H.Z0 - 4.f, H.Z1 + 4.f}) Box(Look, P(H.A - 9.f, 0.f, Z - 4.5f), P(H.B + 9.f, 2.6f, Z + 4.5f), Frame, 0);
+        for (const float U : {H.A - 4.5f, H.B + 4.5f}) Box(Look, P(U - 4.5f, 0.f, H.Z0), P(U + 4.5f, 2.2f, H.Z1), Frame, 2);
+        // the sashes: one fixed, one sliding, the meeting rail between
+        const float M = (H.A + H.B) * .5f;
+        for (const float U : {H.A + 1.6f, M, H.B - 1.6f}) Box(Look, P(U - 1.6f, -4.f, H.Z0), P(U + 1.6f, -1.f, H.Z1), Alu, 2);
+        for (const float Z : {H.Z0 + 1.4f, H.Z1 - 1.4f}) Box(Look, P(H.A, -4.f, Z - 1.4f), P(H.B, -1.f, Z + 1.4f), Alu, 0);
+        CabinKit::Face(Clear, P(H.A, -2.6f, H.Z0), P(H.B, -2.6f, H.Z0), P(H.B, -2.6f, H.Z1), P(H.A, -2.6f, H.Z1), FVector(0, Out, 0), Glass, FVector::ForwardVector, FVector::UpVector);
+        Box(Block, P(H.A, -3.4f, H.Z0), P(H.B, -2.4f, H.Z1), Black);
+        // the bars and their two curled hooks back to back in the middle
+        for (int32 I = 0; I <= 6; ++I) { const float U = FMath::Lerp(H.A + 2.f, H.B - 2.f, I / 6.f); Rod(Look, P(U, 7.f, H.Z0 - 1.f), P(U, 7.f, H.Z1 + 1.f), .65f, .65f, Rusty, 6); }
+        for (const float Z : {H.Z0 + 3.f, H.Z0 + 42.f, H.Z1 - 34.f, H.Z1 - 2.f}) Box(Look, P(H.A - 2.f, 6.2f, Z - 1.1f), P(H.B + 2.f, 7.f, Z + 1.1f), Rusty, 0);
+        for (const float U : {H.A - 2.f, H.B + 2.f}) for (const float Z : {H.Z0 + 10.f, H.Z1 - 12.f}) Box(Look, P(U - 1.5f, 0.f, Z - 2.f), P(U + 1.5f, 7.f, Z + 2.f), Rusty, 1);
+        for (const float Sd : {-1.f, 1.f})
+        {
+            TArray<FVector> C; C.Add(P(M + Sd * 2.f, 7.4f, H.Z0 + 40.f));
+            for (int32 I = 0; I <= 10; ++I) { const float A = PI * 1.15f * I / 10.f; C.Add(P(M + Sd * (2.f + 5.f * (1.f - FMath::Cos(A))), 7.4f, H.Z0 + 68.f + 7.f * FMath::Sin(A))); }
+            Pipe(Look, C, .5f, Rusty, 5);
+        }
+    }
+}
+
+void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMapSurf& Curtain, FMapSurf& Block)
+{
+    const FVector X(1, 0, 0), Y(0, 1, 0), Z(0, 0, 1);
+    constexpr float Zb = -12.f;
+    auto Slope = [](float U) { return RoofZ(U); };
+    auto Flat = [](float) { return Plate; };
+    const float Mid[] = {W * .5f};
+    const FHole FDoor{257.f, 343.f, 0.f, 203.f}, FWinL{64.f, 186.f, 84.f, 201.f}, FWinR{404.f, 526.f, 84.f, 201.f}, RDoor{315.f, 397.f, 0.f, 203.f}, RWin{438.f, 560.f, 98.f, 205.f}, BWin{91.f, 213.f, 84.f, 201.f};
+    const FHole FH[] = {FDoor, FWinL, FWinR}, RH[] = {RDoor, RWin}, BH[] = {BWin}, SH[] = {{612.f, 672.f, 150.f, 198.f}, {792.f, 852.f, 150.f, 198.f}};
+
+    // ---- outside: the front wall under the porch, the rear wall in its recess, the bay, the two long sides
+    WallFace(S, true, Front, 0.f, W, Zb, Slope, FH, -Y, Blue, Mid);
+    WallFace(S, true, Rear, Bay, W, Zb, Slope, RH, Y, Blue);
+    WallFace(S, true, End, 0.f, Bay, Zb, Slope, BH, Y, Blue);
+    WallFace(S, false, 0.f, Front, End, Zb, Flat, SH, -X, Blue);
+    WallFace(S, false, W, Front, Rear, Zb, Flat, {}, X, Blue);
+    WallFace(S, false, Bay, Rear, End, Zb, [](float) { return RoofZ(Bay); }, {}, X, Blue);
+    // the band between the lower and the upper sheets, and the corner boards
+    Box(Look, FVector(0, End, Plate - 4.f), FVector(Bay, End + 1.8f, Plate + 5.f), BlueWood, 0);
+    Box(Look, FVector(Bay, Rear, Plate - 4.f), FVector(Bay + 1.8f, End, Plate + 5.f), BlueWood, 1);
+    Box(Look, FVector(Bay, Rear, Plate - 4.f), FVector(W, Rear + 1.8f, Plate + 5.f), BlueWood, 0);
+    Box(Look, FVector(0, Front - 1.8f, Plate - 4.f), FVector(W, Front, Plate + 5.f), BlueWood, 0);
+    for (const FVector2D& C : {FVector2D(0, Front), FVector2D(W, Front), FVector2D(0, End), FVector2D(Bay, End), FVector2D(W, Rear)})
+        Box(Look, FVector(C.X - 4.f, C.Y - 4.f, Zb), FVector(C.X + 4.f, C.Y + 4.f, C.X == Bay ? RoofZ(Bay) - 8.f : Plate - 2.f), BlueWood, 2);
+    // the long plain side's unpainted skirt, the meter on its box near the rear corner
+    const FColor Meter = CK(KPaint, .25f, .28f, .3f);
+    Box(S, FVector(W, Front, -40.f), FVector(W + 2.2f, Rear, 22.f), Skirt, 1);
+    Box(Look, FVector(W, 694.f, 148.f), FVector(W + 9.f, 720.f, 186.f), Meter);
+    Rod(Look, FVector(W + 9.f, 707.f, 172.f), FVector(W + 17.f, 707.f, 172.f), 8.f, 7.4f, CK(KPaint, .5f, .5f, .48f), 18);
+    Rod(Look, FVector(W + 4.f, 707.f, 186.f), FVector(W + 4.f, 707.f, 214.f), 2.f, 2.f, Meter, 8);
+
+    // ---- inside: panelling to the plate, paler above it on the gables; the walls' thickness at the openings
+    auto Low = [](float) { return 226.f; };
+    auto Side = [](float) { return Plate + Thick * Pitch; };
+    WallFace(S, true, Front + Thick, Thick, W - Thick, 0.f, Low, FH, Y, Panel, Mid);
+    WallFace(S, true, Front + Thick, Thick, W - Thick, 226.f, Slope, {}, Y, PanelPale, Mid);
+    WallFace(S, true, Rear - Thick, PartX - 6.f, W - Thick, 0.f, Low, RH, -Y, Panel);
+    WallFace(S, true, Rear - Thick, PartX - 6.f, W - Thick, 226.f, Slope, {}, -Y, PanelPale, Mid);
+    WallFace(S, false, Thick, Front + Thick, End - Thick, 0.f, Side, {}, X, Panel);
+    WallFace(S, false, W - Thick, Front + Thick, Rear - Thick, 0.f, Side, {}, -X, PanelPale);
+    Box(Look, FVector(Thick, Front + Thick, 223.6f), FVector(W - Thick, Front + Thick + 1.4f, 228.4f), Trim, 0);
+    // over the closed rooms, the open loft: the bay's end gable and its side
+    WallFace(S, true, End - Thick, Thick, Bay - Thick, PartTop, Slope, {}, -Y, PanelPale);
+    WallFace(S, false, Bay - Thick, Rear - Thick, End - Thick, PartTop, [](float) { return RoofZ(Bay - Thick); }, {}, -X, PanelPale);
+    const FColor Through = CK(KWood, .24f, .11f, .05f);
+    for (const FHole& H : FH) Reveal(S, true, Front, Front + Thick, H, Through);
+    for (const FHole& H : RH) Reveal(S, true, Rear - Thick, Rear, H, Through);
+    Reveal(S, true, End - Thick, End, BWin, Through);
+    Window(Block, Look, Clear, Front, -1.f, FWinL, BlueWood);
+    Window(Block, Look, Clear, Front, -1.f, FWinR, BlueWood);
+    Window(Block, Look, Clear, Rear, 1.f, RWin, Grey);
+    Window(Block, Look, Clear, End, 1.f, BWin, BlueWood);
+    for (const FHole& H : SH)   // the closed rooms' two small high windows, dark behind
+    {
+        CabinKit::Face(S, FVector(6.f, H.A, H.Z0), FVector(6.f, H.B, H.Z0), FVector(6.f, H.B, H.Z1), FVector(6.f, H.A, H.Z1), -X, CK(KPaint, .006f, .008f, .01f), Y, Z);
+        Reveal(Look, false, 0.f, 6.f, H, BlueWood);
+        for (const float V : {H.A - 3.f, H.B + 3.f}) Box(Look, FVector(-2.f, V - 3.f, H.Z0 - 6.f), FVector(0.f, V + 3.f, H.Z1 + 6.f), BlueWood, 2);
+        for (const float V : {H.Z0 - 3.f, H.Z1 + 3.f}) Box(Look, FVector(-2.f, H.A, V - 3.f), FVector(0.f, H.B, V + 3.f), BlueWood, 1);
+        Box(Look, FVector(2.f, (H.A + H.B) * .5f - 1.5f, H.Z0), FVector(5.f, (H.A + H.B) * .5f + 1.5f, H.Z1), Alu, 2);
+    }
+    // the closed bay's window: white curtains drawn, black behind them
+    Cloth(Curtain, FVector(BWin.A - 2.f, End - 14.f, BWin.Z1 + 2.f), FVector(BWin.B + 2.f, End - 14.f, BWin.Z1 + 2.f), 124.f, 2.6f, 13.f, FColor(150, 150, 146, 90), 1.2f, 3.f);
+    CabinKit::Face(S, FVector(BWin.A - 20.f, End - 26.f, 60.f), FVector(BWin.B + 20.f, End - 26.f, 60.f), FVector(BWin.B + 20.f, End - 26.f, 221.f), FVector(BWin.A - 20.f, End - 26.f, 221.f), Y, CK(KPaint, .004f, .004f, .005f), X, Z);
+
+    // ---- the doors' frames and leaves, all standing open on a still night
+    auto Casing = [&](float At, float Out, const FHole& H, const FColor& C, float Wd)
+    {
+        for (const float U : {H.A - Wd * .5f, H.B + Wd * .5f}) Box(Look, FVector(U - Wd * .5f, At, H.Z0 + .2f), FVector(U + Wd * .5f, At + Out * 1.8f, H.Z1 + Wd), C, 2);
+        Box(Look, FVector(H.A - Wd, At, H.Z1), FVector(H.B + Wd, At + Out * 2.f, H.Z1 + Wd), C, 0);
+    };
+    Casing(Front, -1.f, FDoor, Alu, 4.f);
+    Casing(Rear, 1.f, RDoor, Alu, 4.f);
+    Casing(Front + Thick, 1.f, FDoor, Trim, 7.f);
+    Casing(Rear - Thick, -1.f, RDoor, Trim, 7.f);
+    Box(S, FVector(FDoor.A, Front - 2.f, -1.f), FVector(FDoor.B, Front + Thick, 1.2f), Alu, 0);
+    Box(S, FVector(RDoor.A, Rear - Thick, -1.f), FVector(RDoor.B, Rear + 2.f, 1.2f), Alu, 0);
+    // A leaf hinged at H, standing at Deg (0 along +X, 90 along +Y), Wd wide. Its face on the left of that way is the painted
+    // outside, the other raw orange wood; one pane at its top.
+    auto Leaf = [&](const FVector2D& H, float Deg, float Wd)
+    {
+        const FVector D(FMath::Cos(FMath::DegreesToRadians(Deg)), FMath::Sin(FMath::DegreesToRadians(Deg)), 0), N(-D.Y, D.X, 0), O(H.X, H.Y, 0);
+        auto P = [&](float U, float V, float Zz) { return O + D * U + N * V + FVector(0, 0, Zz); };
+        constexpr float T = 2.1f, Za = 2.f, Zc = 201.f, Ga = 140.f, Gb = 188.f;
+        const float Ua = 12.f, Ub = Wd - 12.f;
+        for (const float Sd : {-1.f, 1.f})
+        {
+            const FColor C = Sd > 0 ? CK(KPaint, .075f, .125f, .18f) : Orange;
+            auto Q = [&](float U0, float U1, float Z0, float Z1) { CabinKit::Face(S, P(U0, Sd * T, Z0), P(U1, Sd * T, Z0), P(U1, Sd * T, Z1), P(U0, Sd * T, Z1), N * Sd, C, D, Z); };
+            Q(0, Wd, Za, Ga); Q(0, Ua, Ga, Gb); Q(Ub, Wd, Ga, Gb); Q(0, Wd, Gb, Zc);
+            for (const float Zz : {22.f, 122.f}) Bar(Look, P(12.f, Sd * (T + .4f), Zz), P(Wd - 12.f, Sd * (T + .4f), Zz), 1.f, 1.4f, C);   // the lower panel's outline
+            for (const float U : {12.f, Wd - 12.f}) Bar(Look, P(U, Sd * (T + .4f), 22.f), P(U, Sd * (T + .4f), 122.f), 1.4f, 1.f, C, N);
+            Rod(Look, P(Wd - 7.f, Sd * T, 96.f), P(Wd - 7.f, Sd * (T + 4.f), 96.f), 1.1f, 1.1f, Alu, 10);
+            Puff(Look, P(Wd - 7.f, Sd * (T + 6.f), 96.f), FVector(3.1f, 3.1f, 3.1f), Alu, 2.2f, FQuat::Identity, 14, 9);
+            Rod(Look, P(Wd - 7.f, Sd * T, 112.f), P(Wd - 7.f, Sd * (T + 1.5f), 112.f), 2.4f, 2.2f, Alu, 12);
+        }
+        for (const float U : {0.f, Wd}) CabinKit::Face(S, P(U, -T, Za), P(U, T, Za), P(U, T, Zc), P(U, -T, Zc), D * (U > 0 ? 1.f : -1.f), Orange, N, Z);
+        CabinKit::Face(S, P(0, -T, Zc), P(Wd, -T, Zc), P(Wd, T, Zc), P(0, T, Zc), Z, Orange, N, D);
+        CabinKit::Face(S, P(0, -T, Za), P(Wd, -T, Za), P(Wd, T, Za), P(0, T, Za), -Z, Orange, N, D);
+        for (const float U : {Ua, Ub}) Bar(Look, P(U, 0, Ga), P(U, 0, Gb), 1.4f, T * 2.f + .8f, Trim, N);
+        for (const float Zz : {Ga, Gb}) Bar(Look, P(Ua, 0, Zz), P(Ub, 0, Zz), T * 2.f + .8f, 1.4f, Trim);
+        CabinKit::Face(Clear, P(Ua, 0, Ga), P(Ub, 0, Ga), P(Ub, 0, Gb), P(Ua, 0, Gb), N, Glass, D, Z);
+    };
+    // The aluminium screen door, the same way: screens above, a plain panel at its foot.
+    auto ScreenDoor = [&](const FVector2D& H, float Deg, float Wd)
+    {
+        const FVector D(FMath::Cos(FMath::DegreesToRadians(Deg)), FMath::Sin(FMath::DegreesToRadians(Deg)), 0), N(-D.Y, D.X, 0), O(H.X, H.Y, 0);
+        auto P = [&](float U, float Zz) { return O + D * U + FVector(0, 0, Zz); };
+        for (const float U : {2.5f, Wd - 2.5f}) Bar(S, P(U, 1.5f), P(U, 201.f), 3.f, 5.f, Alu, D);
+        for (const float Zz : {4.f, 56.f, 92.f, 126.f, 162.f, 198.5f}) Bar(S, P(0.f, Zz), P(Wd, Zz), 2.6f, Zz == 92.f || Zz == 162.f ? 2.f : 5.f, Alu);
+        Bar(S, P(5.f, 30.f), P(Wd - 5.f, 30.f), 1.2f, 50.f, CK(KPaint, .42f, .42f, .4f));
+        CabinKit::Face(Clear, P(5.f, 58.f), P(Wd - 5.f, 58.f), P(Wd - 5.f, 196.f), P(5.f, 196.f), N, Screen, D, Z);
+        Bar(Look, P(Wd - 6.f, 104.f) + N * 3.f, P(Wd - 6.f, 116.f) + N * 3.f, 1.2f, 1.2f, Black);
+        Bar(Block, P(0.f, 100.f), P(Wd, 100.f), 1.2f, 198.f, Black);
+    };
+    Leaf(FVector2D(FDoor.B, Front + Thick - 2.f), 97.f, 85.f);          // the front, in
+    ScreenDoor(FVector2D(FDoor.B + 1.f, Front - 3.f), -82.f, 85.f);     // out over the porch
+    Leaf(FVector2D(RDoor.A, Rear - Thick + 2.f), -94.f, 81.f);          // the rear, in and back along the bedroom's wall
+    ScreenDoor(FVector2D(RDoor.A - 1.f, Rear + 3.f), 86.f, 81.f);       // out, along the bay's wall
+
+    // ---- the floors: olive carpet in the living half, laminate strips in the kitchen, a metal bar where they meet
+    const float Kx = 366.f, Ky0 = 452.f, Ky1 = 560.f;
+    auto Floor = [&](float Xa, float Ya, float Xb, float Yb, const FColor& C) { CabinKit::Face(S, FVector(Xa, Ya, 0), FVector(Xb, Ya, 0), FVector(Xb, Yb, 0), FVector(Xa, Yb, 0), Z, C, X, Y); };
+    Floor(Thick, Front + Thick, W - Thick, Ky0, Carpet);
+    Floor(Thick, Ky0, Kx, Ky1, Carpet);
+    Floor(Kx, Ky0, W - Thick, Ky1, Strips);
+    Floor(PartX - 8.f, Ky1, W - Thick, Rear, Strips);
+    for (const FVector4f& B : {FVector4f(Kx, Ky0, Kx, Ky1), FVector4f(PartX, Ky1, Kx, Ky1), FVector4f(Kx, Ky0, W - Thick, Ky0)}) Bar(Look, FVector(B.X, B.Y, .3f), FVector(B.Z, B.W, .3f), 3.4f, .9f, CK(KMetal, .45f, .34f, .16f));
+    // under them: boards, joists, the red posts on their piers
+    for (const FVector4f& B : {FVector4f(0, Front, W, Rear), FVector4f(0, Rear, Bay, End)})
+    {
+        CabinKit::Face(S, FVector(B.X, B.Y, -13.f), FVector(B.Z, B.Y, -13.f), FVector(B.Z, B.W, -13.f), FVector(B.X, B.W, -13.f), -Z, Joist, X, Y);
+        for (float V = B.Y + 20.f; V < B.W; V += 41.f) Box(Look, FVector(B.X + 3.f, V - 2.f, -32.f), FVector(B.Z - 3.f, V + 2.f, -13.f), Joist, 0);
+    }
+    for (float U = 5.f; U <= W; U += 120.f)
+        for (float V = Front + 5.f; V <= End; V += 120.f)
+        {
+            if (U > Bay + 10.f && V > Rear + 10.f) continue;
+            const float G = GroundZ(U, V);
+            Box(S, FVector(U - 4.5f, V - 4.5f, G + 8.f), FVector(U + 4.5f, V + 4.5f, -32.f), Post, 2);
+            Box(S, FVector(U - 13.f, V - 13.f, G - 20.f), FVector(U + 13.f, V + 13.f, G + 12.f), Pier);
+        }
+    for (const float V : {Front + 5.f, 485.f, Rear - 5.f}) Box(Look, FVector(2.f, V - 4.5f, -48.f), FVector(W - 2.f, V + 4.5f, -32.f), Post, 0);
+    Box(Look, FVector(2.f, End - 9.f, -48.f), FVector(Bay - 2.f, End, -32.f), Post, 0);
+
+    // ---- the roof: one shallow gable over everything, mossy shingle above, boards below
+    const float E0 = -Gable, E1 = End + Gable, Xm = W * .5f, Rz = RoofZ(Xm), Ez = RoofZ(-Eave);
+    for (const float Sd : {-1.f, 1.f})
+    {
+        const float Xe = Sd < 0 ? -Eave : W + Eave, Xo = Sd < 0 ? 0.f : W, Xi = Sd < 0 ? Thick : W - Thick;
+        const FVector Nn = FVector(Sd * Pitch, 0, 1).GetSafeNormal(), Dn = FVector(Sd, 0, -Pitch).GetSafeNormal();
+        auto Sheet = [&](float Xa, float Xb, float Ya, float Yb, float Up, const FVector& N, const FColor& C)
+        { CabinKit::Face(S, FVector(Xa, Ya, RoofZ(Xa) + Up), FVector(Xb, Ya, RoofZ(Xb) + Up), FVector(Xb, Yb, RoofZ(Xb) + Up), FVector(Xa, Yb, RoofZ(Xa) + Up), N, C, Y, Dn); };
+        Sheet(Xm, Xe, E0, E1, 5.f, Nn, Shingle);
+        Sheet(Xm, Xe, E0, Front, 0.f, -Nn, BlueDark);
+        Sheet(Xo, Xe, Front, End, 0.f, -Nn, BlueDark);
+        Sheet(Xm, Xe, End, E1, 0.f, -Nn, BlueDark);
+        if (Sd > 0) Sheet(Xm, Xo, Rear, End, 0.f, -Nn, BlueDark);
+        Sheet(Xm, Xi, Front + Thick, Rear - Thick, 0.f, -Nn, Ply);
+        if (Sd < 0) Sheet(Bay - Thick, Xi, Rear - Thick, End - Thick, 0.f, -Nn, Ply);
+        // the edge all round: fascia along the eave, the barge boards up the gables, the white drip edge on them
+        Bar(Look, FVector(Xe, E0, Ez - 4.f), FVector(Xe, E1, Ez - 4.f), 3.8f, 15.f, BlueWood);
+        Bar(Look, FVector(Xe + Sd, E0, Ez + 4.4f), FVector(Xe + Sd, E1, Ez + 4.4f), 3.f, 2.6f, White);
+        for (const float V : {E0, E1})
+        {
+            const float Vo = V + (V > 0 ? 1.5f : -1.5f);
+            Bar(Look, FVector(Xm, V, Rz - 4.5f), FVector(Xe, V, Ez - 4.5f), 3.8f, 16.f, BlueWood);
+            Bar(Look, FVector(Xm, Vo, Rz + 3.4f), FVector(Xe, Vo, Ez + 3.4f), 3.2f, 4.6f, White);
+        }
+        // the rafters: every 2 ft over the porches, tails out past the side walls; every 4 ft across the room, golden with age
+        const float Dp = 12.f, Hl = Dp * .5f;
+        for (float V = 14.f; V < Front; V += 61.f) Bar(Look, FVector(Xm, V, Rz - Hl), FVector(Xe, V, Ez - Hl), 4.f, Dp, BlueWood);
+        for (float V = Front + 61.f; V < (Sd > 0 ? Rear : End); V += 61.f) Bar(Look, FVector(Xo, V, RoofZ(Xo) - Hl), FVector(Xe, V, Ez - Hl), 4.f, Dp, BlueWood);
+        if (Sd > 0) for (float V = Rear + 28.f; V < End + 10.f; V += 54.f) Bar(Look, FVector(Xm + 6.f, V, RoofZ(Xm + 6.f) - Hl), FVector(Xe, V, Ez - Hl), 4.f, Dp, BlueWood);
+        for (float V = Front + Thick + 100.f; V < (Sd > 0 ? Rear : End) - 30.f; V += 122.f) Bar(S, FVector(Xm + Sd * 2.f, V, RoofZ(Xm) - 8.f), FVector(Xi, V, RoofZ(Xi) - 8.f), 8.4f, 16.f, Beam);
+        CabinKit::Face(Look, FVector(Xm, E0, Rz + 7.f), FVector(Xm, E1, Rz + 7.f), FVector(Xm + Sd * 14.f, E1, Rz + 1.6f), FVector(Xm + Sd * 14.f, E0, Rz + 1.6f), FVector(Sd * .4f, 0, 1), Shingle, Y, FVector(Sd, 0, 0));   // the ridge's cap
+    }
+    Bar(Look, FVector(Xm, E0 - 4.f, Rz - 2.f), FVector(Xm, Front, Rz - 2.f), 4.f, 24.f, BlueWood);
+    Bar(Look, FVector(Xm, Rear, Rz - 8.f), FVector(Xm, E1 + 1.f, Rz - 8.f), 4.f, 20.f, BlueWood);
+    Bar(S, FVector(Xm, Front + Thick, Rz - 13.f), FVector(Xm, End - Thick, Rz - 13.f), 5.f, 24.f, CK(KWood, .44f, .26f, .12f));
+}
+
+void ACabinSetting::BuildPorches(FMapSurf& S, FMapSurf& Look, FMapSurf& Block)
+{
+    const FVector Up(0, 0, 1);
+    // ---- the decks: boards front to rear, a gap between them, a painted rim, blue legs on piers
+    auto Boards = [&](float Xa, float Xb, float Ya, float Yb)
+    {
+        for (float U = Xa; U < Xb - 1.f; U += 14.4f) Box(Look, FVector(U + .4f, Ya, -3.8f), FVector(FMath::Min(U + 14.f, Xb), Yb, 0.f), Deck, 1);
+        Box(Block, FVector(Xa, Ya, -5.f), FVector(Xb, Yb, 0.f), Deck);   // (one flat floor for his feet)
+        CabinKit::Face(Look, FVector(Xa, Ya, -5.f), FVector(Xb, Ya, -5.f), FVector(Xb, Yb, -5.f), FVector(Xa, Yb, -5.f), Up, CK(KPaint, .006f, .005f, .004f), FVector::ForwardVector, FVector::RightVector);
+        for (float V = Ya + 6.f; V < Yb; V += 60.f) Box(Look, FVector(Xa + 4.f, V - 2.f, -22.f), FVector(Xb - 4.f, V + 2.f, -5.f), Joist, 0);
+    };
+    Boards(0.f, W, 0.f, Front - 2.f);
+    Boards(Bay + 2.f, W, Rear + 2.f, End);
+    for (const FVector4f& B : {FVector4f(0, -1.6f, W, -1.6f), FVector4f(-1.6f, 0, -1.6f, Front), FVector4f(W + 1.6f, 0, W + 1.6f, Front), FVector4f(Bay, End + 1.6f, W, End + 1.6f), FVector4f(W + 1.6f, Rear, W + 1.6f, End)})
+        Bar(S, FVector(B.X, B.Y, -14.f), FVector(B.Z, B.W, -14.f), 3.6f, 20.f, BlueWood);
+    auto Leg = [&](float U, float V)
+    {
+        const float G = GroundZ(U, V);
+        Box(S, FVector(U - 4.5f, V - 4.5f, G + 6.f), FVector(U + 4.5f, V + 4.5f, -5.f), BlueWood, 2);
+        Box(S, FVector(U - 13.f, V - 13.f, G - 20.f), FVector(U + 13.f, V + 13.f, G + 10.f), Pier);
+    };
+    for (const float U : {6.f, 122.f, 242.f, 368.f, 488.f, 604.f}) Leg(U, 6.f);
+    for (const float U : {6.f, 305.f, 604.f}) Leg(U, 124.f);
+    for (const FVector2D& L : {FVector2D(602, 968), FVector2D(602, 850), FVector2D(480, 968), FVector2D(320, 968)}) Leg(L.X, L.Y);
+
+    // ---- the front: posts, the beam, the lattice band and the studs over it, the lattice rails
+    constexpr float Pw = 4.5f, BeamZ = 208.f, BandTop = 256.f;
+    for (const float U : {5.f, 195.f, 236.f, 374.f, 415.f, 605.f}) Box(S, FVector(U - Pw, 1.f, 0.f), FVector(U + Pw, 10.f, BeamZ), BlueWood, 2);
+    for (const float U : {5.f, 605.f})
+    {
+        Box(S, FVector(U - Pw, 118.f, 0.f), FVector(U + Pw, 127.f, Plate - 6.f), BlueWood, 2);
+        Bar(Look, FVector(U, -38.f, BeamZ + 7.f), FVector(U, Front, BeamZ + 7.f), 8.8f, 14.f, BlueWood);
+    }
+    Box(Look, FVector(-8.f, 0.f, BeamZ), FVector(W + 8.f, 11.f, BeamZ + 9.f), BlueWood, 0);
+    for (float U = 61.f; U < W; U += 61.f) Box(Look, FVector(U - 4.f, 3.f, BeamZ + 9.f), FVector(U + 4.f, 10.f, RoofZ(U) - 4.f), BlueWood, 2);
+    // A lattice in the plane Y = V (X = V when bSide) from A to B, Z0 up to Top(along): two layers of slats crossing, cut to it.
+    auto Lattice = [&](bool bSide, float V, float A, float B, float Z0, TFunctionRef<float(float)> Top, float Step)
+    {
+        for (const float Sg : {-1.f, 1.f})
+            for (float C = -(B - A) - 200.f; C < (B - A) + 200.f; C += Step)
+            {
+                auto Zat = [&](float U) { return Z0 + Sg * (U - A) + C; };
+                float U0 = 1e9f, U1 = -1e9f;
+                for (float U = A; U <= B + .01f; U += 1.5f) if (Zat(U) >= Z0 && Zat(U) <= Top(U)) { U0 = FMath::Min(U0, U); U1 = FMath::Max(U1, U); }
+                if (U1 - U0 < 3.f) continue;
+                const float O = V + Sg * .5f;
+                auto P = [&](float U) { return bSide ? FVector(O, U, Zat(U)) : FVector(U, O, Zat(U)); };
+                const FVector Across = bSide ? FVector::ForwardVector : FVector::RightVector;   // (the slat's thin way)
+                Bar(Look, P(U0), P(U1), 3.7f, .9f, BlueWood, Across);
+            }
+    };
+    Lattice(false, 1.2f, 8.f, W - 8.f, BeamZ + 9.f, [](float U) { return FMath::Min(BandTop, RoofZ(U) - 12.f); }, 15.5f);
+    auto Rail = [&](bool bSide, float V, float A, float B)
+    {
+        auto P = [&](float U, float Z) { return bSide ? FVector(V, U, Z) : FVector(U, V, Z); };
+        Lattice(bSide, V, A, B, 10.f, [](float) { return 72.f; }, 15.5f);
+        Bar(Look, P(A, 9.f), P(B, 9.f), 4.f, 5.f, BlueWood);
+        Bar(S, P(A, 74.f), P(B, 74.f), 6.f, 5.f, BlueWood);
+        Bar(S, P(A - 3.f, 99.f), P(B + 3.f, 99.f), 14.f, 3.8f, CK(KWood, .24f, .27f, .28f));
+        for (const float U : {A + 2.f, B - 2.f}) Bar(Look, P(U, 8.f), P(U, 74.f), 4.f, 4.f, BlueWood);
+        Bar(Block, P(A, 40.f), P(B, 40.f), 2.f, 64.f, BlueWood);
+    };
+    Rail(false, 5.f, 9.5f, 190.5f);
+    Rail(false, 5.f, 199.5f, 231.5f);
+    Rail(false, 5.f, 378.5f, 410.5f);
+    Rail(false, 5.f, 419.5f, 600.5f);
+    for (const float U : {5.f, 605.f}) { Rail(true, U, 10.f, 118.f); Rail(true, U, 127.f, Front - 3.f); }
+
+    // ---- the steps: open plank treads on cut stringers
+    auto Treads = [&](float Xa, float Xb, float Y0, float Dir, int32 N, float Rise, float Run)
+    {
+        for (int32 I = 1; I <= N; ++I)
+        {
+            const float V = Y0 + Dir * (Run * I - Run * .45f), Zt = -Rise * I;
+            Box(S, FVector(Xa, V - 13.f, Zt - 4.2f), FVector(Xb, V - .5f, Zt), Tread, 0);
+            Box(S, FVector(Xa, V + .5f, Zt - 4.2f), FVector(Xb, V + 13.f, Zt), Tread, 0);
+            for (const float T : {.06f, .5f, .94f}) Box(Look, FVector(FMath::Lerp(Xa, Xb, T) - 2.f, V - 12.f, Zt - Rise - 6.f), FVector(FMath::Lerp(Xa, Xb, T) + 2.f, V + 12.f, Zt - 4.2f), Tread, 2);
+        }
+    };
+    Treads(242.f, 368.f, 0.f, -1.f, 7, -FrontGround / 8.f, 27.f);
+    Bar(S, FVector(372.f, 4.f, 92.f), FVector(372.f, -192.f, -43.f), 14.f, 4.f, Tread);   // the front's one sloping rail
+    Box(S, FVector(367.f, -196.f, GroundZ(372.f, -190.f) - 5.f), FVector(377.f, -187.f, -42.f), Tread, 2);
+
+    // ---- the rear porch: its post and eave beam, the baluster rail, four wide open treads
+    Box(S, FVector(597.f, 963.f, 0.f), FVector(606.f, 972.f, RoofZ(601.f) - 14.f), BlueWood, 2);
+    Bar(Look, FVector(601.f, Rear, RoofZ(601.f) - 13.f), FVector(601.f, End + Gable - 3.f, RoofZ(601.f) - 13.f), 8.8f, 18.f, BlueWood);
+    auto Balusters = [&](const FVector& A, const FVector& B)
+    {
+        const int32 N = FMath::RoundToInt(static_cast<float>((B - A).Size()) / 15.f);
+        Bar(S, A + Up * 90.f, B + Up * 90.f, 9.f, 4.f, BlueWood);
+        Bar(Look, A + Up * 84.f, B + Up * 84.f, 4.f, 8.f, BlueWood);
+        Bar(Block, A + Up * 40.f, B + Up * 40.f, 2.f, 80.f, BlueWood);
+        for (int32 I = 0; I <= N; ++I) { const FVector P = FMath::Lerp(A, B, double(I) / N); Bar(Look, P - Up * 14.f, P + Up * 86.f, 4.f, 4.f, BlueWood); }
+    };
+    Balusters(FVector(605.f, Rear + 6.f, 0), FVector(605.f, 960.f, 0));
+    Balusters(FVector(596.f, 971.f, 0), FVector(486.f, 971.f, 0));
+    Treads(308.f, 478.f, End, 1.f, 3, -RearGround / 4.f, 28.f);
+    Box(S, FVector(478.f, 966.f, -60.f), FVector(487.f, 975.f, 92.f), BlueWood, 2);
+    Box(S, FVector(478.f, 1050.f, GroundZ(482.f, 1054.f) - 5.f), FVector(487.f, 1059.f, 36.f), BlueWood, 2);
+    Bar(S, FVector(482.5f, 964.f, 93.f), FVector(482.5f, 1066.f, 34.f), 14.f, 4.f, CK(KWood, .27f, .2f, .15f));
+}

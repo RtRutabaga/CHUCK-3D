@@ -55,7 +55,7 @@ The order follows the 2D phases. "Done" means a playable, verified build exists.
 | 9 | The Feywild | — |
 | 10 | Zephyros' tower | Started (2026-11-30, [regions/ZEPHYROS-TOWER.md](regions/ZEPHYROS-TOWER.md)): slice 1, the Ascension cutscene and the tower's platform, built at the user's request; the later slices need the plan's approval |
 | 11 | The rainy city | Plan approved 2026-12-08 ([regions/CITY.md](regions/CITY.md)); Zephyros' throw into it and the night arrival street built; the night city, sewer and day city next |
-| 12 | The cabin | — |
+| 12 | The cabin | Started at the user's request 2026-12-13 ([regions/CABIN.md](regions/CABIN.md)): the real cabin and its grounds on a starlit night; the activation and its Astral parkour wait for the user's plan |
 | 13 | The collided desert | — |
 | 14 | Return to Waterdeep | Partly anticipated by the evening docks state |
 

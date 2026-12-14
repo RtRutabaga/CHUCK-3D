@@ -2,6 +2,7 @@
 #include "PhlegethosSetting.h"
 #include "FeyMap.h"
 #include "CitySetting.h"
+#include "CabinSetting.h"
 #include "ChultPropAudit.h"
 #include "ChultFoliageFade.h"
 #include "ChultRootProfiles.h"
@@ -522,6 +523,7 @@ void AChultLanding::VerifyAndCapture()
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckShipTest"))){ReviewShip(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckShipEndingTest"))){ReviewShipEnding(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityThrowTest"))){ReviewCityThrow(this,C,Failures);return;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCabinTest"))){ReviewCabin(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityTourTest"))){ReviewCityTour(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCitySummitTest"))){ReviewCitySummits(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityRaccoonTest"))){ReviewCityRaccoons(this,C,Failures);return;}

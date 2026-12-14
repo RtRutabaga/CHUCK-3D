@@ -8,6 +8,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/StaticMesh.h"
 #include "FeyMesh.h"
+#include "CabinSetting.h"
 #include "CityDayKit.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -1093,6 +1094,21 @@ void ACitySetting::TickDay(float Dt)
     if (!Chuck) return;
     const FVector P = Chuck->GetActorLocation();
     if (ClimbOutAt < 0.f && InCityDay(P) != bDay) SetDay(InCityDay(P));
+    // (2026-12-13, CABIN.md) The tear's forest leads on to the cabin's: the old fir in it and the one at the head of the cabin's
+    // drive are the same tree, a burnt passage through its foot. The cabin's region is built a piece a frame while he is in
+    // the tear; halfway through the passage he is carried across into the other, walking on in the same dark. No fade.
+    if (InCityD6(P))
+    {
+        const FVector D = CityLocal(P) - DayAt, Rel = D - TearFir();
+        if (D.X > D6X1 - 300.f && FMath::Abs(D.Y - TearY) < 900.f && D.Z > -100.f && D.Z < 600.f) ACabinSetting::Ready(GetWorld());
+        if (FMath::Abs(Rel.X) < 45.f && FMath::Abs(Rel.Y) < 70.f && Rel.Z > -20.f && Rel.Z < 170.f)
+        {
+            const FVector Over = CabinWorld(CabinFir()) - CityWorld(DayAt + TearFir());
+            ACabinSetting::Enter(GetWorld()); Chuck->ShiftAcross(Over);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_FIR_THROUGH rel=%s gait=%s"), *Rel.ToCompactString(), Chuck->GetGaitName());
+            return;
+        }
+    }
     // The climb out of the sewer (CITY.md "Day city layout"): up the short ladder under the lid he pushes it up; the view
     // goes dark a moment and he is out of the manhole on D1, beside it, in the day
     const float Now = GetWorld()->GetTimeSeconds();
@@ -1594,7 +1610,16 @@ void ACitySetting::BuildTear(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground,
         }
     };
     // the big one straight through the opening (the 2D game's Douglas fir he walked out of), and others round it
-    Tree(X0 + 1150.f, TearY + 80.f, TearRoof - 60.f, 75.f, 1);
+    // (2026-12-13, CABIN.md) the same tree as the one at the cabin, its burnt passage in line with the opening
+    auto Kit = [&](const TCHAR* Mesh, const FVector& At, float Yaw, float Scale, bool bSolid)
+    {
+        auto* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Cabin/%s.%s"), Mesh, Mesh)); Missing += !M; if (!M) return (UStaticMeshComponent*)nullptr;
+        auto* C = NewObject<UStaticMeshComponent>(this); C->SetupAttachment(RootComponent); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetRelativeTransform(FTransform(FRotator(0, Yaw, 0), DayAt + At, FVector(Scale)));
+        C->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); if (bSolid) C->SetCollisionProfileName(TEXT("BlockAll")); C->RegisterComponent(); return C;
+    };
+    Kit(TEXT("SM_CabinGiantStub"), TearFir(), 90.f, 1.f, false); if (auto* C = Kit(TEXT("SM_CabinGiantCollision"), TearFir(), 90.f, 1.f, true)) C->SetVisibility(false);
+    for (const FVector& F : {FVector(X0 + 700.f, TearY - 330.f, 1.f), FVector(X0 + 780.f, TearY + 420.f, 2.f), FVector(X0 + 1330.f, TearY + 400.f, 3.f), FVector(X0 + 1380.f, TearY - 240.f, 4.f)}) Kit(TEXT("SM_CabinHuckle0"), FVector(F.X, F.Y, 0.f), F.Z * 77.f, 1.f, false);
+    for (int32 I = 0; I < 16; ++I) { const float A = I * 2.4f, Rr = 230.f + 42.f * I; const FVector F(TearFir().X + Rr * .8f * FMath::Cos(A), TearFir().Y + Rr * .9f * FMath::Sin(A), 1.f); if (FMath::Abs(F.Y - TearFir().Y) > 110.f && F.X > X0 + 250.f && F.X < X1 - 60.f && F.Y > Y0 + 60.f && F.Y < Y1 - 60.f) Kit(I % 2 ? TEXT("SM_CabinSwordFern0") : TEXT("SM_CabinSwordFern1"), F, A * 57.f, .9f, false); }
     const FVector4f Others[] = {FVector4f(X0 + 420.f, Y0 + 230.f, 1300.f, 42.f), FVector4f(X0 + 480.f, Y1 - 200.f, 1450.f, 50.f), FVector4f(X0 + 900.f, Y0 + 120.f, 1550.f, 55.f),
                                 FVector4f(X0 + 1500.f, Y1 - 150.f, 1580.f, 60.f), FVector4f(X0 + 1700.f, Y0 + 300.f, 1500.f, 48.f), FVector4f(X0 + 1750.f, TearY + 500.f, 1600.f, 52.f),
                                 FVector4f(X0 + 820.f, Y1 - 60.f, 1250.f, 38.f)};

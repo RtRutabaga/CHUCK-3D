@@ -1,0 +1,70 @@
+# The cabin (2D phase 12): plan and state
+
+Status: **the place itself is asked for by the user (2026-12-13) and being built; what happens in it is not planned yet.**
+Written by Claude.
+
+## The user's direction (2026-12-13)
+
+- "For the cabin I want it to be during a star lit night, this is a real cabin of mine so I want to get dimensions as close to
+  real as possible. The bedroom and bathroom will be closed."
+- "When we get to the cabin activation instead of lights and music alone changing we'll have astral sea consume the area and
+  have the space become psychedelic and impossible and make it a parkour challenge of leaping and parkouring around shifting
+  small platforms of land appearing and disappearing in the astral chaos but for all this **I'll give you more info later**."
+
+So this slice is the real place on a clear night. **Not built, waiting for the user:** the activation and its Astral parkour; the
+seated light entities and their glyph lines (2D `cabin.json`); the awakened map; the region's music.
+
+Sources: the user's photographs, videos, plans and drawn map. They are private and stay out of Git (`docs/cabin/`). The
+address, the street number, the parcel and the family's name on the sign are in no file here and nowhere in the game.
+
+## How it was measured
+
+The front and side photographs show grooved siding sheets: a groove every 8 inches, six to a 4 ft sheet. Counting grooves and
+sheets gives one clean 4 ft module everywhere: 20 ft across, 8 ft porch, 16 ft of rooms, 8 ft bay beside the rear porch. The
+modeling brief's estimates (6.1 m wide, 9.9 m long) agree. `CabinKit.h` (`Cabin::`) holds them:
+
+| What | cm | Certainty |
+|---|---|---|
+| Width | 610 | counted |
+| Front porch depth | 244 | counted |
+| Front wall to the rear door's wall | 488 | counted |
+| Closed bay beyond it (half the width) | 243 | counted |
+| Side walls (plate) / roof pitch | 230 / 4.8 in 12 | measured from photographs |
+| Porch floor above the front ground / rear ground | 140 / 65 | 7 and 3 risers |
+| Windows | 122 x 117, sills 84-98 | counted grooves |
+| Bedroom door (by the rear door) | - | seen |
+| **Bathroom door (in the tiled wall's left part)** | - | **a guess: ask the user** |
+
+## The grounds (from the user's drawn map)
+
+Cabin frame: X from the closed side to the forest side, Y front to rear, Z up from the porch floor.
+
+- The old Douglas fir he walks out of stands at the head of the drive, 19 m in front. The 2D game has him emerge from a fir.
+- Forest along the +X side with colour-changing solar mushroom lights along its edge and the cabin's side.
+- The craft from the map stands off the porch's +X corner, dark.
+- The fire, its log benches and the turf strip are behind the rear steps; the clearing is about 12 m across.
+- The firewood shed straddles the **Astral's line**, which runs close along the closed side.
+- The forest breaks off into the Astral about 30 m out. No hidden walls.
+
+## The way in
+
+The city's torn end (D6) has a fir in line with its opening. It and the cabin's fir are now the same tree with a fire-burnt
+passage through its foot. He walks in on one side and out on the other: halfway, he is carried across between two identical
+passages, as at the city's manhole. No prompt, no fade. The region is built a piece a frame while he is in the tear.
+
+## Files
+
+`CabinKit.h` (measures, builders), `CabinBuild.cpp` (shell, porches), `CabinRoom.cpp` (inside), `CabinWoods.cpp` (grounds, forest),
+`CabinSetting.*` (the actor, night, lamps, spots), `CabinTest.cpp` (`-ChuckChultTest -ChuckCabinTest`);
+`Tools/make_cabin_leaves.py`, `Tools/build_cabin_kit.py` (Blender), `Tools/create_cabin_assets.py` (materials, imports);
+`Tools/shots/cabin.txt` (cameras matching the user's photographs; `origin cabin`).
+
+## Checklist
+
+- [x] Measure, plan the grounds, write the kit, materials and code
+- [x] Build the kit, import, compile
+- [x] Stills against the photographs, inside and out; fixed: paint and panelling colours, goose turned to the front door, fir
+  sprays, rhododendron and huckleberry leaves, lamp shadows, porch chairs, the tin closet
+- [x] The test passes in the editor (20 places, 6 spots, the fall and back); package step `cabin`
+- [ ] Package, promote
+- [ ] The user's corrections; then the activation, when they have described it

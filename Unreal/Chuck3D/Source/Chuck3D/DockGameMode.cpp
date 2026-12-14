@@ -39,6 +39,7 @@
 #include "DockSubtitles.h"
 #include "FeyZephyros.h"
 #include "CitySetting.h"
+#include "CabinSetting.h"
 #include "ChuckSettings.h"
 #include "NPCVoiceData.h"
 #include "Components/SkinnedMeshComponent.h"
@@ -292,6 +293,16 @@ void ADockGameMode::StartPlay()
             Region->Mode=50+Zone; Region->Underground=false;
             if(Self.IsValid()) Self->MusicRegion=50+Zone;
             UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION feywild=1 zone=%d"),Zone);
+            return;
+        }
+        // At the cabin (2026-12-13, 70): no track of its own yet (the user's to choose); everything else fades out and the night
+        // and the fires are what is heard.
+        if(Chuck && InCabin(Chuck->GetActorLocation()))
+        {
+            if(Region->Mode==70) return;
+            if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && Track->IsPlaying()) Track->FadeOut(2.5f,0.f);
+            Region->Mode=70; Region->Underground=false; if(Self.IsValid()) Self->MusicRegion=70;
+            UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION cabin=1"));
             return;
         }
         // In the city (2026-12-08): the user's night (60), sewer (61) and day (62) tracks, each keeping its place while another

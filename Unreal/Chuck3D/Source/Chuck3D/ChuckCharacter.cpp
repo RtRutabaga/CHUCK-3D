@@ -1,4 +1,5 @@
 #include "ChuckCharacter.h"
+#include "CabinSetting.h"
 #include "FeyHagChest.h"
 #include "FeywildSetting.h"
 #include "FeyMap.h"
@@ -428,6 +429,8 @@ FVector AChuckCharacter::GetAreaStartLocation() const
     if(PhlegethosRespawn(GetActorLocation(),Bridge)) return Bridge;
     // In the Feywild (2026-11-19): the shore the river left him on; since stage 3, the checkpoint of the district he is in.
     if(InFeywild(GetActorLocation())) return FeyRespawn(GetActorLocation());
+    // At the cabin (2026-12-13): its nearest spot.
+    if(InCabin(GetActorLocation())) return CabinRespawn(GetActorLocation());
     // In the city (2026-12-08): the spot of the place he was in (CityRespawn).
     if(InCity(GetActorLocation())) return CityRespawn(GetActorLocation());
     // Aboard the ship (2026-11-01): the start of the space he was in.

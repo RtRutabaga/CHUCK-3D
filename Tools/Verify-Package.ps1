@@ -714,6 +714,16 @@ if($highProcess.ExitCode -or
     throw "City overpass and high points verification failed. Inspect $highLog"
 }
 }
+# (2026-12-14) The cabin: from the collided street's tear through the burnt fir, up the drive, over the porches and through the
+# room, round the fire, the shed and the side; its six spots; off the Astral's side and back to a spot.
+Step 'cabin' {
+$cabinLog=Join-Path $evidence ('verify-cabin-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$cabinProcess=Start-Game @('-ChuckChultTest','-ChuckCabinTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$cabinLog+'"'))
+if($cabinProcess.ExitCode -or
+   !(Select-String -LiteralPath $cabinLog -Pattern 'CHUCK_CABIN_TEST failures=0 reached=(2\d|[3-9]\d) spots=([6-9]|\d\d) .*fell=1 back=1 music_region=70 .*missing=0' -Quiet)) {
+    throw "Cabin verification failed. Inspect $cabinLog"
+}
+}
 # (2026-12-12) The sewer's storm drain: the run from the reach to the manhole's landing (three chained wall runs over the
 # Astral, the steam main, the catwalk, the gates, the 9.7 m chimney) with its traps held, then each trap tried on him (a
 # steam jet and a gate stood under hurt him; rolled under a dropping gate he comes out unhurt); every death point along it

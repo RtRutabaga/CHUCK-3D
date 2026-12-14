@@ -40,6 +40,7 @@
 #include "FeyMap.h"
 #include "FeyTowerInside.h"
 #include "CitySetting.h"
+#include "CabinSetting.h"
 #include "EngineUtils.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "ChuckSettings.h"
@@ -149,6 +150,11 @@ namespace
             const int32 PerCol=FMath::Max(6,FMath::DivideAndRoundUp(All.Num(),3));
             for(int32 I=0;I<All.Num();++I) { if(I%PerCol==0) Column(P); P.Columns.Last().Add(All[I]); }
         }
+        {
+            // (2026-12-13, docs/regions/CABIN.md) the cabin in the fir forest
+            FCheckPage& P=Page(TEXT("Cabin")); TArray<FCheckEntry>& Cabin=Column(P);
+            for(const FCabinSpot& Sp : CabinSpots()) Cabin.Add({Sp.Label,Sp.Key});
+        }
         return Pages;
     }
     int32 CheckpointCount(){int32 N=0;for(const FCheckPage& P:CheckpointPages())for(const auto& C:P.Columns)N+=C.Num();return N;}
@@ -215,6 +221,15 @@ bool ADockGameMode::StartFromMenu(const FString& Point)
         if(AFeyMap* Map=AFeyMap::Ensure(GetWorld())) Map->LoadNow(D);
         C->ResetAtLocation(bLook?FeywildSpawn():FeySpotWorld(Sp));C->SetActorRotation(FRotator(0,bLook?FeywildSpawnYaw():FeyMap::SpotYaw(Sp),0));C->Recenter();
         if(!bLook) FeyReachSpots(FeySpotWorld(Sp));
+        UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
+        return true;
+    }
+    if(C && CabinSpotOf(Point)>=0)
+    {
+        FadeOutMusic(.1f); bMusicFaded=true;
+        ACabinSetting::Enter(GetWorld());
+        const int32 Sp=CabinSpotOf(Point);
+        C->ResetAtLocation(CabinSpotWorld(Sp));C->SetActorRotation(FRotator(0,CabinSpots()[Sp].Yaw,0));C->Recenter();
         UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
         return true;
     }
@@ -345,6 +360,7 @@ bool ADockGameMode::CurrentSavePoint(FString& Point,FString& Label) const
         }
     if(AFeywildSetting::Get(World)) for(int32 I=0;I<FeyMap::SpotCount();++I) Consider(FeyMap::Spot(I).Point,FeyMap::Spot(I).Label,FeySpotWorld(I));
     if(ACitySetting::Get(World)) for(int32 I=0;I<CitySpots().Num();++I) Consider(CitySpots()[I].Key,CitySpots()[I].Label,CitySpotWorld(I));
+    if(ACabinSetting::Get(World)) for(int32 I=0;I<CabinSpots().Num();++I) Consider(CabinSpots()[I].Key,CabinSpots()[I].Label,CabinSpotWorld(I));
     // The docks after the sewer are the evening's.
     if(HasExitedDockSewer() && Point==TEXT("Waterdeep")) {Point=TEXT("Night");Label=TEXT("Waterdeep Night");}
     // The dev markers are dropped from the label the player sees.
@@ -456,7 +472,7 @@ void ADockHUD::Tick(float DeltaSeconds)
         const TArray<FCheckPage> Pages=CheckpointPages();
         int32 Here=0; for(const auto& C:Pages[CheckpointPage].Columns) Here+=C.Num();
         Check(MenuWidget.IsValid() && MenuButtons.Num()==Here+Pages.Num()+1 && PC && PC->IsPaused(),TEXT("checkpoint page keeps the world paused"));
-        Check(CheckpointCount()==6+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst)+CitySpots().Num()+1,TEXT("every checkpoint is on a page"));
+        Check(CheckpointCount()==6+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst)+CitySpots().Num()+1+CabinSpots().Num(),TEXT("every checkpoint is on a page"));
         // -MenuTestShot: a picture of each page, held a moment each, before Back.
         if(FParse::Param(FCommandLine::Get(),TEXT("MenuTestShot")) && MenuShotPage<Pages.Num())
         {

@@ -116,6 +116,8 @@ namespace City
     constexpr float DTowerHalf = 8000.f, DTowerY1 = 24000.f;
     // D5, the broken overpass south of D1's south towers: where he stands before its first gap (on the deck, 9 m up)
     const FVector DayOverpassSpot(1500.f, -11400.f, 900.f), DayOverpassFarSpot(-8150.f, -11300.f, 900.f);   // (and past its sound wall)
+    /** (2026-12-13) The old fir in the tear, day-local: CabinFir()'s other side (CABIN.md). */
+    inline FVector TearFir() { return FVector(D6X1 + 1150.f, TearY + 80.f, 2.f); }
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
 }
 
