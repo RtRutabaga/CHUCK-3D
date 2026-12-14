@@ -10,7 +10,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
   blinds. All the cabin's corrections are verified (71 steps, none failed or retried) and in the launcher as CabinDecor (24d79ce1).
   Not played by hand. Waiting on the user: music and the Astral activation.
 - **The cabin corrected (December 14, Claude):** the shut doors' corner, the two wall hangings, the ceiling and the drive after the user's
-  videos and photographs. Editor test 0 failures; package to follow, so the launcher still has the first slice.
+  videos and photographs. Packaged with the entry above.
 - **The cabin, first slice (December 14, Claude):** 2D phase 12, [regions/CABIN.md](regions/CABIN.md): the user's real cabin on a
   starlit night, entered through the burnt fir in the city's torn end. No music yet; its Astral activation waits for the user.
   Verified (71 steps, cityCarnage and citySewerRun on their retry) and in the launcher as Cabin (bc4ff2b8). Not played by hand.
