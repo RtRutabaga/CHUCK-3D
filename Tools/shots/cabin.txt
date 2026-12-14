@@ -46,13 +46,8 @@ shot FromKitchen 520 610 165  40 440 150
 # the ceiling from where the video stands (IMG_3526 at 3 s, 2 s, 5 s, 4.5 s)
 shot CeilA 500 660 140  385 480 262
 shot PhoBars 215 445 150  296 552 262
-shot PanelHeater 400 600 125  560 685 85
+shot PanelCorner 400 600 125  560 685 85
 shot PanelClose 520 688 156  592 705 148
-shot HeaterClose 455 585 60  513 632 24
-shot KitBlind 470 585 150  500 721 150
-shot RearBlind 312 596 150  338 690 140
-shot FrontBlind 240 330 160  340 290 160
-shot Thermo 372 305 170  357 255 175
 shot PhoBeam 395 285 150  120 420 190
 shot PhoKitchen 345 600 160  560 600 195
 shot PhoStove 165 400 85  400 590 215
