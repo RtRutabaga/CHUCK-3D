@@ -15,6 +15,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   the roller blinds came out and, at the user's word, went back: all three run up to a 15 cm strip, the curtains as they were. Stills
   `KitBlind`, `RearBlind`, `FrontBlind`.
 - **Left out on purpose:** the family's sign.
+- **Packaged and promoted** as CabinDecor (December 14, 24d79ce1, 71 steps, none failed or retried; log `Local/verify-package-20261214-120407.log`). Not played by hand; sound not listened to.
 
 ## December 14 (day, second) — the cabin's doors' glass, the lava lamp, the stools (Claude)
 

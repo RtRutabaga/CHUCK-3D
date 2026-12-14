@@ -84,5 +84,5 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
   sagging bundle of strips with the fishing rod, laths, the flue's hole. Wall plate in the room 230 cm (`PartTop`)
 - [x] From the same photographs (December 14): the breaker panel by the kitchen's corner with its door open, the loft's tied corner dowels
   (no thermometer or heater); white roller blinds on the kitchen window and both outside doors, all run up, the curtains as they were (the user)
-- [ ] Package and promote those
+- [x] Packaged and promoted as CabinDecor (December 14, 24d79ce1, 71 steps, none failed or retried)
 - [ ] The user's further corrections (they look at home); music from them; then the activation, when they have described it
