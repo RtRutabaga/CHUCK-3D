@@ -1558,7 +1558,10 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {
                     const bool bNear = CityRespawn(CityWorld(City::DayLocal(-4900.f, -11500.f, -900.f))).Equals(CitySpotWorld(CitySpotOf(TEXT("CityDayOverpass"))), 1.f);
                     const bool bFar = CityRespawn(CityWorld(City::DayLocal(-9300.f, -11500.f, -900.f))).Equals(CitySpotWorld(CitySpotOf(TEXT("CityDayOverpassFar"))), 1.f);
-                    W->Failures += !bNear + !bFar;
+                    // (the far spot is its own; a fall in the sound wall's gap does not skip it)
+                    const bool bSelf = CityRespawn(CitySpotWorld(CitySpotOf(TEXT("CityDayOverpassFar")))).Equals(CitySpotWorld(CitySpotOf(TEXT("CityDayOverpassFar"))), 1.f);
+                    const bool bGap = CityRespawn(CityWorld(City::DayLocal(-7500.f, -10662.f, -900.f))).Equals(CitySpotWorld(CitySpotOf(TEXT("CityDayOverpass"))), 1.f);
+                    W->Failures += !bNear + !bFar + !bSelf + !bGap;
                 }
                 Quit(W->bHigh ? FString::Printf(TEXT("done=1 high=%d rides=%d"), Routes.Num(), S->LiftRides) : FString(TEXT("done=1"))); return;
             }

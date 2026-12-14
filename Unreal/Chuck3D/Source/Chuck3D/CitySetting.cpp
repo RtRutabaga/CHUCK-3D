@@ -1361,8 +1361,9 @@ FVector CityRespawn(const FVector& World)
         // never a summit's (high: no climb skipped)
         // (2026-12-12) three sides now: the avenue's, the building site's, and D6's past the Astral (the crane's leap): a fall
         // short of D6's landing building comes down west of it, so back at the site
-        // (2026-12-13) off the overpass: its spot, or the one past its sound wall once he is past that
-        if (L.Y - DayAt.Y < -DInnerY && L.X - DayAt.X < D1X1 && L.X - DayAt.X > DRowX0) return CitySpotWorld(CitySpotOf(L.X - DayAt.X < DayOverpassFarSpot.X - 100.f ? TEXT("CityDayOverpassFar") : TEXT("CityDayOverpass")));
+        // (2026-12-13) off the overpass: its spot, or the one past its sound wall once he is well onto the deck beyond the
+        // wall's gap (its lip is at -7580; not while still over the gap, and the spot itself is on its own side)
+        if (L.Y - DayAt.Y < -DInnerY && L.X - DayAt.X < D1X1 && L.X - DayAt.X > DRowX0) return CitySpotWorld(CitySpotOf(L.X - DayAt.X < DayOverpassFarSpot.X + 300.f ? TEXT("CityDayOverpassFar") : TEXT("CityDayOverpass")));
         auto Side = [](float X) { return X > D6X0 - 50.f ? 2 : X > SiteX0 - 100.f ? 1 : 0; };
         int32 Near = CitySpotOf(TEXT("CityDayAvenue")); double NearD = 1e30;
         const int32 Mine = Side(static_cast<float>(L.X - DayAt.X));

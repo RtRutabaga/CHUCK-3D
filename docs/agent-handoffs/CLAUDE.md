@@ -24,7 +24,11 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
     `citySummit` now wants nine summits.
 - **Validation (editor):** all 0 failures: the five new routes from the street to their ends, both lifts ridden, the two spots;
   nine summits; the six scaffold-quarter routes, the night's eight, the crane leap, `CityDay`, `CityDayLife`, `CityCarnage`.
-  Stills viewed (the statue's hat moved after the last of them).
+  Stills viewed, the statue's hat included.
+- **First package run (be94317d): 70 steps, 1 failed (`cityTour`, twice the same), not promoted.** A real fault: the far
+  overpass spot's own respawn was the overpass' start (its line lay 1 m past the spot). The line is now 2.7 m onto the far
+  deck; a fall in the sound wall's gap still goes back to the start. `-ChuckEscapeHigh` checks both now. After the fix,
+  editor `cityTour` and all five high routes: 0 failures. Run `-ChuckCityTourTest` in the editor after adding a spot.
 - **Flaws / not done:** not played by hand, not heard on speakers. The far end of the overpass stops at the edge of the
   metropolis' clear block (a pale parapet in the fog). The spire's tiers are plain from close to.
 
