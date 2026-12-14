@@ -134,6 +134,9 @@ namespace CabinProps
 {
     void Bench(FMapSurf& S, const FVector& C, float Yaw, float Ln, float Wd, float H, const FColor& Col);
     void Armchair(FMapSurf& S, FMapSurf& Look, const FVector& C, float Yaw, const FColor& Cloth);
+    // the two wall hangings (CabinCraft.cpp), each from its cord's top: the owl on a wall facing Out, the woven one on the closed side's
+    void Owl(FMapSurf& S, const FVector& Top, const FVector& Right, const FVector& Out);
+    void Tapestry(FMapSurf& S, const FVector& Top);
 }
 
 // The cabin's measures (docs/regions/CABIN.md "How it was measured"): a clean four-foot module, 20 ft by 32 ft over the porches.
@@ -144,6 +147,8 @@ namespace Cabin
     constexpr float Plate = 230.f, Pitch = .4f;       // the side walls' top, and the roof's rise (4.8 in 12)
     constexpr float Eave = 45.f, Gable = 40.f;        // the roof past the walls
     constexpr float PartX = 300.f, PartY = 545.f, PartTop = 222.f;   // the closed rooms' two faces in the room, and their low tops under the open loft
+    constexpr float AlcX = 214.f, AlcY = 640.f;       // the corner by the rear door where the two shut doors meet (the user, 2026-12-14): the bathroom's faces +X, the bedroom's -Y
+    constexpr float SlotX = 425.f;                    // the dark wiring slot along the ceiling that the lamps hang from
     constexpr float FrontGround = -140.f, RearGround = -65.f;
     inline float RoofZ(float X) { return Plate + Pitch * FMath::Min(X, W - X); }
 }

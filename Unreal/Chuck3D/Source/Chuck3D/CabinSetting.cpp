@@ -176,8 +176,8 @@ void ACabinSetting::Build()
     {
         for (const TPair<FName, TArray<FTransform>>& G : Planted)
         {
-            const FString N = G.Key.ToString(); auto* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Cabin/%s.%s"), *N, *N)); if (!M) { ++Missing; UE_LOG(LogTemp, Warning, TEXT("CHUCK_CABIN_MISSING %s"), *N); continue; }
-            auto* C = NewObject<UInstancedStaticMeshComponent>(this, FName(*(TEXT("Plants_") + N))); C->SetupAttachment(RootComponent); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->NumCustomDataFloats = 0;
+            const FString N = G.Key.ToString(); const bool bDead = N == TEXT("SM_CabinFernDead"); const FString File = bDead ? FString(TEXT("SM_CabinSwordFern1")) : N; auto* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Cabin/%s.%s"), *File, *File)); if (!M) { ++Missing; UE_LOG(LogTemp, Warning, TEXT("CHUCK_CABIN_MISSING %s"), *N); continue; }
+            auto* C = NewObject<UInstancedStaticMeshComponent>(this, FName(*(TEXT("Plants_") + N))); C->SetupAttachment(RootComponent); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->NumCustomDataFloats = 0; if (bDead) if (auto* Brown = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Cabin/M_CabinDead.M_CabinDead"))) for (int32 Slot = 0; Slot < M->GetStaticMaterials().Num(); ++Slot) C->SetMaterial(Slot, Brown); else ++Missing;
             const bool bTree = N.Contains(TEXT("Fir")) || N.Contains(TEXT("Hem")) || N.Contains(TEXT("Pine")); if (!bTree) C->SetCullDistances(2600, 3400); C->bWorldPositionOffsetWritesVelocity = false;
             C->RegisterComponent(); C->AddInstances(G.Value, false); Plants.Add(G.Key, C); Triangles += M->GetNumTriangles(0) * G.Value.Num();
         }
@@ -206,7 +206,7 @@ void ACabinSetting::BuildLight()
     Attach(NightLook); NightLook->SetVisibility(true);
     // ---- the room's lamps: the four globes, the floor lamp, the swing-arm lamp, the stove's fire
     const FLinearColor Warm(1.f, .78f, .54f);
-    for (const FVector& G : {FVector(150.f, 350.f, 188.f), FVector(470.f, 365.f, 188.f), FVector(440.f, 500.f, 190.f), FVector(470.f, 640.f, 190.f)}) Lamp(G, Warm, 3.2f, 640.f, true, 12.f);
+    for (const FVector& G : {FVector(150.f, 350.f, 188.f), FVector(Cabin::SlotX, 378.f, 188.f), FVector(Cabin::SlotX, 506.f, 190.f), FVector(Cabin::SlotX, 648.f, 190.f)}) Lamp(G, Warm, 3.2f, 640.f, true, 12.f);
     Lamp(FVector(582.f, 372.f, 132.f), Warm, 1.2f, 300.f, false, 8.f); Lamp(FVector(39.f, 462.f, 170.f), Warm, 1.4f, 320.f, false, 8.f); Lamp(FVector(32.f, 278.f, 84.f), FLinearColor(1.f, .12f, .3f), .22f, 170.f, false, 6.f);
     Lamp(FVector(222.f, 462.f, 50.f), FLinearColor(1.f, .4f, .12f), 2.2f, 380.f, false, 12.f); Flickers.Add(Lamps.Last()); FlickerBase.Add(Lamps.Last()->Intensity);
     if (AChuckFlames* F = AChuckFlames::Get(GetWorld())) F->Add(this, CabinWorld(FVector(222.f, 494.f, 39.f)), 24.f, 20.f);

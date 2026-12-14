@@ -35,8 +35,8 @@ modeling brief's estimates (6.1 m wide, 9.9 m long) agree. `CabinKit.h` (`Cabin:
 | Side walls (plate) / roof pitch | 230 / 4.8 in 12 | measured from photographs |
 | Porch floor above the front ground / rear ground | 140 / 65 | 7 and 3 risers |
 | Windows | 122 x 117, sills 84-98 | counted grooves |
-| Bedroom door (by the rear door) | - | seen |
-| **Bathroom door (in the tiled wall's left part)** | - | **a guess: ask the user** |
+| Bedroom and bathroom doors | 68 / 66 wide | the user: the corner right of the rear door, "the corners of either wall are the doors"; seen in their video. The corner is an 86 x 81 step back (its depth estimated); the bathroom's door faces the kitchen, the bedroom's is in the rear wall |
+| Ties, ceiling | level, at the plate | from the video: bare ply, a dark wiring slot the lamps hang from |
 
 ## The grounds (from the user's drawn map)
 
@@ -60,7 +60,7 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
 
 ## Files
 
-`CabinKit.h` (measures, builders), `CabinBuild.cpp` (shell, porches), `CabinRoom.cpp` (inside), `CabinWoods.cpp` (grounds, forest),
+`CabinKit.h` (measures, builders), `CabinBuild.cpp` (shell, porches), `CabinRoom.cpp` (inside), `CabinCraft.cpp` (the two wall hangings), `CabinWoods.cpp` (grounds, forest),
 `CabinSetting.*` (the actor, night, lamps, spots), `CabinTest.cpp` (`-ChuckChultTest -ChuckCabinTest`);
 `Tools/make_cabin_leaves.py`, `Tools/build_cabin_kit.py` (Blender), `Tools/create_cabin_assets.py` (materials, imports);
 `Tools/shots/cabin.txt` (cameras matching the user's photographs; `origin cabin`).
@@ -73,4 +73,7 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
   sprays, rhododendron and huckleberry leaves, lamp shadows, porch chairs, the tin closet
 - [x] The test passes in the editor (20 places, 6 spots, the fall and back); package step `cabin`
 - [x] Packaged and promoted as Cabin (December 14, bc4ff2b8, 71 steps, `cabin` passed first time)
-- [ ] The user's corrections; then the activation, when they have described it
+- [x] First corrections (December 14): the two doors' corner, the jute owl by the front door and the woven hanging
+  (`CabinCraft.cpp`, after their photographs), level ties and spare boards, kitchen curtains, darker panelling, the drive's moss strip
+- [ ] Package and promote those
+- [ ] The user's further corrections (they look at home); music from them; then the activation, when they have described it

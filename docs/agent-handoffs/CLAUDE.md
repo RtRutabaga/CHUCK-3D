@@ -2,6 +2,20 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 14 (day) — the cabin corrected after the user's videos and photographs (Claude)
+
+- **Asked:** the bathroom and bedroom doors are the corner right of the back door; new photographs of the two wall hangings and the
+  drive ("double check"), placement from the 2D map and the walkthrough videos; screenshots of the interior. The sewer run's jump
+  stays as it is for now. Music and the activation come from them later.
+- **Done:** the doors' corner (he can step into it; both doors shut, the rear door's leaf stands off it), panelling where the guessed
+  door was; `CabinCraft.cpp`: the jute owl by the front door, the woven hanging rebuilt stitch by stitch; level ties, the loft's
+  long beam, spare boards over the ties, ridge seam and wiring slot with the lamps on its line; panelling, carpet and laminate
+  colours; the kitchen's banded valance and short tier; tiles and iron spoon and fork; wire racks, bowl; the drive's moss strip between two ruts with
+  shrubs and brown ferns close along it (`M_CabinGround`, `M_CabinDead`).
+- **Validation (editor):** `-ChuckChultTest -ChuckCabinTest` 0 failures (27 places, the door corner included), 49.9 fps under the 60
+  cap, longest frame 0.40 s; 43 stills, compared with video frames (`Local/cabin/frames.ps1` pulls frames with Windows' own media API).
+- **Flaws / not done:** the corner's depth is estimated; the steel bowl reads dark; not played by hand.
+
 ## December 14 (night) — the cabin, first slice (Claude)
 
 - **Asked:** start on the cabin, "a star lit night", the user's real cabin with dimensions "as close to real as possible", the

@@ -6,6 +6,8 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **The cabin corrected (December 14, Claude):** the shut doors' corner, the two wall hangings, the ceiling and the drive after the user's
+  videos and photographs. Editor test 0 failures; package to follow, so the launcher still has the first slice.
 - **The cabin, first slice (December 14, Claude):** 2D phase 12, [regions/CABIN.md](regions/CABIN.md): the user's real cabin on a
   starlit night, entered through the burnt fir in the city's torn end. No music yet; its Astral activation waits for the user.
   Verified (71 steps, cityCarnage and citySewerRun on their retry) and in the launcher as Cabin (bc4ff2b8). Not played by hand.

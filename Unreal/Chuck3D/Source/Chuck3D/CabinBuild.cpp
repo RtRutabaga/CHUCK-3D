@@ -12,8 +12,8 @@ namespace
     const FColor Blue = CK(KSiding, .155f, .225f, .285f), BlueWood = CK(KWood, .2f, .275f, .335f), BlueDark = CK(KPaint, .13f, .18f, .23f), Deck = CK(KWood, .185f, .145f, .115f), Tread = CK(KWood, .21f, .12f, .085f);
     const FColor White = CK(KPaint, .55f, .55f, .5f), Grey = CK(KWood, .27f, .24f, .19f), Alu = CK(KMetal, .5f, .5f, .5f), Rusty = CK(KMetal, .2f, .1f, .055f), Shingle = CK(KShingle, .05f, .048f, .045f);
     const FColor Post = CK(KWood, .3f, .13f, .07f), Pier = CK(KPaint, .3f, .29f, .26f), Skirt = CK(KPaint, .25f, .28f, .22f), Black = CK(KMetal, .012f, .012f, .013f), Glass(10, 14, 18, 60), Screen(40, 42, 44, 120);
-    const FColor Panel = CK(KPanel, .15f, .08f, .037f), PanelPale = CK(KPanel, .25f, .155f, .075f), Ply = CK(KPly, .25f, .135f, .07f), Beam = CK(KWood, .34f, .17f, .075f), Orange = CK(KWood, .34f, .135f, .05f), Trim = CK(KWood, .17f, .075f, .032f);
-    const FColor Carpet = CK(KCarpet, .19f, .215f, .125f), Strips = CK(KFloor, .2f, .1f, .05f), Joist = CK(KWood, .13f, .085f, .055f);
+    const FColor Panel = CK(KPanel, .165f, .07f, .033f), PanelPale = CK(KPanel, .25f, .155f, .075f), Ply = CK(KPly, .25f, .135f, .07f), Beam = CK(KWood, .34f, .17f, .075f), Orange = CK(KWood, .34f, .135f, .05f), Trim = CK(KWood, .17f, .075f, .032f);
+    const FColor Carpet = CK(KCarpet, .25f, .25f, .13f), Strips = CK(KFloor, .235f, .1f, .05f), Joist = CK(KWood, .13f, .085f, .055f);
 
     // A 4 x 4 ft aluminium slider in a wall along X at its outer face At (Out its way out), with rusty security bars.
     void Window(FMapSurf& Block, FMapSurf& Look, FMapSurf& Clear, float At, float Out, const FHole& H, const FColor& Frame)
@@ -79,7 +79,7 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
     WallFace(S, true, Rear - Thick, PartX - 6.f, W - Thick, 0.f, Low, RH, -Y, Panel);
     WallFace(S, true, Rear - Thick, PartX - 6.f, W - Thick, 226.f, Slope, {}, -Y, PanelPale, Mid);
     WallFace(S, false, Thick, Front + Thick, End - Thick, 0.f, Side, {}, X, Panel);
-    WallFace(S, false, W - Thick, Front + Thick, Rear - Thick, 0.f, Side, {}, -X, PanelPale);
+    WallFace(S, false, W - Thick, Front + Thick, 372.f, 0.f, Side, {}, -X, Panel); WallFace(S, false, W - Thick, 372.f, Rear - Thick, 0.f, Side, {}, -X, PanelPale);   // (the darker sheets stop at the floor lamp)
     Box(Look, FVector(Thick, Front + Thick, 223.6f), FVector(W - Thick, Front + Thick + 1.4f, 228.4f), Trim, 0);
     // over the closed rooms, the open loft: the bay's end gable and its side
     WallFace(S, true, End - Thick, Thick, Bay - Thick, PartTop, Slope, {}, -Y, PanelPale);
@@ -156,7 +156,7 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
     };
     Leaf(FVector2D(FDoor.B, Front + Thick - 2.f), 97.f, 85.f);          // the front, in
     ScreenDoor(FVector2D(FDoor.B + 1.f, Front - 3.f), -82.f, 85.f);     // out over the porch
-    Leaf(FVector2D(RDoor.A, Rear - Thick + 2.f), -94.f, 81.f);          // the rear, in and back along the bedroom's wall
+    Leaf(FVector2D(RDoor.A, Rear - Thick + 2.f), -62.f, 81.f);          // the rear, in, standing off the corner with the two shut doors
     ScreenDoor(FVector2D(RDoor.A - 1.f, Rear + 3.f), 86.f, 81.f);       // out, along the bay's wall
 
     // ---- the floors: olive carpet in the living half, laminate strips in the kitchen, a metal bar where they meet
@@ -165,7 +165,7 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
     Floor(Thick, Front + Thick, W - Thick, Ky0, Carpet);
     Floor(Thick, Ky0, Kx, Ky1, Carpet);
     Floor(Kx, Ky0, W - Thick, Ky1, Strips);
-    Floor(PartX - 8.f, Ky1, W - Thick, Rear, Strips);
+    Floor(PartX - 8.f, Ky1, W - Thick, Rear, Strips); Floor(AlcX - 2.f, AlcY - 2.f, PartX - 8.f, Rear, Strips);
     for (const FVector4f& B : {FVector4f(Kx, Ky0, Kx, Ky1), FVector4f(PartX, Ky1, Kx, Ky1), FVector4f(Kx, Ky0, W - Thick, Ky0)}) Bar(Look, FVector(B.X, B.Y, .3f), FVector(B.Z, B.W, .3f), 3.4f, .9f, CK(KMetal, .45f, .34f, .16f));
     // under them: boards, joists, the red posts on their piers
     for (const FVector4f& B : {FVector4f(0, Front, W, Rear), FVector4f(0, Rear, Bay, End)})
@@ -208,17 +208,28 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
             Bar(Look, FVector(Xm, V, Rz - 4.5f), FVector(Xe, V, Ez - 4.5f), 3.8f, 16.f, BlueWood);
             Bar(Look, FVector(Xm, Vo, Rz + 3.4f), FVector(Xe, Vo, Ez + 3.4f), 3.2f, 4.6f, White);
         }
-        // the rafters: every 2 ft over the porches, tails out past the side walls; every 4 ft across the room, golden with age
+        // the rafters: every 2 ft over the porches, tails out past the side walls; the room's ceiling is bare ply, its ties below
         const float Dp = 12.f, Hl = Dp * .5f;
         for (float V = 14.f; V < Front; V += 61.f) Bar(Look, FVector(Xm, V, Rz - Hl), FVector(Xe, V, Ez - Hl), 4.f, Dp, BlueWood);
         for (float V = Front + 61.f; V < (Sd > 0 ? Rear : End); V += 61.f) Bar(Look, FVector(Xo, V, RoofZ(Xo) - Hl), FVector(Xe, V, Ez - Hl), 4.f, Dp, BlueWood);
         if (Sd > 0) for (float V = Rear + 28.f; V < End + 10.f; V += 54.f) Bar(Look, FVector(Xm + 6.f, V, RoofZ(Xm + 6.f) - Hl), FVector(Xe, V, Ez - Hl), 4.f, Dp, BlueWood);
-        for (float V = Front + Thick + 100.f; V < (Sd > 0 ? Rear : End) - 30.f; V += 122.f) Bar(S, FVector(Xm + Sd * 2.f, V, RoofZ(Xm) - 8.f), FVector(Xi, V, RoofZ(Xi) - 8.f), 8.4f, 16.f, Beam);
         CabinKit::Face(Look, FVector(Xm, E0, Rz + 7.f), FVector(Xm, E1, Rz + 7.f), FVector(Xm + Sd * 14.f, E1, Rz + 1.6f), FVector(Xm + Sd * 14.f, E0, Rz + 1.6f), FVector(Sd * .4f, 0, 1), Shingle, Y, FVector(Sd, 0, 0));   // the ridge's cap
     }
     Bar(Look, FVector(Xm, E0 - 4.f, Rz - 2.f), FVector(Xm, Front, Rz - 2.f), 4.f, 24.f, BlueWood);
     Bar(Look, FVector(Xm, Rear, Rz - 8.f), FVector(Xm, E1 + 1.f, Rz - 8.f), 4.f, 20.f, BlueWood);
-    Bar(S, FVector(Xm, Front + Thick, Rz - 13.f), FVector(Xm, End - Thick, Rz - 13.f), 5.f, 24.f, CK(KWood, .44f, .26f, .12f));
+    // ---- inside, from the user's walkthrough: level ties from wall to wall at the plate, the long one at the loft's edge, spare boards
+    // laid up over them, the ridge no more than a dark seam, and the wiring slot the lamps hang from
+    const FColor Edge = CK(KWood, .44f, .26f, .12f), Gap = CK(KPaint, .008f, .006f, .005f);
+    for (const float V : {338.f, 466.f, 594.f}) Bar(S, FVector(V > PartY ? PartX : Thick, V, 227.5f), FVector(W - Thick, V, 227.5f), 8.6f, 13.f, Beam);
+    Bar(S, FVector(PartX - 5.f, 338.f, 229.f), FVector(PartX - 5.f, Rear - Thick, 229.f), 5.f, 14.f, Edge);
+    for (int32 I = 0; I < 5; ++I) { const float U = 466.f + I * 14.5f, Zb0 = 235.2f + (I % 3 == 1 ? 2.2f : 0.f); Bar(S, FVector(U, 322.f + (I * 37) % 23, Zb0), FVector(U + 2.f, 618.f + (I * 29) % 41, Zb0), 12.f, 2.f, I % 2 ? CK(KWood, .3f, .17f, .09f) : CK(KWood, .2f, .13f, .085f)); }
+    auto Seam = [&](float U, float Wd, float Ya, float Yb)
+    {
+        const float Sl = U > Xm ? -Pitch : Pitch; const FVector Dn = FVector(1, 0, Sl).GetSafeNormal(), Nn = FVector(Sl, 0, -1).GetSafeNormal(), A = FVector(U, Ya, RoofZ(U)) + Nn * .4f, B = FVector(U, Yb, RoofZ(U)) + Nn * .4f;
+        CabinKit::Face(Look, A - Dn * Wd, A + Dn * Wd, B + Dn * Wd, B - Dn * Wd, Nn, Gap, Dn, Y);
+    };
+    Seam(SlotX, 4.2f, Front + Thick, Rear - Thick); Seam(Xm - 1.2f, 1.f, Front + Thick, End - Thick); Seam(184.f, .5f, Front + Thick, Rear - Thick); Seam(550.f, .5f, Front + Thick, Rear - Thick);
+    for (float V = 300.f; V < Rear - 20.f; V += 61.f) Bar(Look, FVector(SlotX - 4.f, V, RoofZ(SlotX - 4.f) - .5f), FVector(SlotX + 4.f, V, RoofZ(SlotX + 4.f) - .5f), 4.f, 1.6f, Beam);
 }
 
 void ACabinSetting::BuildPorches(FMapSurf& S, FMapSurf& Look, FMapSurf& Block)

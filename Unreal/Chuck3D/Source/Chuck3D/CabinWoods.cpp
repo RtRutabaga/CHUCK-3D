@@ -93,7 +93,14 @@ void ACabinSetting::BuildGround()
         float Way = -999.f; for (int32 K = 0; K + 1 < UE_ARRAY_COUNT(Trod); ++K) Way = FMath::Max(Way, Capsule(P, Trod[K], Trod[K + 1], 120.f));
         Way = FMath::Max(Way, Capsule(P, FVector2D(735.f, -250.f), FVector2D(735.f, 1250.f), 70.f)); Way = FMath::Max(Way, 260.f - static_cast<float>((P - FireAt).Size()));
         const float Moss = Smooth(150.f, -60.f, Op) * .85f + .34f * (.5f + .5f * FMath::Sin(Xx * .0071f + 2.f) * FMath::Sin(Yy * .0063f)), T = Smooth(-40.f, 60.f, Way);
-        return V = S.Vert(FVector(Xx, Yy, GroundZ(Xx, Yy)), N, FVector2D(Xx, Yy) / 100., FColor(uint8(255.f * FMath::Clamp(Moss * (1.f - .8f * T), 0.f, 1.f)), uint8(255.f * T), 0, 255));
+        // how far from the drive's middle, and to which side: it crosses the coarse grid truly, and the material draws the moss strip between the ruts
+        float Mid = 999.f;
+        for (int32 K = 0; K < 3; ++K)
+        {
+            const FVector2D A = Trod[K], D = Trod[K + 1] - A; const double U = FMath::Clamp(FVector2D::DotProduct(P - A, D) / D.SizeSquared(), K ? 0. : .2, K == 2 ? .9 : 1.);
+            const FVector2D Off = P - (A + D * U); const float Ds = static_cast<float>(Off.Size()); if (Ds < FMath::Abs(Mid)) Mid = D.X * Off.Y - D.Y * Off.X > 0 ? Ds : -Ds;
+        }
+        return V = S.Vert(FVector(Xx, Yy, GroundZ(Xx, Yy)), N, FVector2D(Xx, Yy) / 100., FColor(uint8(255.f * FMath::Clamp(Moss * (1.f - .8f * T), 0.f, 1.f)), uint8(255.f * T), uint8(FMath::Clamp(128.f + Mid * .5f, 1.f, 255.f)), 255));
     };
     for (int32 J = 0; J < Ny; ++J) for (int32 I = 0; I < Nx; ++I)
     {
@@ -202,6 +209,13 @@ void ACabinSetting::BuildWoods()
         const float Patch = .5f + .5f * FMath::Sin(X * .0048f + 1.f) * FMath::Sin(Y * .0055f + 2.f), V = R.FRand(), Yaw = R.FRandRange(0.f, 360.f), Sc = R.FRandRange(.72f, 1.2f) * (O > -60.f ? .8f : 1.f); const FVector P = OnGround(X, Y, -2.f);
         const TCHAR* M = V < .13f ? (K % 2 ? TEXT("SM_CabinSwordFern0") : TEXT("SM_CabinSwordFern1")) : V < .3f + .45f * Patch ? TEXT("SM_CabinSalal") : K % 3 ? TEXT("SM_CabinHuckle0") : TEXT("SM_CabinHuckle1");
         Plant(M, P, Yaw, Sc); Low.Add(FVector2D(X, Y));
+    }
+    // the drive's two sides (the user's photograph): salal and huckleberry right up to the ruts, last year's ferns gone brown among them
+    const FVector2D Dr[] = {FVector2D(875.f, -1780.f), FVector2D(790.f, -1400.f), FVector2D(600.f, -900.f), FVector2D(400.f, -540.f)};
+    for (int32 K = 0; K < 3; ++K) for (const float Sd : {-1.f, 1.f}) for (float U = 30.f; U < (Dr[K + 1] - Dr[K]).Size(); U += R.FRandRange(44.f, 70.f))
+    {
+        const FVector2D D = (Dr[K + 1] - Dr[K]).GetSafeNormal(), P = Dr[K] + D * U + FVector2D(-D.Y, D.X) * Sd * R.FRandRange(152.f, 188.f); if (FVector2D::Distance(P, FirAt) < 190.f || (K == 2 && U > 300.f)) continue;
+        const float V = R.FRand(); Plant(V < .26f ? TEXT("SM_CabinFernDead") : V < .7f ? TEXT("SM_CabinSalal") : V < .95f ? TEXT("SM_CabinHuckle0") : TEXT("SM_CabinRhodo"), OnGround(static_cast<float>(P.X), static_cast<float>(P.Y), -3.f), R.FRandRange(0.f, 360.f), R.FRandRange(.5f, .78f));
     }
     // the photographs' own: rhododendrons and salal along the front rails and under the bay's window
     struct FBush { float X, Y, Sc; const TCHAR* M; }; const TCHAR* const Rh = TEXT("SM_CabinRhodo"); const TCHAR* const Sa = TEXT("SM_CabinSalal");

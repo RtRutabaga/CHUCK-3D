@@ -208,6 +208,8 @@ c=lerp(c,c*float3(.85,.8,.8),VC.g);
 float2 g=P.xy/19.;float2 id=floor(g);float h=F.H(id);float2 f=frac(g)-.5-(float2(F.H(id+3.),F.H(id+9.))-.5)*.5;float an=h*40.;f=float2(f.x*cos(an)-f.y*sin(an),f.x*sin(an)+f.y*cos(an));
 float leaf=step(.83,h)*smoothstep(.02,-.02,length(f*float2(1.,2.6))-.2*(1.-.3*abs(f.x)));c=lerp(c,lerp(float3(.3,.2,.035),float3(.22,.075,.02),F.H(id+5.))*lerp(.7,1.1,fleck),leaf);
 float moss=smoothstep(.42,.62,VC.r*.8+F.B(P.xy/70.)*.45-.12)*(.35+.65*F.N(P.xy/9.));c=lerp(c,lerp(float3(.075,.09,.016),float3(.16,.16,.03),F.N(P.xy/31.))*lerp(.55,1.4,F.N(P.xy/1.7)),moss);
+float rut=abs(VC.b*255.-128.)*2.+(F.B(P.xy/38.)-.5)*34.+(F.N(P.xy/7.)-.5)*10.;float strip=smoothstep(46.,27.,rut)*smoothstep(.36,.56,F.B(P.xy/85.+4.)+.1);   // (the strip of bright moss between the drive's ruts; b: how far from its middle)
+c=lerp(c,lerp(float3(.1,.115,.016),float3(.2,.195,.028),F.N(P.xy/17.))*lerp(.6,1.35,F.N(P.xy/1.5)),strip*.92);moss=max(moss,strip);
 Rough=lerp(.86,.95,moss);float3 n=Texture2DSample(Nm,NmSampler,q).rgb;n.xy=n.xy*2.-1.;Nor=normalize(float3(n.xy*1.1,1.));
 return c;
 '''
@@ -282,7 +284,7 @@ def lava(m):
 
 
 spray, leaves = texture('T_CabinFirSpray'), texture('T_CabinLeaves')
-for name, fn in (('M_CabinSurface', surface), ('M_CabinBark', bark), ('M_CabinNeedle', leafmat(spray, (.85, .95, .8), .55, 2.6)), ('M_CabinLeaves', leafmat(leaves, (.9, .95, .8), .5, 2.2)), ('M_CabinGround', ground), ('M_CabinSky', sky),
+for name, fn in (('M_CabinSurface', surface), ('M_CabinBark', bark), ('M_CabinNeedle', leafmat(spray, (.85, .95, .8), .55, 2.6)), ('M_CabinLeaves', leafmat(leaves, (.9, .95, .8), .5, 2.2)), ('M_CabinDead', leafmat(leaves, (3., .85, .7), .3, 1.6)), ('M_CabinGround', ground), ('M_CabinSky', sky),
                  ('M_CabinClear', clear), ('M_CabinCurtain', curtain), ('M_CabinGlow', glowmat), ('M_CabinLava', lava)): material(name, fn)
 
 if os.environ.get('CHUCK_CABIN_MESHES', '1') != '0':

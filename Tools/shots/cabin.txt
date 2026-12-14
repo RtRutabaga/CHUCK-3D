@@ -16,6 +16,7 @@ shot Shed 260 1500 60  -260 1660 20
 shot Clearing 250 2280 60  300 900 120
 shot Craft 560 -260 120  1010 -330 20
 shot Drive 900 -1700 -60  400 -300 80
+shot DriveUp 760 -1330 10  560 -780 -60
 shot FirFront 760 -1430 20  900 -1900 40
 shot Brink -120 -480 120  -240 700 -20
 shot High 300 -900 2600  300 900 -100
@@ -34,6 +35,14 @@ shot Counter 320 400 140  560 480 80
 shot CounterBack 420 640 150  480 450 70
 shot Goose 440 400 150  600 432 166
 shot Macrame 170 370 150  20 352 160
+# the corner with the two shut doors, the owl by the front door, the woven hanging; from the user's walkthrough video
+shot DoorCorner 392 590 150  262 690 105
+shot DoorCornerIn 322 650 140  232 712 95
+shot Owl 372 350 155  371 255 150
+shot OwlClose 371 296 155  371 255 155
+shot TapestryClose 88 320 152  11 320 152
+shot OverCounter 540 625 165  420 255 165
+shot FromKitchen 520 610 165  40 440 150
 shot Loft 560 300 130  150 620 290
 shot MapOnCounter 470 440 135  484 480 91
 # the woods themselves: Douglas fir, western hemlock, western white pine, salal and evergreen huckleberry, all of it mossy
