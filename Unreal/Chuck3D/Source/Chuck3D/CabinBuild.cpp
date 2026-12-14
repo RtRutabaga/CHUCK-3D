@@ -220,14 +220,34 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
     const FColor Edge = CK(KWood, .44f, .26f, .12f), Gap = CK(KPaint, .008f, .006f, .005f);
     for (const float V : {338.f, 466.f, 594.f}) Bar(S, FVector(V > PartY ? PartX : Thick, V, 227.5f), FVector(W - Thick, V, 227.5f), 8.6f, 13.f, Beam);
     Bar(S, FVector(PartX - 5.f, 338.f, 229.f), FVector(PartX - 5.f, Rear - Thick, 229.f), 5.f, 14.f, Edge);
-    for (int32 I = 0; I < 5; ++I) { const float U = 466.f + I * 14.5f, Zb0 = 235.2f + (I % 3 == 1 ? 2.2f : 0.f); Bar(S, FVector(U, 322.f + (I * 37) % 23, Zb0), FVector(U + 2.f, 618.f + (I * 29) % 41, Zb0), 12.f, 2.f, I % 2 ? CK(KWood, .3f, .17f, .09f) : CK(KWood, .2f, .13f, .085f)); }
+    for (int32 I = 0; I < 6; ++I) { const float U = 508.f + I * 14.f, Zb0 = 235.2f + (I == 1 || I == 4 ? 2.2f : 0.f); Bar(S, FVector(U, 318.f + (I * 37) % 19, Zb0), FVector(U + 1.5f, 622.f + (I * 29) % 41, Zb0), I == 2 ? 8.f : 11.5f, 2.f, I % 3 == 0 ? CK(KWood, .27f, .11f, .06f) : I % 3 == 1 ? CK(KWood, .3f, .17f, .09f) : CK(KWood, .19f, .12f, .08f)); }   // (out by the side wall)
     auto Seam = [&](float U, float Wd, float Ya, float Yb)
     {
         const float Sl = U > Xm ? -Pitch : Pitch; const FVector Dn = FVector(1, 0, Sl).GetSafeNormal(), Nn = FVector(Sl, 0, -1).GetSafeNormal(), A = FVector(U, Ya, RoofZ(U)) + Nn * .4f, B = FVector(U, Yb, RoofZ(U)) + Nn * .4f;
         CabinKit::Face(Look, A - Dn * Wd, A + Dn * Wd, B + Dn * Wd, B - Dn * Wd, Nn, Gap, Dn, Y);
     };
-    Seam(SlotX, 4.2f, Front + Thick, Rear - Thick); Seam(Xm - 1.2f, 1.f, Front + Thick, End - Thick); Seam(184.f, .5f, Front + Thick, Rear - Thick); Seam(550.f, .5f, Front + Thick, Rear - Thick);
-    for (float V = 300.f; V < Rear - 20.f; V += 61.f) Bar(Look, FVector(SlotX - 4.f, V, RoofZ(SlotX - 4.f) - .5f), FVector(SlotX + 4.f, V, RoofZ(SlotX + 4.f) - .5f), 4.f, 1.6f, Beam);
+    // the gaps as the video shows them: the black slot the length of the room, a pale hairline close by it, the ridge's ragged seam,
+    // and the dark joints across both slopes where the sheets meet
+    auto On = [&](float U, float V, float Dn) { const float Sl = U > Xm ? -Pitch : Pitch; return FVector(U, V, RoofZ(U)) + FVector(Sl, 0, -1).GetSafeNormal() * Dn; };
+    auto Across = [&](float V, float Ua, float Ub, float Wd, const FColor& C) { const FVector A = On(Ua, V, .45f), B = On(Ub, V, .45f), T(0, Wd * .5f, 0), Nn = FVector(Ub > Xm + 1.f ? -Pitch : Pitch, 0, -1).GetSafeNormal(); CabinKit::Face(Look, A - T, B - T, B + T, A + T, Nn, C, (B - A).GetSafeNormal(), Y); };
+    const FColor Hair = CK(KPaint, .34f, .2f, .085f); constexpr float In = 1.2f;
+    Seam(SlotX, 4.4f, Front + Thick, Rear - Thick);
+    { const FVector Dn = FVector(1, 0, -Pitch).GetSafeNormal(), Nn = FVector(-Pitch, 0, -1).GetSafeNormal(), A = On(SlotX + 14.f, Front + Thick, .42f), B = On(SlotX + 14.f, Rear - Thick, .42f); CabinKit::Face(Look, A - Dn * .25f, A + Dn * .25f, B + Dn * .25f, B - Dn * .25f, Nn, Hair, Dn, Y); }
+    for (int32 I = 0; I < 120; ++I)   // the ridge: never quite shut, here and there a wider bite
+    {
+        const float L = (End - Front - 2.f * Thick) / 120.f, Ya = Front + Thick + I * L; Seam(Xm - In, (I % 23 == 9 ? 1.25f : .6f) + .22f * FMath::Abs(FMath::Sin(I * 2.3f)), Ya, Ya + L);
+    }
+    for (const float V : {378.f, 500.f, 622.f}) { Across(V, Xm + In, SlotX - 4.4f, .7f, Gap); Across(V + .6f, SlotX + 4.4f, W - Thick, V == 500.f ? 1.f : .6f, Gap); Across(V, Thick, Xm - In, .9f, Gap); }
+    for (const float V : {317.f, 439.f, 561.f, 683.f}) { Across(V, Xm + In, SlotX - 4.4f, .5f, Hair); Across(V, Thick, Xm - In, .5f, Hair); }   // the nail lines between, filled pale
+    // the front sheets' sapwood: pale bands wandering along the grain
+    const FColor Sap = CK(KPly, .4f, .225f, .105f), SapDark = CK(KPly, .245f, .115f, .058f); struct FBandP { float U, Wd, Ph; FColor C; };
+    for (const FBandP& B : {FBandP{447.f, 5.f, 0.f, SapDark}, FBandP{461.f, 6.f, 1.3f, Sap}, FBandP{478.f, 4.f, 2.9f, SapDark}, FBandP{491.f, 7.f, 4.f, Sap}})
+        for (int32 I = 0; I < 24; ++I)
+        {
+            const float L = (498.f - Front - Thick) / 24.f, Va = Front + Thick + I * L, Vb = Va + L; auto Way = [&](float V) { return B.U + 2.2f * FMath::Sin(V * .031f + B.Ph) + 1.1f * FMath::Sin(V * .083f + B.Ph * 2.f); }; auto Hf = [&](float V) { return B.Wd * (.75f + .35f * FMath::Sin(V * .024f + B.Ph * 1.7f)); };
+            CabinKit::Face(Look, On(Way(Va) - Hf(Va), Va, .3f), On(Way(Va) + Hf(Va), Va, .3f), On(Way(Vb) + Hf(Vb), Vb, .3f), On(Way(Vb) - Hf(Vb), Vb, .3f), FVector(-Pitch, 0, -1).GetSafeNormal(), B.C, FVector(1, 0, -Pitch).GetSafeNormal(), Y);
+        }
+    for (float V = 301.f; V < Rear - 20.f; V += 61.f) Bar(Look, On(SlotX - 4.6f, V, .4f), On(SlotX + 4.6f, V, .4f), 2.6f, 1.2f, Edge);   // the framing's edge, bridging the slot every two feet
 }
 
 void ACabinSetting::BuildPorches(FMapSurf& S, FMapSurf& Look, FMapSurf& Block)

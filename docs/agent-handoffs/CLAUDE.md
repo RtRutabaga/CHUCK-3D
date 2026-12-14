@@ -8,7 +8,10 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   little blue stool against the wall left of the fire; the backless counter stools white and round.
 - **Done:** both outside doors have one tall pane over a plain foot, its edge painted with each face (from the frame; they had a small
   square window), the pane solid; the blue stool and lava lamp, with its light, moved; white round seats; the loft's curtain
-  replaced by nine upright wooden bars under a rail (the user); the kitchen's wood floor runs on past the stove to the hearth's front edge, where the carpet starts (the user); the steel bowl's inside was wound
+  replaced by nine upright wooden bars under a rail (the user); the kitchen's wood floor runs on past the stove to the hearth's front edge, where the carpet starts (the user); the ceiling's gaps
+  after the video ("match the gaps"): the black slot with its blocks every 2 ft, a hairline beside it, the ridge's ragged seam, dark sheet
+  joints across both slopes, pale nail lines, sapwood bands, the loose boards out by the side wall (stills `CeilA`-`CeilD` stand where the
+  video does); the steel bowl's inside was wound
   the wrong way (a lathe profile runs from the top down to face outward).
 - **Validation (editor):** cabin test 0 failures, 27 places, 49.9 fps; 45 stills. The package started before this was stopped and restarted.
 

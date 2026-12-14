@@ -43,6 +43,11 @@ shot OwlClose 371 296 155  371 255 155
 shot TapestryClose 88 320 152  11 320 152
 shot OverCounter 540 625 165  420 255 165
 shot FromKitchen 520 610 165  40 440 150
+# the ceiling from where the video stands (IMG_3526 at 3 s, 2 s, 5 s, 4.5 s)
+shot CeilA 500 660 140  385 480 262
+shot CeilB 480 690 140  340 600 275
+shot CeilC 530 640 150  495 400 235
+shot CeilD 540 560 150  420 400 245
 shot LoftBars 500 560 140  290 655 275
 shot FloorEdge 330 300 150  330 470 0
 shot LavaStool 190 385 115  118 535 60
