@@ -82,5 +82,7 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
   with its own lamp), the long beam of two boards from front wall to rear on top of the ties (two red, the rear one golden), the loft's
   floor out to it, round dark dowels and a pale rail round the loft, each plywood sheet its own colour and grain, the sapwood sweep, the
   sagging bundle of strips with the fishing rod, laths, the flue's hole. Wall plate in the room 230 cm (`PartTop`)
+- [x] From the same photographs (December 14): roller blinds on the kitchen window and both outside doors, the breaker panel with its door
+  open, the wall thermometer, the small electric heater, the loft's tied corner dowels
 - [ ] Package and promote those
 - [ ] The user's further corrections (they look at home); music from them; then the activation, when they have described it

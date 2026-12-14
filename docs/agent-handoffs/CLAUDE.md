@@ -9,7 +9,11 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   plywood takes its wildness from the sheet's UV column (0 plain, 1, 2 flames), so a sheet's offset picks its grain. Lamps moved to
   the slots (Y 368, 505, 611; the fireplace's at X 206). Stills `Pho*` stand about where each photograph did.
 - **Then:** the loft's corner from the photographs: two dowels tied with string, the side rail lying on the front one (still `PhoBars`).
-- **Not done:** roller blinds, breaker panel door, wall thermometer, space heater and the family's sign seen in them.
+- **Then (the user: "Add the blinds, breaker panel, thermometer and heater too"):** white roller blinds (down on the kitchen window and the
+  rear door, run up on the front door), the kitchen curtains bunched to the ends as in the night photographs, the breaker panel moved to the
+  cabinet wall by the corner with its door open, the thermometer by the owl, the small heater before the corner cabinet. The uppers are 9 cm
+  shorter to leave the panel room. Stills `PanelHeater`, `PanelClose`, `HeaterClose`, `KitBlind`, `RearBlind`, `FrontBlind`, `Thermo`.
+- **Left out on purpose:** the family's sign.
 
 ## December 14 (day, second) — the cabin's doors' glass, the lava lamp, the stools (Claude)
 

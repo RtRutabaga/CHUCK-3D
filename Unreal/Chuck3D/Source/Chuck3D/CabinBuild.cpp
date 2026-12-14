@@ -118,7 +118,8 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
     Box(S, FVector(RDoor.A, Rear - Thick, -1.f), FVector(RDoor.B, Rear + 2.f, 1.2f), Alu, 0);
     // A leaf hinged at H, standing at Deg (0 along +X, 90 along +Y), Wd wide. Its face on the left of that way is the painted
     // outside, the other raw orange wood; one tall pane over a plain foot (the user's walkthrough, both doors).
-    auto Leaf = [&](const FVector2D& H, float Deg, float Wd)
+    // Down: how far its white roller blind is drawn, on the inside.
+    auto Leaf = [&](const FVector2D& H, float Deg, float Wd, float Down)
     {
         const FVector D(FMath::Cos(FMath::DegreesToRadians(Deg)), FMath::Sin(FMath::DegreesToRadians(Deg)), 0), N(-D.Y, D.X, 0), O(H.X, H.Y, 0);
         auto P = [&](float U, float V, float Zz) { return O + D * U + N * V + FVector(0, 0, Zz); };
@@ -140,6 +141,11 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
         CabinKit::Face(S, P(0, -T, Za), P(Wd, -T, Za), P(Wd, T, Za), P(0, T, Za), -Z, Orange, N, D);
         Bar(Block, P(Ua, 0, (Ga + Gb) * .5f), P(Ub, 0, (Ga + Gb) * .5f), 1.2f, Gb - Ga, Black);   // (the pane is solid)
         CabinKit::Face(Clear, P(Ua, 0, Ga), P(Ub, 0, Ga), P(Ub, 0, Gb), P(Ua, 0, Gb), N, Glass, D, Z);
+        const float Rr = Down > 50.f ? 1.6f : 2.5f, Rz = Gb + 4.f, Rv = -T - 3.2f; const FColor Vinyl(168, 172, 170, 70);
+        Rod(Look, P(10.f, Rv, Rz), P(Wd - 10.f, Rv, Rz), Rr, Rr, CK(KPaint, .62f, .64f, .63f), 16);
+        for (const float U : {9.f, Wd - 9.f}) Bar(Look, P(U, -T, Rz), P(U, Rv - 1.2f, Rz), .5f, 4.4f, Alu);
+        CabinKit::Face(Curtain, P(11.f, Rv + Rr, Rz - Down), P(Wd - 11.f, Rv + Rr, Rz - Down), P(Wd - 11.f, Rv + Rr, Rz), P(11.f, Rv + Rr, Rz), -N, Vinyl, D * .02, Z * .02);   // (smooth: hardly any of the cloth's weave)
+        Bar(Look, P(11.f, Rv + Rr - .3f, Rz - Down), P(Wd - 11.f, Rv + Rr - .3f, Rz - Down), .7f, 2.2f, Down > 50.f ? CK(KPaint, .6f, .62f, .61f) : CK(KWood, .5f, .36f, .18f));
     };
     // The aluminium screen door, the same way: screens above, a plain panel at its foot.
     auto ScreenDoor = [&](const FVector2D& H, float Deg, float Wd)
@@ -153,9 +159,9 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
         Bar(Look, P(Wd - 6.f, 104.f) + N * 3.f, P(Wd - 6.f, 116.f) + N * 3.f, 1.2f, 1.2f, Black);
         Bar(Block, P(0.f, 100.f), P(Wd, 100.f), 1.2f, 198.f, Black);
     };
-    Leaf(FVector2D(FDoor.B, Front + Thick - 2.f), 97.f, 85.f);          // the front, in
+    Leaf(FVector2D(FDoor.B, Front + Thick - 2.f), 97.f, 85.f, 15.f);     // the front, in, its blind run up
     ScreenDoor(FVector2D(FDoor.B + 1.f, Front - 3.f), -82.f, 85.f);     // out over the porch
-    Leaf(FVector2D(RDoor.A, Rear - Thick + 2.f), -62.f, 81.f);          // the rear, in, standing off the corner with the two shut doors
+    Leaf(FVector2D(RDoor.A, Rear - Thick + 2.f), -62.f, 81.f, 94.f);     // the rear, in, its blind down, standing off the corner with the two shut doors
     ScreenDoor(FVector2D(RDoor.A - 1.f, Rear + 3.f), 86.f, 81.f);       // out, along the bay's wall
 
     // ---- the floors: olive carpet in the living half, laminate strips in the kitchen and on past the stove to the
