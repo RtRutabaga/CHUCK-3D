@@ -48,6 +48,9 @@ shot CeilA 500 660 140  385 480 262
 shot PhoBars 215 445 150  296 552 262
 shot PanelCorner 345 525 150  545 700 135
 shot PanelClose 480 610 152  588 704 148
+shot KitBlind 480 560 150  500 721 160
+shot RearBlind 312 596 150  338 690 165
+shot FrontBlind 240 330 160  340 290 160
 shot PhoBeam 395 285 150  120 420 190
 shot PhoKitchen 345 600 160  560 600 195
 shot PhoStove 165 400 85  400 590 215

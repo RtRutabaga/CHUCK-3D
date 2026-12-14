@@ -83,6 +83,6 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
   floor out to it, round dark dowels and a pale rail round the loft, each plywood sheet its own colour and grain, the sapwood sweep, the
   sagging bundle of strips with the fishing rod, laths, the flue's hole. Wall plate in the room 230 cm (`PartTop`)
 - [x] From the same photographs (December 14): the breaker panel by the kitchen's corner with its door open, the loft's tied corner dowels
-  (no roller blinds, thermometer or heater: the user, "windows are good as is")
+  (no thermometer or heater); white roller blinds on the kitchen window and both outside doors, all run up, the curtains as they were (the user)
 - [ ] Package and promote those
 - [ ] The user's further corrections (they look at home); music from them; then the activation, when they have described it

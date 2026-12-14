@@ -11,8 +11,9 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Then:** the loft's corner from the photographs: two dowels tied with string, the side rail lying on the front one (still `PhoBars`).
 - **Then:** the breaker panel moved to the cabinet wall by the corner, its door
   swung across the corner facing the room with the circuit list on it (the user's marked photograph); the uppers slid 32 cm out over the range. Stills
-  `PanelCorner`, `PanelClose`. Roller blinds, a thermometer and a heater went in with it (10d15f1a) and came out again: the user had
-  asked for them by accident. "Windows are good as is"; do not add them.
+  `PanelCorner`, `PanelClose`. A thermometer and a heater went in with it (10d15f1a) and came out again (asked for by accident);
+  the roller blinds came out and, at the user's word, went back: all three run up to a 15 cm strip, the curtains as they were. Stills
+  `KitBlind`, `RearBlind`, `FrontBlind`.
 - **Left out on purpose:** the family's sign.
 
 ## December 14 (day, second) — the cabin's doors' glass, the lava lamp, the stools (Claude)
