@@ -72,5 +72,5 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
 - [x] Stills against the photographs, inside and out; fixed: paint and panelling colours, goose turned to the front door, fir
   sprays, rhododendron and huckleberry leaves, lamp shadows, porch chairs, the tin closet
 - [x] The test passes in the editor (20 places, 6 spots, the fall and back); package step `cabin`
-- [ ] Package, promote
+- [x] Packaged and promoted as Cabin (December 14, bc4ff2b8, 71 steps, `cabin` passed first time)
 - [ ] The user's corrections; then the activation, when they have described it

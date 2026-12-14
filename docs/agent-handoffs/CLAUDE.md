@@ -16,6 +16,11 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   off the Astral's side and back; 50 fps at 1280x720, longest frame 0.40 s. 31 stills compared with the photographs.
 - **Flaws / not done:** no music (region 70 is silent); the bathroom door's place is a guess; not played by hand or heard.
 - **Privacy:** the user's photographs, plans and video stay in `docs/cabin/`, kept out of Git by `.git/info/exclude`.
+- **Promoted as Cabin** (December 14): build bc4ff2b8, `CHUCK_PACKAGE_VERIFIED_ALL steps=71 retried=cityCarnage,citySewerRun`
+  (`Local/verify-package-20261214-002834.log`); `cabin` passed first time, 0 failures, 49.9 fps with the 60 fps cap. The retries:
+  `cityCarnage` missed only `CARNAGE_IGNORED` (he was noticed at 4.6 s, no bites); `citySewerRun` fell at route step 4 in this
+  package and in CityHeights: the jump from one wall run to the opposite wall. Push-off about 2 cm later along the wall and he
+  never catches the far wall (no WallSide at along=363, he falls). A real, tight margin a player can meet; not fixed yet.
 - **CityHeights promoted** (December 13): build a4be0318, `CHUCK_PACKAGE_VERIFIED_ALL steps=70 retried=feyLife,citySewerRun`.
 
 ## December 13 (night) — the broken overpass (D5) and the day city's four high points (Claude)

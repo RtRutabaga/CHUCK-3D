@@ -8,6 +8,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
 - **The cabin, first slice (December 14, Claude):** 2D phase 12, [regions/CABIN.md](regions/CABIN.md): the user's real cabin on a
   starlit night, entered through the burnt fir in the city's torn end. No music yet; its Astral activation waits for the user.
+  Verified (71 steps, cityCarnage and citySewerRun on their retry) and in the launcher as Cabin (bc4ff2b8). Not played by hand.
 - **The rainy city, night part (December 8-9, Claude):** 2D phase 11, plan [regions/CITY.md](regions/CITY.md) approved
   by the user with their answers.
   - **The throw:** staying on Zephyros' desk after his lines, he says "... Now then!" and "I shall fling you onward!"
