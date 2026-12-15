@@ -17,10 +17,16 @@ shot Clearing 250 2280 60  300 900 120
 shot Craft 560 -260 120  1010 -330 20
 shot Drive 900 -1700 -60  400 -300 80
 shot DriveUp 760 -1330 10  560 -780 -60
-shot FirFront 760 -1430 20  900 -1900 40
+shot FirFront 1560 -1000 -260  1650 -1350 -200
+# (2026-12-15) the trail up from the old fir to the craft's passenger side, the drive on its other side
+shot TrailFoot 1632 -1190 -280  1545 -790 -270
+shot TrailMid 1585 -880 -190  1405 -540 -150
+shot TrailTop 1440 -620 -110  1010 -330 -40
+shot TrailDown 1300 -300 -30  1640 -1150 -380
+shot CraftDrive 560 -820 -40  1010 -330 -40
 shot Brink -120 -480 120  -240 700 -20
 shot High 300 -900 2600  300 900 -100
-shot FirInside 900 -1990 -90  900 -1500 -90
+shot FirInside 1650 -1440 -390  1650 -950 -390
 shot Stars 330 -420 -60  330 600 900
 fov 85
 shot RoomFromDoor 310 275 150  260 545 90

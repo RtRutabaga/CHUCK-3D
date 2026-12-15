@@ -2,6 +2,18 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 15 — the cabin's floor line, scale check, start on the forest trail (Claude)
+
+- **Asked:** wood floor to the counter's couch-side edge, carpet from that line beside the tiles; check the scale against US doors,
+  the milkhouse heater and a human NPC (enlarge if needed, ask before shrinking); start on the forest trail beside and behind the
+  craft, the craft where their SUV parks (drive on its driver side, trail on its passenger side), the trail climbing up from lower
+  ground (their video).
+- **Done:** `CabinBuild.cpp` floors; `CabinWoods.cpp` (fir moved to the trail's foot, `Hill`, `Trail`, trail-side plants, three
+  mushrooms down the trail, a windfall moved off the trail); `CabinTest.cpp` way; shots TrailFoot/TrailMid/TrailTop/TrailDown/
+  CraftDrive. Scale: no change (see CABIN.md "Scale check").
+- **Validation (editor):** cabin test 0 failures, 31 places, through the fir onto the trail at z -440, up to -140 at the top,
+  6 spots, under_kept_out=5, 49.9 fps; 72 stills. Not played by hand. TrailMid's still looks into a bush.
+
 ## December 14 (evening) — tracks for the tower and the cabin, the city's windows, D6, a bigger cabin and what is under it (Claude)
 
 - **Asked:** the user's three tracks (the tower, the cabin, the cabin after awakening); the window glitch in the night and day city

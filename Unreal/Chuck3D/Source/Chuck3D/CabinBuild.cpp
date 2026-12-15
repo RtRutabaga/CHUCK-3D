@@ -164,13 +164,15 @@ void ACabinSetting::BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMa
     Leaf(FVector2D(RDoor.A, Rear - Thick + 2.f), -62.f, 81.f, 15.f);     // the rear, in, its blind up too, standing off the corner with the two shut doors
     ScreenDoor(FVector2D(RDoor.A - 1.f, Rear + 3.f), 86.f, 81.f);       // out, along the bay's wall
 
-    // ---- the floors: olive carpet in the living half, laminate strips in the kitchen and on past the stove to the
-    // hearth's front edge (the user), a metal bar where they meet; the stools stand on the carpet
-    const float Kx = 366.f, Ky0 = 452.f, Hy = 418.f;
+    // ---- the floors: olive carpet in the living half, laminate strips in the kitchen; (2026-12-15, the user: "it goes to the
+    // couch-side of the counter, but not all the way down the fire tiles, along the fire tiles in line with the couch-side edge of
+    // the counter should be the green carpet start") one straight line across, from the tiles' side to the far wall, in line
+    // with the breakfast counter's front edge, a metal bar along it; the stools stand on the carpet in front of it
+    const float Ky0 = 448.f, Hy = 418.f;
     auto Floor = [&](float Xa, float Ya, float Xb, float Yb, const FColor& C) { CabinKit::Face(S, FVector(Xa, Ya, 0), FVector(Xb, Ya, 0), FVector(Xb, Yb, 0), FVector(Xa, Yb, 0), Z, C, X, Y); };
-    Floor(Thick, Front + Thick, W - Thick, Hy, Carpet); Floor(Kx, Hy, W - Thick, Ky0, Carpet); Floor(Thick, Hy, PartX - 2.f, PartY + 12.f, Carpet);
-    Floor(PartX - 2.f, Hy, Kx, Ky0, Strips); Floor(PartX - 2.f, Ky0, W - Thick, Rear, Strips); Floor(AlcX - 2.f, AlcY - 2.f, PartX - 2.f, Rear, Strips);
-    for (const FVector4f& B : {FVector4f(PartX + 2.f, Hy, Kx, Hy), FVector4f(Kx, Hy, Kx, Ky0), FVector4f(Kx, Ky0, W - Thick, Ky0)}) Bar(Look, FVector(B.X, B.Y, .3f), FVector(B.Z, B.W, .3f), 3.4f, .9f, CK(KMetal, .45f, .34f, .16f));
+    Floor(Thick, Front + Thick, W - Thick, Hy, Carpet); Floor(PartX - 2.f, Hy, W - Thick, Ky0, Carpet); Floor(Thick, Hy, PartX - 2.f, PartY + 12.f, Carpet);
+    Floor(PartX - 2.f, Ky0, W - Thick, Rear, Strips); Floor(AlcX - 2.f, AlcY - 2.f, PartX - 2.f, Rear, Strips);
+    Bar(Look, FVector(PartX + 2.f, Ky0, .3f), FVector(W - Thick, Ky0, .3f), 3.4f, .9f, CK(KMetal, .45f, .34f, .16f));
     // under them: boards, joists, the red posts on their piers
     for (const FVector4f& B : {FVector4f(0, Front, W, Rear), FVector4f(0, Rear, Bay, End)})
     {

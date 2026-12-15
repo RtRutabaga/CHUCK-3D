@@ -14,7 +14,15 @@ using namespace Cabin;
 namespace
 {
     const TCHAR* const AstralDepth = TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth");
-    const FVector2D FirAt(900.f, -1900.f), FireAt(250.f, 1740.f), CraftAt(1010.f, -330.f), LineTree0(905.f, 1560.f), LineTree1(700.f, 2330.f);
+    const FVector2D FireAt(250.f, 1740.f), CraftAt(1010.f, -330.f), LineTree0(905.f, 1560.f), LineTree1(700.f, 2330.f);
+    // (2026-12-15, the user: "start in the forest trail to the side and behind of the ufo. The ufo should be the position of the silver
+    // suv ... with the dirt and moss driveway to driver door side of the car and the forest trail to the passenger door side";
+    // their video: "you start at lower elevation and walk up to the cabin through the forest trail") The craft stands where the car
+    // parks, facing the cabin: the drive on its -X side, the trail coming up out of the woods on its +X side. The old fir he walks
+    // out of stands at the trail's foot, down the hillside behind and beside the craft; the drive keeps its course out to the road.
+    const FVector2D DriveHead(900.f, -1900.f), FirAt(1650.f, -1350.f), TrailTop(1290.f, -290.f);
+    const FVector2D Trail[] = {FirAt, FVector2D(1640.f, -1060.f), FVector2D(1545.f, -790.f), FVector2D(1405.f, -540.f), TrailTop};
+    constexpr float FirDrop = 300.f;   // how far below the craft's ground the trail's foot lies (the video: a steady climb of a few metres)
     const FVector2D ShedLo(-400.f, 1480.f), ShedHi(-110.f, 1800.f);
     float Smooth(float A, float B, float V) { const float T = FMath::Clamp((V - A) / (B - A), 0.f, 1.f); return T * T * (3.f - 2.f * T); }
     float Capsule(const FVector2D& P, const FVector2D& A, const FVector2D& B, float R)
@@ -44,6 +52,15 @@ namespace
         }
     }
     FVector OnGround(float X, float Y, float Up = 0.f) { return FVector(X, Y, ACabinSetting::GroundZ(X, Y) + Up); }
+    // the hillside the trail climbs, 0 at the craft's level to 1 at the fir's: falling away behind and beside the craft, fading out
+    // toward the drive
+    float Hill(float X, float Y)
+    {
+        const FVector2D D = FirAt - TrailTop; const float L = static_cast<float>(D.Size()); const FVector2D U = D / L, Q = FVector2D(X, Y) - TrailTop;
+        const float S = static_cast<float>(FVector2D::DotProduct(Q, U)) / L, Side = static_cast<float>(-U.Y * Q.X + U.X * Q.Y);
+        return Smooth(0.f, 1.f, S) * Smooth(-1000.f, -450.f, Side);
+    }
+    float TrailOpen(const FVector2D& P, float R) { float O = -999.f; for (int32 K = 0; K + 1 < UE_ARRAY_COUNT(Trail); ++K) O = FMath::Max(O, Capsule(P, Trail[K], Trail[K + 1], R)); return O; }
 }
 
 FVector CabinFir() { return FVector(FirAt.X, FirAt.Y, ACabinSetting::GroundZ(FirAt.X, FirAt.Y)); }
@@ -51,10 +68,11 @@ FVector CabinFir() { return FVector(FirAt.X, FirAt.Y, ACabinSetting::GroundZ(Fir
 float ACabinSetting::Open(float X, float Y)
 {
     const FVector2D P(X, Y);
-    float O = FMath::Max3(Capsule(P, FirAt - FVector2D(0, 120), FVector2D(790.f, -1400.f), 185.f), Capsule(P, FVector2D(790.f, -1400.f), FVector2D(600.f, -900.f), 200.f), Capsule(P, FVector2D(600.f, -900.f), FVector2D(360.f, -480.f), 225.f));
+    float O = FMath::Max3(Capsule(P, DriveHead - FVector2D(0, 120), FVector2D(790.f, -1400.f), 185.f), Capsule(P, FVector2D(790.f, -1400.f), FVector2D(600.f, -900.f), 200.f), Capsule(P, FVector2D(600.f, -900.f), FVector2D(360.f, -480.f), 225.f));
     O = FMath::Max3(O, Capsule(P, FVector2D(60.f, -330.f), FVector2D(700.f, -330.f), 300.f), 350.f - static_cast<float>((P - CraftAt).Size()));   // the yard before the porch; the craft's landing
     O = FMath::Max3(O, Capsule(P, FVector2D(735.f, -150.f), FVector2D(735.f, 1150.f), 150.f), 620.f - static_cast<float>((P - FVector2D(270.f, 1740.f)).Size()));   // the way down the side; the clearing
     O = FMath::Max3(O, Capsule(P, FVector2D(60.f, 1200.f), FVector2D(560.f, 1200.f), 260.f), FMath::Min(FMath::Min(X + 400.f, 700.f - X), FMath::Min(Y + 250.f, 1150.f - Y)));   // between; the cabin's own ground
+    O = FMath::Max3(O, TrailOpen(P, 85.f), 270.f - static_cast<float>((P - FirAt).Size()));   // the trail, narrow between the salal; room round the old fir
     return O + 26.f * FMath::Sin(X * .013f + Y * .006f) + 18.f * FMath::Sin(Y * .021f - X * .008f);
 }
 
@@ -68,17 +86,17 @@ float ACabinSetting::GroundZ(float X, float Y)
 {
     const float Base = FMath::Lerp(FrontGround, RearGround, Smooth(-150.f, 1050.f, Y)), F = Smooth(40.f, -700.f, Open(X, Y));
     const float Away = Smooth(700.f, 900.f, X) + Smooth(-200.f, -500.f, Y) + Smooth(1150.f, 1400.f, Y);
-    float Z = Base + F * (52.f * FMath::Sin(X * .0021f + 1.f) * FMath::Cos(Y * .0017f) + 20.f * FMath::Sin(X * .006f + Y * .004f) + 70.f * Smooth(900.f, 2800.f, X));
+    float Z = Base - FirDrop * Hill(X, Y) + F * (52.f * FMath::Sin(X * .0021f + 1.f) * FMath::Cos(Y * .0017f) + 20.f * FMath::Sin(X * .006f + Y * .004f) + 70.f * Smooth(900.f, 2800.f, X));
     Z += FMath::Min(Away, 1.f) * 3.2f * FMath::Sin(X * .013f + Y * .007f) * FMath::Sin(Y * .017f + .6f);
     const float D = static_cast<float>((FVector2D(X, Y) - FirAt).Size());   // level round the old fir: its twin in the city stands on a flat floor
-    return FMath::Lerp(Z, FrontGround, Smooth(430.f, 230.f, D));
+    return FMath::Lerp(Z, FrontGround - FirDrop, Smooth(430.f, 230.f, D));
 }
 
 void ACabinSetting::BuildGround()
 {
     constexpr float X0 = -700.f, Y0 = -3200.f, St = 50.f; constexpr int32 Nx = 96, Ny = 134;
     FMapSurf S; TArray<int32> Id; Id.Init(INDEX_NONE, (Nx + 1) * (Ny + 1)); TArray<uint8> Kept; Kept.Init(0, Nx * Ny);
-    const FVector2D Trod[] = {FirAt, FVector2D(790.f, -1400.f), FVector2D(600.f, -900.f), FVector2D(340.f, -450.f), FVector2D(305.f, -150.f)};
+    const FVector2D Trod[] = {DriveHead, FVector2D(790.f, -1400.f), FVector2D(600.f, -900.f), FVector2D(340.f, -450.f), FVector2D(305.f, -150.f)};
     auto Vtx = [&](int32 I, int32 J)
     {
         int32& V = Id[J * (Nx + 1) + I]; if (V != INDEX_NONE) return V;
@@ -92,6 +110,7 @@ void ACabinSetting::BuildGround()
         const FVector N = FVector(GroundZ(Xx - 10.f, Yy) - GroundZ(Xx + 10.f, Yy), GroundZ(Xx, Yy - 10.f) - GroundZ(Xx, Yy + 10.f), 20.f).GetSafeNormal();
         float Way = -999.f; for (int32 K = 0; K + 1 < UE_ARRAY_COUNT(Trod); ++K) Way = FMath::Max(Way, Capsule(P, Trod[K], Trod[K + 1], 120.f));
         Way = FMath::Max(Way, Capsule(P, FVector2D(735.f, -250.f), FVector2D(735.f, 1250.f), 70.f)); Way = FMath::Max(Way, 260.f - static_cast<float>((P - FireAt).Size()));
+        Way = FMath::Max3(Way, TrailOpen(P, 50.f), Capsule(P, FVector2D(560.f, -860.f), FVector2D(820.f, -400.f), 105.f));   // the trail's trodden earth; the drive's spur to the craft's driver side
         const float Moss = Smooth(150.f, -60.f, Op) * .85f + .34f * (.5f + .5f * FMath::Sin(Xx * .0071f + 2.f) * FMath::Sin(Yy * .0063f)), T = Smooth(-40.f, 60.f, Way);
         // how far from the drive's middle, and to which side: it crosses the coarse grid truly, and the material draws the moss strip between the ruts
         float Mid = 999.f;
@@ -214,8 +233,14 @@ void ACabinSetting::BuildWoods()
     const FVector2D Dr[] = {FVector2D(875.f, -1780.f), FVector2D(790.f, -1400.f), FVector2D(600.f, -900.f), FVector2D(400.f, -540.f)};
     for (int32 K = 0; K < 3; ++K) for (const float Sd : {-1.f, 1.f}) for (float U = 30.f; U < (Dr[K + 1] - Dr[K]).Size(); U += R.FRandRange(44.f, 70.f))
     {
-        const FVector2D D = (Dr[K + 1] - Dr[K]).GetSafeNormal(), P = Dr[K] + D * U + FVector2D(-D.Y, D.X) * Sd * R.FRandRange(152.f, 188.f); if (FVector2D::Distance(P, FirAt) < 190.f || (K == 2 && U > 300.f)) continue;
+        const FVector2D D = (Dr[K + 1] - Dr[K]).GetSafeNormal(), P = Dr[K] + D * U + FVector2D(-D.Y, D.X) * Sd * R.FRandRange(152.f, 188.f); if (FVector2D::Distance(P, DriveHead) < 190.f || (K == 2 && U > 300.f)) continue;
         const float V = R.FRand(); Plant(V < .26f ? TEXT("SM_CabinFernDead") : V < .7f ? TEXT("SM_CabinSalal") : V < .95f ? TEXT("SM_CabinHuckle0") : TEXT("SM_CabinRhodo"), OnGround(static_cast<float>(P.X), static_cast<float>(P.Y), -3.f), R.FRandRange(0.f, 360.f), R.FRandRange(.5f, .78f));
+    }
+    // the trail's two sides (the user's video): salal, Oregon-grape-like huckleberry and sword fern crowding in, leaning over it
+    for (int32 K = 0; K + 1 < UE_ARRAY_COUNT(Trail); ++K) for (const float Sd : {-1.f, 1.f}) for (float U = 40.f; U < (Trail[K + 1] - Trail[K]).Size(); U += R.FRandRange(36.f, 58.f))
+    {
+        const FVector2D D = (Trail[K + 1] - Trail[K]).GetSafeNormal(), P = Trail[K] + D * U + FVector2D(-D.Y, D.X) * Sd * R.FRandRange(84.f, 128.f); if (FVector2D::Distance(P, FirAt) < 260.f) continue;
+        const float V = R.FRand(); Plant(V < .2f ? TEXT("SM_CabinSwordFern0") : V < .62f ? TEXT("SM_CabinSalal") : TEXT("SM_CabinHuckle0"), OnGround(static_cast<float>(P.X), static_cast<float>(P.Y), -3.f), R.FRandRange(0.f, 360.f), R.FRandRange(.62f, .95f));
     }
     // the photographs' own: rhododendrons and salal along the front rails and under the bay's window
     struct FBush { float X, Y, Sc; const TCHAR* M; }; const TCHAR* const Rh = TEXT("SM_CabinRhodo"); const TCHAR* const Sa = TEXT("SM_CabinSalal");
@@ -223,7 +248,7 @@ void ACabinSetting::BuildWoods()
         Plant(B.M, OnGround(B.X, B.Y, -3.f), B.X * 3.f, B.Sc);
     for (const FVector& B : {FVector(690.f, 60.f, .8f), FVector(655.f, 250.f, .55f), FVector(20.f, -250.f, .9f), FVector(520.f, -180.f, .8f), FVector(-95.f, 250.f, .8f), FVector(-100.f, 880.f, .75f), FVector(640.f, 1130.f, .7f)}) Plant(TEXT("SM_CabinSwordFern0"), OnGround(B.X, B.Y, -2.f), B.Y, B.Z);
     // fallen timber in the forest, cones and the odd windfall on the open ground
-    for (const FVector& L : {FVector(1500.f, -900.f, 20.f), FVector(1350.f, 620.f, 75.f), FVector(1700.f, 1500.f, -30.f), FVector(1250.f, -1650.f, 110.f), FVector(-120.f, -1250.f, 80.f), FVector(1010.f, -700.f, 62.f), FVector(1130.f, 1950.f, 100.f), FVector(-230.f, 2050.f, 120.f)}) { Place(L.X > 1400.f ? TEXT("SM_CabinWindfall0") : TEXT("SM_CabinWindfall1"), OnGround(L.X, L.Y, -6.f), 90.f - L.Z, 1.f, true); Plant(TEXT("SM_CabinSalal"), OnGround(L.X + 60.f, L.Y + 60.f, -4.f), L.Y, .8f); }
+    for (const FVector& L : {FVector(1900.f, -620.f, 20.f), FVector(1350.f, 620.f, 75.f), FVector(1700.f, 1500.f, -30.f), FVector(1250.f, -1650.f, 110.f), FVector(-120.f, -1250.f, 80.f), FVector(1010.f, -700.f, 62.f), FVector(1130.f, 1950.f, 100.f), FVector(-230.f, 2050.f, 120.f)}) { Place(L.X > 1400.f ? TEXT("SM_CabinWindfall0") : TEXT("SM_CabinWindfall1"), OnGround(L.X, L.Y, -6.f), 90.f - L.Z, 1.f, true); Plant(TEXT("SM_CabinSalal"), OnGround(L.X + 60.f, L.Y + 60.f, -4.f), L.Y, .8f); }
     for (int32 K = 0, N = 0; K < 900 && N < 170; ++K) { const float X = R.FRandRange(-250.f, 1300.f), Y = R.FRandRange(-2000.f, 2300.f); if (Open(X, Y) < -60.f || (X > -40.f && X < 660.f && Y > -230.f && Y < 1060.f) || Land(X, Y) < 30.f) continue; Plant(TEXT("SM_CabinCone"), OnGround(X, Y, .6f), R.FRandRange(0.f, 360.f), R.FRandRange(.8f, 1.5f)); ++N; }
     Turn(Trunk); if (auto* C = Emit(TEXT("CabinTrunkBlock"), Trunk, TEXT("M_CabinBark"), true, false)) C->SetVisibility(false);
 }
@@ -295,8 +320,8 @@ void ACabinSetting::BuildYard(FMapSurf& S, FMapSurf& Look)
 
 void ACabinSetting::BuildMushrooms(FMapSurf& S)
 {
-    // the map's ring of lights: down the forest's edge, and down the cabin's side
-    const FVector2D At[] = {{1010.f, 60.f}, {880.f, 180.f}, {868.f, 560.f}, {872.f, 930.f}, {850.f, 1230.f}, {560.f, -165.f}, {668.f, 95.f}, {640.f, 300.f}, {722.f, 730.f}, {660.f, 1015.f}}; const FColor Stem = CK(KPaint, .5f, .48f, .42f);
+    // the map's ring of lights: down the forest's edge, and down the cabin's side; a few on down the trail into the woods
+    const FVector2D At[] = {{1010.f, 60.f}, {880.f, 180.f}, {868.f, 560.f}, {872.f, 930.f}, {850.f, 1230.f}, {560.f, -165.f}, {668.f, 95.f}, {640.f, 300.f}, {722.f, 730.f}, {660.f, 1015.f}, {1392.f, -365.f}, {1545.f, -640.f}, {1668.f, -905.f}}; const FColor Stem = CK(KPaint, .5f, .48f, .42f);
     UMaterialInterface* Glow = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Cabin/M_CabinGlow.M_CabinGlow"));
     for (int32 I = 0; I < UE_ARRAY_COUNT(At); ++I)
     {

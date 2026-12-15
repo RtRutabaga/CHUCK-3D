@@ -42,12 +42,15 @@ modeling brief's estimates (6.1 m wide, 9.9 m long) agree. `CabinKit.h` (`Cabin:
 
 Cabin frame: X from the closed side to the forest side, Y front to rear, Z up from the porch floor.
 
-- The old Douglas fir he walks out of stands at the head of the drive, 19 m in front. The 2D game has him emerge from a fir.
+- The old Douglas fir he walks out of stands at the foot of the forest trail (2026-12-15, the user's video and words): down the
+  hillside behind and beside the craft, 3 m below the yard. The trail climbs from it through salal and sword fern to the craft's
+  passenger side; the dirt-and-moss drive runs on the craft's driver side, out to the road as before. The 2D game has him emerge
+  from a fir.
 - The woods: about half Douglas fir, a third western hemlock (most of the young trees too), the rest western white pine; salal and
   evergreen huckleberry below, a few sword ferns, rhododendron only by the cabin as in the photographs. Moss up the trunks, beard
   moss on the limbs, green windfalls and old stumps with huckleberry growing out of them; the trodden ground stays bare.
 - Forest along the +X side with colour-changing solar mushroom lights along its edge and the cabin's side.
-- The craft from the map stands off the porch's +X corner, dark.
+- The craft stands where the user's silver SUV parks, off the porch's +X corner, facing the cabin, dark.
 - The fire, its log benches and the turf strip are behind the rear steps; the clearing is about 12 m across.
 - The firewood shed straddles the **Astral's line**, which runs close along the closed side.
 - The forest breaks off into the Astral about 30 m out. No hidden walls.
@@ -97,4 +100,10 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
   gas can right of the steps; lumber on stickers, a plywood stack, tyres, a ladder, firewood rounds, buckets, block and a blue tarp under
   the house; a hidden wall just inside the edge (`BuildUnder`, CabinBuild.cpp). Test: walked at it from five sides, kept out each time;
   stills `Under*`
+- [x] December 15 (the user): the wood floor runs to the breakfast counter's couch-side edge, the carpet starting on that line beside
+  the tiles; the start moved to the forest trail (above); scale checked (below)
 - [ ] The user's further corrections (they look at home); then the activation, when they have described it
+
+**Scale check (December 15).** The doors are 203 cm (80 in, US standard) against a 180 cm human NPC, the real ratio; the plate (230),
+counter (88), couch and stools are standard sizes; the plan was counted from 8 in siding grooves (20 x 32 ft) and is now grown 12%
+past that. Nothing calls for a bigger cabin, so it was left as it is; the evidence points slightly smaller, which waits for the user.

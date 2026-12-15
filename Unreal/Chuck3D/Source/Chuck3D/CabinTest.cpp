@@ -1,5 +1,5 @@
 // -ChuckChultTest -ChuckCabinTest (Claude, 2026-12-13; docs/regions/CABIN.md): walks in from the city's torn end through the old
-// fir, then on his own feet up the drive, through the front door, round the room and the kitchen, out at the back and down to
+// fir, then on his own feet up the trail from the fir's foot past the craft (2026-12-15), through the front door, round the room and the kitchen, out at the back and down to
 // the fire; each menu spot stands him on the ground and is its own respawn; a fall off the Astral's side brings him back.
 #include "CabinSetting.h"
 #include "CabinKit.h"
@@ -51,7 +51,8 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (W->Phase == 2)   // the way through the place, point to point
         {
             struct FWay { float X, Y, Z; const TCHAR* Name; };
-            static const FWay Way[] = {{900.f, -1700.f, 0, TEXT("OutOfFir")}, {790.f, -1400.f, 0, TEXT("Drive")}, {600.f, -900.f, 0, TEXT("DriveBend")}, {320.f, -420.f, 0, TEXT("Yard")}, {305.f, -215.f, 0, TEXT("FrontSteps")}, {305.f, 90.f, 0, TEXT("FrontPorch")}, {300.f, 330.f, 0, TEXT("Room")},
+            static const FWay Way[] = {{1648.f, -1150.f, 0, TEXT("OutOfFir")}, {1640.f, -1000.f, 0, TEXT("TrailFoot")}, {1545.f, -790.f, 0, TEXT("TrailClimb")}, {1405.f, -540.f, 0, TEXT("TrailUp")}, {1300.f, -300.f, 0, TEXT("TrailTop")},
+                {1230.f, -60.f, 0, TEXT("CraftSide")}, {760.f, -120.f, 0, TEXT("PastCraft")}, {320.f, -420.f, 0, TEXT("Yard")}, {305.f, -215.f, 0, TEXT("FrontSteps")}, {305.f, 90.f, 0, TEXT("FrontPorch")}, {300.f, 330.f, 0, TEXT("Room")},
                 {285.f, 418.f, 0, TEXT("PastBench")}, {200.f, 428.f, 0, TEXT("Stove")}, {320.f, 440.f, 0, TEXT("ByPartition")}, {340.f, 600.f, 0, TEXT("KitchenWay")}, {470.f, 600.f, 0, TEXT("Kitchen")}, {345.f, 600.f, 0, TEXT("ByCorner")}, {322.f, 636.f, 0, TEXT("CornerMouth")}, {290.f, 668.f, 0, TEXT("CornerIn")}, {262.f, 676.f, 0, TEXT("ShutDoors")}, {290.f, 668.f, 0, TEXT("CornerTurn")}, {322.f, 636.f, 0, TEXT("CornerOut")}, {345.f, 598.f, 0, TEXT("PastLeaf")}, {381.f, 655.f, 0, TEXT("RearDoor")}, {356.f, 850.f, 0, TEXT("RearPorch")}, {393.f, 1120.f, 0, TEXT("RearSteps")}, {330.f, 1600.f, 0, TEXT("Fire")}, {120.f, 1520.f, 0, TEXT("Shed")}, {735.f, 1180.f, 0, TEXT("Side")}, {765.f, 300.f, 0, TEXT("SidePath")}, {760.f, -330.f, 0, TEXT("Craft")}};
             if (W->Step >= UE_ARRAY_COUNT(Way)) { Chuck->SetTestHoldWorld(FVector::ZeroVector); W->Fps = W->Frames / FMath::Max(.1f, static_cast<float>(Now - W->Began)); Next(3); return; }
             const FWay& P = Way[W->Step]; const FVector2D D(P.X - L.X, P.Y - L.Y); const bool bIndoors = P.Y > 240.f && P.Y < 740.f && P.X < 600.f;
