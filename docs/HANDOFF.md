@@ -7,7 +7,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
 - **Cabin trail start (December 15, Claude):** he comes out of the fir at the foot of a forest trail and climbs 3 m to the craft (where
-  the user's SUV parks); the floor line at the counter; scale checked, unchanged. Editor test passes; packaging follows.
+  the user's SUV parks); the floor line at the counter; scale checked, unchanged. Verified (71 steps) and promoted as CabinTrail.
 - **Tracks, city fixes, bigger cabin (December 14 evening, Claude):** the user's tower and cabin tracks play (awakened one imported
   for the activation); city window sparkle fixed; D6 keeps the day track, its T-rex stays at its kill, floating Astral blocks kill;
   the cabin 12% longer and wider, a rowboat and junk under it. Verified (71 steps) and promoted as CabinGrown (9bd4be66).

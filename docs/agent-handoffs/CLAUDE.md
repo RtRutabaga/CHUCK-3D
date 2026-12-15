@@ -13,6 +13,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   CraftDrive. Scale: no change (see CABIN.md "Scale check").
 - **Validation (editor):** cabin test 0 failures, 31 places, through the fir onto the trail at z -440, up to -140 at the top,
   6 spots, under_kept_out=5, 49.9 fps; 72 stills. Not played by hand. TrailMid's still looks into a bush.
+- **Package:** c27498ba VERIFIED_ALL, 71 steps (retried once each, all unrelated to the cabin: playtest-ShipArrival, feyLife's
+  maze_mound_no_hedge, cityTour's ladder timing), log `Local/verify-package-20261215-085618.log`; promoted as **CabinTrail**.
 
 ## December 14 (evening) — tracks for the tower and the cabin, the city's windows, D6, a bigger cabin and what is under it (Claude)
 
