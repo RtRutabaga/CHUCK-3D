@@ -785,5 +785,5 @@ Only the night city stands yet, so the sewer and day tracks are imported and wir
   62 there). Package step `cityCarnage` checks it.
 - **The T-rex** stays at its kill and never goes after him (`ChultTRex.cpp`, city feeder). The test stands him 10 m in front of it
   and checks it stays.
-- **Floating Astral blocks** (the sky blocks over D6 and the four holding up the overpass's adrift slabs) are fall hazards: his body
+- **Floating Astral blocks** (the seven hanging over D6's road and the four holding up the overpass's adrift slabs) are fall hazards: his body
   in one is an Astral death, back at the place's spot (`CityFloatingAstralSwallows`). The test drops him into one over the road.

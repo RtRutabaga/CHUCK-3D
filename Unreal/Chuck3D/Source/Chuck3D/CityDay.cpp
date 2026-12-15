@@ -1253,10 +1253,12 @@ void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
     // (2026-12-13, the user: "I want all of the sky astral blocks to have it") each with the oil veil standing up off its top
     // edge and hanging from its bottom one
     int32 SkyBlocks = 0;
-    auto SkyBlock = [&](const FVector& C, const FVector& H, float Yaw)
+    auto SkyBlock = [&](const FVector& C, const FVector& H, float Yaw, bool bFloating = false)
     {
         Astral.Box(C, H, Yaw, DayAstral);
-        CityAddFloatingAstral(C, H, Yaw);   // (2026-12-14, the user) a fall hazard: into it is into the Astral
+        // (2026-12-14, the user) the floating ones are a fall hazard: into one is into the Astral. Only those hanging over the road;
+        // the ones smashed into the fronts and towers stand in climbable walls (the package's D4 ladder route ran into one)
+        if (bFloating) CityAddFloatingAstral(C, H, Yaw);
         const FQuat Q(FRotator(0.f, Yaw, 0.f));
         for (const float Sz : {1.f, -1.f})
         {
@@ -1278,7 +1280,7 @@ void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
         SkyBlock(D(X, bNorth ? NY1 + R.FRandRange(-80.f, 150.f) : SY0 - R.FRandRange(-80.f, 150.f), Z), FVector(R.FRandRange(90.f, 220.f), R.FRandRange(90.f, 220.f), R.FRandRange(90.f, 200.f)), R.FRandRange(0.f, 40.f));
     }
     for (int32 I = 0; I < 7; ++I)
-        SkyBlock(D(R.FRandRange(D6X0 + 1500.f, D6X1 - 500.f), R.FRandRange(D6RoadY0 + 200.f, D6RoadY1 - 200.f), R.FRandRange(700.f, 1600.f)), FVector(R.FRandRange(70.f, 140.f), R.FRandRange(70.f, 140.f), R.FRandRange(60.f, 120.f)), R.FRandRange(0.f, 90.f));
+        SkyBlock(D(R.FRandRange(D6X0 + 1500.f, D6X1 - 500.f), R.FRandRange(D6RoadY0 + 200.f, D6RoadY1 - 200.f), R.FRandRange(700.f, 1600.f)), FVector(R.FRandRange(70.f, 140.f), R.FRandRange(70.f, 140.f), R.FRandRange(60.f, 120.f)), R.FRandRange(0.f, 90.f), true);
 
     // ---- Chult come up through the street: the asphalt heaved up in slabs round a mound of its red-brown ground, with its
     // ferns, mossy rocks and a tree (Chult's own meshes and its cliff material)

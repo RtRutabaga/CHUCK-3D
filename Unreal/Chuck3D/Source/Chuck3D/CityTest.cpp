@@ -2324,7 +2324,7 @@ void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (Now - W->AstralAt < 4.0) return;   // (back from the Astral)
                 const bool bRoofSafe = !CityFloatingAstralSwallows(D(D6X0 + 1000.f, 12500.f, D6LandH + Half + 5.f), Half);
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_FLOATING_ASTRAL blocks=%d died=%d roof_safe=%d"), Blocks, Died, bRoofSafe);
-                W->Failures += Blocks < 40 || Died < 1 || !bRoofSafe; W->bAstralDone = true; return;
+                W->Failures += Blocks < 11 || Died < 1 || !bRoofSafe; W->bAstralDone = true; return;
             }
             Chuck->SetActorLocation(D(D6X0 + 1000.f, 12500.f, D6LandH + Half + 5.f), false, nullptr, ETeleportType::TeleportPhysics);
             W->Phase = 1; W->StepAt = Now; return;
