@@ -2,7 +2,7 @@
 
 UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" -unattended -nosplash -NoLiveCoding
 (first: Tools/make_cabin_leaves.py and Tools/build_cabin_kit.py). CHUCK_CABIN_ONLY=M_CabinSurface[,...] rebuilds only those
-materials; CHUCK_CABIN_MESHES=0 skips the kit.
+materials; CHUCK_CABIN_MESHES=0 skips the kit, CHUCK_CABIN_MESH_ONLY=SM_CabinOldFir[,...] imports only those.
 
   M_CabinSurface  opaque: everything built in CabinBuild.cpp and CabinRoom.cpp. Vertex alpha picks the surface, kind =
                   round((A*255-10)/17), vertex RGB tints it, UVs are metres with V along the grain:
@@ -14,7 +14,7 @@ materials; CHUCK_CABIN_MESHES=0 skips the kit.
                     5 carpet                                                 13 metal, worn
                     6 laminate floor planks                                  14 artificial turf
                     7 speckled counter laminate
-  M_CabinBark     Douglas fir bark (the CC0 tree_bark_03 photo, greyed), vertex R moss, B burnt.
+  M_CabinBark     Douglas fir bark (the CC0 tree_bark_03 photo, greyed), vertex R moss, B burnt, A under 1 lichen, under .3 raw wood.
   M_CabinNeedle, M_CabinLeaves   two-sided foliage on the painted leaves; vertex R shade, B up the leaf (the wind).
   M_CabinGround   red-brown needle litter (the CC0 forest_ground_04 photo); vertex R moss, G trodden.
   M_CabinSky      unlit dome: a clear moonless night, the Milky Way, stars that do not shimmer.
@@ -172,6 +172,8 @@ BARK = NOISE + r'''
 float2 q=UV*float2(.55,.5);float3 d=Texture2DSample(D,DSampler,q).rgb;float l=dot(d,float3(.3,.55,.15));
 float3 c=lerp(float3(l,l,l),d,.45)*float3(.62,.52,.46)*lerp(.75,1.2,VC.g);
 float m=smoothstep(.42,.74,VC.r*.75+F.B(P.xy/21.+P.z/34.)*.5)*(1.-VC.b);c=lerp(c,lerp(float3(.075,.095,.018),float3(.15,.165,.032),F.N(P.xy/13.+P.z/17.))*lerp(.5,1.35,F.N(P.xy/1.9+P.z/2.3)),m*.94);
+float li=saturate((1.-VA)*1.67)*smoothstep(.5,.62,F.N(P.xy/6.+P.z/4.5)*.7+F.N(P.xy/1.7+P.z/1.3)*.3+.2*saturate((1.-VA)*1.67))*(1.-m);c=lerp(c,float3(.4,.43,.38)*lerp(.75,1.15,F.N(P.xy/2.3+P.z/1.9)),li*.9);
+float wd=smoothstep(.32,.18,VA);c=lerp(c,float3(.4,.15,.06)*lerp(.7,1.25,F.N(P.xy/1.3+P.z/1.1)),wd);
 c=lerp(c,float3(.006,.005,.005),smoothstep(.1,.9,VC.b));Rough=.93;
 float3 n=Texture2DSample(Nm,NmSampler,q).rgb;n.xy=n.xy*2.-1.;n.z=sqrt(saturate(1.-dot(n.xy,n.xy)));Nor=normalize(float3(n.xy*1.3*(1.-m*.6),n.z));
 return c;
@@ -180,7 +182,7 @@ return c;
 
 def bark(m):
     m.set_editor_property('used_with_instanced_static_meshes', True)
-    c = custom(m, BARK, {'UV': uv(m), 'VC': vc(m), 'P': wp(m), 'D': tobj(m, f'{NATURE}/T_tree_bark_03_diff_2k'), 'Nm': tobj(m, f'{NATURE}/T_tree_bark_03_nor_dx_2k', ST.SAMPLERTYPE_NORMAL)}, extra=[('Rough', F1), ('Nor', F3)])
+    v = vc(m); c = custom(m, BARK, {'UV': uv(m), 'VC': v, 'VA': (v, 'A'), 'P': wp(m), 'D': tobj(m, f'{NATURE}/T_tree_bark_03_diff_2k'), 'Nm': tobj(m, f'{NATURE}/T_tree_bark_03_nor_dx_2k', ST.SAMPLERTYPE_NORMAL)}, extra=[('Rough', F1), ('Nor', F3)])
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'Nor'); out(const(m, .2), P.MP_SPECULAR)
 
 
@@ -289,8 +291,10 @@ for name, fn in (('M_CabinSurface', surface), ('M_CabinBark', bark), ('M_CabinNe
 
 if os.environ.get('CHUCK_CABIN_MESHES', '1') != '0':
     SLOTS = {'CabinBark': 'M_CabinBark', 'CabinNeedle': 'M_CabinNeedle', 'CabinLeaves': 'M_CabinLeaves', 'CabinSurface': 'M_CabinSurface'}
+    MESH_ONLY = [n.strip() for n in os.environ.get('CHUCK_CABIN_MESH_ONLY', '').split(',') if n.strip()]
     for rec in json.loads((SRC / 'Derived/manifest.json').read_text(encoding='utf-8'))['assets']:
         file = SRC / 'Derived' / rec['file']
+        if MESH_ONLY and file.stem not in MESH_ONLY: continue
         if hashlib.sha256(file.read_bytes()).hexdigest().upper() != rec['sha256']: raise RuntimeError(file.name + ' hash')
         t = unreal.AssetImportTask(); t.filename = str(file); t.destination_path = DEST; t.destination_name = file.stem; t.automated = True; t.replace_existing = True; t.save = False
         o = unreal.FbxImportUI(); o.import_mesh = True; o.import_as_skeletal = False; o.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH; o.automated_import_should_detect_type = False; o.import_materials = False; o.import_textures = False
@@ -298,6 +302,6 @@ if os.environ.get('CHUCK_CABIN_MESHES', '1') != '0':
         t.options = o; TOOLS.import_asset_tasks([t]); mesh = unreal.load_asset(f'{DEST}/{file.stem}')
         if not mesh: raise RuntimeError('Import failed: ' + file.stem)
         for i, slot in enumerate(mesh.static_materials): mesh.set_material(i, unreal.load_asset(f'{DEST}/{SLOTS[str(slot.material_slot_name).split(".")[0]]}'))
-        if file.stem in ('SM_CabinGiantCollision', 'SM_CabinLog', 'SM_CabinWindfall0', 'SM_CabinWindfall1', 'SM_CabinOldStump', 'SM_CabinStump', 'SM_CabinSaucer'): mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        if file.stem in ('SM_CabinGiantCollision', 'SM_CabinOldFirCollision', 'SM_CabinLog', 'SM_CabinWindfall0', 'SM_CabinWindfall1', 'SM_CabinOldStump', 'SM_CabinStump', 'SM_CabinSaucer'): mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         ASSETS.save_loaded_asset(mesh, only_if_is_dirty=False); unreal.log(f'CHUCK_CABIN_MESH {file.stem} triangles={rec["triangles"]}')
 unreal.log('CHUCK_CABIN_ASSETS done')

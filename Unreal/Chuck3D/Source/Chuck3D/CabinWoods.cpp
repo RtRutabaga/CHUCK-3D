@@ -21,6 +21,10 @@ namespace
     // parks, facing the cabin: the drive on its -X side, the trail coming up out of the woods on its +X side. The old fir he walks
     // out of stands at the trail's foot, down the hillside behind and beside the craft; the drive keeps its course out to the road.
     const FVector2D DriveHead(900.f, -1900.f), FirAt(1650.f, -1350.f), TrailTop(1290.f, -290.f);
+    // (2026-12-15, the user: "This Douglas fir tree on the drivers side of the suv at the start of the trail is a very special tree, try
+    // to match its shape and moss and lichen as closely as possible") It stands a couple of metres behind the craft on its drive
+    // side, where the trail comes out; its moss side faces away from the craft, as in their photographs.
+    const FVector2D SpecialAt(1170.f, -560.f);
     const FVector2D Trail[] = {FirAt, FVector2D(1640.f, -1060.f), FVector2D(1545.f, -790.f), FVector2D(1405.f, -540.f), TrailTop};
     constexpr float FirDrop = 300.f;   // how far below the craft's ground the trail's foot lies (the video: a steady climb of a few metres)
     const FVector2D ShedLo(-400.f, 1480.f), ShedHi(-110.f, 1800.f);
@@ -195,6 +199,11 @@ void ACabinSetting::BuildWoods()
     auto Fir = [&](float X, float Y, int32 Kind, float Sc, float Yaw) { const FVector P = OnGround(X, Y, -6.f); Plant(*FString::Printf(TEXT("SM_CabinFir%d"), Kind), P, Yaw, Sc, R.FRandRange(-1.6f, 1.6f)); const float Rs[] = {27.f, 22.f, 33.f}; Stem(P, Rs[Kind] * Sc, 700.f); Put.Add(FVector(X, Y, 150.f)); ++Trees; };
     const FVector Old = CabinFir(); Put.Add(FVector(Old.X, Old.Y, 260.f));
     Place(TEXT("SM_CabinGiant"), Old, 90.f, 1.f, false); if (auto* C = Place(TEXT("SM_CabinGiantCollision"), Old, 90.f, 1.f, true)) C->SetVisibility(false);
+    {   // the special fir (its own stream, so the rest of the woods keeps its draw); salal close round its foot, the dirt bare on the craft's side
+        FRandomStream Rs(1215); const FVector P = OnGround(SpecialAt.X, SpecialAt.Y, -6.f); const FVector2D Away = (SpecialAt - CraftAt).GetSafeNormal(); const float Yaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Away.X, Away.Y)));
+        Place(TEXT("SM_CabinOldFir"), P, Yaw, 1.f, false); if (auto* C = Place(TEXT("SM_CabinOldFirCollision"), P, Yaw, 1.f, true)) C->SetVisibility(false); Put.Add(FVector(SpecialAt.X, SpecialAt.Y, 240.f)); ++Trees;
+        for (int32 K = 0; K < 9; ++K) { const float A = static_cast<float>(FMath::Atan2(Away.Y, Away.X)) + (K - 4) * .5f + Rs.FRandRange(-.15f, .15f), D = Rs.FRandRange(70.f, 120.f); const FVector2D Q = SpecialAt + FVector2D(FMath::Cos(A), FMath::Sin(A)) * D; Plant(K % 4 == 2 ? TEXT("SM_CabinSwordFern0") : TEXT("SM_CabinSalal"), OnGround(Q.X, Q.Y, -3.f), Rs.FRandRange(0.f, 360.f), Rs.FRandRange(.7f, 1.f)); }
+    }
     Fir(LineTree0.X, LineTree0.Y, 0, 1.f, 40.f); Fir(LineTree1.X, LineTree1.Y, 2, .95f, 10.f);
     // the trunks: standing close along every edge of the open ground, thinning out deeper in
     for (int32 K = 0; K < 9000 && Trees < 190; ++K)

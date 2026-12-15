@@ -2,6 +2,17 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 15 (afternoon) — the user's special Douglas fir (Claude)
+
+- **Asked:** the Douglas fir on the SUV's driver side at the trail's start, matched as closely as possible in shape, moss and lichen
+  to their fifteen photographs of it (private, not committed).
+- **Done:** `oldfir` + `SM_CabinOldFir`/`SM_CabinOldFirCollision` (build_cabin_kit.py; `CHUCK_CABIN_KIT_ONLY` rebuilds named meshes
+  and merges the manifest); `M_CabinBark` reads vertex A (lichen, raw wood; `CHUCK_CABIN_MESH_ONLY` imports named meshes);
+  `CabinWoods.cpp` places it at (1170, -560), its moss face away from the craft, salal and a fern round it; shots `OldFir*`.
+- **Validation (editor):** cabin test 0 failures (31 places, 6 spots, 50.0 fps, under_kept_out=5); lit and unlit stills
+  `Local/shots/shots-oldfir*` compared with the photographs. Not played by hand. Flaws: the bark is the shared bark texture, paler and
+  finer than its real deep plates; the lean is gentle; lichen shows as soft streaks on one face in unlit view.
+
 ## December 15 — the cabin's floor line, scale check, start on the forest trail (Claude)
 
 - **Asked:** wood floor to the counter's couch-side edge, carpet from that line beside the tiles; check the scale against US doors,

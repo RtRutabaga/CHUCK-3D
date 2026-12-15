@@ -50,6 +50,11 @@ Cabin frame: X from the closed side to the forest side, Y front to rear, Z up fr
   evergreen huckleberry below, a few sword ferns, rhododendron only by the cabin as in the photographs. Moss up the trunks, beard
   moss on the limbs, green windfalls and old stumps with huckleberry growing out of them; the trodden ground stays bare.
 - Forest along the +X side with colour-changing solar mushroom lights along its edge and the cabin's side.
+- The user's special Douglas fir (2026-12-15, their photographs from all round it) stands by the craft's driver side where the trail
+  comes out, about 3 m from it (`SM_CabinOldFir`, its own generator `oldfir` in build_cabin_kit.py): about a metre through, a flared
+  foot and a gentle lean low down, furrowed plates in a slight spiral with grey-white lichen, a curtain of stringy moss in clumps
+  from 1.5 to 6 m on the side away from the craft, a band of cushion moss up that side's foot beside a small raw wound, a dark seam
+  higher up, mossy dead limbs, the crown high above; salal and a sword fern round its foot. Bark vertex A: lichen and raw wood.
 - The craft stands where the user's silver SUV parks, off the porch's +X corner, facing the cabin, dark.
 - The fire, its log benches and the turf strip are behind the rear steps; the clearing is about 12 m across.
 - The firewood shed straddles the **Astral's line**, which runs close along the closed side.
@@ -102,6 +107,7 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
   stills `Under*`
 - [x] December 15 (the user): the wood floor runs to the breakfast counter's couch-side edge, the carpet starting on that line beside
   the tiles; the start moved to the forest trail (above); scale checked (below)
+- [x] December 15 (the user): their special Douglas fir by the craft, from their photographs (above); stills `OldFir*`
 - [ ] The user's further corrections (they look at home); then the activation, when they have described it
 
 **Scale check (December 15).** The doors are 203 cm (80 in, US standard) against a 180 cm human NPC, the real ratio; the plate (230),

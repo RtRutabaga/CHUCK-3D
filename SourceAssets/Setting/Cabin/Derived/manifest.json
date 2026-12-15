@@ -455,6 +455,33 @@
     "CabinSurface"
    ],
    "sha256": "59BAD823CF80BB76199D5D02E99AA7E939E23C6D76E2155002C932A9E730A19E"
+  },
+  {
+   "file": "SM_CabinOldFirCollision.fbx",
+   "triangles": 2232,
+   "dimensions_cm": [
+    165.8,
+    166.4,
+    1330.0
+   ],
+   "slots": [
+    "CabinBark"
+   ],
+   "sha256": "75ADDF28DF8D4E00FFC0AF8F94A3D743BC9EEDF0F683C9FDF02BB123DB6C8ACF"
+  },
+  {
+   "file": "SM_CabinOldFir.fbx",
+   "triangles": 17860,
+   "dimensions_cm": [
+    1077.6,
+    1036.6,
+    4232.2
+   ],
+   "slots": [
+    "CabinBark",
+    "CabinNeedle"
+   ],
+   "sha256": "264F9E1C3FADED4DAB4B177BB75495FB0CF9448030AA11EAA373951907D5B640"
   }
  ]
 }

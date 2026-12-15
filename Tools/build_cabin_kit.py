@@ -238,6 +238,62 @@ def giant(k, solid, stub=0.):
         t = (z / h - .34) / .66; bough(k, rng, UP * z, a, (520 * (1 - t) ** .8 * (.6 + .4 * smooth(0, .2, t)) + 50) * rng.uniform(.75, 1.15), .1 + .2 * t, .72 + .4 * t, 8 * (1 - .7 * t), mossy=.9 * (1 - t) ** 2); a += 2.399; z += lerp(58, 30, t)
 
 
+def angd(a, b): return math.atan2(math.sin(a - b), math.cos(a - b))
+
+
+def oldfir(k, solid=False):
+    """The user's special Douglas fir at the trail's mouth by the craft (2026-12-15, their photographs from all round it): about a
+    metre through, its foot flared, a gentle dog-leg lean low down; thick furrowed plates in a slight spiral, grey-white lichen
+    blotches; a curtain of stringy yellow-green moss hanging round its moss side (local +X) from 1.5 to 6 m, deep cushion moss up
+    its foot there beside a small fresh wound; a dark seam up one face; mossy dead limbs, then a crown high up.
+    Vertex A on the bark: 1 bare, down to .4 lichen, under .3 raw wood. solid: the trunk alone, plain, for blocking."""
+    rng = random.Random(1215); h = 4300.; sides = 24 if solid else 64; WOUND, SEAM = .95, 2.55
+    centre = lambda z: Vector((24 * smooth(0, 650, max(z, 0)) + .005 * max(z, 0) - 10 * smooth(700, 1700, z), 9 * math.sin(max(z, 0) / 800.), z))
+
+    def rad(z, a):
+        zz = max(z, 0.); r = 52 * (1 - .86 * zz / h) * (1 + .5 * math.exp(-zz / 75.) * (1 + .35 * math.cos(3 * a + .7)) + .1 * math.exp(-zz / 320.))
+        if solid: return r - 2
+        ph = a * 11 + zz * .0016 + .55 * math.sin(zz * .006 + a * 3) + .3 * math.sin(zz * .017 - a * 5)   # plates between furrows, in a slight spiral
+        r += 4.6 * (.6 + .4 * math.sin(zz * .013 + a * 5)) * smooth(h * .45, 0, zz) * (abs(math.sin(ph)) ** .35 - .8)
+        return r + 7 * smooth(.35, .9, math.cos(a)) * smooth(170, 35, zz) * (.6 + .4 * lumps(math.cos(a) * 300, math.sin(a) * 300, zz * 3, 4))   # the cushion moss
+
+    zs = [-30.] + [float(z) for z in range(0, 300, 15)] + [float(z) for z in range(300, 900, 30)] + [float(z) for z in range(900, 2000, 80)] + [float(z) for z in range(2000, int(h * .97), 220)]
+    if solid: zs = [z for z in zs if z <= 1300]
+    rows = []
+    for z in zs:
+        row = []; c = centre(z)
+        for s in range(sides):
+            a = 2 * math.pi * s / sides; r = rad(z, a); p = c + Vector((math.cos(a) * r, math.sin(a) * r, 0)); zz = max(z, 0.); fm = math.cos(a)   # fm: toward the moss side
+            moss = clamp(1.2 * smooth(-.15, .2, math.sin(a - .55)) * smooth(.45, .85, fm) * smooth(165, 30 + 60 * lumps(a * 90, 0, zz * .7, 3), zz) + .32 * smooth(.2, .9, fm) * smooth(1000, 250, zz) * smooth(60, 160, zz) + .1 * smooth(300, 0, zz) + .18 * lumps(p.x * 3, p.y * 3, z * 1.2, 7) - .06)   # bark under the strands, cushion only at the foot
+            lich = clamp(1.7 * lumps(p.x * 4.3, p.y * 4.3, z * 1.4, 5) - .25) * smooth(1500, 300, zz) * (1 - .75 * moss)
+            seam = math.exp(-(angd(a, SEAM) * r / 5.) ** 2) * smooth(240, 330, zz) * smooth(720, 560, zz)
+            shade = (.4 + .22 * lumps(p.x * 2, p.y * 2, z, 9)) * (1 - .8 * seam); alpha = 1 - .6 * lich
+            w = (angd(a, WOUND) * r / 13.) ** 2 + ((zz - 62) / 17.) ** 2
+            if w < 1: alpha = .1; moss *= w
+            row.append(k.vert(p, (moss, shade, 0., alpha)))
+        rows.append(row)
+    tw = lambda z: max(z, 0) * .0016 / (2 * math.pi) * 3
+    for r in range(len(rows) - 1):
+        for s in range(sides):
+            j = (s + 1) % sides; u0, u1 = s / sides * 3, (s + 1) / sides * 3; z0, z1 = zs[r], zs[r + 1]
+            k.face((rows[r][s], rows[r][j], rows[r + 1][j], rows[r + 1][s]), 0, [(u0 + tw(z0), z0 / 100), (u1 + tw(z0), z0 / 100), (u1 + tw(z1), z1 / 100), (u0 + tw(z1), z1 / 100)])
+    top = k.vert(centre(zs[-1]) + UP * (0 if solid else 20), (.3, .5, 0, 1))
+    for s in range(sides): k.face((rows[-1][s], rows[-1][(s + 1) % sides], top), 0, [(0, 0), (.2, 0), (.1, .3)])
+    if solid: return
+    clumps = [(rng.gauss(0, .6), rng.triangular(160, 880, 330), rng.uniform(.6, 1.4)) for _ in range(34)] + [(rng.uniform(1.4, 4.9), rng.uniform(280, 780), .5) for _ in range(8)]
+    for i in range(420):   # the hanging moss: strands in clumps round the moss side from 1.5 to 6 m (bark between), a few round the back
+        ca, cz, cw = clumps[i % len(clumps)]; far = abs(angd(ca, 0.)) > 1.3; a = ca + rng.gauss(0, .16 * cw); z = cz + rng.gauss(0, 45 * cw)
+        n = Vector((math.cos(a), math.sin(a), 0)); t = Vector((-n.y, n.x, 0)); p = centre(z) + n * (rad(z, a) + rng.uniform(2., 5.)); ln = rng.uniform(22, 70) * (.65 if far else 1.)
+        card(k, p, -UP + n * rng.uniform(.08, .22) + t * rng.uniform(-.1, .1), t, ln, ln * rng.uniform(.25, .45), 1, MOSS, rng.uniform(1.05, 1.5), 0., 2, .05, n, rng.random())
+    for i in range(15):   # dead limbs, mossed and bearded
+        z = rng.uniform(420, 1700); a = rng.uniform(0, 6.283); ln = rng.uniform(40, 210); d = Vector((math.cos(a), math.sin(a), rng.uniform(-.3, .15))); q = centre(z) + d * rad(z, a) * .7
+        tube(k, [q, q + d * ln * .5 - UP * 3, q + d * ln - UP * ln * .16], [4, 2.5, .6], 5, lambda p, t, a_: (.95, .5, 0, 1), 0, cap=False)
+        if ln > 70: beard(k, rng, q + d * ln * rng.uniform(.35, .7) - UP * 3, d, rng.uniform(40, 95))
+    z = 1750.; a = 0.
+    while z < h * .98:
+        t = (z - 1750.) / (h - 1750.); bough(k, rng, centre(z), a, (480 * (1 - t) ** .8 * (.6 + .4 * smooth(0, .2, t)) + 50) * rng.uniform(.75, 1.15), .1 + .2 * t, .72 + .4 * t, 7 * (1 - .7 * t), mossy=.85 * (1 - t) ** 2); a += 2.399; z += lerp(62, 30, t)
+
+
 def bush(k, seed, cell, radius, height, count, size, leaves_flat=False):
     """A bush: woody stems from the foot, leaf cards set over a lumpy dome."""
     rng = random.Random(seed)
@@ -376,7 +432,11 @@ def write(k, name, flip_inner=False):
 TREE = ['CabinBark', 'CabinNeedle']; PLANT = ['CabinBark', 'CabinLeaves']; WOOD = ['CabinBark', 'CabinSurface']; SURF = ['CabinSurface']
 
 
+ONLY = [n.strip() for n in __import__('os').environ.get('CHUCK_CABIN_KIT_ONLY', '').split(',') if n.strip()]   # rebuild only these; the manifest keeps the rest
+
+
 def build(name, slots, fn, *args, **kw):
+    if ONLY and name not in ONLY: return
     k = Kit(slots); fn(k, *args); write(k, name, **kw)
 
 
@@ -387,10 +447,13 @@ build('SM_CabinHemYoung0', TREE, hemlock, 23, 420., 5.5, .05, 130., 0); build('S
 build('SM_CabinPine0', TREE, whitepine, 4, 2850., 24., .36, 300.); build('SM_CabinPine1', TREE, whitepine, 9, 2400., 20., .3, 270.); build('SM_CabinPineYoung0', TREE, whitepine, 17, 560., 7., .08, 140., 0)
 build('SM_CabinWindfall0', TREE, windfall, 3, 560., 27.); build('SM_CabinWindfall1', TREE, windfall, 8, 420., 21.); build('SM_CabinOldStump', ['CabinBark'], oldstump, 4, 44., 112.)
 build('SM_CabinGiant', TREE, giant, False, flip_inner=True); build('SM_CabinGiantCollision', ['CabinBark'], giant, True, flip_inner=True); build('SM_CabinGiantStub', TREE, giant, False, 1640., flip_inner=True)
+build('SM_CabinOldFir', TREE, oldfir); build('SM_CabinOldFirCollision', ['CabinBark'], oldfir, True)
 build('SM_CabinHuckle0', PLANT, bush, 2, HUCKLE, 78., 120., 130, 66.); build('SM_CabinHuckle1', PLANT, bush, 6, HUCKLE, 105., 185., 190, 74.)
 build('SM_CabinSalal', PLANT, bush, 4, SALAL, 75., 70., 80, 58.); build('SM_CabinRhodo', PLANT, bush, 12, RHODO, 120., 215., 190, 46., True)
 build('SM_CabinSwordFern0', PLANT, swordfern, 1); build('SM_CabinSwordFern1', PLANT, swordfern, 5)
 build('SM_CabinLog', WOOD, log, 200., 17., 1.); build('SM_CabinStump', WOOD, log, 42., 21., 3., True)
 for i in range(3): build(f'SM_CabinSplit{i}', WOOD, split, 30 + i)
 build('SM_CabinGoose', SURF, goose, False); build('SM_CabinGooseLid', SURF, goose, True); build('SM_CabinSaucer', SURF, saucer); build('SM_CabinCone', SURF, cone)
+if ONLY:
+    done = {r['file'] for r in REPORT}; REPORT = [r for r in json.loads((OUT / 'manifest.json').read_text(encoding='utf-8'))['assets'] if r['file'] not in done] + REPORT
 (OUT / 'manifest.json').write_text(json.dumps(dict(blender='4.5.14', script='Tools/build_cabin_kit.py', assets=REPORT), indent=1), encoding='utf-8')

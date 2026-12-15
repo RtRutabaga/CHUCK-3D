@@ -24,6 +24,13 @@ shot TrailMid 1585 -880 -190  1405 -540 -150
 shot TrailTop 1440 -620 -110  1010 -330 -40
 shot TrailDown 1300 -300 -30  1640 -1150 -380
 shot CraftDrive 560 -820 -40  1010 -330 -40
+# the special fir by the craft (the user's photographs, 12-15): its moss face away from the craft, then round it, its foot, up it
+shot OldFirMoss 1430 -930 30  1170 -560 120
+shot OldFirSide 1540 -300 20  1170 -560 140
+shot OldFirOther 800 -820 20  1170 -560 140
+shot OldFirCraft 900 -250 120  1170 -560 120
+shot OldFirFoot 1320 -720 -60  1170 -560 -90
+shot OldFirUp 1290 -720 -80  1170 -560 900
 shot Brink -120 -480 120  -240 700 -20
 shot High 300 -900 2600  300 900 -100
 shot FirInside 1650 -1440 -390  1650 -950 -390
