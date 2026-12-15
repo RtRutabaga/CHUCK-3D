@@ -12,6 +12,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Validation (editor):** cabin test 0 failures (31 places, 6 spots, 50.0 fps, under_kept_out=5); lit and unlit stills
   `Local/shots/shots-oldfir*` compared with the photographs. Not played by hand. Flaws: the bark is the shared bark texture, paler and
   finer than its real deep plates; the lean is gentle; lichen shows as soft streaks on one face in unlit view.
+- **Package:** b10b0c36 VERIFIED_ALL, 71 steps (playtest-ShipArrival retried once, unrelated), log
+  `Local/verify-package-20261215-124321.log`; promoted as **CabinOldFir**.
 
 ## December 15 — the cabin's floor line, scale check, start on the forest trail (Claude)
 
