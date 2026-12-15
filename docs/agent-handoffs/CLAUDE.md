@@ -15,6 +15,10 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   0 failures (floating block death, music region 62, the T-rex stays at its kill, rex_back=1, tear=1); the tower step of the life
   trial (run alone from step 166) tower_music ok, region 55 (its creature_ground check fails only because the earlier steps were
   skipped); 67 cabin stills. Not played by hand; the window fix not yet seen in motion.
+- **Package:** the first package (6d28da46) failed cityQuarter (a D6 sky block smashed into a climbed wall killed him on a
+  ladder) and smoke (the track count); fixed in 9bd4be66 (only the 11 floating blocks are hazards). The second package
+  VERIFIED_ALL, 71 steps (smoke retried once: the tavern keeper's tankard, untouched this round), log
+  `Local/verify-package-20261214-223022.log`; promoted as **CabinGrown** (the launcher).
 
 ## December 14 (day, third) — the cabin's ceiling from eight photographs (Claude)
 
