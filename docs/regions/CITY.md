@@ -776,3 +776,14 @@ Only the night city stands yet, so the sewer and day tracks are imported and wir
 4. Traffic in the day city: **yes**.
 5. Sewer water: **a fall hazard**, no swimming.
 6. The first spot by the curbside bin: **yes, but no ashtray**.
+
+## The user's notes, 2026-12-14
+
+- **Window glitch** (their video, night city by a fire escape; also by day): dark window glass (M_CityStreet kind 5) was at roughness
+  .05 and sparkled with reflection noise; now .34 (`Tools/create_city_assets.py`). Both cities use the same windows.
+- **Music in D6:** the day city's own track plays on through the dinosaurs (the Beholder fight's track no longer comes in; music region
+  62 there). Package step `cityCarnage` checks it.
+- **The T-rex** stays at its kill and never goes after him (`ChultTRex.cpp`, city feeder). The test stands him 10 m in front of it
+  and checks it stays.
+- **Floating Astral blocks** (the sky blocks over D6 and the four holding up the overpass's adrift slabs) are fall hazards: his body
+  in one is an Astral death, back at the place's spot (`CityFloatingAstralSwallows`). The test drops him into one over the road.

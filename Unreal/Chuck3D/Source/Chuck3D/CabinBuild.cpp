@@ -390,3 +390,148 @@ void ACabinSetting::BuildPorches(FMapSurf& S, FMapSurf& Look, FMapSurf& Block)
     Box(S, FVector(478.f, 1050.f, GroundZ(482.f, 1054.f) - 5.f), FVector(487.f, 1059.f, 36.f), BlueWood, 2);
     Bar(S, FVector(482.5f, 964.f, 93.f), FVector(482.5f, 1066.f, 34.f), 14.f, 4.f, CK(KWood, .27f, .2f, .15f));
 }
+
+// (2026-12-14, the user: "add a lot of stuff underneath the cabin, an upturned rowboat under the front porch to the side of the
+// stairs but tucked in fully under the cabin, planks and boards and various things making it largely not possible to walk under
+// the cabin") Under the front porch, left of the steps, the rowboat keel up; round every open edge boards and sheets leaning in,
+// lumber stacked, block, cans, a tarp; a hidden wall just inside the edge so he cannot get in among it.
+void ACabinSetting::BuildUnder(FMapSurf& S, FMapSurf& Look, FMapSurf& Block)
+{
+    FRandomStream R(1214);
+    const FColor Hull = CK(KPaint, .3f, .36f, .31f), HullLow = CK(KPaint, .16f, .2f, .17f), Keel = CK(KWood, .12f, .09f, .06f), Gunwale = CK(KWood, .2f, .14f, .09f);
+    const FColor Lumber = CK(KWood, .3f, .22f, .14f), LumberOld = CK(KWood, .17f, .14f, .11f), Weathered = CK(KWood, .2f, .19f, .17f), PlyOld = CK(KWood, .23f, .17f, .1f);
+    const FColor Cinder = CK(KPaint, .26f, .25f, .23f), Tarp = CK(KCloth, .05f, .1f, .2f), Rust = CK(KMetal, .2f, .1f, .055f), Bucket = CK(KPaint, .35f, .33f, .3f), Red = CK(KPaint, .3f, .05f, .03f);
+    auto G = [](float X, float Y) { return GroundZ(X, Y); };
+
+    // ---- the rowboat, keel up, along the porch from the closed side to the steps
+    {
+        constexpr float Cx = 124.f, Cy = 158.f, L = 206.f, B = 52.f, Dp = 44.f; constexpr int32 Nu = 28, Nv = 16;
+        auto Half = [&](float U) { return U > 0.f ? B * FMath::Sqrt(FMath::Max(0.f, 1.f - U * U * .985f)) : B * (1.f - .3f * U * U); };
+        auto Deep = [&](float U) { return Dp * (U > 0.f ? 1.f - .3f * U * U : 1.f - .12f * U * U); };
+        auto Lift = [&](float U) { return 3.f + (U > 0.f ? 14.f : 6.f) * U * U; };
+        auto P = [&](float U, float V)
+        {
+            const float X = Cx - U * L * .5f, Y = Cy + V * Half(U);   // (the bow toward the closed side, the transom by the steps)
+            return FVector(X, Y, G(X, Cy) + Lift(U) + Deep(U) * (1.f - FMath::Pow(FMath::Abs(V), 2.2f)));
+        };
+        TArray<int32> Id; Id.SetNum((Nu + 1) * (Nv + 1));
+        for (int32 I = 0; I <= Nu; ++I) for (int32 J = 0; J <= Nv; ++J)
+        {
+            const float U = -1.f + 2.f * I / Nu, V = -1.f + 2.f * J / Nv, E = .01f;
+            const FVector A = P(U, V), Du = P(FMath::Min(U + E, 1.f), V) - P(FMath::Max(U - E, -1.f), V), Dv = P(U, FMath::Min(V + E, 1.f)) - P(U, FMath::Max(V - E, -1.f));
+            FVector N = FVector::CrossProduct(Du, Dv).GetSafeNormal(); const FVector Out = A - FVector(A.X, Cy, G(A.X, Cy)); if (FVector::DotProduct(N, Out) < 0.f) N = -N;
+            if (N.IsNearlyZero()) N = FVector(-1, 0, 0);
+            const float Waterline = FMath::Abs(V) > .82f ? 1.f : 0.f;
+            Id[I * (Nv + 1) + J] = S.Vert(A, N, FVector2D(A.X, A.Y + A.Z) / 100.f, Waterline > .5f ? HullLow : Hull);
+        }
+        for (int32 I = 0; I < Nu; ++I) for (int32 J = 0; J < Nv; ++J)
+        {
+            const int32 A = Id[I * (Nv + 1) + J], Bq = Id[(I + 1) * (Nv + 1) + J], C = Id[(I + 1) * (Nv + 1) + J + 1], D = Id[I * (Nv + 1) + J + 1];
+            const FVector Mid = (S.V[A] + S.V[C]) * .5f, Out = Mid - FVector(Mid.X, Cy, G(Mid.X, Cy));
+            S.TriFacing(A, Bq, C, Out); S.TriFacing(A, C, D, Out);
+        }
+        // the transom, flat, by the steps
+        for (int32 J = 0; J < Nv; ++J)
+        {
+            const float V0 = -1.f + 2.f * J / Nv, V1 = -1.f + 2.f * (J + 1) / Nv; const FVector A = P(-1.f, V0), Bq = P(-1.f, V1);
+            CabinKit::Face(S, A, Bq, FVector(Bq.X, Bq.Y, G(Bq.X, Cy) + Lift(-1.f) - 2.f), FVector(A.X, A.Y, G(A.X, Cy) + Lift(-1.f) - 2.f), FVector(1, 0, 0), Hull, FVector::RightVector, FVector::UpVector);
+        }
+        // the keel, the rubbing strakes along both gunwales, the painted name board left blank
+        TArray<FVector> KeelLine, Left, Right;
+        for (int32 I = 0; I <= 20; ++I) { const float U = -1.f + 2.f * I / 20.f; KeelLine.Add(P(U, 0.f) + FVector(0, 0, 1.6f)); Left.Add(P(U, -1.f) + FVector(0, -1.2f, 1.f)); Right.Add(P(U, 1.f) + FVector(0, 1.2f, 1.f)); }
+        for (int32 I = 0; I + 1 < KeelLine.Num(); ++I) { Bar(S, KeelLine[I], KeelLine[I + 1], 4.f, 3.f, Keel); Bar(Look, Left[I], Left[I + 1], 2.6f, 3.2f, Gunwale); Bar(Look, Right[I], Right[I + 1], 2.6f, 3.2f, Gunwale); }
+        // its two oars lying beside it, a coil of rope on the ground at the bow
+        for (const float Oy : {222.f, 230.f})
+        {
+            const float Zo = G(130.f, Oy) + 2.5f; Rod(Look, FVector(40.f, Oy, Zo), FVector(196.f, Oy + 2.f, Zo + 1.f), 2.f, 2.f, Gunwale, 8);
+            Bar(Look, FVector(196.f, Oy + 2.f, Zo + .6f), FVector(236.f, Oy + 3.f, Zo + .6f), 13.f, 1.6f, Gunwale);
+        }
+        for (int32 K = 0; K < 4; ++K) Rod(Look, FVector(14.f, 120.f + K * 3.f, G(14.f, 120.f) + 1.5f + K * 1.8f), FVector(15.f, 121.f + K * 3.f, G(14.f, 120.f) + 2.2f + K * 1.8f), 9.f - K, 9.f - K, CK(KCloth, .3f, .26f, .18f), 14, false);
+    }
+
+    // ---- under the porch right of the steps: a door lying on block, a stack of decking, cans, a red gas can
+    {
+        for (const FVector2D& C : {FVector2D(410.f, 60.f), FVector2D(570.f, 60.f), FVector2D(410.f, 200.f), FVector2D(570.f, 200.f)})
+            Box(S, FVector(C.X - 20.f, C.Y - 10.f, G(C.X, C.Y) - 2.f), FVector(C.X + 20.f, C.Y + 10.f, G(C.X, C.Y) + 19.f), Cinder, 0);
+        const float Zd = FMath::Max(G(410.f, 60.f), G(570.f, 200.f)) + 19.f;
+        Box(S, FVector(388.f, 40.f, Zd), FVector(592.f, 122.f, Zd + 4.f), CK(KPaint, .4f, .38f, .33f), 0);   // an old door
+        for (int32 L = 0; L < 5; ++L) for (int32 I = 0; I < 6; ++I)
+        {
+            const float Y0 = 136.f + I * 15.f + R.FRandRange(-1.f, 1.f), Z0 = Zd + 4.f + L * 4.2f;
+            if (L < 4 || I % 2) Bar(S, FVector(392.f + R.FRandRange(-4.f, 4.f), Y0, Z0 + 2.f), FVector(598.f + R.FRandRange(-6.f, 0.f), Y0 + R.FRandRange(-2.f, 2.f), Z0 + 2.f), 14.f, 3.8f, L % 2 ? Lumber : LumberOld);
+        }
+        for (const FVector& C : {FVector(380.f, 24.f, 0.f), FVector(396.f, 30.f, 1.f), FVector(600.f, 30.f, 2.f)})
+        {
+            const float Z0 = G(C.X, C.Y); if (C.Z < 1.5f) Rod(S, FVector(C.X, C.Y, Z0), FVector(C.X, C.Y, Z0 + 19.f), 8.5f, 8.5f, C.Z > .5f ? Rust : Bucket, 14);
+            else Box(S, FVector(C.X - 14.f, C.Y - 8.f, Z0), FVector(C.X + 1.f, C.Y + 8.f, Z0 + 26.f), Red, 2);
+        }
+    }
+
+    // ---- under the house: lumber on stickers, sheets of ply leaned on the piers, a tarp over something, block, firewood
+    for (int32 L = 0; L < 4; ++L) for (int32 I = 0; I < 7; ++I)
+    {
+        const float X0 = 330.f + I * 16.f, Z0 = G(400.f, 420.f) + 6.f + L * 5.f;
+        Bar(S, FVector(X0 + R.FRandRange(-2.f, 2.f), 262.f + R.FRandRange(0.f, 12.f), Z0 + 2.f), FVector(X0 + R.FRandRange(-2.f, 2.f), 600.f - R.FRandRange(0.f, 30.f), Z0 + 2.f + R.FRandRange(-1.f, 1.f)), 14.f, 3.8f, (I + L) % 3 ? Lumber : LumberOld);
+        if (I == 0) for (const float Ys : {300.f, 440.f, 560.f}) Bar(S, FVector(324.f, Ys, Z0 - 1.f), FVector(446.f, Ys, Z0 - 1.f), 4.f, 2.f, Weathered);
+    }
+    Puff(S, FVector(160.f, 420.f, G(160.f, 420.f) + 22.f), FVector(85.f, 70.f, 34.f), Tarp, 3.f);   // a blue tarp over a mower, say
+    for (int32 I = 0; I < 16; ++I)
+    {
+        const float X = R.FRandRange(60.f, 260.f), Y = R.FRandRange(620.f, 900.f), Rr = R.FRandRange(10.f, 17.f), Zg = G(X, Y);
+        const float Hh = R.FRandRange(28.f, 40.f); if (Zg + Hh > -26.f) continue;
+        Rod(S, FVector(X, Y, Zg), FVector(X, Y, Zg + Hh), Rr, Rr, CK(KWood, .3f, .22f, .13f), 12);   // firewood rounds stood on end
+    }
+    for (int32 I = 0; I < 10; ++I)
+    {
+        const float X = R.FRandRange(420.f, 590.f), Y = R.FRandRange(620.f, 940.f), Zg = G(X, Y);
+        if (I % 3 == 0) Rod(S, FVector(X, Y, Zg), FVector(X, Y, Zg + 24.f), 10.f, 12.f, I % 2 ? Bucket : Rust, 14);
+        else Box(S, FVector(X - 20.f, Y - 10.f, Zg - 2.f), FVector(X + 20.f, Y + 10.f, Zg + 19.f), Cinder, 0);
+    }
+
+    // a stack of old plywood sheets, three tires, a wooden ladder lying along the middle, boards leaned on the middle piers
+    {
+        const float Zp = G(160.f, 640.f);
+        for (int32 K = 0; K < 6; ++K) { const float Dx = R.FRandRange(-6.f, 6.f), Dy = R.FRandRange(-8.f, 8.f); Box(S, FVector(100.f + Dx, 520.f + Dy, Zp + K * 1.9f), FVector(222.f + Dx, 764.f + Dy, Zp + K * 1.9f + 1.8f), K % 2 ? PlyOld : LumberOld, 1); }
+        for (int32 K = 0; K < 3; ++K) { const FVector Tc(520.f + K * 4.f, 330.f - K * 3.f, G(520.f, 330.f) + K * 19.f); Rod(S, Tc, Tc + FVector(0, 0, 18.f), 32.f, 32.f, CK(KPaint, .025f, .025f, .028f), 20); }
+        const float Zl = G(300.f, 700.f) + 4.f;
+        for (const float Xr : {282.f, 318.f}) Bar(S, FVector(Xr, 420.f, Zl), FVector(Xr, 900.f, Zl + 3.f), 4.f, 6.f, LumberOld);
+        for (float Yr = 440.f; Yr < 890.f; Yr += 30.f) Rod(S, FVector(282.f, Yr, Zl + 1.5f), FVector(318.f, Yr, Zl + 1.5f), 1.8f, 1.8f, LumberOld, 6);
+        for (int32 I = 0; I < 14; ++I)
+        {
+            const float Y = 280.f + I * 48.f + R.FRandRange(-8.f, 8.f), Gz = G(250.f, Y);
+            Bar(S, FVector(240.f + R.FRandRange(-10.f, 10.f), Y, Gz - 1.f), FVector(262.f, Y + R.FRandRange(-5.f, 5.f), -28.f), R.FRandRange(2.f, 4.f), R.FRandRange(14.f, 28.f), I % 3 ? Weathered : PlyOld, FVector(1, 0, 0));
+        }
+    }
+
+    // ---- round every open edge: planks, boards and sheets leaned in against the underside, close, few gaps
+    auto Leaners = [&](bool bAlongY, float Edge, float In, float A, float Bd)
+    {
+        float U = A;
+        while (U < Bd)
+        {
+            const float Wd = R.FRandRange(14.f, 30.f), Th = R.FRandRange(1.8f, 4.f), Gap = R.FRandRange(-4.f, 6.f);
+            const float Mid = U + Wd * .5f, Gz = bAlongY ? G(Edge, Mid) : G(Mid, Edge), Top = -24.f - R.FRandRange(0.f, 8.f), Out = R.FRandRange(4.f, 12.f), Lean = R.FRandRange(18.f, 40.f);
+            const FVector Foot = bAlongY ? FVector(Edge + In * Out, Mid, Gz - 2.f) : FVector(Mid, Edge + In * Out, Gz - 2.f);
+            const FVector Head = bAlongY ? FVector(Edge + In * (Out + Lean), Mid + R.FRandRange(-6.f, 6.f), Top) : FVector(Mid + R.FRandRange(-6.f, 6.f), Edge + In * (Out + Lean), Top);
+            const FColor Col = R.FRand() < .25f ? PlyOld : R.FRand() < .5f ? Weathered : LumberOld;
+            if (Top > Gz + 25.f) Bar(Look, Foot, Head, Th, Wd, Col, bAlongY ? FVector(1, 0, 0) : FVector(0, 1, 0));
+            U += Wd + FMath::Max(Gap, 0.f);
+        }
+    };
+    Leaners(true, 0.f, 1.f, 250.f, 975.f);            // the closed side
+    Leaners(true, W, -1.f, 250.f, Rear);              // the long plain side, under its skirt
+    Leaners(true, W, -1.f, Rear + 10.f, 960.f);       // the rear porch's side
+    Leaners(false, End, -1.f, 10.f, Bay - 10.f);      // the bay's end
+    Leaners(true, 0.f, 1.f, 8.f, 244.f);              // (the porch's closed side)
+    Leaners(false, 0.f, 1.f, 380.f, 600.f);           // the porch front right of the steps, in front of the door and decking
+    Leaners(true, W, -1.f, 10.f, 236.f);              // the porch's open side
+    // the porch front left of the steps: only a few, the boat behind them
+    for (const float X : {18.f, 64.f, 214.f}) { const float Gz = G(X, 4.f); Bar(Look, FVector(X, 6.f, Gz - 2.f), FVector(X + 4.f, 34.f, -26.f), 2.5f, 22.f, X > 100.f ? PlyOld : Weathered, FVector(0, 1, 0)); }
+
+    // ---- the hidden wall just inside the edge: he cannot get in under it (the steps' and the decks' undersides above it)
+    const float Lo = -200.f, Hi = -6.f;
+    Box(Block, FVector(2.f, 2.f, Lo), FVector(W - 2.f, 4.f, Hi), Weathered, 0);
+    Box(Block, FVector(2.f, End - 4.f, Lo), FVector(W - 2.f, End - 2.f, Hi), Weathered, 0);
+    Box(Block, FVector(2.f, 2.f, Lo), FVector(4.f, End - 2.f, Hi), Weathered, 1);
+    Box(Block, FVector(W - 4.f, 2.f, Lo), FVector(W - 2.f, End - 2.f, Hi), Weathered, 1);
+}

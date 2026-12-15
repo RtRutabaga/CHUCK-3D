@@ -53,6 +53,7 @@ private:
     UProceduralMeshComponent* Emit(const TCHAR* Name, FMapSurf& S, const TCHAR* Material, bool bSolid, bool bShadow);
     void BuildShell(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMapSurf& Curtain, FMapSurf& Block);   // CabinBuild.cpp
     void BuildPorches(FMapSurf& S, FMapSurf& Look, FMapSurf& Block);
+    void BuildUnder(FMapSurf& S, FMapSurf& Look, FMapSurf& Block);                     // (2026-12-14) the boat and the junk under the cabin
     void BuildRoom(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMapSurf& Curtain);    // CabinRoom.cpp
     void BuildKitchen(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMapSurf& Curtain);
     void BuildYard(FMapSurf& S, FMapSurf& Look);                                        // CabinWoods.cpp

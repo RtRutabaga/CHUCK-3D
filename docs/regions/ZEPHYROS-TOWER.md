@@ -281,3 +281,9 @@ straightens, turns to the stained glass over the desk and flicks him out through
 (Astral blocks and more and more city pieces); he hits a wall fragment; down a rainy night street canyon; the sidewalk;
 he vanishes and re-forms by the ashtray, looks round, takes a drag, and plays on. Under `-ChuckFeyMapTest` Zephyros never
 throws (the tower trial leaves the desk later than the lines).
+
+## Music, 2026-12-14
+
+The user's "Wizard's Tower in the Clouds" (`SourceAssets/Audio/Zephyros_TowerClouds.wav`, `SW_ZephyrosTowerClouds`) loops up at the
+tower: within 65 m of its axis and above its platform's foot less 7 m (the Feywild's music zone 5, DockGameMode). The Ascension's own
+track still plays under the Ascension; the tower's comes in on the platform after it. The life trial's tower step checks the region.

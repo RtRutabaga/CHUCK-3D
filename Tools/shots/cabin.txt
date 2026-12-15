@@ -70,3 +70,9 @@ shot WoodsFire 250 1700 20  1100 2500 120
 shot WoodsSide 735 500 -20  1500 900 60
 shot WoodsIn 1250 300 -40  1900 900 40
 shot Windfall 1200 880 0  1350 620 -90
+# (2026-12-14) under the cabin: the rowboat keel up under the front porch left of the steps, the junk round every edge
+shot UnderBoat 40 -25 -100  150 170 -118
+shot UnderFront 560 -25 -100  440 170 -112
+shot UnderSide -170 560 -70  200 560 -100
+shot UnderRear 160 1160 -35  160 880 -70
+shot UnderCorner -30 -30 -85  220 330 -110

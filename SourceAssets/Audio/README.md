@@ -206,3 +206,11 @@ The user's own four tracks for the city (2D phase 11, `docs/regions/CITY.md`), 4
 - `City_Night.wav` (184.4 s) → `SW_CityNight`, looping, the night city.
 - `City_Sewer.wav` (155.9 s) → `SW_CitySewer`, looping, the sewer.
 - `City_Day.wav` (197.2 s) → `SW_CityDay`, looping, the day city.
+
+## The cabin and Zephyros' tower — December 14, 2026 (Claude)
+
+The user's own three tracks, 48 kHz stereo, copied unchanged from their downloads and imported by `Tools/import_cabin_tower_music.py`:
+
+- `Zephyros_TowerClouds.wav` (166.8 s; supplied as "Wizard's Tower in the Clouds") → `SW_ZephyrosTowerClouds`, looping, up at the tower (its platform and inside).
+- `Cabin.wav` (189.5 s) → `SW_Cabin`, looping, the cabin and its woods.
+- `Cabin_Awakened.wav` (187.6 s; supplied as `cabin_awakened.wav`) → `SW_CabinAwakened`, looping, for the cabin once it awakens (the activation, still to be built).

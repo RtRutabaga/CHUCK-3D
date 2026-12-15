@@ -174,6 +174,10 @@ namespace
             UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_TEST life=%d hub=%s orb=%s crystals=%d climbs=%d"), Tl ? 1 : 0, *Hub.ToCompactString(), *Ly.Orb.ToCompactString(), Ly.Crystals.Num(), Ly.Climbs.Num());
             Check(Tl != nullptr, TEXT("tower_life_built"));
             Check(Chuck->GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Feet) < 30.f, TEXT("tower_hall_floor"));
+            {   // (2026-12-14) the user's "Wizard's Tower in the Clouds" in the tower (the Feywild's music zone 5)
+                const ADockGameMode* M = Chuck->GetWorld()->GetAuthGameMode<ADockGameMode>(); const int32 Region = M ? M->GetMusicRegion() : -1;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_TOWER_MUSIC region=%d"), Region); Check(Region == 55, TEXT("tower_music"));
+            }
             Shot(TEXT("Tower_HallSpot"));
             Next(1); return;
         }

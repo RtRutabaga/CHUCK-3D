@@ -649,7 +649,8 @@ if($trikeProcess.ExitCode -or
 # down, men up and running again, no woman taken, at least eight screams, the crowd loops playing; the tricycle ridden
 # through it; a raptor mauling a man ignores Chuck, the one by the tear goes for him, and he gets past it unhurt. (Slices 3-4, 2026-12-13:) the T-rex feeds over its man through the
 # watch, the police fire (the spinner too, some shots stopped by the street, none hitting him while spared), an officer aims
-# at him and fires, the T-rex leaves its kill for him and goes back to it, and he walks into the tear.
+# at him and fires, the T-rex stays at its kill (2026-12-14, the user: it does not target him), and he walks into the tear.
+# (2026-12-14) Dropped into a floating Astral block he dies an Astral death; the day city's own track plays there.
 Step 'cityCarnage' {
 $carnageLog=Join-Path $evidence ('verify-city-carnage-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $carnageProcess=Start-Game @('-ChuckChultTest','-ChuckCityCarnageTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$carnageLog+'"'))
@@ -658,6 +659,8 @@ if($carnageProcess.ExitCode -or
    !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_IGNORED ok=1 ' -Quiet) -or
    !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_PAST ok=1 ' -Quiet) -or
    !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_SLICE3_WATCH rex_ok=1 .* cops_ok=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_FLOATING_ASTRAL blocks=\d+ died=1 roof_safe=1' -Quiet) -or
+   !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_MUSIC region=62' -Quiet) -or
    !(Select-String -LiteralPath $carnageLog -Pattern 'CHUCK_CITY_CARNAGE_TEST failures=0 started=1 .* women_down=0 .* turned_on_him=1 .* rex_back=1 .* tear=1' -Quiet)) {
     throw "City carnage verification failed. Inspect $carnageLog"
 }

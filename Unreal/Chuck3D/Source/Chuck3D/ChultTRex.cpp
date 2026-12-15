@@ -285,7 +285,7 @@ void AChultTRex::Tick(float DeltaSeconds)
     auto Notices = [&]()
     {
         if (!bTheirs || NoticeCooldown > 0 || Dist > (bCity ? CityNotice : NoticeRange)) return false;
-        if (bCity) return bReach;   // (D6: only near, and only on the ground)
+        if (bCity) return false;   // (2026-12-14, the user: "have the t-rex not target chuck") D6's stays at its kill
         const bool bInView = FVector::DotProduct(ToChuck.GetSafeNormal2D(), GetActorForwardVector()) > .1f;
         // Up a giant: it knows he is there when close, and stalks him beneath.
         return Dist < CloseNotice || (bInView && Sees(Chuck)) || (!bReach && Dist < CloseNotice * 1.6f);

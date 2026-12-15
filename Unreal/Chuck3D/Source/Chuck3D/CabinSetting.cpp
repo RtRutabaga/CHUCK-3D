@@ -31,8 +31,8 @@
 
 // (7 m up: a fall off the broken edge ends at the world's Z -100, ChuckCharacter's Tick)
 FVector CabinOrigin() { return AFallCutscene::LandingSpot() + FVector(0, -5600000, 700); }
-FVector CabinWorld(const FVector& L) { return CabinOrigin() + FVector(L.Y, L.X, L.Z); }
-FVector CabinLocal(const FVector& W) { const FVector D = W - CabinOrigin(); return FVector(D.Y, D.X, D.Z); }
+FVector CabinWorld(const FVector& L) { const FVector G = CabinGrow::Grow(L); return CabinOrigin() + FVector(G.Y, G.X, G.Z); }   // (2026-12-14: grown, CabinKit.h)
+FVector CabinLocal(const FVector& W) { const FVector D = W - CabinOrigin(); return CabinGrow::Shrink(FVector(D.Y, D.X, D.Z)); }
 bool InCabin(const FVector& W) { const FVector L = CabinLocal(W); return FMath::Abs(L.X) < 200000.f && FMath::Abs(L.Y) < 200000.f && FMath::Abs(L.Z) < 200000.f; }
 
 const TArray<FCabinSpot>& CabinSpots()
@@ -123,18 +123,18 @@ UStaticMeshComponent* ACabinSetting::Place(const TCHAR* Mesh, const FVector& At,
 {
     auto* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Cabin/%s.%s"), Mesh, Mesh)); if (!M) { ++Missing; UE_LOG(LogTemp, Warning, TEXT("CHUCK_CABIN_MISSING %s"), Mesh); return nullptr; }
     auto* C = NewObject<UStaticMeshComponent>(this); C->SetupAttachment(RootComponent); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M);
-    C->SetRelativeTransform(FTransform(FRotator(Tilt.Pitch, Yaw, Tilt.Roll), FVector(At.Y, At.X, At.Z), FVector(Scale)));
+    const FVector G = CabinGrow::Grow(At); C->SetRelativeTransform(FTransform(FRotator(Tilt.Pitch, Yaw, Tilt.Roll), FVector(G.Y, G.X, G.Z), FVector(Scale)));
     C->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); if (bSolid) C->SetCollisionProfileName(TEXT("BlockAll"));
     C->RegisterComponent(); Triangles += M->GetNumTriangles(0);
     return C;
 }
 void ACabinSetting::Plant(const TCHAR* Mesh, const FVector& At, float Yaw, float Scale, float Roll)
 {
-    Planted.FindOrAdd(FName(Mesh)).Add(FTransform(FRotator(0.f, Yaw, Roll), FVector(At.Y, At.X, At.Z), FVector(Scale)));
+    const FVector G = CabinGrow::Grow(At); Planted.FindOrAdd(FName(Mesh)).Add(FTransform(FRotator(0.f, Yaw, Roll), FVector(G.Y, G.X, G.Z), FVector(Scale)));
 }
 UPointLightComponent* ACabinSetting::Lamp(const FVector& At, const FLinearColor& Col, float Candelas, float Radius, bool bShadow, float Source)
 {
-    auto* L = NewObject<UPointLightComponent>(this); L->SetupAttachment(RootComponent); L->SetRelativeLocation(FVector(At.Y, At.X, At.Z)); L->SetMobility(EComponentMobility::Movable);
+    auto* L = NewObject<UPointLightComponent>(this); L->SetupAttachment(RootComponent); const FVector G = CabinGrow::Grow(At); L->SetRelativeLocation(FVector(G.Y, G.X, G.Z)); L->SetMobility(EComponentMobility::Movable);
     L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(Candelas); L->SetAttenuationRadius(Radius); L->SetLightColor(Col); L->SetSourceRadius(Source); L->SetCastShadows(bShadow); L->SetVolumetricScatteringIntensity(.5f);
     L->RegisterComponent(); Lamps.Add(L);
     return L;
@@ -149,7 +149,7 @@ void ACabinSetting::Loop(const TCHAR* Wave, const FVector& At, float Volume, flo
 {
     auto* W = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/%s.%s"), Wave, Wave)); if (!W) { ++Missing; return; }
     W->bLooping = true; auto* A = NewObject<USoundAttenuation>(this); A->Attenuation.bAttenuate = A->Attenuation.bSpatialize = true; A->Attenuation.AttenuationShape = EAttenuationShape::Sphere; A->Attenuation.AttenuationShapeExtents = FVector(Reach * .15f, 0, 0); A->Attenuation.FalloffDistance = Reach;
-    auto* C = NewObject<UAudioComponent>(this); C->SetupAttachment(RootComponent); C->SetRelativeLocation(FVector(At.Y, At.X, At.Z)); C->bAutoActivate = false; C->bAutoDestroy = false; C->SetSound(W); C->AttenuationSettings = A; C->SetVolumeMultiplier(Volume); C->RegisterComponent(); Loops.Add(C);
+    auto* C = NewObject<UAudioComponent>(this); C->SetupAttachment(RootComponent); const FVector G = CabinGrow::Grow(At); C->SetRelativeLocation(FVector(G.Y, G.X, G.Z)); C->bAutoActivate = false; C->bAutoDestroy = false; C->SetSound(W); C->AttenuationSettings = A; C->SetVolumeMultiplier(Volume); C->RegisterComponent(); Loops.Add(C);
 }
 
 void ACabinSetting::RunStep() { if (Steps.Num()) { TFunction<void()> Do = MoveTemp(Steps[0]); Steps.RemoveAt(0); Do(); } }
@@ -169,6 +169,7 @@ void ACabinSetting::Build()
     Steps.Add([this]() { BuildGround(); });
     Put(TEXT("Shell"), [this](FParts& P) { BuildShell(P.S, P.Look, P.Clear, P.Curtain, P.Block); });
     Put(TEXT("Porch"), [this](FParts& P) { BuildPorches(P.S, P.Look, P.Block); });
+    Put(TEXT("Under"), [this](FParts& P) { BuildUnder(P.S, P.Look, P.Block); });
     Put(TEXT("Room"), [this](FParts& P) { BuildRoom(P.S, P.Look, P.Clear, P.Curtain); });
     Put(TEXT("Yard"), [this](FParts& P) { BuildYard(P.S, P.Look); BuildMushrooms(P.S); BuildStrings(P.Look); });
     Steps.Add([this]() { BuildWoods(); });

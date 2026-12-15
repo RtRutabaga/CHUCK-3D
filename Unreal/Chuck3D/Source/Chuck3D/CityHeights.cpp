@@ -234,7 +234,11 @@ void ACitySetting::BuildOverpass(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
         DSlabB(Ground, D(Sl.X - 114.f, Sl.Y - 114.f, Sl.Z - 62.f), D(Sl.X + 114.f, Sl.Y + 114.f, Sl.Z - 14.f), HConc);
         for (const float Sg : {-1.f, 1.f}) { Ragged(Sl.X + Sg * 120.f, Sg, Sl.Y - 115.f, Sl.Y + 115.f, Sl.Z); DSlabB(Walls, D(Sl.X - 95.f, Sl.Y + Sg * 60.f - 12.f, Sl.Z - 150.f), D(Sl.X + 80.f, Sl.Y + Sg * 60.f + 12.f, Sl.Z - 62.f), HGirder); }
         // an Astral block holding each up, its oil round it
-        Astral.Box(D(Sl.X, Sl.Y, Sl.Z - 520.f), FVector(95.f, 95.f, 360.f), R.FRandRange(-9.f, 9.f), DayAstral);
+        {
+            const float Yb = R.FRandRange(-9.f, 9.f);
+            Astral.Box(D(Sl.X, Sl.Y, Sl.Z - 520.f), FVector(95.f, 95.f, 360.f), Yb, DayAstral);
+            CityAddFloatingAstral(D(Sl.X, Sl.Y, Sl.Z - 520.f), FVector(95.f, 95.f, 360.f), Yb);   // (2026-12-14) a fall hazard
+        }
         const FVector Rim[] = {D(Sl.X - 122.f, Sl.Y - 122.f, Sl.Z - 160.f), D(Sl.X + 122.f, Sl.Y - 122.f, Sl.Z - 160.f), D(Sl.X + 122.f, Sl.Y + 122.f, Sl.Z - 160.f), D(Sl.X - 122.f, Sl.Y + 122.f, Sl.Z - 160.f)};
         OilVeil(Rim, 90.f, true, Sl.X * .01f);
     }

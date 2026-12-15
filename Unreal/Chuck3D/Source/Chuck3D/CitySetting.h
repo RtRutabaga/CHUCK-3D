@@ -137,6 +137,13 @@ FVector CityManholeDay();
 bool InCityManhole(const FVector& World, bool bDayCity, FVector* Rel = nullptr);
 /** (2026-12-09) In the sewer and under its walks' level: in its water (a fall, CITY.md). Feet in world space. */
 bool CitySewerWaterSwallows(const FVector& FeetWorld);
+/** (2026-12-14, the user: "make floating astral blocks in day city fall hazards") His body (world, his capsule's centre) in
+ *  one of the day city's floating Astral blocks: an Astral death, as falling into the Astral is. CityAddFloatingAstral
+ *  records each block as it is built (city-local centre, half size, yaw). */
+bool CityFloatingAstralSwallows(const FVector& World, float HalfHeight);
+void CityAddFloatingAstral(const FVector& LocalCentre, const FVector& Half, float Yaw);
+int32 CityFloatingAstralCount();
+FVector CityFloatingAstralWorld(int32 Index);   // a block's centre (world), for the tests
 float CitySewerWalkZ();
 /** (2026-12-10) The toxic works' floor (CITY.md S3), 3.5 m under the canals' walks (local Z). */
 float CitySewerWorksZ();

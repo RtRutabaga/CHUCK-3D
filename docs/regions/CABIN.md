@@ -85,4 +85,16 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
 - [x] From the same photographs (December 14): the breaker panel by the kitchen's corner with its door open, the loft's tied corner dowels
   (no thermometer or heater); white roller blinds on the kitchen window and both outside doors, all run up, the curtains as they were (the user)
 - [x] Packaged and promoted as CabinDecor (December 14, 24d79ce1, 71 steps, none failed or retried)
-- [ ] The user's further corrections (they look at home); music from them; then the activation, when they have described it
+- [x] Music (December 14): the user's `cabin.wav` loops at the cabin (`SW_Cabin`, music region 70); their `cabin_awakened.wav` is imported
+  as `SW_CabinAwakened` for the activation, not yet played
+- [x] A little longer and wider (December 14, the user: "not quite enough floor space"): the house, porches and steps are built to the
+  measured plan, then grown 12% in length and width about the plan's middle as they are emitted (`CabinGrow` in `CabinKit.h`;
+  heights unchanged, so 20 x 32 ft becomes about 22.4 x 35.8 ft in the same proportion). Everything leaving the cabin's frame goes
+  through it (surfaces, lamps, sounds, props, plants, `CabinWorld`; `CabinLocal` undoes it); the ground and woods are drawn after it
+  over 7 m, so the fir and the city's tear stay put. Furniture grows with the room (12% wider and deeper, not taller)
+- [x] Under the cabin (December 14, the user): an upturned rowboat under the front porch left of the steps, wholly under it, its oars
+  and a coil of rope; boards and sheets leaned in round every open edge; a door on block with decking stacked on it, cans and a red
+  gas can right of the steps; lumber on stickers, a plywood stack, tyres, a ladder, firewood rounds, buckets, block and a blue tarp under
+  the house; a hidden wall just inside the edge (`BuildUnder`, CabinBuild.cpp). Test: walked at it from five sides, kept out each time;
+  stills `Under*`
+- [ ] The user's further corrections (they look at home); then the activation, when they have described it

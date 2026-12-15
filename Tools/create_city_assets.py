@@ -230,7 +230,7 @@ else if(kind<5.5){ // windows: UV.x columns, UV.y floors; frames, mullions, glas
  // (2026-12-10, the user: "some window lights glitch") where a window is only a few pixels the hard edges above shimmered
  // and crawled: blend to each window's average as it shrinks
  float2 fw=fwidth(UV);float far=saturate(max(fw.x,fw.y)*8.-.3);   // (2026-12-12: from ~25 px a window, whole by ~6)
- base=lerp(float3(.02,.025,.03),tint*.35,lerp(frameZ,.45,far));rough=lerp(.05,.6,lerp(frameZ,.4,far));
+ base=lerp(float3(.02,.025,.03),tint*.35,lerp(frameZ,.45,far));rough=lerp(.34,.6,lerp(frameZ,.4,far));   // (2026-12-14, the user's window glitch video: dark glass at .05 sparkled with reflection noise by the fire escapes)
  glow=lerp(room*lit*fr*mull,float3(1.,.6,.3)*lit*.3,far)*.55*Glow;}
 else if(kind<6.5){ // glow: lamp glass and neon
  base=tint*.2;rough=.2;glow=tint*3.*Glow;}

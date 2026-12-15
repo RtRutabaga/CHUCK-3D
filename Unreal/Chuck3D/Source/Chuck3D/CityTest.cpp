@@ -2275,7 +2275,7 @@ void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
     const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityDayCollided"));
     struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Failures = 0, Hold = 0, Shot = 0, Bites0 = 0, Sanity0 = 0;
-                  bool bDone = false, bRode = false, bTrikeShot = false, bTrikeDone = false; float MaxMaul = 0.f; ACameraActor* Cam = nullptr; FString Note; };
+                  bool bDone = false, bRode = false, bTrikeShot = false, bTrikeDone = false; float MaxMaul = 0.f; ACameraActor* Cam = nullptr; FString Note; int32 Deaths0 = -1; double AstralAt = 0; bool bAstralDone = false; };
     ACityCarnage::bTestSparePlayer = true;
     auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
@@ -2313,7 +2313,19 @@ void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (T < 2.0) return;
             // (2026-12-13) the tricycle where he comes down from the crane leap's roof
             if (W->Shot == 0 && W->Phase == 0 && !W->bTrikeShot) { W->bTrikeShot = true; Look(D(22250.f, 10050.f, 150.f), D(22720.f, 10520.f, 40.f), 70.f); W->Hold = 6; return; }
-            if (W->bTrikeShot && !W->bTrikeDone) { W->bTrikeDone = true; Shot(TEXT("Landing_Trike")); const ACitySetting* S = ACitySetting::Get(World); W->Failures += !(S && S->GetLandingTrike()); return; }
+            if (W->bTrikeShot && !W->bTrikeDone) { W->bTrikeDone = true; Shot(TEXT("Landing_Trike")); const ACitySetting* S = ACitySetting::Get(World); W->Failures += !(S && S->GetLandingTrike()); if (PC) PC->SetViewTarget(Chuck); return; }
+            // (2026-12-14, the user: the floating Astral blocks are fall hazards) dropped into one over the street: an Astral death
+            if (!W->bAstralDone)
+            {
+                const int32 Blocks = CityFloatingAstralCount(); const FVector Block = CityFloatingAstralWorld(Blocks - 5);   // (one of the seven over the road)
+                if (W->Deaths0 < 0) { W->Deaths0 = Chuck->GetFallDeaths(); W->AstralAt = Now; Chuck->SetActorLocation(Block + FVector(0, 0, 10.f), false, nullptr, ETeleportType::TeleportPhysics); return; }
+                const int32 Died = Chuck->GetFallDeaths() - W->Deaths0;
+                if (Died < 1 && Now - W->AstralAt < 2.0) return;
+                if (Now - W->AstralAt < 4.0) return;   // (back from the Astral)
+                const bool bRoofSafe = !CityFloatingAstralSwallows(D(D6X0 + 1000.f, 12500.f, D6LandH + Half + 5.f), Half);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_FLOATING_ASTRAL blocks=%d died=%d roof_safe=%d"), Blocks, Died, bRoofSafe);
+                W->Failures += Blocks < 40 || Died < 1 || !bRoofSafe; W->bAstralDone = true; return;
+            }
             Chuck->SetActorLocation(D(D6X0 + 1000.f, 12500.f, D6LandH + Half + 5.f), false, nullptr, ETeleportType::TeleportPhysics);
             W->Phase = 1; W->StepAt = Now; return;
         }
@@ -2323,7 +2335,13 @@ void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (T > 4.0 && !C->IsStarted()) { W->Failures++; Quit(TEXT("started=0")); return; }
             for (const AChultRaptor* R : C->GetRaptors()) if (R) W->MaxMaul = FMath::Max(W->MaxMaul, R->GetMaulSeconds());
             if (T > 6.0 && W->Shot == 0) { Look(D(22800.f, 9700.f, 900.f), D(27000.f, 9600.f, 0.f), 60.f); W->Shot = 1; W->Hold = 20; return; }
-            if (W->Shot == 1) { Shot(TEXT("Street_Roof")); W->Shot = 2; return; }
+            if (W->Shot == 1)
+            {
+                Shot(TEXT("Street_Roof")); W->Shot = 2;
+                // (2026-12-14, the user: the day city's own track on through the dinosaurs) music region 62, not the fight's 63
+                const ADockGameMode* M = World->GetAuthGameMode<ADockGameMode>(); const int32 Region = M ? M->GetMusicRegion() : -1;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_MUSIC region=%d"), Region); W->Failures += Region != 62; return;
+            }
             // close to a maul, when one is on
             if (W->Shot == 2 && T > 10.0)
                 for (const AChultRaptor* R : C->GetRaptors())
@@ -2487,7 +2505,7 @@ void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (PC) PC->SetViewTarget(Chuck);
             W->Phase = 7; W->StepAt = Now; return;
         }
-        if (W->Phase == 7)   // 10 m in front of the T-rex: it leaves its kill for him
+        if (W->Phase == 7)   // 10 m in front of the T-rex: (2026-12-14, the user) it stays at its kill, never after him
         {
             const AChultTRex* Rex = C->GetRex();
             if (!Rex) { W->Failures++; Quit(TEXT("rex=0")); return; }
@@ -2502,9 +2520,9 @@ void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             if (W->Shot == 40)
             {
-                if (Rex->GetState() == AChultTRex::EState::Patrol && T < 5.0) return;
-                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_REX_TURN state=%s t=%.1f"), Rex->GetStateName(), T);
-                W->Failures += Rex->GetState() == AChultTRex::EState::Patrol;
+                if (T < 5.0) { if (Rex->GetState() != AChultTRex::EState::Patrol) { W->Failures++; UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_REX_TURNED state=%s t=%.1f"), Rex->GetStateName(), T); W->Shot = 41; } return; }
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_REX_TURN state=%s t=%.1f (stays at its kill)"), Rex->GetStateName(), T);
+                W->Failures += Rex->GetState() != AChultTRex::EState::Patrol;
                 if (Rex->GetState() != AChultTRex::EState::Patrol) { Look(Rex->GetActorLocation() + Rex->GetActorForwardVector() * 1500.f + FVector(0, -300.f, -120.f), Rex->GetActorLocation(), 60.f); W->Hold = 4; }
                 W->Shot = 41; return;
             }

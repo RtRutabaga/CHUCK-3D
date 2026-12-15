@@ -135,6 +135,32 @@ bool CitySewerExitClimbed(const FVector& World)
     const FVector L = CityLocal(World);
     return L.X > ShaftX0 && L.X < ShaftX1 && L.Y > ShaftY1 && L.Y < LandingY1 + 10.f && L.Z > LandingZ + 34.65f + 40.f && L.Z < LidZ + 40.f;
 }
+namespace
+{
+    struct FFloatAstral { FVector C, H; float Yaw; };
+    TArray<FFloatAstral>& FloatingAstral() { static TArray<FFloatAstral> Blocks; return Blocks; }
+}
+void CityAddFloatingAstral(const FVector& LocalCentre, const FVector& Half, float Yaw)
+{
+    // (built once per world; a rebuild in the same process replaces the same blocks)
+    for (const FFloatAstral& B : FloatingAstral()) if (B.C.Equals(LocalCentre, 1.f)) return;
+    FloatingAstral().Add({LocalCentre, Half, Yaw});
+}
+int32 CityFloatingAstralCount() { return FloatingAstral().Num(); }
+FVector CityFloatingAstralWorld(int32 Index) { return FloatingAstral().IsValidIndex(Index) ? CityWorld(FloatingAstral()[Index].C) : FVector::ZeroVector; }
+bool CityFloatingAstralSwallows(const FVector& World, float HalfHeight)
+{
+    if (FloatingAstral().Num() == 0 || !InCityDay(World)) return false;
+    const FVector L = CityLocal(World);
+    for (const FFloatAstral& B : FloatingAstral())
+    {
+        const FVector D = FQuat(FRotator(0.f, -B.Yaw, 0.f)).RotateVector(L - B.C);
+        // into it: his middle within its sides (a hand's grace) and his feet below its top / his head above its bottom
+        if (FMath::Abs(D.X) < B.H.X + 8.f && FMath::Abs(D.Y) < B.H.Y + 8.f && FMath::Abs(D.Z) < B.H.Z + HalfHeight * .8f) return true;
+    }
+    return false;
+}
+
 bool CitySewerWaterSwallows(const FVector& FeetWorld)
 {
     const FVector L = CityLocal(FeetWorld);

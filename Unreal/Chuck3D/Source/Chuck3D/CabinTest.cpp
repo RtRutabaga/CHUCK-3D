@@ -21,7 +21,7 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
 {
     UWorld* World = Owner->GetWorld(); auto* PC = Cast<APlayerController>(Chuck->GetController()); if (PC) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>(); const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityDayCollided"));
-    struct FRun { FTimerHandle Timer; double At = 0, Began = 0, Stuck = 0; int32 Phase = 0, Step = 0, Failures = 0, Deaths = 0, Frames = 0, Spots = 0, Reached = 0; FVector Last = FVector::ZeroVector; float Longest = 0, Walked = 0, Fps = 0; bool bDone = false; };
+    struct FRun { FTimerHandle Timer; double At = 0, Began = 0, Stuck = 0; int32 Phase = 0, Step = 0, Failures = 0, Deaths = 0, Frames = 0, Spots = 0, Reached = 0, Kept = 0; FVector Last = FVector::ZeroVector; float Longest = 0, Walked = 0, Fps = 0; bool bDone = false; FString Note; };
     auto W = MakeShared<FRun>(); W->At = W->Began = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, Mode, W]()
     {
@@ -71,7 +71,23 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         {
             if (W->Step == 0) { Chuck->SetTestHoldWorld(FVector(0, -1, 0)); if (Chuck->GetFallDeaths() > W->Deaths) { W->Step = 1; W->At = Now; Chuck->SetTestHoldWorld(FVector::ZeroVector); return; } if (T > 20.) { ++W->Failures; Quit(FString::Printf(TEXT("fell=0 at=%s"), *L.ToCompactString())); } return; }
             if (T < 6.) return; const bool bBack = InCabin(Chuck->GetActorLocation()) && Chuck->GetCharacterMovement()->IsMovingOnGround() && ACabinSetting::Land(L.X, L.Y) > 0.f; W->Failures += !bBack; const int32 Region = Mode->GetMusicRegion(); W->Failures += Region != 70;
-            Quit(FString::Printf(TEXT("fell=1 back=%d music_region=%d triangles=%d trees=%d lamps=%d missing=%d"), bBack, Region, C ? C->GetTriangles() : 0, C ? C->GetTrees() : 0, C ? C->GetLamps() : 0, C ? C->GetMissing() : -1));
+            W->Note = FString::Printf(TEXT("fell=1 back=%d music_region=%d triangles=%d trees=%d lamps=%d missing=%d"), bBack, Region, C ? C->GetTriangles() : 0, C ? C->GetTrees() : 0, C ? C->GetLamps() : 0, C ? C->GetMissing() : -1);
+            Next(5); return;
+        }
+        if (W->Phase == 5)   // (2026-12-14) walked at the space under the cabin from each side: the junk and its hidden wall keep him out
+        {
+            struct FProbe { float X, Y, Dx, Dy; const TCHAR* Name; };
+            static const FProbe Probe[] = {{480.f, -70.f, 0.f, 1.f, TEXT("PorchRight")}, {130.f, -70.f, 0.f, 1.f, TEXT("PorchBoat")}, {-70.f, 560.f, 1.f, 0.f, TEXT("ClosedSide")}, {690.f, 480.f, -1.f, 0.f, TEXT("PlainSide")}, {150.f, 1050.f, 0.f, -1.f, TEXT("BayEnd")}};
+            if (W->Step >= 2 * int32(UE_ARRAY_COUNT(Probe))) { Quit(FString::Printf(TEXT("%s under_kept_out=%d"), *W->Note, W->Kept)); return; }
+            const FProbe& P = Probe[W->Step / 2];
+            if (W->Step % 2 == 0) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(CabinWorld(FVector(P.X, P.Y, ACabinSetting::GroundZ(P.X, P.Y) + 40.f))); ++W->Step; W->At = Now; return; }
+            if (T < .8) return;
+            Chuck->SetTestHoldWorld(FVector(P.Dy, P.Dx, 0));
+            if (T < 5.) return;
+            const bool bUnder = L.X > 10.f && L.X < 600.f && L.Y > 10.f && L.Y < 965.f && L.Z - 34.65f < -20.f;
+            W->Kept += !bUnder; W->Failures += bUnder; Shot(FString::Printf(TEXT("Under_%s"), P.Name));
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_UNDER %s under=%d at=%s"), P.Name, bUnder, *L.ToCompactString());
+            Chuck->SetTestHoldWorld(FVector::ZeroVector); ++W->Step; W->At = Now; return;
         }
     }, .02f, true);
 }

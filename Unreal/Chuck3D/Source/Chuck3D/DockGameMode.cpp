@@ -226,7 +226,11 @@ void ADockGameMode::StartPlay()
     auto* CityNightComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_CityNight.SW_CityNight"));
     auto* CitySewerComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_CitySewer.SW_CitySewer"));
     auto* CityDayComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_CityDay.SW_CityDay"));
-    MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent,CityNightComponent,CitySewerComponent,CityDayComponent};
+    // (2026-12-14) The user's "Wizard's Tower in the Clouds", looping, up at Zephyros' tower (its platform and inside: Feywild
+    // zone 5), and their cabin track, looping, at the cabin (70). (SW_CabinAwakened waits for the activation.)
+    auto* FeyTowerComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_ZephyrosTowerClouds.SW_ZephyrosTowerClouds"));
+    auto* CabinComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_Cabin.SW_Cabin"));
+    MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent,CityNightComponent,CitySewerComponent,CityDayComponent,FeyTowerComponent,CabinComponent};
     if(MusicComponent)
     {
         // Smoke runs start just before the end to exercise looping without a long wait.
@@ -248,7 +252,7 @@ void ADockGameMode::StartPlay()
     struct FMusicRegion { bool Underground=false; int32 Mode=0; double TempleLeft=-1e9; bool OnDeck=false, DeckPending=false; double PendingSince=0, StormStart=0; };
     auto Region=MakeShared<FMusicRegion>();
     FTimerHandle RegionTimer;
-    World->GetTimerManager().SetTimer(RegionTimer,[World,Region,Docks=TWeakObjectPtr<UAudioComponent>(MusicComponent),Sewer=TWeakObjectPtr<UAudioComponent>(SewerScoreComponent),Night=TWeakObjectPtr<UAudioComponent>(NightComponent),Chult=TWeakObjectPtr<UAudioComponent>(ChultComponent),Bridge=TWeakObjectPtr<UAudioComponent>(BridgeComponent),Temple=TWeakObjectPtr<UAudioComponent>(TempleComponent),Interior=TWeakObjectPtr<UAudioComponent>(InteriorComponent),Run=TWeakObjectPtr<UAudioComponent>(RunComponent),Boss=TWeakObjectPtr<UAudioComponent>(BossComponent),Ship=TWeakObjectPtr<UAudioComponent>(ShipComponent),Concertina=TWeakObjectPtr<UAudioComponent>(ConcertinaComponent),StormMusic=TWeakObjectPtr<UAudioComponent>(StormComponent),IntenseMusic=TWeakObjectPtr<UAudioComponent>(IntenseComponent),Phleg=TWeakObjectPtr<UAudioComponent>(PhlegComponent),Phleg2=TWeakObjectPtr<UAudioComponent>(Phleg2Component),Phleg3=TWeakObjectPtr<UAudioComponent>(Phleg3Component),FeyMusic=TWeakObjectPtr<UAudioComponent>(FeyComponent),FeyDark=TWeakObjectPtr<UAudioComponent>(FeyDarkComponent),FeyOpen=TWeakObjectPtr<UAudioComponent>(FeyOpenComponent),FeyMaze=TWeakObjectPtr<UAudioComponent>(FeyMazeComponent),FeyAlt=TWeakObjectPtr<UAudioComponent>(FeyAltComponent),FeyDense=TWeakObjectPtr<UAudioComponent>(FeyDenseComponent),FeyDenseMain=TWeakObjectPtr<UAudioComponent>(FeyDenseMainComponent),CityNight=TWeakObjectPtr<UAudioComponent>(CityNightComponent),CitySewer=TWeakObjectPtr<UAudioComponent>(CitySewerComponent),CityDay=TWeakObjectPtr<UAudioComponent>(CityDayComponent),FeyMainState,FeyDenseState,PhlegScore,Phleg2Score,Phleg3Score,IntenseScore,ConcertinaScore,SewerScore,NightScore,ChultScore,BridgeScore,TempleScore,InteriorScore,RunScore,BossScore,ShipScore,TestMusic,Self=TWeakObjectPtr<ADockGameMode>(this)](){
+    World->GetTimerManager().SetTimer(RegionTimer,[World,Region,Docks=TWeakObjectPtr<UAudioComponent>(MusicComponent),Sewer=TWeakObjectPtr<UAudioComponent>(SewerScoreComponent),Night=TWeakObjectPtr<UAudioComponent>(NightComponent),Chult=TWeakObjectPtr<UAudioComponent>(ChultComponent),Bridge=TWeakObjectPtr<UAudioComponent>(BridgeComponent),Temple=TWeakObjectPtr<UAudioComponent>(TempleComponent),Interior=TWeakObjectPtr<UAudioComponent>(InteriorComponent),Run=TWeakObjectPtr<UAudioComponent>(RunComponent),Boss=TWeakObjectPtr<UAudioComponent>(BossComponent),Ship=TWeakObjectPtr<UAudioComponent>(ShipComponent),Concertina=TWeakObjectPtr<UAudioComponent>(ConcertinaComponent),StormMusic=TWeakObjectPtr<UAudioComponent>(StormComponent),IntenseMusic=TWeakObjectPtr<UAudioComponent>(IntenseComponent),Phleg=TWeakObjectPtr<UAudioComponent>(PhlegComponent),Phleg2=TWeakObjectPtr<UAudioComponent>(Phleg2Component),Phleg3=TWeakObjectPtr<UAudioComponent>(Phleg3Component),FeyMusic=TWeakObjectPtr<UAudioComponent>(FeyComponent),FeyDark=TWeakObjectPtr<UAudioComponent>(FeyDarkComponent),FeyOpen=TWeakObjectPtr<UAudioComponent>(FeyOpenComponent),FeyMaze=TWeakObjectPtr<UAudioComponent>(FeyMazeComponent),FeyAlt=TWeakObjectPtr<UAudioComponent>(FeyAltComponent),FeyDense=TWeakObjectPtr<UAudioComponent>(FeyDenseComponent),FeyDenseMain=TWeakObjectPtr<UAudioComponent>(FeyDenseMainComponent),CityNight=TWeakObjectPtr<UAudioComponent>(CityNightComponent),CitySewer=TWeakObjectPtr<UAudioComponent>(CitySewerComponent),CityDay=TWeakObjectPtr<UAudioComponent>(CityDayComponent),FeyTower=TWeakObjectPtr<UAudioComponent>(FeyTowerComponent),CabinMusic=TWeakObjectPtr<UAudioComponent>(CabinComponent),FeyMainState,FeyDenseState,PhlegScore,Phleg2Score,Phleg3Score,IntenseScore,ConcertinaScore,SewerScore,NightScore,ChultScore,BridgeScore,TempleScore,InteriorScore,RunScore,BossScore,ShipScore,TestMusic,Self=TWeakObjectPtr<ADockGameMode>(this)](){
         auto* PC=World->GetFirstPlayerController();APawn* Pawn=PC?PC->GetPawn():nullptr;
         const auto* Chuck=Cast<AChuckCharacter>(Pawn);
         if(Chuck && (Chuck->IsInFallCutscene() || Chuck->HasDemoEnded() || Chuck->IsInCityThrow())) return;   // the scene's own score has taken over
@@ -261,8 +265,12 @@ void ADockGameMode::StartPlay()
         // tracks, crossfading slowly, each keeping its place while another plays. In a threshold whatever plays goes on.
         if(Chuck && InFeywild(Chuck->GetActorLocation()))
         {
-            const bool bFey=Region->Mode>=50 && Region->Mode<=54;
+            const bool bFey=Region->Mode>=50 && Region->Mode<=55;
             int32 Zone=FeyMusicZone(Chuck->GetActorLocation());
+            {   // (2026-12-14) up at Zephyros' tower: its platform, the tower and the cloud round them
+                const FVector Lf=FeyLocal(Chuck->GetActorLocation());
+                if(Lf.Z>FeyMap::TowerFoot()-700.f && FVector2D::Distance(FVector2D(Lf.X,Lf.Y),FeyMap::TowerHub())<6500.f) Zone=5;
+            }
             if(Zone<0) { if(bFey) return; Zone=0; }
             // The main areas' two tracks take turns: near the end of the one playing, the other comes in from its start.
             const TWeakObjectPtr<UAudioComponent> MainTracks[]={FeyMusic,FeyAlt};
@@ -281,9 +289,10 @@ void ADockGameMode::StartPlay()
                 for(const TWeakObjectPtr<UAudioComponent>& Track : {Docks,Sewer,Night,Chult,Bridge,Temple,Interior,Run,Boss,Ship,Concertina,StormMusic,IntenseMusic,Phleg,Phleg2,Phleg3})
                     if(Track.IsValid() && Track->IsPlaying()) Track->FadeOut(1.5f,0.f);
             const TWeakObjectPtr<UAudioComponent> FeyTracks[]={MainTracks[FeyMainState->Active].IsValid()?MainTracks[FeyMainState->Active]:FeyMusic,FeyDark,FeyOpen,FeyMaze,
-                FeyDense};
+                FeyDense,FeyTower};
             if(FeyDenseMain.IsValid() && FeyDenseMain->IsPlaying()) FeyDenseMain->FadeOut(4.f,0.f);   // (a save from before the change)
-            for(int32 I=0;I<5;++I)
+            if(CabinMusic.IsValid() && CabinMusic->IsPlaying()) CabinMusic->FadeOut(2.f,0.f);
+            for(int32 I=0;I<6;++I)
             {
                 const TWeakObjectPtr<UAudioComponent>& Track=FeyTracks[I];
                 if(!Track.IsValid()) continue;
@@ -295,12 +304,12 @@ void ADockGameMode::StartPlay()
             UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION feywild=1 zone=%d"),Zone);
             return;
         }
-        // At the cabin (2026-12-13, 70): no track of its own yet (the user's to choose); everything else fades out and the night
-        // and the fires are what is heard.
+        // At the cabin (2026-12-13, 70): (2026-12-14) the user's cabin track, looping; everything else fades out.
         if(Chuck && InCabin(Chuck->GetActorLocation()))
         {
             if(Region->Mode==70) return;
-            if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && Track->IsPlaying()) Track->FadeOut(2.5f,0.f);
+            if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && Track!=CabinMusic && Track->IsPlaying()) Track->FadeOut(2.5f,0.f);
+            if(CabinMusic.IsValid()) { if(CabinMusic->IsPlaying()) CabinMusic->AdjustVolume(3.f,.5f); else CabinMusic->FadeIn(3.f,.5f); }
             Region->Mode=70; Region->Underground=false; if(Self.IsValid()) Self->MusicRegion=70;
             UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION cabin=1"));
             return;
@@ -309,8 +318,9 @@ void ADockGameMode::StartPlay()
         // plays; every other track fades out on the way in.
         if(Chuck && InCity(Chuck->GetActorLocation()))
         {
-            // (2026-12-13) and D6, the collided street (63): the Beholder fight's track, as the 2D game's City Day 6
-            const int32 Part=FMath::Clamp(CityMusicPart(Chuck->GetActorLocation()),0,3);
+            // (2026-12-13) and D6, the collided street (63): the Beholder fight's track, as the 2D game's City Day 6;
+            // (2026-12-14, the user: "keep the normal day city soundtrack on during dinosaur encounter") the day city's own there
+            const int32 Part=FMath::Clamp(CityMusicPart(Chuck->GetActorLocation()),0,2);
             if(Region->Mode==60+Part) return;
             const bool First=Region->Mode<60 || Region->Mode>63;
             const TWeakObjectPtr<UAudioComponent> CityTracks[]={CityNight,CitySewer,CityDay,Boss};

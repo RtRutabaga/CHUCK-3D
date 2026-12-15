@@ -1256,6 +1256,7 @@ void ACitySetting::BuildCollided(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
     auto SkyBlock = [&](const FVector& C, const FVector& H, float Yaw)
     {
         Astral.Box(C, H, Yaw, DayAstral);
+        CityAddFloatingAstral(C, H, Yaw);   // (2026-12-14, the user) a fall hazard: into it is into the Astral
         const FQuat Q(FRotator(0.f, Yaw, 0.f));
         for (const float Sz : {1.f, -1.f})
         {

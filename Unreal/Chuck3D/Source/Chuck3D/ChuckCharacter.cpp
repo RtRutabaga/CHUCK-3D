@@ -4449,6 +4449,8 @@ void AChuckCharacter::Tick(float DeltaSeconds)
     else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !InCitySewer(GetActorLocation()) && !InCityManhole(GetActorLocation(), true) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation())) FallToDeath();
     // Into the city sewer's water (2026-12-09, CITY.md: a fall hazard, no swimming): an Astral death.
     else if (CitySewerWaterSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
+    // Into one of the day city's floating Astral blocks (2026-12-14, the user: fall hazards): an Astral death.
+    else if (!IsAstral() && CityFloatingAstralSwallows(GetActorLocation(), GetCapsuleComponent()->GetScaledCapsuleHalfHeight())) { UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_FLOATING_ASTRAL_DEATH at=%s"), *GetActorLocation().ToString()); FallToDeath(); }
     // Down into one of the Astral ruptures round the jungle wreck (2026-10-18): an Astral death.
     else if (bChultRespawn && ChultWreckRuptureSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
     // Off the temple well's stair into its pit, or into the pier hall's rift (2026-10-20): Astral.

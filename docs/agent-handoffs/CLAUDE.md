@@ -2,6 +2,20 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 14 (evening) — tracks for the tower and the cabin, the city's windows, D6, a bigger cabin and what is under it (Claude)
+
+- **Asked:** the user's three tracks (the tower, the cabin, the cabin after awakening); the window glitch in the night and day city
+  (their video); the day city's track on during the dinosaurs; the T-rex not after Chuck; the floating Astral blocks in the day
+  city fall hazards; the cabin a little longer and wider in proportion; a lot under the cabin, an upturned rowboat under the front
+  porch beside the steps, boards and things so he can hardly get under.
+- **Done:** see `SourceAssets/Audio/README.md`, `regions/CITY.md` (2026-12-14), `regions/ZEPHYROS-TOWER.md` (Music, 2026-12-14),
+  `regions/CABIN.md` (checklist). Windows: the glass's roughness (reflection noise, not geometry). Cabin: `CabinGrow` (12%) and
+  `BuildUnder`.
+- **Validation (editor):** cabin test 0 failures (27 places, 6 spots, under_kept_out=5, music region 70, 49.9 fps); city carnage test
+  0 failures (floating block death, music region 62, the T-rex stays at its kill, rex_back=1, tear=1); the tower step of the life
+  trial (run alone from step 166) tower_music ok, region 55 (its creature_ground check fails only because the earlier steps were
+  skipped); 67 cabin stills. Not played by hand; the window fix not yet seen in motion.
+
 ## December 14 (day, third) — the cabin's ceiling from eight photographs (Claude)
 
 - **Asked:** match the ceiling's gaps to the photographs; eight more sent (both slots, beams, sheets, loft dowels).
