@@ -68,7 +68,7 @@ Cabin frame: X from the closed side to the forest side, Y front to rear, Z up fr
 ## The Entities (2026-12-15 evening)
 
 After the 2D game's Phase 12 §6: four seated figures made of light, one on the long couch, one on the futon, one in each mustard
-chair (`CabinEntities.cpp`). They are human bodies (`ADockNPC`, `SitOnCabinSeat`) dressed in `M_CabinEntity`: grey light with slow
+chair (`CabinEntities.cpp`). They are four men's bodies (the user: "Entities should all read as male"; `ADockNPC`, `SitOnCabinSeat`) dressed in `M_CabinEntity`: grey light with slow
 tie-dye swirls, each out of step, brighter at its rim, each with a soft colour-cycling light. They are still and harmless, with their
 hair hidden. Each says its one line from the 2D game's cabin.json, unaltered (`SourceAssets/Setting/Cabin/entity_lines.json`,
 `CabinEntityLines.h`). No font in the game draws the lines' Yi syllables and stacked marks, so `Tools/make_cabin_entity_lines.py`

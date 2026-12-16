@@ -19,11 +19,12 @@ namespace
 {
     // The plan's seats (CabinRoom.cpp): Hips over the seat, the seat's top over the floor, the way they face (the cabin's degrees,
     // 0 toward +X), the body, and the 2D game's line for that seat.
+    // (2026-12-15, the user: "Entities should all read as male") four men's bodies.
     struct FEntitySeat { FVector2D Hips; float Top, Faces; EDockHuman Body; const TCHAR* Line; };
     const FEntitySeat EntitySeats[] = {
         {FVector2D(170.f, 312.f), 43.f, 90.f, EDockHuman::Worker, TEXT("cabin_entity_big_couch")},          // the long couch under the left window
-        {FVector2D(470.f, 314.f), 47.f, 90.f, EDockHuman::MarketWoman, TEXT("cabin_entity_couch")},         // the futon
-        {FVector2D(53.f, 455.f), 43.f, -5.f, EDockHuman::Businesswoman, TEXT("cabin_entity_chair_north")},  // the rear mustard chair
+        {FVector2D(470.f, 314.f), 47.f, 90.f, EDockHuman::HomelessMan, TEXT("cabin_entity_couch")},         // the futon
+        {FVector2D(53.f, 455.f), 43.f, -5.f, EDockHuman::BusinessmanAsian, TEXT("cabin_entity_chair_north")},  // the rear mustard chair
         {FVector2D(54.f, 372.f), 43.f, 8.f, EDockHuman::Businessman, TEXT("cabin_entity_chair_south")},     // the front one
     };
     FLinearColor EntityHue(float T, int32 I) { return FLinearColor(360.f * FMath::Frac(T * .021f + I * .27f), .55f, 1.f).HSVToLinearRGB(); }
