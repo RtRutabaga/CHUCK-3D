@@ -1,0 +1,253 @@
+# The Collided Desert (phase 13) — plan
+
+Status: **draft for the user's approval (2026-12-16).** Nothing is built yet.
+
+Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
+`assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
+its final-encounter systems (`trio_encounter.py`, `orc_horde.py`,
+`orc_siege.py`, `blue_dragon.py`, `red_dragon.py`). All of these are read-only.
+
+The user's brief (2026-12-16):
+- Follow the 2D game, but give the rock cliffs more natural topography.
+- Make it more 3D and visually stunning in how the other worlds are collided
+  into the desert.
+- In the starting area, use cleverly placed dunes to hide the distant
+  collided worlds and the Astral.
+- Make parkour the way forward in the more collided parts, building to a
+  finish that ties the whole game together, with a sense of flow and fun.
+- **No cabin anything** anywhere in the desert.
+- Keep the same NPCs and the same general set-up for the final trio
+  encounter as the 2D game.
+- The user will supply the NPC dialogue and the music later.
+
+## Shape
+
+This is the last long traversal of the game, and the 2D layout is kept:
+
+```
+               Orc camp (N)
+                   |
+   Oasis (W) — Central desert — E1 → E2 → … → E8 → Trio arena
+                   |
+             Undead ruins (S)
+```
+
+As in every 3D region, it is one continuous world with streamed stages,
+not separate maps. Transitions are walked; there are no fades or prompts.
+
+## Arrival (cabin → desert)
+
+- He steps through the portal over the table map. On the desert side there
+  is **no portal, no cabin and nothing of the cabin**.
+- He drops out of a clear sky onto a dune's slipface and slides and tumbles
+  down it into the hub (reusing the Tumble and CrashLand clips). The camera
+  settles behind him.
+- This takes the place of the 2D game's arrival cutscene. It is short, in
+  engine, and its music is a slot for the user's track.
+
+## Look
+
+- **Time of day:** proposed as late afternoon. A low sun throws long dune
+  shadows, so the land's shape reads clearly. Warm sand, rust and ochre rock,
+  a pale hot sky, and a light dust haze in the distance.
+- **Rock as real landforms, not tile walls:**
+  - layered sandstone mesas and buttes with talus aprons;
+  - wind-carved overhangs, hoodoos, a natural arch, and slot canyons with
+    fluted walls;
+  - all built from the same sculpted landform approach as Chult's cliffs,
+    with strata bands and a desert-varnish streak material.
+- **Dunes:**
+  - barchan and seif dunes with sharp crests, 30–34° slipfaces, and wind
+    ripples in the normal map;
+  - sand streaming off the crests (flipbook sprites, as with the fires);
+  - sparse scrub, dead acacia, bleached bones and the 2D game's ruins
+    (columns, great pillars, a ribcage, fallen blocks).
+- **New movement on dunes:** he slides down a slipface instead of walking
+  it (a sand slide, related to the ice slide below), and can climb a
+  windward face slowly.
+
+## Hiding the collision from the hub
+
+The hub is a basin of dunes ringed by mesas.
+
+- **Dune and mesa crests mask every view outward.** From every reachable
+  point in the four opening areas (including ruin tops and mesa ledges),
+  each sightline to a collided fragment or Astral surface passes below a
+  crest.
+- **Distant haze** covers anything that is only barely hidden.
+- **The route east** leaves through a winding slot canyon. Its bends block
+  the view until he is inside E1.
+- **The 2D game's local Astral edges stay** (south of the oasis, south and
+  west of the ruins). They are torn ends of the world seen only once he is
+  standing there, and they sit in hollows behind dunes, so the hub never
+  sees them.
+- **A sightline audit test enforces this.** It samples camera positions
+  over the opening area's walkable ground and traces to marker points on
+  every fragment and Astral patch. It must find 0 visible hits. It is a
+  Verify-Package step, so later edits can't quietly break it.
+
+## The opening four areas (2D content kept)
+
+- **Orc camp (north):** in a canyon closed by cliffs on the north and west.
+  - Tents, a burnt-out fire pit, and the Waterdeep pantry's scratchable
+    sacks.
+  - **Orcs (new):** human-sized, built from the human kit (grey-green skin,
+    tusks, leather and bone). They run on the existing zombie/skeleton
+    logic, a little faster than zombies and with more HP. There is no new
+    combat system.
+- **Oasis (west):** water, palms, turf and scratchable cigarette grass. No
+  enemies. Cliffs on the north and west, and the Astral on the south. A
+  quiet reward area.
+- **Undead ruins (south):** one ruined building with rooms, a courtyard and
+  the one intact gate arch.
+  - Patrolling skeletons, which reuse the temple's.
+  - The captain's-quarters treasure chest in the courtyard.
+  - Ruins worth climbing: wall tops and pillar hops.
+- **Route east:** looks no different from the other exits. There is no
+  marker and no path drawn in the sand.
+
+## The collided road east (E1–E8)
+
+The collision grows step by step. Early stages are walkable with light
+parkour; from E4 on, parkour is how he gets forward.
+
+**Kit rule:** fragments come from the game's existing kits, so each world is
+recognisable at a glance: city, Chult, Feywild, Phlegethos, ship, Waterdeep
+stone, temple. Each fragment carries its own weather and light, limited to
+its own volume: city rain falls only on the road slab, snow only over the
+frozen world, and the Feywild has its glow. Torn edges show Astral
+starfield beneath.
+
+**Stages (2D content in brackets):**
+
+- **E1 — the first tear** [Astral tear north–south; a slab of rainy city road
+  is the only way over]
+  - The road slab hangs at a tilt across the Astral with streetlights, a
+    hydrant and a parked car. It rains on it and nowhere else.
+  - Gentle: a walk, with one hop across a crack.
+- **E2 — Chult** [jungle wedge, snakes, a stream, city-road debris]
+  - Jungle shoved into a dune field: trees growing from sand and a stream
+    running out into the dunes.
+  - Light parkour: fallen trunks, vines over scattered Astral scars.
+- **E3 — Feywild** [a Feywild mass filling the middle, redcaps]
+  - Glow pools, mushrooms, Feywild growth over sand.
+  - Sod islands lifted into the air on roots. The route hops across them,
+    and a mushroom bounce lifts him onto a mesa top.
+- **E4 — Phlegethos** [basalt, three lava channels with fords, a lava fall
+  into the Astral, spined devils]
+  - Basalt column stepping-stones across lava.
+  - A wall run along a basalt cliff, and a ledge shimmy past the lava fall.
+- **E5 — a medieval courtyard (never visited)** [flagstones, ashlar walls,
+  armoured knights; NE an Astral tear with lava running in; a length of
+  ship deck]
+  - Castle towers seen across the Astral. The way on is over the
+    battlements: crenellations, banners as rope, and a ship's spar bridging
+    the tear.
+  - **Knights (new):** human kit in plate. They patrol; avoid them.
+- **E6 — a frozen world** [snow and ice, a blue dragon breathing lightning
+  along a frozen pool; a long safe way round the south]
+  - **Blue dragon (new):** built like the beholder (SDF-sculpted). It
+    cannot be hurt and does not chase. Its lightning breath sweeps a lane
+    on a readable wind-up.
+  - The quick way is timed dashes, ice slides and an ice-wall climb. The
+    long way round costs time, not danger.
+- **E7 — nine worlds, no majority** [Chult in two corners, two desert
+  pieces, a ship deck against a snowfield; six kinds of enemy, each in its
+  own world]
+  - The remix stage: a city wall run into ship ratlines, a Feywild hedge
+    hop, a Chult vine swing, a Waterdeep awning bounce.
+  - One flowing line through all of it, with optional side branches.
+- **E8 — the archipelago** [the Astral is the map: islands joined by narrow
+  causeways that change material halfway; islands you can only look at]
+  - The parkour climax before the trio.
+  - Fragments drift in the Astral and you time your jumps between them.
+  - A golden-leaf leap and a vortex fling.
+  - Islands you can see but never reach.
+  - The trio's light is visible ahead.
+
+**New mechanics, kept to a few:**
+- sand slide and ice slide;
+- drifting fragments (moving platforms);
+- the blue dragon's lightning lane;
+- the trio's churning floor.
+
+Everything else reuses moves he already has.
+
+**Flow rules:**
+- One readable main line per stage.
+- An ashtray checkpoint every stage, plus one at mid-stage in E6–E8.
+- A death restarts from the last ashtray, never the whole stage.
+- Enemies stand in their own worlds: snakes in Chult, redcaps in the
+  Feywild, devils in Hell, knights in the courtyard, orcs on desert ground.
+
+## The final trio encounter (2D set-up kept)
+
+**Arena:** nine worlds jammed together underfoot. The danger is above the
+floor and the floor stays readable. The fighter, wizard and ranger stand on
+a shelf between Chuck and the rift the wizard is opening in the east.
+
+**Rules carried over from the 2D game:**
+- **The orc horde ignores Chuck.** It charges the fighter and the ranger.
+  He is only in the way, and running into an orc costs Sanity. The ranger
+  drops orcs with arrows; the fighter cuts down any that reach him.
+- **The siege, on the encounter's clock:**
+  1. orc archers stand off and shoot at the heroes;
+  2. after the midpoint, a catapult lobs rocks that roll;
+  3. a red dragon's first pass burns the catapult; after that it sweeps
+     the arena. The ground glows first, then catches fire behind it.
+- **The encounter's clock:** it runs on time, not triggers.
+  - The heroes talk at the 2D game's beats; play keeps moving between
+    them.
+  - From the midpoint on, the rift eats the floor toward the west, but
+    never under Chuck or the heroes' shelf.
+- **Final escalation:** the floor churns through every world faster and
+  faster. It changes what he stands on and never kills, blocks or cuts off
+  a route.
+- **Death:** a death keeps the running encounter, the same as the 2D game's
+  respawn fix.
+
+**Dialogue and music:**
+- The order of the 2D game's lines stays: opening, early, midpoint,
+  "another minute", "I found it", resolution, and "Where he belongs!".
+- The user will supply the voiced lines and the music. Until then the
+  scene is built with each beat timed to match its 2D line, silent and
+  with no subtitles.
+
+**Ending:** "Where he belongs!", then the blast.
+- The collided terrain separates around him.
+- In a flight cutscene, fragments of every world rush past and fall away
+  (the culmination of the game's world-transition sequences).
+- It ends with him arriving at the Waterdeep docks in a clean state.
+- The midday Waterdeep finale, Bobert, the credits and anything after are
+  **phase 14, out of scope.**
+
+## Build order (each slice is verified and promoted before the next)
+
+1. **Look slice:** arrival, hub dunes and mesas, sky and light, the sand
+   slide, and the sightline audit.
+2. **The four opening areas:** orcs, camp, oasis, ruins, the chest.
+3. **E1–E3.**
+4. **E4–E5**, with the knights and the medieval kit.
+5. **E6**, with snow, ice and the blue dragon.
+6. **E7–E8**, the parkour finale.
+7. **The trio arena:** horde, siege, red dragon, clock, rift and churn,
+   with placeholder beats until the user's lines and music arrive.
+8. **The blast and the return flight to the docks.**
+
+Development checkpoints for the opening desert, each E stage and the trio
+arena go through the existing checkpoint system, with no separate debug
+teleports.
+
+## Rules for this region
+
+- No cabin props, light show, Entities or portal visible anywhere in the
+  desert.
+- NPC lines only from the 2D game or the user. Music only from the user.
+- CC0 sounds only. Downloads only with the user's approval. New creatures
+  are procedural unless the user approves an asset.
+
+## Open questions for the user
+
+- Late-afternoon light, or high midday sun?
+- Until your voice and music arrive, should the trio's beats show the 2D
+  lines as subtitles?
