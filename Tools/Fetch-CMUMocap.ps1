@@ -31,7 +31,11 @@ $takes=[ordered]@{
     '137_15'='Drunk Wait'; '16_35'='run/jog';
     # The skeleton's throw (Claude, 2026-11-12). Also looked at and dropped: 113_24 "Throw" and 111_33 "Throwing" (gentle
     # lobs, 3-5 m/s at the hand), 69_70 (a squat and pick-up; the Grab clip already crouches).
-    '124_01'='Baseball Pitch'
+    '124_01'='Baseball Pitch';
+    # The city's walkers (Claude, 2026-12-16; the user approved the download): ordinary walks to replace 74_01's "stiff walk"
+    # (the user: "overly ridged and their feet stick up"), and two for the lady in red's stroll.
+    '07_01'='walk'; '08_01'='walk'; '16_15'='walk'; '35_01'='walk'; '02_01'='walk'; '08_04'='slow walk';
+    '93_07'='Casual Walk'; '104_19'='CasualWalk'; '137_24'='Graceful Lady Walk'; '82_08'='stand still; casual walk forward'
 }
 $records=@()
 foreach ($take in $takes.Keys) {

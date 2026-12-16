@@ -2,6 +2,20 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 16 — the city NPCs' walk (Claude)
+
+- **Asked:** the city NPCs' walk looks overly rigid and their feet stick up; use outside resources if any, else improve it.
+- **Done:** the walk was CMU 74_01 "stiff walk" + procedural arms; with the user's approval downloaded ten CMU walks
+  (07_01, 08_01, 16_15, 35_01, 02_01, 08_04, 93_07, 104_19, 137_24, 82_08; `Tools/Fetch-CMUMocap.ps1`, manifest hashed) and
+  auditioned them (`build_npc_mocap.py`: `Try*` clips into `CHUCK_MOCAP_OUT`, side/front review frames). Walk = 16_15,
+  WalkLady = 08_04, `style_walk(own=True)` keeps the take's upper body; new foot-pitch limit (`lift` .4 toes-up, `push` .8);
+  `WalkClipSpeed` 114; AS_Human_Walk/WalkLady reimported (`CHUCK_HUMANS_ONLY=clip:Walk,clip:WalkLady`).
+- **Validation (editor):** `-ChuckCityDayLifeTest` failures=0 (crowd=10, lady, nets, outrun, police); stills
+  `Saved/Screenshots/WindowsEditor/CityDayLife/Lady_Side.png` and `Lady_Crowd_Front.png` (feet flat mid-stride). Not watched in
+  motion by hand; the skeletons keep 74_01 (their own clip list).
+- **Flaws:** one take for the whole crowd (they share a gait, offset in phase); the lady's stroll is a man's slow walk without
+  the old hip sway; the lady at 88 cm/s plays her clip at ~0.78 speed.
+
 ## December 15 (night) — the cabin a bit bigger, its activation, the portal (Claude)
 
 - **Asked:** the cabin a bit bigger overall (the human NPCs showed it was still small); then the activation: the activation

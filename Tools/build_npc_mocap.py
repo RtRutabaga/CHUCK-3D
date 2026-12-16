@@ -17,6 +17,7 @@ rotation from this rig's rest, so it fits every body on the skeleton.
 """
 from pathlib import Path
 import json
+import os
 import math
 import sys
 import bpy
@@ -24,7 +25,7 @@ from mathutils import Quaternion, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 TAKES = ROOT / 'SourceAssets/Mocap/CMU'
-OUT = ROOT / 'SourceAssets/NPCs/Humans/Anim'
+OUT = Path(os.environ['CHUCK_MOCAP_OUT']) if os.environ.get('CHUCK_MOCAP_OUT') else ROOT / 'SourceAssets/NPCs/Humans/Anim'   # (auditions: elsewhere)
 RIG_FBX = ROOT / 'SourceAssets/NPCs/Humans/DockWorker/SK_DockWorker.fbx'
 FPS = 30
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -56,8 +57,14 @@ CLIPS = {            # clip: (take, seconds to skip after the T-pose, seconds to
     # The day city (Claude, 2026-12-13): the lady in red's patrol and the Animal Control men's rounds. "stiff walk" (the
     # skeletons' take): upright, even steps; the legs and hips are the take's, the arms, neck and head
     # (held rigid and looking down in it) are laid on by style_walk below.
-    'Walk': ('74_01', .5, None, 'walk'),
-    'WalkLady': ('74_01', .5, None, 'walk'),
+    # (2026-12-16, the user: "overly ridged and their feet stick up") now ordinary walks, auditioned against eight others
+    # (the Try clips below): 16_15 "walk", upright and easy; 08_04 "slow walk", looser, for the lady in red. Their own hips,
+    # back, arms and head; the stance and the feet (`lift`) set by style_walk. Dropped: 07_01 (a hand to the belly), 08_01 and
+    # 02_01 (head tipped up), 35_01 (stiffer knees), 93_07 (2.4 m/s), 104_19 (drifts), 137_24 (dances), 82_08 (mostly standing).
+    'Walk': ('16_15', .5, None, 'walk'),
+    'WalkLady': ('08_04', .5, None, 'walk'),
+    # (2026-12-16) auditions for an ordinary walk (built only when named, into CHUCK_MOCAP_OUT)
+    **{f'Try{t}': (t, .5, None, 'walk') for t in ('07_01', '08_01', '16_15', '35_01', '02_01', '08_04', '93_07', '104_19', '137_24', '82_08')},
     # Tried for the crew and dropped: 137_13 "Drunk Coffee Mug" (wanders), 02_07-09 "swordplay" (flailing, not
     # fencing), 93_06 "lindyHop2" (crouched swing dance, not a jig), 142_08, 79_69 (walk about), 09_01 (sprint).
     # Tried and dropped: 140_06/07 "Idle" (a crouched ready stance), 113_21
@@ -127,11 +134,12 @@ def yaw_between(a, b):
 
 
 # `stance`: each ankle's mean distance out from under its own hip, as a share of the leg (the take's legs go wide on this rig)
-STYLE = {'Walk': dict(swing=20., elbow=18., out=7., roll=1.5, shift=.6, chin=0., stance=-.035),
-         'WalkLady': dict(swing=15., elbow=14., out=9., roll=6., shift=2.2, chin=2., stance=-.075)}   # an unhurried stroll, the hips swaying
+STYLE = {**{f'Try{t}': dict(own=True) for t in ('07_01', '08_01', '16_15', '35_01', '02_01', '08_04', '93_07', '104_19', '137_24', '82_08')},
+         'Walk': dict(own=True, stance=-.035),
+         'WalkLady': dict(own=True, stance=-.06)}
 
 
-def style_walk(frames, rest, heads, swing, elbow, out, roll, shift, chin, stance):
+def style_walk(frames, rest, heads, swing=0., elbow=0., out=0., roll=0., shift=0., chin=0., stance=-.035, lift=.4, push=.8, own=False):
     """Relaxed arms, a level head and a sway of the hips over the take's legs: the arms swing against the legs (by the
     thighs' own angle, so they keep step), the forearms a little bent and bending more as they come forward, the pelvis
     dips toward the swinging leg, the spine carries the shoulders back level."""
@@ -171,6 +179,18 @@ def style_walk(frames, rest, heads, swing, elbow, out, roll, shift, chin, stance
         for s in 'lr':
             for b in (f'thigh_{s}', f'calf_{s}'): pose[b] = narrow[s] @ pose[b]
             for b in (f'foot_{s}', f'ball_{s}'): pose[b] = toes[s] @ pose[b]
+            # (2026-12-16, the user: "their feet stick up in a weird way") the take's toes-up at heel strike was ~30 deg past
+            # the rest pitch: the foot's pitch from its rest is kept at `lift` when the toes come up and `push` when they go
+            # down (the push-off), so the foot lands nearer flat and rolls onto the sole sooner
+            d = along(pose, f'foot_{s}', f'ball_{s}'); r0 = (heads[f'ball_{s}'] - heads[f'foot_{s}']).normalized()
+            p_rest, p_now = math.asin(max(-1., min(1., r0.dot(up)))), math.asin(max(-1., min(1., d.dot(up))))
+            dev = p_now - p_rest; want = p_rest + dev * (lift if dev > 0 else push)
+            h = (d - up * d.dot(up)).normalized()
+            if h.length > .5:
+                q = d.rotation_difference((h * math.cos(want) + up * math.sin(want)).normalized())
+                for b in (f'foot_{s}', f'ball_{s}'): pose[b] = q @ pose[b]
+        if own:   # (an ordinary walk take: its own hips, back, arms and head; only the legs' stance and the feet set here)
+            result.append((pose, hips)); continue
         turn = Quaternion(up, 0.)
         dip = Quaternion(fwd, math.radians(roll * side_up[i] / peak))
         twist = Quaternion(up, math.radians(4. * lead[i]))          # the pelvis goes forward with the leading leg
@@ -348,6 +368,15 @@ def review(clip, frames):
         cam.location = (4.2, -1.6, 1.0); cam.rotation_euler = (math.radians(88), 0, math.radians(69)); cam.data.lens = 50
         s.camera = cam; s.render.engine = 'BLENDER_WORKBENCH'; s.display.shading.light = 'STUDIO'
         s.render.resolution_x, s.render.resolution_y = 500, 700
+    cam = bpy.data.objects['Review']
+    if clip.startswith('Try'):   # (auditions: eight steps through the cycle from the side, two from the front three-quarter)
+        for k in range(8):
+            s.frame_set(1 + k * (frames - 1) // 8); cam.location = (0., -3.6, .75); cam.rotation_euler = (math.radians(90), 0, 0)
+            s.render.filepath = os.path.join(REVIEW, f'{clip}_side{k}.png'); bpy.ops.render.render(write_still=True)
+        cam.location = (4.2, -1.6, 1.0); cam.rotation_euler = (math.radians(88), 0, math.radians(69))
+        for k in range(2):
+            s.frame_set(1 + k * (frames - 1) // 4); s.render.filepath = os.path.join(REVIEW, f'{clip}_front{k}.png'); bpy.ops.render.render(write_still=True)
+        return
     for k in range(4):
         f = 1 + k * (frames - 1) // 3 if not clip.startswith('Walk') else 1 + k * 7   # (a walk: a quarter cycle apart)
         s.frame_set(f); s.render.filepath = os.path.join(REVIEW, f'{clip}_{k}.png'); bpy.ops.render.render(write_still=True)

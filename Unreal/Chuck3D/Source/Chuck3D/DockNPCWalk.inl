@@ -4,7 +4,7 @@
 // held in both hands. Included at the end of DockNPC.cpp.
 namespace
 {
-    constexpr float WalkClipSpeed = 95.f;    // the walk clips' planted-foot speed at the clip skeleton's scale
+    constexpr float WalkClipSpeed = 114.f;   // the walk clips' planted-foot speed at the clip skeleton's scale (2026-12-16: CMU 16_15 114.2, 08_04 112.9; was 95 for 74_01)
     constexpr float WalkerJogClip = 273.4f;  // the jog clip's
 }
 

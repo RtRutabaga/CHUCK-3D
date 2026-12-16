@@ -6,6 +6,8 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **City walk (December 16, Claude):** the city's walkers on natural CMU walks (16_15 crowd, 08_04 lady in red) instead of
+  the "stiff walk"; feet land near flat. Day-life test 0 failures; package below.
 - **The cabin's activation (December 15 night, Claude):** the cabin 26% longer and wider and 12% taller; once all four Entities
   are heard, the next walk in through the front door starts the user's Cabin_Awakened: Astral doorways, lamps down, the two
   projectors' light show, then the house breaks into a ring of floor tiles over the Astral (a gap to outrun), orbiting walls and

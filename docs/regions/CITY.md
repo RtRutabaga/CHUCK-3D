@@ -519,6 +519,13 @@ replaces the metropolis's far spire, which stands at the same place).
 homeless man. Traffic on D1 and D2. Animal Control (nets, the four-second hold) from D2 on; police (aimed, telegraphed
 shots) from D3 on, and firing at the dinosaur in D6. Cigarettes as in the night city.
 
+**The walk (2026-12-16).** The user: the city NPCs' walk "looks overly ridged and their feet stick up in a weird way". It was
+CMU 74_01 ("stiff walk", taken for the skeletons) with arms laid on, and its toes came up ~30 deg at each heel strike. With the
+user's approval ten ordinary CMU walks were downloaded (`Tools/Fetch-CMUMocap.ps1`) and auditioned on the humans' rig
+(`build_npc_mocap.py` Try clips, side and front frames): the crowd now walks on 16_15 "walk", the lady in red on 08_04
+"slow walk", each with its own hips, back, arms and head, and `style_walk` keeps the foot's toes-up at landing to 40% of the
+take's (the push-off 80%). `WalkClipSpeed` 114 (their planted-foot speed).
+
 **Built, building order 1 (2026-12-11; `CityDay.cpp`, trial `-ChuckCityDayTest`, package step `cityDay`):**
 - The climb out: a short ladder on the S4 landing's north wall under the lid; 40 cm up it the view dims (.45 s), and he
   stands beside the open manhole on D1's south sidewalk, the lid slid aside (spot "City Day Avenue"). No way back down.
