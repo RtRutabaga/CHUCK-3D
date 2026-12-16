@@ -10,8 +10,8 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
   are heard, the next walk in through the front door starts the user's Cabin_Awakened: Astral doorways, lamps down, the two
   projectors' light show, then the house breaks into a ring of floor tiles over the Astral (a gap to outrun), orbiting walls and
   furniture, a kaleidoscope fold, a low-gravity stutter and the build, then home; the show stays on and a sling-ring portal stands
-  over the table map (walking into it is only logged: the desert waits for its plan). Editor-tested (cabin test 0 failures);
-  package pending at the time of writing.
+  over the table map (walking into it is only logged: the desert waits for its plan). Verified (71 steps, smoke retried;
+  the packaged cabin test awaken=1 portal_through=1) and promoted as CabinAwakening (f3221af8).
 - **Cabin grounds and Entities (December 15 evening, Claude):** cabin 17% bigger, the drive levelled back up, the special fir at
   the undergrowth corner, a bigger craft opening, the trail moved back, Chult's bush fade, and the 2D game's four Entities on
   the couches and chairs with their exact lines (on men's bodies). Also front and rear windshields on the city's cars. Verified

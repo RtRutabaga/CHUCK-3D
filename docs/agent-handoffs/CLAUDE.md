@@ -25,7 +25,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Validation (editor):** `Local/cabin-test-awaken7.log`: failures=0 reached=32 spots=6 fps 50.0 under_kept_out=5 entities=4
   heard=15 awaken=1 gap_falls=1 portal_through=1; ride on the first tile with no fall, gravity 0.32 in the stutter, no fall in the
   fly-home, counter reached from a stool, portal entered. Stills `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/Cabin/Awaken_*`
-  (sent to the user). Not played by hand; the music's sync was checked only by the song clock, not listened to.
+  (sent to the user). Package: `Local/verify-package-20261216-003840.log` VERIFIED_ALL (71 steps, smoke retried after an
+  unrelated gnome-pose check), promoted as CabinAwakening; CabinEntities and CabinAwakening's predecessor kept. Not played by hand; the music's sync was checked only by the song clock, not listened to.
 - **Flaws:** the room's arrival after the fly-home can leave him anywhere in the house (once on the couch by the front wall with
   the camera pressed to it); a lamp globe can pass close to the camera as a white blob; the tile ring's difficulty was tuned only
   against the test's simple jumper; walking through the portal goes nowhere yet; the awakening and heard flags are not saved.
