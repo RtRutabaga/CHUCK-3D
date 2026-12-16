@@ -787,3 +787,10 @@ Only the night city stands yet, so the sewer and day tracks are imported and wir
   and checks it stays.
 - **Floating Astral blocks** (the seven hanging over D6's road and the four holding up the overpass's adrift slabs) are fall hazards: his body
   in one is an Astral death, back at the place's spot (`CityFloatingAstralSwallows`). The test drops him into one over the road.
+
+## The cars' windshields (2026-12-15)
+
+The user: "give the cars in the city front and back windsheilds". `CityTraffic.cpp` `BuildBody` makes the roof's steep slopes
+between the glass stations glass (the windscreen and the back window), keeping the painted pillars at their sides. Box bodies
+(vans, buses) get a glass pane on their end caps: on the back of every box body, and on the front too when it is a bus. The van's
+glass now ends before its hood. Checked on the day overpass's stopped cars (`Local/shots/shots-cars`, not committed).

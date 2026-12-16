@@ -369,6 +369,10 @@ public:
     /** (2026-12-09) Sat on the ground where he stands, the seat Top cm over his feet (a sheet of cardboard on the sidewalk),
      *  knees up, glancing about LookAt (the night city's homeless man). */
     void SitOnGround(float Top, const FVector& LookAt);
+    /** (2026-12-15) Sat on a chair or a couch, its seat Top cm over his feet, glancing about LookAt (the cabin's Entities). */
+    void SitOnCabinSeat(float Top, const FVector& LookAt);
+    /** (2026-12-15) His line drawn as an image (the cabin's Entities: glyphs no font in the game has), shown in the subtitle's place. */
+    UPROPERTY() class UTexture2D* EntityLineImage = nullptr;
     /** Lines he says from the second conversation on (the homeless man's "... buddy."): they replace Lines when the first ends. */
     TArray<FString> LaterLines;
     /** The clothing's colour (a material slot's Tint), for the city's suit variations. */

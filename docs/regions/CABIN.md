@@ -50,8 +50,13 @@ Cabin frame: X from the closed side to the forest side, Y front to rear, Z up fr
   evergreen huckleberry below, a few sword ferns, rhododendron only by the cabin as in the photographs. Moss up the trunks, beard
   moss on the limbs, green windfalls and old stumps with huckleberry growing out of them; the trodden ground stays bare.
 - Forest along the +X side with colour-changing solar mushroom lights along its edge and the cabin's side.
-- The user's special Douglas fir (2026-12-15, their photographs from all round it) stands by the craft's driver side where the trail
-  comes out, about 3 m from it (`SM_CabinOldFir`, its own generator `oldfir` in build_cabin_kit.py): about a metre through, a flared
+- (2026-12-15 evening, the user) The cabin is 17% bigger than measured (was 12%). The ground rises back up at the drive, which now
+  slopes only gently down to the side (50 cm over its length) instead of falling with the hillside. The craft's opening is bigger,
+  reaching about 4 m round a point a little toward the trail (`LandAt`, `LandR` in CabinWoods.cpp). The trail was moved back
+  about 1.4 m so it still looks the same. The undergrowth fades round him and between him and the camera, as in Chult
+  (`AChultFoliageFade`, the leaves, dead leaves and needles).
+- The user's special Douglas fir (2026-12-15, their photographs from all round it; moved that evening to the corner of
+  undergrowth that sticks out between the craft and the drive, where an ordinary tree stood) stands by the craft's driver side, at (785, -700) (`SM_CabinOldFir`, its own generator `oldfir` in build_cabin_kit.py): about a metre through, a flared
   foot and a gentle lean low down, furrowed plates in a slight spiral with grey-white lichen, a curtain of stringy moss in clumps
   from 1.5 to 6 m on the side away from the craft, a band of cushion moss up that side's foot beside a small raw wound, a dark seam
   higher up, mossy dead limbs, the crown high above; salal and a sword fern round its foot. Bark vertex A: lichen and raw wood.
@@ -59,6 +64,17 @@ Cabin frame: X from the closed side to the forest side, Y front to rear, Z up fr
 - The fire, its log benches and the turf strip are behind the rear steps; the clearing is about 12 m across.
 - The firewood shed straddles the **Astral's line**, which runs close along the closed side.
 - The forest breaks off into the Astral about 30 m out. No hidden walls.
+
+## The Entities (2026-12-15 evening)
+
+After the 2D game's Phase 12 §6: four seated figures made of light, one on the long couch, one on the futon, one in each mustard
+chair (`CabinEntities.cpp`). They are human bodies (`ADockNPC`, `SitOnCabinSeat`) dressed in `M_CabinEntity`: grey light with slow
+tie-dye swirls, each out of step, brighter at its rim, each with a soft colour-cycling light. They are still and harmless, with their
+hair hidden. Each says its one line from the 2D game's cabin.json, unaltered (`SourceAssets/Setting/Cabin/entity_lines.json`,
+`CabinEntityLines.h`). No font in the game draws the lines' Yi syllables and stacked marks, so `Tools/make_cabin_entity_lines.py`
+renders them to `T_CabinEntityLine0..3` (Segoe UI and Microsoft Yi Baiti, rendered to images), which the HUD shows in the
+subtitle's place. Talking to an Entity marks it heard (`GetEntitiesSpoken`, a bit each); this is not yet saved. What hearing all
+four wakes (the map on the table, the south door) waits for the user's plan.
 
 ## The way in
 
@@ -71,6 +87,7 @@ passages, as at the city's manhole. No prompt, no fade. The region is built a pi
 `CabinKit.h` (measures, builders), `CabinBuild.cpp` (shell, porches), `CabinRoom.cpp` (inside), `CabinCraft.cpp` (the two wall hangings), `CabinWoods.cpp` (grounds, forest),
 `CabinSetting.*` (the actor, night, lamps, spots), `CabinTest.cpp` (`-ChuckChultTest -ChuckCabinTest`);
 `Tools/make_cabin_leaves.py`, `Tools/build_cabin_kit.py` (Blender), `Tools/create_cabin_assets.py` (materials, imports);
+`CabinEntities.cpp` (the Entities), `Tools/make_cabin_entity_lines.py` (their lines as images);
 `Tools/shots/cabin.txt` (cameras matching the user's photographs; `origin cabin`).
 
 ## Checklist

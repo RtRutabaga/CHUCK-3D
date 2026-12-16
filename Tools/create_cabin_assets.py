@@ -285,9 +285,53 @@ def lava(m):
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); out(custom(m, LAVA, {'UV': uv(m), 'T': time(m), 'Bright': scalar(m, 'Bright', .55)}), P.MP_EMISSIVE_COLOR)
 
 
+# (2026-12-15) The Entities (the 2D game's Phase 12: "a readable seated humanoid silhouette formed from the same smooth, changing
+# gray/tie-dye light language as the City Day 6 planar portal"): slow smooth swirls of grey turning through the colours over the
+# body, brighter at its rim so the shape reads against the brown room; Phase sets each one apart.
+ENTITY = NOISE + r'''
+float t=T*.22+Phase*7.;
+float2 q=float2(P.x*.7+P.y*.7,P.z)/34.;
+float a=F.B(q+float2(sin(t*.7),cos(t*.6))*1.3+F.B(q*1.7-t*.3)*1.6);
+float b=F.B(q*1.3-float2(t*.4,-t*.2)+a*2.2+5.);
+float hue=frac(a*1.3+b*.7+t*.11+Phase);
+float3 tie=saturate(abs(frac(hue+float3(0.,.333,.667))*6.-3.)-1.);
+float g=lerp(.3,.85,b);
+tie=lerp(float3(g,g,g),tie*lerp(.6,1.,b),.62);
+float3 c=lerp(float3(g,g,g),tie,smoothstep(.45,.8,a));
+float rim=pow(1.-saturate(abs(dot(normalize(N),normalize(V)))),2.);
+return c*Bright*(1.+rim*1.4);
+'''
+
+
+def entity(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('used_with_skeletal_mesh', True); m.set_editor_property('two_sided', True)
+    out(custom(m, ENTITY, {'P': wp(m), 'T': time(m), 'Phase': scalar(m, 'Phase', 0.), 'Bright': scalar(m, 'Bright', 1.05),
+                           'N': node(m, unreal.MaterialExpressionVertexNormalWS), 'V': node(m, unreal.MaterialExpressionCameraVectorWS)}), P.MP_EMISSIVE_COLOR)
+
+
+def ui_texture(name):
+    """An image drawn straight to the screen (the Entities' lines): no mips, no streaming, kept sharp."""
+    t = unreal.AssetImportTask(); t.filename = str(SRC / f'{name}.png'); t.destination_path = DEST; t.destination_name = name; t.automated = True; t.replace_existing = True; t.save = False
+    TOOLS.import_asset_tasks([t]); tex = unreal.load_asset(f'{DEST}/{name}'); tex.set_editor_property('srgb', True)
+    tex.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_EDITOR_ICON); tex.set_editor_property('mip_gen_settings', unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    tex.set_editor_property('lod_group', unreal.TextureGroup.TEXTUREGROUP_UI); tex.set_editor_property('never_stream', True)
+    ASSETS.save_loaded_asset(tex, only_if_is_dirty=False); unreal.log(f'CHUCK_CABIN_TEXTURE {name}')
+
+
+if not ONLY or 'T_CabinEntityLine' in ONLY:
+    for i in range(4): ui_texture(f'T_CabinEntityLine{i}')
+
 spray, leaves = texture('T_CabinFirSpray'), texture('T_CabinLeaves')
 for name, fn in (('M_CabinSurface', surface), ('M_CabinBark', bark), ('M_CabinNeedle', leafmat(spray, (.85, .95, .8), .55, 2.6)), ('M_CabinLeaves', leafmat(leaves, (.9, .95, .8), .5, 2.2)), ('M_CabinDead', leafmat(leaves, (3., .85, .7), .3, 1.6)), ('M_CabinGround', ground), ('M_CabinSky', sky),
-                 ('M_CabinClear', clear), ('M_CabinCurtain', curtain), ('M_CabinGlow', glowmat), ('M_CabinLava', lava)): material(name, fn)
+                 ('M_CabinClear', clear), ('M_CabinCurtain', curtain), ('M_CabinGlow', glowmat), ('M_CabinLava', lava), ('M_CabinEntity', entity)): material(name, fn)
+
+# (2026-12-15, the user: "give the bushes in cabin the same fade on proximity effect that chult has so that the camera doesnt get lost
+# walking through here") Chult's see-through fade (Tools/chult_foliage_fade.py) on the leaves, the brown ferns and the needles (the
+# young trees at the edges; the crowns are above its reach). AChultFoliageFade runs in the cabin (ACabinSetting::Wake).
+_fade_src = Path(__file__).with_name('chult_foliage_fade.py'); _fade = {'__file__': str(_fade_src), '__name__': 'chult_foliage_fade'}
+exec(compile(_fade_src.read_text(encoding='utf-8'), str(_fade_src), 'exec'), _fade)
+for name in ('M_CabinLeaves', 'M_CabinDead', 'M_CabinNeedle'):
+    if not ONLY or name in ONLY: _fade['apply'](unreal.load_asset(f'{DEST}/{name}'))
 
 if os.environ.get('CHUCK_CABIN_MESHES', '1') != '0':
     SLOTS = {'CabinBark': 'M_CabinBark', 'CabinNeedle': 'M_CabinNeedle', 'CabinLeaves': 'M_CabinLeaves', 'CabinSurface': 'M_CabinSurface'}

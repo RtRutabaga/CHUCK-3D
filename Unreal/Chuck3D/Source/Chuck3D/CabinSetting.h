@@ -39,6 +39,10 @@ public:
     bool IsBuilt() const { return !Steps.Num(); }
     int32 GetLamps() const { return Lamps.Num(); }
     int32 GetWinks() const { return Winks; }
+    /** The four Entities in the room (CabinEntities.cpp), and which he has listened to (a bit each, in the 2D game's order). */
+    int32 GetEntities() const { return Entities.Num(); }
+    int32 GetEntitiesSpoken() const { return Spoken; }
+    const TArray<TObjectPtr<class ADockNPC>>& GetEntityList() const { return Entities; }
     /** The terrain's height at a point in the cabin's frame. */
     static float GroundZ(float X, float Y);
     /** How far (X, Y) is inside the open ground (the drive, the yard, the clearing), in cm: above 0 no trunk stands. */
@@ -62,6 +66,8 @@ private:
     void BuildMushrooms(FMapSurf& S);
     void BuildStrings(FMapSurf& Look);
     void BuildLight();
+    void SpawnEntities();                                                               // CabinEntities.cpp
+    void TickEntities(float T);
     UPointLightComponent* Lamp(const FVector& At, const FLinearColor& Col, float Candelas, float Radius, bool bShadow, float Source = 8.f);
     UStaticMeshComponent* Place(const TCHAR* Mesh, const FVector& At, float Yaw, float Scale, bool bSolid, const FRotator& Tilt = FRotator::ZeroRotator);
     void LogAt(const FVector& At, float Deg, float Scale);
@@ -82,6 +88,10 @@ private:
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Night;   // the sky's light, the fog: off until he is here
     UPROPERTY() TObjectPtr<class UPostProcessComponent> NightLook;
     UPROPERTY() TObjectPtr<class USkyLightComponent> SkyFill;
+    UPROPERTY() TArray<TObjectPtr<class ADockNPC>> Entities;
+    UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> EntityLights;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> EntityGlow;
+    int32 Spoken = 0; float EntityDressed = 0.f;
     TArray<TFunction<void()>> Steps;   // what is still to build, a piece a frame (Ready)
     bool bAwake = false;
     float WinkAt = -1.f, NextWink = 0.f;

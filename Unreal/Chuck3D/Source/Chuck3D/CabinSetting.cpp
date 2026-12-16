@@ -4,6 +4,7 @@
 #include "CabinKit.h"
 #include "ChuckCharacter.h"
 #include "ChuckFlames.h"
+#include "ChultFoliageFade.h"
 #include "FallCutscene.h"
 #include "EngineUtils.h"
 #include "ProceduralMeshComponent.h"
@@ -221,6 +222,8 @@ void ACabinSetting::Wake()
     for (UAudioComponent* A : Loops) if (A) A->Play();
     FTimerHandle Capture; TWeakObjectPtr<USkyLightComponent> Sky = SkyFill; GetWorldTimerManager().SetTimer(Capture, [Sky]() { if (Sky.IsValid()) Sky->RecaptureSky(); }, .3f, false);
     NextWink = GetWorld()->GetTimeSeconds() + 6.f;
+    AChultFoliageFade::Spawn(GetWorld());   // (2026-12-15, the user) the undergrowth goes see-through round him, as Chult's
+    SpawnEntities();
 }
 
 void ACabinSetting::Tick(float Dt)
@@ -230,6 +233,7 @@ void ACabinSetting::Tick(float Dt)
     if (!bAwake) return;
     const float T = GetWorld()->GetTimeSeconds();
     for (int32 I = 0; I < Flickers.Num(); ++I) if (Flickers[I]) Flickers[I]->SetIntensity(FlickerBase[I] * (.86f + .1f * FMath::PerlinNoise1D(T * 3.1f + I * 17.f) * 2.f + .08f * FMath::PerlinNoise1D(T * 9.7f + I * 5.f) * 2.f));
+    TickEntities(T);
     for (int32 I = 0; I < Caps.Num(); ++I)   // the solar mushrooms: each slowly through the colours, out of step
     {
         const FLinearColor C = FLinearColor(360.f * FMath::Frac(T / 21.f + CapPhase[I]), .86f, 1.f).HSVToLinearRGB(); if (Caps[I]) Caps[I]->SetVectorParameterValue(TEXT("Color"), C); if (CapLights.IsValidIndex(I) && CapLights[I]) CapLights[I]->SetLightColor(C);

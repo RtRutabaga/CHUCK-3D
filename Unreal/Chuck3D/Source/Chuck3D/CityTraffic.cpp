@@ -155,7 +155,13 @@ namespace
                 FColor Col = B.Paint;
                 const bool bAbove = Ce.Z > B.Belt + 3.f && Ce.X > B.G0 && Ce.X < B.G1;
                 bool bPillar = false; for (const float Px : B.Pillars) bPillar |= FMath::Abs(Ce.X - Px) < 7.f;
-                if (bAbove && Nc.Z < .8f && Ce.Z < Zt - 3.f && !(bPillar && FMath::Abs(Nc.Y) > .5f))
+                // (2026-12-15, the user: "give the cars in the city front and back windshields") Where the roof line slopes down
+                // to the hood or the trunk, its top faces are the screens, framed by the roof's edge, the pillars and the belt.
+                auto Slope = [&](float X) { return FMath::Abs(RoofAt(B, X + 5.f) - RoofAt(B, X - 5.f)) / 10.f; };
+                const bool bScreen = Ce.X > B.G0 && Ce.X < B.G1 && Ce.Z > B.Belt + 6.f && FMath::Min3(Slope(Ce.X - 10.f), Slope(Ce.X), Slope(Ce.X + 10.f)) > .3f;
+                if (bScreen && FMath::Abs(Nc.Y) < .42f) Col = B.Glass;
+                else if (bScreen && FMath::Abs(Nc.Y) < .8f) Col = B.Paint;
+                else if (bAbove && Nc.Z < .8f && Ce.Z < Zt - 3.f && !(bPillar && FMath::Abs(Nc.Y) > .5f))
                     Col = B.bLitInside && FMath::Abs(Nc.Y) > .5f ? KC(CGlow, .3f, .24f, .14f) : B.Glass;
                 else if (Ce.Z < FloorAt(B, Ce.X) + 16.f && Nc.Z < .3f) Col = KC(CTrim, .03f, .03f, .032f);   // bumpers and sills
                 const int32 V[4] = {S.Vert(Q[0], Normal(I, K), FVector2D::ZeroVector, Col), S.Vert(Q[1], Normal(I + 1, K), FVector2D::ZeroVector, Col),
@@ -170,6 +176,15 @@ namespace
             const int32 C = S.Vert(Ce, Fn, FVector2D::ZeroVector, B.Paint);
             for (int32 K = 0; K < NR; ++K) S.TriFacing(C, S.Vert(At(I, K), Fn, FVector2D::ZeroVector, B.Paint), S.Vert(At(I, K + 1), Fn, FVector2D::ZeroVector, B.Paint), Fn);
         }
+        // a box's flat ends (the van's back, the bus' front and back): their glass set on the end caps
+        if (B.bBox)
+            for (const int32 I : {0, NS})
+            {
+                const float X = I == 0 ? X0 : X1, Zt = RoofAt(B, X), Zb = FloorAt(B, X), Zc = Zb + (Zt - Zb) * .5f, Hz = (Zt - Zb) * .5f * .6f;
+                const bool bFront = I == NS; if (bFront && B.Len < 700.f) continue;   // (the van's front is its sloped screen)
+                const float Lo = FMath::Max(B.Belt + 8.f, Zc - Hz * .2f), Hi = Zc + Hz * .88f;
+                if (Hi > Lo + 10.f) Lamp(S, FVector(X + (bFront ? .8f : -.8f), 0.f, (Lo + Hi) * .5f), FVector(1.f, B.HalfW * .82f * .78f, (Hi - Lo) * .5f), B.Glass);
+            }
         for (const float Wx : B.Wheels)
             for (const float Side : {-1.f, 1.f}) Wheel(S, FVector(Wx, Side * (B.HalfW - 12.f), B.WheelR), B.WheelR, 22.f, Side);
         // lights: head (warm white), tail (red); the grille between the headlights; a dark underside
@@ -188,7 +203,7 @@ namespace
         switch (Type)
         {
         case ACityTraffic::Van:
-            B.Len = 520.f; B.HalfW = 100.f; B.Clear = 32.f; B.Belt = 120.f; B.G0 = 150.f; B.G1 = 222.f; B.WheelR = 34.f; B.bBox = true;
+            B.Len = 520.f; B.HalfW = 100.f; B.Clear = 32.f; B.Belt = 120.f; B.G0 = 150.f; B.G1 = 200.f; B.WheelR = 34.f; B.bBox = true;
             B.Roof = {{-260.f, 205.f}, {150.f, 210.f}, {205.f, 150.f}, {260.f, 110.f}};
             B.Wheels = {-170.f, 175.f}; B.Pillars = {};
             break;

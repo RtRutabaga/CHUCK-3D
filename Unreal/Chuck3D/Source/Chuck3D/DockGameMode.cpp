@@ -4841,7 +4841,14 @@ void ADockHUD::DrawHUD()
         }
         // (the Pit Fiend speaks Infernal: its lines in the user's Infernal script, 2026-11-18)
         // (the Options page can turn the subtitles off, 2026-12-03: the voices go on, the F to close a talk stays)
-        if(ChuckSettings::Subtitles() && (Speaker!=TEXT("Pit Fiend") || !DrawInfernalLine(Line,UiScale,Bottom)))
+        // (the cabin's Entities, 2026-12-15: their lines' glyphs drawn beforehand, Tools/make_cabin_entity_lines.py)
+        UTexture2D* const Drawn=bTalk && Chuck->GetTalkingTo() ? Chuck->GetTalkingTo()->EntityLineImage : nullptr;
+        if(ChuckSettings::Subtitles() && Drawn)
+        {
+            const float S=40.f*UiScale/60.f, W=Drawn->GetSizeX()*S, H=Drawn->GetSizeY()*S;
+            DrawTexture(Drawn,(Canvas->SizeX-W)*.5f,Bottom-H+8.f*UiScale,W,H,0,0,1,1,FLinearColor::White,BLEND_Translucent);
+        }
+        else if(ChuckSettings::Subtitles() && (Speaker!=TEXT("Pit Fiend") || !DrawInfernalLine(Line,UiScale,Bottom)))
             for(int32 I=0;I<Rows.Num();++I) Centre(Rows[I],Top+I*RowH,Font,FLinearColor(.97f,.95f,.90f));
         // Only the spoken sentence and the small close control are displayed.
         const FSlateFontInfo Small=FCoreStyle::GetDefaultFontStyle("Regular",FMath::RoundToInt(16.f*UiScale));

@@ -19,18 +19,22 @@ shot Drive 900 -1700 -60  400 -300 80
 shot DriveUp 760 -1330 10  560 -780 -60
 shot FirFront 1560 -1000 -260  1650 -1350 -200
 # (2026-12-15) the trail up from the old fir to the craft's passenger side, the drive on its other side
-shot TrailFoot 1632 -1190 -280  1545 -790 -270
-shot TrailMid 1585 -880 -190  1405 -540 -150
-shot TrailTop 1440 -620 -110  1010 -330 -40
-shot TrailDown 1300 -300 -30  1640 -1150 -380
+shot TrailFoot 1660 -1200 -280  1630 -800 -270
+shot TrailMid 1665 -900 -190  1530 -560 -150
+shot TrailTop 1560 -620 -110  1010 -330 -40
+shot TrailDown 1400 -280 -30  1690 -1150 -380
 shot CraftDrive 560 -820 -40  1010 -330 -40
-# the special fir by the craft (the user's photographs, 12-15): its moss face away from the craft, then round it, its foot, up it
-shot OldFirMoss 1430 -930 30  1170 -560 120
-shot OldFirSide 1540 -300 20  1170 -560 140
-shot OldFirOther 800 -820 20  1170 -560 140
-shot OldFirCraft 900 -250 120  1170 -560 120
-shot OldFirFoot 1320 -720 -60  1170 -560 -90
-shot OldFirUp 1290 -720 -80  1170 -560 900
+# the special fir at the underbrush's corner between the craft and the drive (the user's photographs, 12-15): from the drive (as
+# their photograph), round it, its foot, up it
+shot OldFirMoss 640 -960 -40  785 -700 100
+shot OldFirSide 1040 -760 0  785 -700 140
+shot OldFirOther 560 -560 -20  785 -700 140
+shot OldFirCraft 1010 -380 120  785 -700 120
+shot OldFirFoot 650 -900 -100  785 -700 -130
+shot OldFirUp 660 -880 -110  785 -700 900
+# (2026-12-15) the four Entities in the common room: from the kitchen's side, and from the door
+shot Entities 430 470 110  120 360 60
+shot EntitiesDoor 300 150 120  150 400 60
 shot Brink -120 -480 120  -240 700 -20
 shot High 300 -900 2600  300 900 -100
 shot FirInside 1650 -1440 -390  1650 -950 -390

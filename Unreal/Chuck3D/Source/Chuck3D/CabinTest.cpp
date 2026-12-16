@@ -3,6 +3,8 @@
 // the fire; each menu spot stands him on the ground and is its own respawn; a fall off the Astral's side brings him back.
 #include "CabinSetting.h"
 #include "CabinKit.h"
+#include "CabinEntityLines.h"
+#include "DockNPC.h"
 #include "ChuckCharacter.h"
 #include "CitySetting.h"
 #include "DockGameMode.h"
@@ -51,8 +53,8 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (W->Phase == 2)   // the way through the place, point to point
         {
             struct FWay { float X, Y, Z; const TCHAR* Name; };
-            static const FWay Way[] = {{1648.f, -1150.f, 0, TEXT("OutOfFir")}, {1640.f, -1000.f, 0, TEXT("TrailFoot")}, {1545.f, -790.f, 0, TEXT("TrailClimb")}, {1405.f, -540.f, 0, TEXT("TrailUp")}, {1300.f, -300.f, 0, TEXT("TrailTop")},
-                {1230.f, -60.f, 0, TEXT("CraftSide")}, {760.f, -120.f, 0, TEXT("PastCraft")}, {320.f, -420.f, 0, TEXT("Yard")}, {305.f, -215.f, 0, TEXT("FrontSteps")}, {305.f, 90.f, 0, TEXT("FrontPorch")}, {300.f, 330.f, 0, TEXT("Room")},
+            static const FWay Way[] = {{1648.f, -1150.f, 0, TEXT("OutOfFir")}, {1688.f, -1010.f, 0, TEXT("TrailFoot")}, {1630.f, -800.f, 0, TEXT("TrailClimb")}, {1530.f, -560.f, 0, TEXT("TrailUp")}, {1430.f, -300.f, 0, TEXT("TrailTop")},
+                {1300.f, -60.f, 0, TEXT("CraftSide")}, {760.f, -120.f, 0, TEXT("PastCraft")}, {320.f, -420.f, 0, TEXT("Yard")}, {305.f, -215.f, 0, TEXT("FrontSteps")}, {305.f, 90.f, 0, TEXT("FrontPorch")}, {300.f, 330.f, 0, TEXT("Room")},
                 {285.f, 418.f, 0, TEXT("PastBench")}, {200.f, 428.f, 0, TEXT("Stove")}, {320.f, 440.f, 0, TEXT("ByPartition")}, {340.f, 600.f, 0, TEXT("KitchenWay")}, {470.f, 600.f, 0, TEXT("Kitchen")}, {345.f, 600.f, 0, TEXT("ByCorner")}, {322.f, 636.f, 0, TEXT("CornerMouth")}, {290.f, 668.f, 0, TEXT("CornerIn")}, {262.f, 676.f, 0, TEXT("ShutDoors")}, {290.f, 668.f, 0, TEXT("CornerTurn")}, {322.f, 636.f, 0, TEXT("CornerOut")}, {345.f, 598.f, 0, TEXT("PastLeaf")}, {381.f, 655.f, 0, TEXT("RearDoor")}, {356.f, 850.f, 0, TEXT("RearPorch")}, {393.f, 1120.f, 0, TEXT("RearSteps")}, {330.f, 1600.f, 0, TEXT("Fire")}, {120.f, 1520.f, 0, TEXT("Shed")}, {735.f, 1180.f, 0, TEXT("Side")}, {765.f, 300.f, 0, TEXT("SidePath")}, {760.f, -330.f, 0, TEXT("Craft")}};
             if (W->Step >= UE_ARRAY_COUNT(Way)) { Chuck->SetTestHoldWorld(FVector::ZeroVector); W->Fps = W->Frames / FMath::Max(.1f, static_cast<float>(Now - W->Began)); Next(3); return; }
             const FWay& P = Way[W->Step]; const FVector2D D(P.X - L.X, P.Y - L.Y); const bool bIndoors = P.Y > 240.f && P.Y < 740.f && P.X < 600.f;
@@ -79,7 +81,7 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         {
             struct FProbe { float X, Y, Dx, Dy; const TCHAR* Name; };
             static const FProbe Probe[] = {{480.f, -70.f, 0.f, 1.f, TEXT("PorchRight")}, {130.f, -70.f, 0.f, 1.f, TEXT("PorchBoat")}, {-70.f, 560.f, 1.f, 0.f, TEXT("ClosedSide")}, {690.f, 480.f, -1.f, 0.f, TEXT("PlainSide")}, {150.f, 1050.f, 0.f, -1.f, TEXT("BayEnd")}};
-            if (W->Step >= 2 * int32(UE_ARRAY_COUNT(Probe))) { Quit(FString::Printf(TEXT("%s under_kept_out=%d"), *W->Note, W->Kept)); return; }
+            if (W->Step >= 2 * int32(UE_ARRAY_COUNT(Probe))) { W->Note += FString::Printf(TEXT(" under_kept_out=%d"), W->Kept); Next(6); return; }
             const FProbe& P = Probe[W->Step / 2];
             if (W->Step % 2 == 0) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(CabinWorld(FVector(P.X, P.Y, ACabinSetting::GroundZ(P.X, P.Y) + 40.f))); ++W->Step; W->At = Now; return; }
             if (T < .8) return;
@@ -89,6 +91,28 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             W->Kept += !bUnder; W->Failures += bUnder; Shot(FString::Printf(TEXT("Under_%s"), P.Name));
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_UNDER %s under=%d at=%s"), P.Name, bUnder, *L.ToCompactString());
             Chuck->SetTestHoldWorld(FVector::ZeroVector); ++W->Step; W->At = Now; return;
+        }
+        if (W->Phase == 6)   // (2026-12-15) the four Entities: before each, talk; its line the 2D game's, byte for byte; then all heard
+        {
+            const TArray<TObjectPtr<ADockNPC>> Ents = C ? C->GetEntityList() : TArray<TObjectPtr<ADockNPC>>();
+            const int32 I = W->Step / 3;
+            if (I >= Ents.Num() || I >= int32(UE_ARRAY_COUNT(CabinEntityLines::Lines)))
+            {
+                const int32 Heard = C ? C->GetEntitiesSpoken() : 0; W->Failures += Ents.Num() != 4 || Heard != 15;
+                Quit(FString::Printf(TEXT("%s entities=%d heard=%d"), *W->Note, Ents.Num(), Heard)); return;
+            }
+            ADockNPC* N = Ents[I]; if (!N) { ++W->Failures; W->Step += 3; return; }
+            const FVector Nl = CabinLocal(N->GetActorLocation()), Ahead = CabinLocal(N->GetActorLocation() + N->GetActorForwardVector() * 70.f);
+            if (W->Step % 3 == 0) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(CabinWorld(FVector(Ahead.X, Ahead.Y, 40.f))); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw, 0)); ++W->Step; W->At = Now; return; }
+            if (T < 1.2) return;
+            if (W->Step % 3 == 1)
+            {
+                Chuck->Interact(); FString Who, Said; const bool bTalk = Chuck->GetDialogue(Who, Said) && Chuck->GetTalkingTo() == N; const bool bExact = bTalk && Said == CabinEntityLines::Lines[I];
+                W->Failures += !bExact || !N->EntityLineImage || !N->IsSeated(); Shot(FString::Printf(TEXT("Entity%d"), I));
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_ENTITY %d talk=%d exact=%d image=%d seated=%d at=%s"), I, bTalk, bExact, N->EntityLineImage != nullptr, N->IsSeated(), *Nl.ToCompactString());
+                ++W->Step; W->At = Now; return;
+            }
+            Chuck->Interact(); ++W->Step; W->At = Now; return;
         }
     }, .02f, true);
 }

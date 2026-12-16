@@ -10,12 +10,12 @@
 // built in it and turned over as it is emitted (CabinKit::Turn); CabinWorld() and CabinLocal() carry points across.
 // (2026-12-14, the user: "just a little too small ... a little longer and a little wider while still being within the dimension
 // proportions", "not quite enough floor space") The house, its porches and steps are built to the measured plan and then grown
-// by Grow as they are emitted: 12% longer and wider about the plan's middle, heights unchanged; the ground, the yard and the woods
+// by Grow as they are emitted (2026-12-15, the user: "slightly increase the cabin size": 12% then 17%): longer and wider about the plan's middle, heights unchanged; the ground, the yard and the woods
 // are drawn after it over 7 m, so the old fir (and the city's tear) stay where they were. Every point that leaves the cabin's
 // frame goes through it (CabinKit::Turn, CabinWorld, the lamps, sounds and props); CabinLocal undoes it (Shrink).
 namespace CabinGrow
 {
-    constexpr float Scale = 1.12f, X0 = -80.f, X1 = 690.f, Y0 = -120.f, Y1 = 1180.f, Band = 700.f;
+    constexpr float Scale = 1.17f, X0 = -80.f, X1 = 690.f, Y0 = -120.f, Y1 = 1180.f, Band = 700.f;
     const FVector2D Mid(305.f, 530.f);
     inline FVector2D Shift(const FVector2D& P)
     {

@@ -2401,6 +2401,15 @@ void ADockNPC::SitOnGround(float Top, const FVector& LookAt)
     IdleClip = ClipStandLook;
 }
 
+void ADockNPC::SitOnCabinSeat(float Top, const FVector& LookAt)
+{
+    if (bSeated || BoneIndex.Contains(INDEX_NONE)) return;
+    bSeated = true; SeatTop = Top; SeatBone = WorkerSitBone;
+    SetupSeat(LookAt);
+    Glance = GlanceCentre;
+    IdleClip = ClipStandLook;
+}
+
 void ADockNPC::TintSlot(FName Slot, const FLinearColor& Tint)
 {
     if (!Body) return;

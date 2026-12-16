@@ -2,6 +2,24 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 15 (evening) — cabin grounds, bush fade, car windshields, the Entities (Claude)
+
+- **Asked:** slightly bigger cabin; the ground back up at the drive (gently sloped); the special fir moved to the corner of
+  undergrowth between the craft and the drive (swapped with the tree there); a bigger craft opening with the trail moved back but
+  looking the same; Chult's proximity fade on the cabin's bushes; front and rear windshields on the city's cars; the 2D game's
+  Entities.
+- **Done:** `CabinGrow::Scale` 1.17; CabinWoods.cpp `Hill` side band moved, a gentle drive fall, `LandAt`/`LandR` opening,
+  `TrailTop` and the trail's points moved back, `SpecialAt` (785, -700) (the ordinary tree there is gone; none went to the fir's
+  old spot, which is now inside the opening); `AChultFoliageFade` spawned on Wake; the fade applied to M_CabinLeaves/Dead/Needle;
+  CityTraffic.cpp glasses steep roof slopes (windscreens) and the box bodies' end caps (vans' rear, buses' both ends);
+  CabinEntities.cpp + `M_CabinEntity` + `T_CabinEntityLine0..3` + `CabinEntityLines.h` (generated) + `ADockNPC::SitOnCabinSeat`/
+  `EntityLineImage` + the HUD drawing the image; CabinTest phase 6 talks to all four.
+- **Validation (editor):** cabin test 0 failures (31 places incl. the moved trail, 6 spots, 50.0 fps, under_kept_out=5,
+  entities=4 heard=15, each line byte-exact against cabin.json); stills `Local/shots/shots-1215b` (lit) and
+  `Local/shots/shots-cars` (the overpass's stopped cars: front and rear glass). Not played by hand.
+- **Flaws:** the Entities are recognisably the city's human bodies in light; whether they have been heard is not saved; the bus's
+  glass was not photographed; the fade was checked only by its log lines, not watched while walking.
+
 ## December 15 (afternoon) — the user's special Douglas fir (Claude)
 
 - **Asked:** the Douglas fir on the SUV's driver side at the trail's start, matched as closely as possible in shape, moss and lichen
