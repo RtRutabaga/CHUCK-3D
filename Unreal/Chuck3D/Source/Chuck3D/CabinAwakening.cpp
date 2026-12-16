@@ -3,6 +3,7 @@
 #include "CabinAwakenedBeat.h"
 #include "CabinKit.h"
 #include "CabinSetting.h"
+#include "DesertSetting.h"
 #include "ChuckCharacter.h"
 #include "DockGameMode.h"
 #include "DockNPC.h"
@@ -452,7 +453,8 @@ void ACabinAwakening::Tick(float Dt)
         // walking into it (the desert beyond waits for its plan: for now it lets him through, and says so in the log)
         static bool bInPortal = false; const FVector Pc = PortalLocal(); const float Dp = FVector::Dist2D(L, Pc);
         const bool bIn = Chuck && PortalOpen > .5f && Dp < 38.f && L.Z > 91.f && L.Z < 91.f + 150.f;
-        if (bIn && !bInPortal) { ++Crossings; PrevPortalSide = GetWorld()->GetTimeSeconds(); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_PORTAL_ENTER n=%d at=%s"), Crossings, *L.ToCompactString()); }
+        if (PortalOpen > .2f) ADesertSetting::Ready(GetWorld());   // (2026-12-16) the desert beyond it built a piece a frame while he looks
+        if (bIn && !bInPortal) { ++Crossings; PrevPortalSide = GetWorld()->GetTimeSeconds(); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_PORTAL_ENTER n=%d at=%s"), Crossings, *L.ToCompactString()); bInPortal = true; ADesertSetting::Arrive(GetWorld()); return; }
         if (bIn) bInPortal = true; else if (Dp > 75.f) bInPortal = false;
         if (ShowMpc) { UKismetMaterialLibrary::SetScalarParameterValue(this, ShowMpc, TEXT("Show"), 1.f); UKismetMaterialLibrary::SetScalarParameterValue(this, ShowMpc, TEXT("Fold"), 0.f); }
     }

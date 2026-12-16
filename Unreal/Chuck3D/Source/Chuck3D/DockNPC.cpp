@@ -2717,10 +2717,14 @@ void ADockNPC::PoseSleeves(TArray<FTransform>& Space)
         TwoBone(Space, Upper, Lower, Hand, Wrist, Elbow - (S + Wrist) * .5f);
         if (bSettled) WorstSleeveReach = FMath::Max(WorstSleeveReach, static_cast<float>(FVector::Dist(Space[Hand].GetLocation(), Wrist)));
     }
+    if (bSettled) WorstSleeveGap = FMath::Max(WorstSleeveGap, static_cast<float>(FVector::Dist(Space[BoneIndex[HandL]].GetLocation(), Space[BoneIndex[Of(HandL, 1)]].GetLocation())));
 }
 
 float ADockNPC::GetWristGap() const
 {
+    // (2026-12-16) From the pose he is given (the worst over the settled frames), not a single read of the mesh's bones:
+    // that read, taken whenever the check came round, gave 8-9.5 cm in 4 of the last 30 packaged runs against ~4.4 otherwise
+    if (WorstSleeveGap >= 0.f) return WorstSleeveGap;
     return BoneIndex.Contains(INDEX_NONE) ? 1e3f : static_cast<float>(FVector::Dist(Body->GetBoneLocation(BoneNames[HandL]), Body->GetBoneLocation(BoneNames[HandR])));
 }
 

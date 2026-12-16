@@ -2,6 +2,26 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 16 — Collided Desert slice 1: the look (Claude)
+
+- **Asked:** start the Collided Desert (natural cliffs, dunes hiding the collision from the start, more parkour in the collided
+  parts, no cabin things, the same trio set-up; lines and music from the user later). Plan approved, late afternoon.
+- **Done:** `DesertLayout.h` (walkable shapes, dunes, arrival barchan, marks, spots), `DesertSetting.h/.cpp` (ADesertSetting:
+  chunked sand, face buttes and fill mesas with strata, far desert, ruins, light, the slide, arrival), `DesertTest.cpp`
+  (`-ChuckDesertTest`: arrival + slide, sightline audit, four walks, 11 stills), `Tools/create_desert_assets.py`
+  (M_DesertSand/Rock/Sky in /Game/Art/Desert); hooks in CabinAwakening (portal -> desert), DockMenu (Desert page),
+  ChuckCharacter (respawn), ChultLanding (test flag); Verify-Package step `desert`.
+- **Fixed on the way:** a TArray self-reference crash in the mesa cap; dune slipfaces summed to 54 deg (unwalkable wall on the
+  west way): the small and big trains now meet (max) on half a smooth draa, steepest sand ~40 deg (checked with a Python port of
+  SandZ over the opening area); the arrival barchan's face by its true gradient; the cove rim capped (it saw over the east wall);
+  candy-stripe strata replaced by ~9 m formations with uneven beds; ripples softened; wider, lower talus.
+- **Validation (editor):** `Local/desert-test-s1l.log` CHUCK_DESERT_TEST failures=0 samples=6338 seen=0 slide=14.0 reached=4
+  mesas=256 fps=50; stills in `Saved/Screenshots/WindowsEditor/Desert/`. Not yet packaged at the time of writing.
+- **Also:** the city walk package (de5fd997) was not promoted (feyLife thorn pair and smoke's alchemist wrist gap failed twice);
+  `GetWristGap` now returns the worst solved gap over settled frames. Launcher still CabinAwakening.
+- **Flaws:** buttes are round, sheer drums straight out of the sand (no slopes, benches, fins or arches yet); the slot is wider
+  than planned in places; the far marks are points only (no collided worlds yet); no orcs/oasis/ruins content (slice 2).
+
 ## December 16 — the city NPCs' walk (Claude)
 
 - **Asked:** the city NPCs' walk looks overly rigid and their feet stick up; use outside resources if any, else improve it.

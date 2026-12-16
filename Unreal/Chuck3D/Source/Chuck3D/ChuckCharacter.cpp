@@ -1,5 +1,6 @@
 #include "ChuckCharacter.h"
 #include "CabinSetting.h"
+#include "DesertSetting.h"
 #include "FeyHagChest.h"
 #include "FeywildSetting.h"
 #include "FeyMap.h"
@@ -431,6 +432,7 @@ FVector AChuckCharacter::GetAreaStartLocation() const
     if(InFeywild(GetActorLocation())) return FeyRespawn(GetActorLocation());
     // At the cabin (2026-12-13): its nearest spot.
     if(InCabin(GetActorLocation())) return CabinRespawn(GetActorLocation());
+    if(InDesert(GetActorLocation())) return DesertRespawn(GetActorLocation());   // (2026-12-16, docs/regions/COLLIDED-DESERT.md)
     // In the city (2026-12-08): the spot of the place he was in (CityRespawn).
     if(InCity(GetActorLocation())) return CityRespawn(GetActorLocation());
     // Aboard the ship (2026-11-01): the start of the space he was in.

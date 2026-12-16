@@ -727,6 +727,17 @@ if($cabinProcess.ExitCode -or
     throw "Cabin verification failed. Inspect $cabinLog"
 }
 }
+# (2026-12-16) The Collided Desert, slice 1: out of the portal onto the arrival dune's slipface and down it; the sightline audit
+# (from every 3 m of the opening area's sand, at his eye and the camera's, none of the collision's or the Astral's marks shows);
+# from the hub out to the camp's canyon, the oasis cove, the ruins' pan and through the slot canyon east.
+Step 'desert' {
+$desertLog=Join-Path $evidence ('verify-desert-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$desertProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$desertLog+'"'))
+if($desertProcess.ExitCode -or
+   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0' -Quiet)) {
+    throw "Desert verification failed. Inspect $desertLog"
+}
+}
 # (2026-12-12) The sewer's storm drain: the run from the reach to the manhole's landing (three chained wall runs over the
 # Astral, the steam main, the catwalk, the gates, the 9.7 m chimney) with its traps held, then each trap tried on him (a
 # steam jet and a gate stood under hurt him; rolled under a dropping gate he comes out unhurt); every death point along it

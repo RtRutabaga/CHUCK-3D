@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **draft for the user's approval (2026-12-16).** Nothing is built yet.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Slice 1 (look) built 2026-12-16 (see below); slice 2 next.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
@@ -234,6 +234,12 @@ a shelf between Chuck and the rift the wizard is opening in the east.
    with placeholder beats until the user's lines and music arrive.
 8. **The blast and the return flight to the docks.**
 
+**Slice 1 notes (2026-12-16):** layout in `DesertLayout.h` (hub oval, three spoke ovals, necks, the slot canyon's six
+capsules); the dunes are two transverse trains meeting (max) on half a smooth draa, slipfaces laid at .5 so nothing passes
+~40 deg; the arrival barchan at (-6400, 2600). Slipfaces (>23 deg) slide him; uphill he wades at half pace. The sightline
+audit traces from every 3 m of the opening area's sand at 45 and 300 cm to 35 marks (the east collision's boxes, E1's tear,
+the local Astral tears) and must see none. Still to do in the look: butte silhouettes (slopes, benches, fins, an arch, hoodoos).
+
 Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug
 teleports.
@@ -248,6 +254,6 @@ teleports.
 
 ## Open questions for the user
 
-- Late-afternoon light, or high midday sun?
+- Light: late afternoon (decided 2026-12-16).
 - Until your voice and music arrive, should the trio's beats show the 2D
   lines as subtitles?

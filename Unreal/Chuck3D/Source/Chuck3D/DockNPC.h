@@ -775,6 +775,7 @@ private:
     void PoseDrink(TArray<FTransform>& Space);
     // The gnome alchemist's sleeves.
     float WorstSleeveReach = 0.f;
+    float WorstSleeveGap = -1.f;   // (2026-12-16) the widest the solved wrists drifted apart once settled
     void PoseSleeves(TArray<FTransform>& Space);
     /** Two-bone IK: aim Upper and Lower so End lands at Target, the middle joint toward Pole (Space updated down the chain). */
     void TwoBone(TArray<FTransform>& Space, int32 Upper, int32 Lower, int32 End, const FVector& Target, const FVector& Pole) const;
