@@ -5,6 +5,7 @@
 #include "ChuckCharacter.h"
 #include "ChuckFlames.h"
 #include "ChultFoliageFade.h"
+#include "CabinAwakening.h"
 #include "FallCutscene.h"
 #include "EngineUtils.h"
 #include "ProceduralMeshComponent.h"
@@ -53,6 +54,7 @@ int32 CabinSpotOf(const FString& Key) { return CabinSpots().IndexOfByPredicate([
 FVector CabinSpotWorld(int32 I) { const TArray<FCabinSpot>& A = CabinSpots(); return CabinWorld((A.IsValidIndex(I) ? A[I] : A[0]).At + FVector(0, 0, 34.65f + 2.f)); }
 FVector CabinRespawn(const FVector& World)
 {
+    if (const ACabinAwakening* A = ACabinAwakening::Active()) { FVector Safe; if (A->SafeSpot(Safe)) return Safe; }   // (2026-12-15, the activation)
     const FVector L = CabinLocal(World); int32 Near = 0; double Best = 1e30;
     for (int32 I = 0; I < CabinSpots().Num(); ++I) { const double D = FVector::DistSquared2D(CabinSpots()[I].At, L); if (D < Best) { Best = D; Near = I; } }
     return CabinSpotWorld(Near);
@@ -224,6 +226,7 @@ void ACabinSetting::Wake()
     NextWink = GetWorld()->GetTimeSeconds() + 6.f;
     AChultFoliageFade::Spawn(GetWorld());   // (2026-12-15, the user) the undergrowth goes see-through round him, as Chult's
     SpawnEntities();
+    ACabinAwakening::Spawn(this);   // (2026-12-15) the activation, armed once all four are heard
 }
 
 void ACabinSetting::Tick(float Dt)

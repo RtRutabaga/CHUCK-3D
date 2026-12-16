@@ -10,12 +10,12 @@
 // built in it and turned over as it is emitted (CabinKit::Turn); CabinWorld() and CabinLocal() carry points across.
 // (2026-12-14, the user: "just a little too small ... a little longer and a little wider while still being within the dimension
 // proportions", "not quite enough floor space") The house, its porches and steps are built to the measured plan and then grown
-// by Grow as they are emitted (2026-12-15, the user: "slightly increase the cabin size": 12% then 17%): longer and wider about the plan's middle, heights unchanged; the ground, the yard and the woods
+// by Grow as they are emitted (2026-12-15, the user: "slightly increase the cabin size": 12% then 17%; then, "Looking at the human npcs I can tell the cabin is still a bit too small so make the cabin a bit bigger overall": 26%, and 12% taller over the porch floor): longer and wider about the plan's middle, everything above the floor taller (Rise), what is under it unchanged; the ground, the yard and the woods
 // are drawn after it over 7 m, so the old fir (and the city's tear) stay where they were. Every point that leaves the cabin's
 // frame goes through it (CabinKit::Turn, CabinWorld, the lamps, sounds and props); CabinLocal undoes it (Shrink).
 namespace CabinGrow
 {
-    constexpr float Scale = 1.17f, X0 = -80.f, X1 = 690.f, Y0 = -120.f, Y1 = 1180.f, Band = 700.f;
+    constexpr float Scale = 1.26f, Rise = 1.12f, X0 = -80.f, X1 = 690.f, Y0 = -120.f, Y1 = 1180.f, Band = 700.f;
     const FVector2D Mid(305.f, 530.f);
     inline FVector2D Shift(const FVector2D& P)
     {
@@ -23,11 +23,17 @@ namespace CabinGrow
         const float T = FMath::Clamp(FMath::Sqrt(Dx * Dx + Dy * Dy) / Band, 0.f, 1.f), W = 1.f - T * T * (3.f - 2.f * T);
         return (P - Mid) * ((Scale - 1.f) * W);
     }
-    inline FVector Grow(const FVector& P) { const FVector2D D = Shift(FVector2D(P.X, P.Y)); return FVector(P.X + D.X, P.Y + D.Y, P.Z); }
+    // how much taller over the porch floor at a plan point: Rise in the house, nothing out in the woods (the same band as Shift)
+    inline float Up(const FVector2D& P)
+    {
+        const float Dx = FMath::Max3(X0 - static_cast<float>(P.X), 0.f, static_cast<float>(P.X) - X1), Dy = FMath::Max3(Y0 - static_cast<float>(P.Y), 0.f, static_cast<float>(P.Y) - Y1);
+        const float T = FMath::Clamp(FMath::Sqrt(Dx * Dx + Dy * Dy) / Band, 0.f, 1.f); return 1.f + (Rise - 1.f) * (1.f - T * T * (3.f - 2.f * T));
+    }
+    inline FVector Grow(const FVector& P) { const FVector2D D = Shift(FVector2D(P.X, P.Y)); return FVector(P.X + D.X, P.Y + D.Y, P.Z > 0.f ? P.Z * Up(FVector2D(P.X, P.Y)) : P.Z); }
     inline FVector Shrink(const FVector& P)
     {
         FVector2D Q(P.X, P.Y); for (int32 I = 0; I < 8; ++I) Q = FVector2D(P.X, P.Y) - Shift(Q);
-        return FVector(Q.X, Q.Y, P.Z);
+        return FVector(Q.X, Q.Y, P.Z > 0.f ? P.Z / Up(Q) : P.Z);
     }
 }
 
@@ -153,8 +159,9 @@ namespace CabinKit
             const FVector Gx = (CabinGrow::Grow(P + FVector(E, 0, 0)) - CabinGrow::Grow(P - FVector(E, 0, 0))) / (2.f * E), Gy = (CabinGrow::Grow(P + FVector(0, E, 0)) - CabinGrow::Grow(P - FVector(0, E, 0))) / (2.f * E);
             const float A = Gx.X, B = Gy.X, C = Gx.Y, D = Gy.Y, Det = A * D - B * C;   // [A B; C D] maps (dx, dy)
             S.V[I] = CabinGrow::Grow(P);
-            if (S.N.IsValidIndex(I) && FMath::Abs(Det) > 1e-4f) { const FVector N = S.N[I]; S.N[I] = FVector((D * N.X - C * N.Y) / Det, (-B * N.X + A * N.Y) / Det, N.Z).GetSafeNormal(); }
-            if (S.Tan.IsValidIndex(I)) { FVector& T = S.Tan[I].TangentX; T = FVector(A * T.X + B * T.Y, C * T.X + D * T.Y, T.Z).GetSafeNormal(); }
+            const float Hz = P.Z > 0.f ? CabinGrow::Up(FVector2D(P.X, P.Y)) : 1.f;   // (taller: normals' Z by its inverse, tangents' by it)
+            if (S.N.IsValidIndex(I) && FMath::Abs(Det) > 1e-4f) { const FVector N = S.N[I]; S.N[I] = FVector((D * N.X - C * N.Y) / Det, (-B * N.X + A * N.Y) / Det, N.Z / Hz).GetSafeNormal(); }
+            if (S.Tan.IsValidIndex(I)) { FVector& T = S.Tan[I].TangentX; T = FVector(A * T.X + B * T.Y, C * T.X + D * T.Y, T.Z * Hz).GetSafeNormal(); }
         }
         for (FVector& V : S.V) Swap(V.X, V.Y); for (FVector& N : S.N) Swap(N.X, N.Y);
         for (FProcMeshTangent& T : S.Tan) { Swap(T.TangentX.X, T.TangentX.Y); T.bFlipTangentY = !T.bFlipTangentY; }

@@ -50,7 +50,7 @@ Cabin frame: X from the closed side to the forest side, Y front to rear, Z up fr
   evergreen huckleberry below, a few sword ferns, rhododendron only by the cabin as in the photographs. Moss up the trunks, beard
   moss on the limbs, green windfalls and old stumps with huckleberry growing out of them; the trodden ground stays bare.
 - Forest along the +X side with colour-changing solar mushroom lights along its edge and the cabin's side.
-- (2026-12-15 evening, the user) The cabin is 17% bigger than measured (was 12%). The ground rises back up at the drive, which now
+- (2026-12-15 evening, the user) The cabin is bigger than measured: 26% longer and wider (12%, then 17%, then 26%) and 12% taller over its floor ("the cabin is still a bit too small so make the cabin a bit bigger overall"). The ground rises back up at the drive, which now
   slopes only gently down to the side (50 cm over its length) instead of falling with the hillside. The craft's opening is bigger,
   reaching about 4 m round a point a little toward the trail (`LandAt`, `LandR` in CabinWoods.cpp). The trail was moved back
   about 1.4 m so it still looks the same. The undergrowth fades round him and between him and the camera, as in Chult
@@ -75,6 +75,41 @@ hair hidden. Each says its one line from the 2D game's cabin.json, unaltered (`S
 renders them to `T_CabinEntityLine0..3` (Segoe UI and Microsoft Yi Baiti, rendered to images), which the HUD shows in the
 subtitle's place. Talking to an Entity marks it heard (`GetEntitiesSpoken`, a bit each); this is not yet saved. What hearing all
 four wakes (the map on the table, the south door) waits for the user's plan.
+
+## The activation (2026-12-15 evening)
+
+The user: "for the activation first the music for activation starts, the doors become astral sea fall hazards, the lights dim and
+the light show comes on, this is from these two light projectors, then do whatever you can to make this a very cool trippy reality
+bending things with the environment shifting and moving and requiring player to jump and parkour around bits of surface through a
+lot of astral sea and overall give it a dr strange live action feel ... after this plays out following the song, reality restores
+itself in the cabin but the light show stays on and the portal is open over the table map, the player can then climb up the counter
+and walk through the portal when they're ready or they can spend more time around the cabin". Their photograph and short video of
+the real light show are private (docs/cabin, not committed).
+
+`CabinAwakening.*` (ACabinAwakening). It is armed once he has heard all four Entities, and it starts the next time he comes in
+through the front door (the 2D game's rule). While it is armed, a worker thread cuts the house's meshes along a 2 m grid at three
+heights (floor, furniture and walls, roof). The pieces are made a few a frame and stay hidden. The song is the user's
+Cabin_Awakened (187.6 s, `SW_CabinAwakened`). Its loudness and onsets are read into `CabinAwakenedBeat.h`
+(`Tools/make_cabin_awakened_beat.py`), and its sections set the timing:
+
+- 0–14 s: the region's music gives way to the song. The lamps go down to 6%. The two projectors (`CabinProjectors`: the white
+  sphere on the little table by the couch, the black dome on the TV's shelf) cast a blue, violet and magenta nebula with blue and
+  green laser stars, and red, green and blue aurora ribbons. They are drawn by M_CabinSurface from where each stands (MPC_CabinShow)
+  on whatever faces it. From 3 s both doorways show the Astral, and walking into one drops him through (an Astral fall).
+- 14 s, the drop: the real house is hidden and its pieces take over. The floor's tiles fly out into a turning ring over the Astral sea
+  (a slab to stand on in each). The roof, walls and furniture peel away and orbit, tumbling, and the Entities ride their seats.
+  M_CabinMirror folds the picture into turning kaleidoscope wedges toward its edges and splits the colours.
+- 40–117 s: a gap of three tiles goes round the ring. Its tiles drop into the Astral and rise again behind it, and the tiles ahead
+  of it shake first. He keeps ahead of it, jumping tile to tile. A fall brings him back on a tile ahead of the gap.
+- 118–130 s, the stutter: everything stops and shudders on the track's hits. He is light (gravity 0.32) and the gaps are wider.
+- 131–174 s, the build: the orbits speed up and draw in, the gap runs faster, and the fold is at its strongest.
+- 175–186 s: every piece flies home, carrying him. Then the real room is back, the lamps at 30%, the show on.
+  The portal opens over the map (M_CabinPortal: grey and tie-dye light drawn into a spiral inside a ring of thrown sparks).
+  It always turns to face the camera, like a sling ring's portal, so it is never seen edge-on. He can climb the counter by a
+  stool and walk into it along the counter.
+
+Not yet: the desert beyond the portal waits for its plan, so walking through it is only logged (CHUCK_CABIN_PORTAL_ENTER). Whether he
+has heard the Entities and whether the cabin has woken are not saved; a reload starts the cabin over.
 
 ## The way in
 

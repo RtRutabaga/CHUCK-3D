@@ -6,9 +6,16 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **The cabin's activation (December 15 night, Claude):** the cabin 26% longer and wider and 12% taller; once all four Entities
+  are heard, the next walk in through the front door starts the user's Cabin_Awakened: Astral doorways, lamps down, the two
+  projectors' light show, then the house breaks into a ring of floor tiles over the Astral (a gap to outrun), orbiting walls and
+  furniture, a kaleidoscope fold, a low-gravity stutter and the build, then home; the show stays on and a sling-ring portal stands
+  over the table map (walking into it is only logged: the desert waits for its plan). Editor-tested (cabin test 0 failures);
+  package pending at the time of writing.
 - **Cabin grounds and Entities (December 15 evening, Claude):** cabin 17% bigger, the drive levelled back up, the special fir at
   the undergrowth corner, a bigger craft opening, the trail moved back, Chult's bush fade, and the 2D game's four Entities on
-  the couches and chairs with their exact lines. Also front and rear windshields on the city's cars. Editor-tested; package below.
+  the couches and chairs with their exact lines (on men's bodies). Also front and rear windshields on the city's cars. Verified
+  (71 steps, phleg retried) and promoted as CabinEntities (3ee59cf1).
 - **The special Douglas fir (December 15 afternoon, Claude):** the user's tree by the craft's driver side, from their photographs
   (flared foot, furrowed plates, lichen, moss curtain away from the craft, cushion moss and a small wound). Verified (71 steps) and
   promoted as CabinOldFir.

@@ -46,7 +46,7 @@ void ACabinSetting::SpawnEntities()
         N->DisplayName = TEXT("Entity"); N->Tags.Add(TEXT("CabinEntity"));
         N->Lines = {FString(CabinEntityLines::Lines[I])};   // (the 2D game's, byte for byte: CabinEntityLines.h)
         N->EntityLineImage = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Art/Cabin/T_CabinEntityLine%d.T_CabinEntityLine%d"), I, I)); if (!N->EntityLineImage) ++Missing;
-        N->SitOnCabinSeat(S.Top, Ahead);
+        N->SitOnCabinSeat(CabinGrow::Grow(FVector(S.Hips.X, S.Hips.Y, S.Top)).Z, Ahead);   // (the seat as tall as the room has grown)
         UMaterialInstanceDynamic* Mid = Light ? UMaterialInstanceDynamic::Create(Light, this) : nullptr; if (Mid) Mid->SetScalarParameterValue(TEXT("Phase"), I * .27f);
         Entities.Add(N); EntityGlow.Add(Mid);
         EntityLights.Add(Lamp(FVector(S.Hips.X, S.Hips.Y, 105.f), EntityHue(0.f, I), .7f, 240.f, false, 30.f));

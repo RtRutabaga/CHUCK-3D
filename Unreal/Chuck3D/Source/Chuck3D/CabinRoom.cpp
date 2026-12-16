@@ -3,6 +3,7 @@
 // the window, its range and the cream breakfast counter. The bedroom and bathroom doors are shut for good.
 #include "CabinSetting.h"
 #include "CabinKit.h"
+#include "CabinAwakening.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 
@@ -185,6 +186,7 @@ void ACabinSetting::BuildRoom(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, FMap
             for (int32 I = 0; I + 1 < N; ++I) for (int32 J = 0; J < Sg; ++J) { const int32 P = I * (Sg + 1) + J; G.TriFacing(P, P + 1, P + Sg + 2, G.N[P]); G.TriFacing(P, P + Sg + 2, P + Sg + 1, G.N[P]); }
             Turn(G); Emit(TEXT("CabinLava"), G, TEXT("M_CabinLava"), false, false);
         }
+        CabinProjectors(Look);   // (2026-12-15, the user's two star projectors: the activation's light show)
         Armchair(S, Look, FVector(56.f, 372.f, 0), 8.f, Mustard); Armchair(S, Look, FVector(56.f, 455.f, 0), -5.f, Mustard);
     }
     // ---- on the far wall: the woven hanging, the wood sign, a photo, the brown swing-arm lamp; the oars in the corner

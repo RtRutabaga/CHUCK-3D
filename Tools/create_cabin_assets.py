@@ -157,13 +157,54 @@ else if(kind<13.5){float w=Rust*step(.09,tint.r)*step(tint.b,tint.r*1.2)*step(ti
 else{ // turf
  base=tint*lerp(.45,1.25,F.N(u*float2(170.,120.))*.6+F.N(u*60.)*.4);base=lerp(base,float3(.11,.06,.035),smoothstep(.66,.74,F.N(u*31.)*.6+F.B(u*4.)*.4));rough=.9;bend=float2(F.N(u*150.)-.5,F.N(u*150.+3.)-.5);}
 Base=base;Rough=saturate(rough);Metal=metal;Glow3=glow;
+// (2026-12-15, the activation) the user's two star projectors on the room: the white sphere's nebula (blue, violet, magenta) and
+// laser stars, the black dome's aurora ribbons (red, green, blue); cast from where each stands (PA, PB, the cabin's local cm), lighting
+// what faces it, falling off with distance, taken up by the surface's own colour. Show 0 (MPC_CabinShow) costs nothing.
+if(Show>.001){
+ float3 acc=0;
+ [unroll]for(int k=0;k<2;++k){float3 o=k==0?PA.xyz:PB.xyz;float3 d=P-o;float r=max(length(d),1.);d/=r;
+  float face=saturate(dot(normalize(Nw),-d)*1.3+.2);float fall=saturate(320./max(r,60.));fall*=fall;
+  float2 q=d.xy/(abs(d.z)+.32);float tt=T*(k==0?.03:-.024);float cs=cos(tt),sn=sin(tt);q=float2(q.x*cs-q.y*sn,q.x*sn+q.y*cs);
+  float3 c;
+  if(k==0){float n=F.B(q*1.3+float2(T*.011,0.))+F.B(q*2.9-T*.009)*.5;
+   c=lerp(float3(.1,.09,.95),float3(.8,.07,.72),smoothstep(.45,.95,n))*smoothstep(.3,.95,n)*1.2;
+   float2 g=q*21.;float2 id=floor(g);float hs=F.H(id);float2 o2=float2(F.H(id+3.7),F.H(id+9.1))-.5;float dd=length(frac(g)-.5-o2*.6);
+   c+=step(.5,hs)*smoothstep(.08,.015,dd)*(.55+.45*sin(T*2.3+hs*40.))*(hs>.88?float3(.25,1.,.35):float3(.25,.35,1.))*3.;}
+  else{float w=sin(q.x*2.4+F.N(q*1.2+T*.06)*4.+T*.32);float band=pow(saturate(1.-abs(w)),3.)*smoothstep(.15,.7,F.N(q*float2(.6,1.8)+T*.045));
+   float hue=frac(q.y*.11+T*.017+F.N(q*.5)*.35);float3 tie=saturate(abs(frac(hue+float3(0.,.333,.667))*6.-3.)-1.);
+   c=tie*band*1.25;float2 g=q*29.;float2 id=floor(g);float hs=F.H(id+21.);c+=step(.82,hs)*smoothstep(.09,.02,length(frac(g)-.5))*float3(.35,.45,1.)*2.;}
+  acc+=c*face*fall;}
+ Glow3+=acc*Show*Gain*(base*1.5+.03);}
 return normalize(float3(bend,1.));
 '''
 
 
+SHOW_MPC = f'{DEST}/MPC_CabinShow'
+
+
+def show_collection():
+    """MPC_CabinShow: Show (the projectors on, 0..1), Fold (the mirror fold), Pulse (the music); ProjA, ProjB (the two projectors, cabin-local cm)."""
+    mpc = unreal.load_asset(SHOW_MPC) if ASSETS.does_asset_exist(SHOW_MPC) else TOOLS.create_asset('MPC_CabinShow', DEST, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    want_s = ['Show', 'Fold', 'Pulse']; want_v = ['ProjA', 'ProjB']
+    if [str(x.get_editor_property('parameter_name')) for x in mpc.get_editor_property('scalar_parameters')] != want_s:
+        ps = []
+        for n in want_s: x = unreal.CollectionScalarParameter(); x.set_editor_property('parameter_name', n); x.set_editor_property('default_value', 0.); ps.append(x)
+        mpc.set_editor_property('scalar_parameters', ps)
+    if [str(x.get_editor_property('parameter_name')) for x in mpc.get_editor_property('vector_parameters')] != want_v:
+        pv = []
+        for n in want_v: x = unreal.CollectionVectorParameter(); x.set_editor_property('parameter_name', n); x.set_editor_property('default_value', unreal.LinearColor(0, 0, -1.0e6, 0)); pv.append(x)
+        mpc.set_editor_property('vector_parameters', pv)
+    ASSETS.save_loaded_asset(mpc, only_if_is_dirty=False); return mpc
+
+
+def mpcp(m, name):
+    return node(m, unreal.MaterialExpressionCollectionParameter, collection=show_collection(), parameter_name=name)
+
+
 def surface(m):
     m.set_editor_property('used_with_instanced_static_meshes', True); v = vc(m)
-    c = custom(m, SURFACE, {'VC': v, 'VA': (v, 'A'), 'UV': uv(m), 'P': wp(m), 'Glow': scalar(m, 'Glow', 6.), 'Worn': scalar(m, 'Worn', 1.), 'Soot': scalar(m, 'Soot', .5), 'Rust': scalar(m, 'Rust', .5)},
+    c = custom(m, SURFACE, {'VC': v, 'VA': (v, 'A'), 'UV': uv(m), 'P': wp(m), 'Glow': scalar(m, 'Glow', 6.), 'Worn': scalar(m, 'Worn', 1.), 'Soot': scalar(m, 'Soot', .5), 'Rust': scalar(m, 'Rust', .5),
+                            'Show': mpcp(m, 'Show'), 'PA': mpcp(m, 'ProjA'), 'PB': mpcp(m, 'ProjB'), 'Nw': node(m, unreal.MaterialExpressionVertexNormalWS), 'T': time(m), 'Gain': scalar(m, 'ShowGain', 2.4)},
                extra=[('Base', F3), ('Rough', F1), ('Metal', F1), ('Glow3', F3)])
     out(c, P.MP_BASE_COLOR, 'Base'); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_METALLIC, 'Metal'); out(c, P.MP_EMISSIVE_COLOR, 'Glow3'); out(c, P.MP_NORMAL); out(const(m, .35), P.MP_SPECULAR)
 
@@ -309,6 +350,55 @@ def entity(m):
                            'N': node(m, unreal.MaterialExpressionVertexNormalWS), 'V': node(m, unreal.MaterialExpressionCameraVectorWS)}), P.MP_EMISSIVE_COLOR)
 
 
+# (2026-12-15, the activation's end) The portal over the table map: inside, the Entities' smooth grey and tie-dye light drawn into a
+# slow spiral; round it a ring of sparks thrown off along its edge, as a sling-ring portal (the user: "a dr strange live action feel").
+# The disc's UV is 0..1 across it; Open (0..1) grows it from a point.
+PORTAL = NOISE + r'''
+float2 c=UV-.5;float r=length(c)*2.;float a=atan2(c.y,c.x);float R=max(Open,.001);float rr=r/R;
+float t=T*.5;float sw=a+3./(rr+.25)-t*1.6;float2 q=float2(cos(sw),sin(sw))*rr*3.+5.;
+float m=F.B(q+t*.2);float m2=F.B(q*1.7-t*.3+m*2.);float hue=frac(m*1.2+m2*.6+t*.05);
+float3 tie=saturate(abs(frac(hue+float3(0.,.333,.667))*6.-3.)-1.);float g=lerp(.35,.9,m2);
+float3 inner=lerp(float3(g,g,g),tie,smoothstep(.4,.8,m))*smoothstep(1.,.55,rr)*(.7+.5*smoothstep(.3,0.,rr));
+float ang=a/6.2832;float s1=F.N(float2(ang*90.-T*14.,rr*6.));float s2=F.N(float2(ang*150.+T*21.,rr*9.+3.));
+float ring=exp(-abs(rr-1.)*18.)*1.4;float sparks=smoothstep(.62,.9,max(s1,s2))*exp(-max(rr-1.,0.)*7.)*smoothstep(.75,1.,rr);
+float3 fire=float3(1.6,.55,.12)*(ring+sparks*2.2);
+Mask=saturate(step(rr,1.)+step(.08,sparks+ring*.15))*step(.002,Open);
+return (inner+fire)*Bright;
+'''
+
+
+def portal(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('two_sided', True)
+    c = custom(m, PORTAL, {'UV': uv(m), 'T': time(m), 'Open': scalar(m, 'Open', 1.), 'Bright': scalar(m, 'Bright', 1.6)}, extra=[('Mask', F1)])
+    out(c, P.MP_EMISSIVE_COLOR); out(c, P.MP_OPACITY_MASK, 'Mask')
+
+
+# (2026-12-15) The mirror fold: the picture folded into turning kaleidoscope wedges toward its edges, the colours split, as the room
+# comes apart (a post-process blendable; Fold and Pulse from MPC_CabinShow, 0 leaves the picture as it is).
+MIRROR_UV = r'''
+float2 c=UV-.5;float asp=View.ViewSizeAndInvSize.x*View.ViewSizeAndInvSize.w;c.x*=asp;float r=length(c);float a=atan2(c.y,c.x);
+float seg=6.28318/6.;float a2=abs(fmod(a+T*.12+62.8318,seg)-seg*.5)+T*.05;float2 k=float2(cos(a2),sin(a2))*r*(1.-.08*Fold*sin(r*16.-T*2.5));
+float m=smoothstep(.16,.62,r)*Fold;float2 o=lerp(c,k,m);o.x/=asp;float2 sh=(UV-.5)*(.006+.012*Pulse)*Fold;
+R2=o+.5+sh;B2=o+.5-sh;return o+.5;
+'''
+MIRROR_MIX = r'''
+float3 c=float3(R.r,G.g,B.b);float2 d=UV-.5;float r=length(d);
+float hue=frac(r*1.4-T*.08);float3 tie=saturate(abs(frac(hue+float3(0.,.333,.667))*6.-3.)-1.);
+return lerp(c,c*(.75+.5*tie),Fold*smoothstep(.2,.7,r)*.5)*(1.+.25*Pulse*Fold);
+'''
+
+
+def mirror(m):
+    m.set_editor_property('material_domain', unreal.MaterialDomain.MD_POST_PROCESS)
+    m.set_editor_property('blendable_location', unreal.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING)
+    t = time(m); fold = mpcp(m, 'Fold'); pulse = mpcp(m, 'Pulse'); tc = uv(m)
+    u = custom(m, MIRROR_UV, {'UV': tc, 'T': t, 'Fold': fold, 'Pulse': pulse}, kind=F2, extra=[('R2', F2), ('B2', F2)])
+    def scene(pin):
+        s = node(m, unreal.MaterialExpressionSceneTexture, scene_texture_id=unreal.SceneTextureId.PPI_POST_PROCESS_INPUT0); link(u, s, 'UVs', pin); return s
+    r, g, b = scene('R2'), scene(''), scene('B2')
+    out(custom(m, MIRROR_MIX, {'R': (r, 'Color'), 'G': (g, 'Color'), 'B': (b, 'Color'), 'UV': uv(m), 'T': time(m), 'Fold': mpcp(m, 'Fold'), 'Pulse': mpcp(m, 'Pulse')}), P.MP_EMISSIVE_COLOR)
+
+
 def ui_texture(name):
     """An image drawn straight to the screen (the Entities' lines): no mips, no streaming, kept sharp."""
     t = unreal.AssetImportTask(); t.filename = str(SRC / f'{name}.png'); t.destination_path = DEST; t.destination_name = name; t.automated = True; t.replace_existing = True; t.save = False
@@ -323,7 +413,8 @@ if not ONLY or 'T_CabinEntityLine' in ONLY:
 
 spray, leaves = texture('T_CabinFirSpray'), texture('T_CabinLeaves')
 for name, fn in (('M_CabinSurface', surface), ('M_CabinBark', bark), ('M_CabinNeedle', leafmat(spray, (.85, .95, .8), .55, 2.6)), ('M_CabinLeaves', leafmat(leaves, (.9, .95, .8), .5, 2.2)), ('M_CabinDead', leafmat(leaves, (3., .85, .7), .3, 1.6)), ('M_CabinGround', ground), ('M_CabinSky', sky),
-                 ('M_CabinClear', clear), ('M_CabinCurtain', curtain), ('M_CabinGlow', glowmat), ('M_CabinLava', lava), ('M_CabinEntity', entity)): material(name, fn)
+                 ('M_CabinClear', clear), ('M_CabinCurtain', curtain), ('M_CabinGlow', glowmat), ('M_CabinLava', lava), ('M_CabinEntity', entity),
+                 ('M_CabinPortal', portal), ('M_CabinMirror', mirror)): material(name, fn)
 
 # (2026-12-15, the user: "give the bushes in cabin the same fade on proximity effect that chult has so that the camera doesnt get lost
 # walking through here") Chult's see-through fade (Tools/chult_foliage_fade.py) on the leaves, the brown ferns and the needles (the

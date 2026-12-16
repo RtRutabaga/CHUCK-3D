@@ -2,6 +2,34 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 15 (night) — the cabin a bit bigger, its activation, the portal (Claude)
+
+- **Asked:** the cabin a bit bigger overall (the human NPCs showed it was still small); then the activation: the activation
+  music, the doors become Astral fall hazards, the lights dim and the user's two projectors' light show comes on (their order
+  screenshot, a ceiling photograph and a short video, private in `docs/cabin`), then a trippy, reality-bending sequence with the
+  environment shifting, jumping and parkour over bits of surface through a lot of Astral sea, a Dr Strange live-action feel,
+  following the song; afterwards reality restores, the show stays on, the portal is open over the table map and he can climb the
+  counter and walk through it when ready.
+- **Done:** `CabinGrow` Scale 1.26 and `Rise` 1.12 (heights over the porch floor in the house's band; normals/tangents corrected);
+  `CabinAwakening.h/.cpp` (ACabinAwakening: arming, the worker-thread cut of the house's meshes into 2 m cells at three heights,
+  the floor tiles' ring with its travelling gap, orbiting shards, Entities riding their seats, door veils, sea, projector lights,
+  M_CabinMirror post process, the fly-home, the portal turning to face the camera); `CabinProjectors` (the white sphere on the
+  little table, the black dome on the TV shelf); `CabinAwakenedBeat.h` from `Tools/make_cabin_awakened_beat.py` (loudness in
+  tenths and 189 onsets); `create_cabin_assets.py`: the projector light show in M_CabinSurface (MPC_CabinShow), M_CabinPortal,
+  M_CabinMirror; CabinTest phase 7 (door, drop, ride, gap, stutter gravity, home, stool-to-counter climb, portal) plus a SideMid
+  waypoint (the longer side path) and a stuck diagnostic; Verify-Package's cabin pattern now needs `awaken=1 ... portal_through>=1`.
+- **Fixed on the way:** the arming crossing was a one-frame test (latched now); Break left the invisible blockers' collision on
+  (he stood on the porch block in the Astral), so it now switches off every part's collision and restores each part's own
+  visibility; tile seams narrowed to 2 cm and he is set onto the middle part of his tile at the break; the test's leftover run
+  hold ran him off his tile during the fly-home.
+- **Validation (editor):** `Local/cabin-test-awaken7.log`: failures=0 reached=32 spots=6 fps 50.0 under_kept_out=5 entities=4
+  heard=15 awaken=1 gap_falls=1 portal_through=1; ride on the first tile with no fall, gravity 0.32 in the stutter, no fall in the
+  fly-home, counter reached from a stool, portal entered. Stills `Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/Cabin/Awaken_*`
+  (sent to the user). Not played by hand; the music's sync was checked only by the song clock, not listened to.
+- **Flaws:** the room's arrival after the fly-home can leave him anywhere in the house (once on the couch by the front wall with
+  the camera pressed to it); a lamp globe can pass close to the camera as a white blob; the tile ring's difficulty was tuned only
+  against the test's simple jumper; walking through the portal goes nowhere yet; the awakening and heard flags are not saved.
+
 ## December 15 (evening) — cabin grounds, bush fade, car windshields, the Entities (Claude)
 
 - **Asked:** slightly bigger cabin; the ground back up at the drive (gently sloped); the special fir moved to the corner of

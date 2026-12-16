@@ -51,6 +51,7 @@ public:
     static float Land(float X, float Y);
 
 private:
+    friend class ACabinAwakening;   // (the activation dims the lamps and takes the house apart)
     void Build();
     void Wake();
     void RunStep();
