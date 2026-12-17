@@ -72,7 +72,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         };
         auto Stand = [&](const FVector2D& At, float Yaw, float Pitch)
         {
-            Chuck->ResetAtLocation(DesertWorld(FVector(At.X, At.Y, Desert::SandZ(At.X, At.Y) + 40.f))); Chuck->SetActorRotation(FRotator(0.f, Yaw, 0.f));
+            Chuck->ResetAtLocation(DesertWorld(FVector(At.X, At.Y, FMath::Max(Desert::SandZ(At.X, At.Y), Desert::SlabTop(At.X, At.Y)) + 40.f))); Chuck->SetActorRotation(FRotator(0.f, Yaw, 0.f));
             if (PC) PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f)); Chuck->Recenter();
         };
         if (W->Phase == 0)   // through the portal: the arrival
@@ -199,6 +199,64 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround(); const float Feet = L.Z - 34.65f;
                 const bool bWade = bGround && Feet < Desert::PoolLevel - 10.f && Feet > Desert::PoolLevel - Desert::PoolDepth - 15.f;
                 W->Failures += !bWade; W->Areas += FString::Printf(TEXT(" pool_wade=%d feet=%.0f"), bWade, Feet); Shot(TEXT("54_PoolWade"));
+                Next(6); return;
+            }
+            return;
+        }
+        if (W->Phase == 6)   // (2026-12-17, slice 3) E1, the first tear: what was built; round the bend and over the slab on his own feet; the rain
+        {                    // only near the slab; a fall into the tear brings him back at E1's checkpoint
+            if (!D) { ++W->Failures; Next(3); return; }
+            if (W->Step == 0)
+            {
+                if (T < .3) return;
+                const bool bOk = D->GetTornEdges() > 300 && D->GetSlabPieces() == 2 && D->GetSlabLamps() == 3 && D->GetE1Cars() == 1 && D->GetE1Walls() > 40 && D->GetE1Columns() >= 10 && D->GetGoneMesas() > 0 && !D->GetMissing();
+                W->Failures += !bOk;
+                W->Areas += FString::Printf(TEXT(" e1_built=%d torn=%d pieces=%d lamps=%d cars=%d walls=%d columns=%d bushes=%d gone=%d"), bOk, D->GetTornEdges(), D->GetSlabPieces(), D->GetSlabLamps(), D->GetE1Cars(), D->GetE1Walls(), D->GetE1Columns(), D->GetE1Bushes(), D->GetGoneMesas());
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E1 built=%d%s"), bOk, *W->Areas);
+                Stand(FVector2D(19200.f, 1500.f), 0.f, -8.f); W->Step = 1; W->Leg = 0; W->Stuck = Now; W->Best = 1e9f; W->At = Now; return;
+            }
+            if (W->Step == 1)   // the walk: the bend, E1's floor, onto the slab, over the crack, off its far end
+            {
+                static const FVector2D Way[] = {FVector2D(20700.f, 1150.f), FVector2D(21350.f, -150.f), FVector2D(22600.f, 700.f), FVector2D(23700.f, 1850.f), FVector2D(26200.f, 1950.f), FVector2D(28900.f, 2025.f),
+                                                FVector2D(29700.f, 2025.f), FVector2D(30700.f, 2025.f), FVector2D(31400.f, 2025.f), FVector2D(32300.f, 2025.f), FVector2D(33600.f, 2025.f)};
+                if (T < .5) return;
+                if (L.Z < -600.f) { ++W->Failures; W->Areas += TEXT(" e1_cross=0 fell=1"); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E1 fell at=%s way=%d"), *L.ToCompactString(), W->Leg); Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); W->Step = 2; W->At = Now; return; }
+                if (W->Leg >= UE_ARRAY_COUNT(Way))
+                {
+                    Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false);
+                    W->Areas += FString::Printf(TEXT(" e1_cross=1 cross_t=%.0f"), T); Shot(TEXT("60_E1Crossed")); W->Step = 2; W->At = Now; return;
+                }
+                const FVector2D To = Way[W->Leg] - FVector2D(L);
+                if (To.Size() < 200.f) { ++W->Leg; W->Stuck = Now; W->Best = 1e9f; if (W->Leg == 8) Shot(TEXT("61_E1Crack")); return; }
+                if (To.Size() < W->Best - 100.f) { W->Best = To.Size(); W->Stuck = Now; }
+                if (W->Frames % 50 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E1 trace at=%s way=%d speed=%.0f slab=%.0f"), *L.ToCompactString(), W->Leg, Chuck->GetCharacterMovement()->Velocity.Size2D(), Desert::SlabTop(L.X, L.Y));
+                Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(FVector(To.GetSafeNormal(), 0.f));
+                if (Now - W->Stuck > 30.) { ++W->Failures; W->Areas += FString::Printf(TEXT(" e1_cross=0 stuck_way=%d"), W->Leg); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E1 stuck at=%s way=%d"), *L.ToCompactString(), W->Leg); Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); W->Step = 2; W->At = Now; }
+                return;
+            }
+            if (W->Step == 2)   // the rain: falling round him on the slab, none of it outside its box; away from it, none drawn and none heard
+            {
+                if (T < .3) { Stand(FVector2D(30200.f, 2025.f), 20.f, 4.f); return; }
+                if (T < 2.5) return;
+                if (!W->bShot) { W->bShot = true; Shot(TEXT("62_E1Rain")); return; }
+                W->bShot = false;
+                const int32 On = D->GetRainShown(), Outside = D->GetRainOutside(); const bool bHeard = D->IsRainHeard();
+                W->Areas += FString::Printf(TEXT(" rain_on=%d rain_shown=%d rain_out=%d rain_heard=%d"), On > 300, On, Outside, bHeard); W->Failures += On <= 300 || Outside > 0 || !bHeard;
+                Stand(FVector2D(24400.f, 1850.f), 0.f, -4.f); W->Step = 3; W->At = Now; return;
+            }
+            if (W->Step == 3)
+            {
+                if (T < 1.) return;
+                W->Areas += FString::Printf(TEXT(" rain_away=%d"), D->GetRainShown()); W->Failures += D->GetRainShown() > 0;
+                Chuck->ResetAtLocation(DesertWorld(FVector(30850.f, 4500.f, 350.f))); W->Step = 4; W->At = Now; return;   // over the tear, north of the slab
+            }
+            if (W->Step == 4)
+            {
+                if (T < 1.2) { if (!W->bShot && T > .5) { W->bShot = true; Shot(TEXT("63_E1Falling")); } return; }
+                if (T < 9.) return;
+                W->bShot = false;
+                const bool bBack = Chuck->GetCharacterMovement()->IsMovingOnGround() && L.Z > 0.f && Desert::EastWalk(L.X, L.Y) > 0.f && FVector2D::Distance(FVector2D(L), FVector2D(24400.f, 1850.f)) < 1500.f;
+                W->Failures += !bBack; W->Areas += FString::Printf(TEXT(" tear_fall=%d back_at=%s"), bBack, *FVector2D(L).ToString().Replace(TEXT(" "), TEXT("")));
                 Next(3); return;
             }
             return;
@@ -216,6 +274,10 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {TEXT("43_Oasis"), FVector2D(-12400.f, 1600.f), 180.f, -6.f}, {TEXT("44_OasisPool"), FVector2D(-15400.f, -400.f), 95.f, -10.f}, {TEXT("45_OasisPalms"), FVector2D(-17600.f, 3000.f), -20.f, -2.f},
                 {TEXT("46_RuinGate"), FVector2D(-1460.f, -10400.f), -90.f, 4.f}, {TEXT("47_RuinCourt"), FVector2D(400.f, -14600.f), -110.f, -2.f}, {TEXT("48_RuinPillars"), FVector2D(1200.f, -15800.f), 200.f, 8.f},
                 {TEXT("49_Arch"), FVector2D(1200.f, -3200.f), -55.f, 6.f}, {TEXT("49b_Hoodoos"), FVector2D(3000.f, -2400.f), -40.f, 4.f},
+                // (slice 3) E1
+                {TEXT("64_E1WayIn"), FVector2D(22200.f, 350.f), 45.f, 2.f}, {TEXT("65_E1Tear"), FVector2D(29500.f, 4300.f), 10.f, -14.f}, {TEXT("66_E1SlabWest"), FVector2D(28300.f, 1500.f), 15.f, -4.f},
+                {TEXT("67_E1OnSlab"), FVector2D(29700.f, 2025.f), 0.f, -6.f}, {TEXT("68_E1Down"), FVector2D(30600.f, 2450.f), 80.f, -50.f}, {TEXT("69_E1Back"), FVector2D(33400.f, 2300.f), 185.f, -3.f},
+                {TEXT("69b_E1Ruins"), FVector2D(24300.f, 3300.f), 40.f, -4.f}, {TEXT("69c_E1South"), FVector2D(29300.f, -1800.f), 20.f, -8.f},
             };
             const int32 I = W->Step / 2; if (I >= UE_ARRAY_COUNT(Views)) { Quit(W->Areas); return; }
             if (W->Step % 2 == 0) { Stand(Views[I].At, Views[I].Yaw, Views[I].Pitch); W->Step++; W->At = Now; return; }

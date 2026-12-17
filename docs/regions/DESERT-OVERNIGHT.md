@@ -53,3 +53,11 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
 - 01:10: steps 1-7 done (editor test failures=0, `Local/desert-test-areas3.log`), committed; next: step 8 package.
 - 01:15: step 8 started: `Local/run-desert-areas-package.ps1` (background), log `Local/sc-desert-areas-package.log`. If cut off: check that log for CHUCK_PACKAGE_VERIFIED_ALL, then promote `Builds\DesertAreasCandidate\Windows` as DesertAreas; on failure rerun Verify-Package with -RetryFailed.
 - 01:20: step 8 done: verified 72/72 first pass, promoted DesertAreas (receipt a7fc71b), candidate removed. Next: step 9 (slice 3, E1).
+- 04:50: step 9, E1 written and built, not yet passing: `Tools/make_desert_east_data.py` -> `DesertEastData.h` (E1 mask), `DesertEast.cpp`
+  (tear field, E1 floor, torn crusts + ledge, Astral sea, two-piece road slab with lamps/hydrant/car/pipe, ruins, scrub, slab-only
+  rain), `DesertLayout.h` (EastWays bend, E1In/EastWalk, SandZ blend + tear brink, marks, spot DesertE1), `DesertSetting.cpp` (gone
+  mesas Form -1, E1 rim/fill/outcrops appended, deep butte feet over the tear, 12 sand chunks east, sand holes, far desert sunk,
+  BuildEast1 step, rain tick), `DesertTest.cpp` phase 6 (built, walk over the slab, rain, tear fall) + stills 60-69c, Verify-Package
+  desert pattern. Testing `Local/run-desert.ps1 test e1a`. If cut off: rerun that, fix failures, then commit E1 and package.
+- 06:10: E1 passing (editor `Local/desert-test-e1i.log` failures=0, audit 0 seen after e1a-e1h fixes), committed; next: package
+  as DesertE1 (`Local/run-desert-e1-package.ps1`), then E2.

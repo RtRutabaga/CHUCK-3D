@@ -2,6 +2,7 @@
 // its sand and rock, the hub's ruins, the late-afternoon sun, the slipface slide and the way in through the cabin's portal.
 #include "DesertSetting.h"
 #include "DesertLayout.h"
+#include "DesertEastData.h"
 #include "FeyMesh.h"
 #include "ChuckCharacter.h"
 #include "FallCutscene.h"
@@ -34,7 +35,7 @@ namespace
     constexpr float SandY0 = -29000.f;
     constexpr float Cell = 150.f;
     constexpr int32 ChunkCells = 40;
-    constexpr int32 ChunksX = 10;
+    constexpr int32 ChunksX = 12;   // (slice 3: out to E1's east rim)
     constexpr int32 ChunksY = 10;
     // the late sun: low in the west-south-west, its light travelling east-north-east
     const FRotator SunRot(-16.f, 22.5f, 0.f);
@@ -96,7 +97,51 @@ namespace Desert
             const FVector2D Hoodoos[] = {FVector2D(5900.f, -4600.f), FVector2D(6500.f, -3900.f), FVector2D(6900.f, -5000.f), FVector2D(-5600.f, 5600.f), FVector2D(-4900.f, 6300.f),
                                          FVector2D(5300.f, -15300.f), FVector2D(5900.f, -14600.f), FVector2D(-19300.f, 3600.f), FVector2D(6600.f, 4200.f)};
             for (const FVector2D& Hp : Hoodoos) if (Walk(Hp.X, Hp.Y) > 300.f) M.Add({Hp, (float)R.FRandRange(150.f, 230.f), (float)R.FRandRange(650.f, 1250.f), (float)R.FRandRange(0.f, 360.f), (float)R.FRandRange(.75f, 1.f), (float)R.FRandRange(0.f, 100.f), 2});
-            UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_MESAS faces=%d fill=%d hoodoos=%d"), Faces, Before - Faces, M.Num() - Before);
+            // (2026-12-17, slice 3) the road east. Whatever stood on E1's ground or across the way into it is gone (kept in the list
+            // with Form -1, so every other mesa keeps its index and so its shape); then E1's own rim, the mesas behind it and the 2D
+            // map's rock outcrops are added after all the rest (their own seed: nothing before them moves).
+            const int32 Hoods = M.Num() - Before; int32 Gone = 0;
+            for (FMesa& O : M)
+            {
+                const float E = EastWalk(O.C.X, O.C.Y); if (E <= -O.R * 1.15f - 200.f) continue;
+                // (e1b: gone, the tall ones behind the hub's east wall had hidden the high pieces) a big one only shrinks back off the ground
+                const float Rn = (-E - 300.f) / 1.2f;
+                if (O.R > 2150.f && Rn >= 1000.f) O.R = Rn; else { O.Form = -1; ++Gone; }
+            }
+            const int32 East0 = M.Num(); FRandomStream Re(20261217);
+            auto Clear = [&](const FVector2D& P, float Rad, float K) { for (const FMesa& O : M) if (O.Form >= 0 && FVector2D::DistSquared(O.C, P) < FMath::Square(K * FMath::Min(O.R, Rad))) return false; return true; };
+            for (float Y = -8000.f; Y <= 12500.f; Y += 125.f) for (float X = 19000.f; X <= 42500.f; X += 125.f)
+            {
+                const float Ew = EastWalk(X, Y); if (Ew < -4000.f) continue;
+                bool bWay = SlotNear(X, Y); for (const FCapsule& C : EastWays()) bWay |= CapsuleIn(C, FVector2D(X, Y)) > -2600.f;
+                const float Rf = bWay ? 820.f : 1900.f, Wc = FMath::Max(Walk(X, Y), Ew);
+                if (FMath::Abs(Wc + Rf + 140.f) > 70.f || !Clear(FVector2D(X, Y), Rf, .84f)) continue;
+                const float H = bWay ? 4600.f + 1200.f * Noise(X / 2100.f, Y / 2100.f) : 3600.f + 1500.f * Noise(X / 5200.f, Y / 5200.f) + 3000.f * FMath::SmoothStep(34000.f, 38000.f, X);   /* (e1d: E1's east rim taller, like the hub's) */   // (as tall as the east wall they replace: e1a's audit saw the high pieces over them)
+                M.Add({FVector2D(X, Y), Rf * (float)Re.FRandRange(.97f, 1.04f), H, (float)Re.FRandRange(0.f, 360.f), 1.f, (float)Re.FRandRange(0.f, 100.f)});
+            }
+            const int32 EastFaces = M.Num() - East0;
+            for (float Y = -13000.f; Y <= 17000.f; Y += 3000.f) for (float X = 20000.f; X <= 47000.f; X += 3000.f)
+            {
+                const float Jx = X + Re.FRandRange(-900.f, 900.f), Jy = Y + Re.FRandRange(-900.f, 900.f), W = FMath::Max(Walk(Jx, Jy), EastWalk(Jx, Jy));
+                const float Rad = FMath::Min(Re.FRandRange(2300.f, 3200.f), -W - 1500.f), Ht = 4800.f + 2000.f * Noise(Jx / 7000.f, Jy / 7000.f) + 2500.f * FMath::SmoothStep(36000.f, 40000.f, Jx) + 900.f * FMath::Clamp((-W - 4300.f) / 5000.f, 0.f, 1.f);
+                const float Yaw = Re.FRandRange(0.f, 360.f), Sq = Re.FRandRange(.65f, 1.f), Sd = Re.FRandRange(0.f, 100.f);
+                if (W > -4300.f || W < -9500.f || !Clear(FVector2D(Jx, Jy), Rad, .9f)) continue;
+                M.Add({FVector2D(Jx, Jy), Rad, Ht, Yaw, Sq, Sd});
+            }
+            const int32 EastFill = M.Num() - East0 - EastFaces;
+            {
+                using namespace DesertEastData;
+                for (int32 Ro = 1; Ro < E1H - 1; ++Ro) for (int32 Co = 1; Co < E1W - 1; ++Co)
+                {
+                    if (E1Mask[Ro][Co] != 'K' || E1Mask[Ro - 1][Co] == 'K' || E1Mask[Ro][Co - 1] == 'K') continue;   // (each block from its north-west tile)
+                    int32 Cw = 0, Rh = 0; while (Co + Cw < E1W - 1 && E1Mask[Ro][Co + Cw] == 'K') ++Cw; while (Ro + Rh < E1H - 1 && E1Mask[Ro + Rh][Co] == 'K') ++Rh;
+                    const FVector2D C(E1X0 + (Co + (Cw - 1) * .5f) * Tile, E1Y0 - (Ro + (Rh - 1) * .5f) * Tile);
+                    M.Add({C, FMath::Max(Cw, Rh) * Tile * .56f, (float)Re.FRandRange(420.f, 720.f), Cw >= Rh ? 0.f : 90.f, float(FMath::Min(Cw, Rh)) / FMath::Max(Cw, Rh) * .9f + .1f, (float)Re.FRandRange(0.f, 100.f)});
+                }
+            }
+            // (e1e) the slot canyon's old end, opened for the bend: a line along its last straight still ran on into E1 there
+            M.Add({FVector2D(21900.f, 2100.f), 700.f, 4600.f, 20.f, 1.f, 41.f}); M.Add({FVector2D(22500.f, 2650.f), 740.f, 4900.f, 70.f, 1.f, 57.f}); M.Add({FVector2D(21600.f, 1480.f), 520.f, 4600.f, 35.f, 1.f, 63.f}); M.Add({FVector2D(22100.f, 1150.f), 260.f, 3800.f, 0.f, 1.f, 71.f});   /* (e1f, e1g: and its dead-end pocket) */
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_MESAS faces=%d fill=%d hoodoos=%d gone=%d east_faces=%d east_fill=%d outcrops=%d"), Faces, Before - Faces, Hoods, Gone, EastFaces, EastFill, M.Num() - East0 - EastFaces - EastFill);
             return M;
         }();
         return All;
@@ -104,11 +149,11 @@ namespace Desert
     float RockOut(float X, float Y)
     {
         // a coarse grid of which mesas reach each 40 m square (with their talus)
-        constexpr float G = 4000.f; constexpr int32 N = 16; constexpr float G0 = -32000.f;
+        constexpr float G = 4000.f; constexpr int32 N = 20; constexpr float G0 = -32000.f;   // (slice 3: out to 48 m east)
         static const TArray<TArray<int32>> Grid = []()
         {
             TArray<TArray<int32>> Out; Out.SetNum(N * N); const TArray<FMesa>& M = Mesas();
-            for (int32 I = 0; I < M.Num(); ++I) for (int32 Gy = 0; Gy < N; ++Gy) for (int32 Gx = 0; Gx < N; ++Gx)
+            for (int32 I = 0; I < M.Num(); ++I) if (M[I].Form >= 0) for (int32 Gy = 0; Gy < N; ++Gy) for (int32 Gx = 0; Gx < N; ++Gx)
             {
                 const FVector2D Lo(G0 + Gx * G, G0 + Gy * G), Hi = Lo + FVector2D(G, G); const FVector2D Q(FMath::Clamp(M[I].C.X, Lo.X, Hi.X), FMath::Clamp(M[I].C.Y, Lo.Y, Hi.Y));
                 if (FVector2D::Distance(Q, M[I].C) < M[I].R * 1.15f + 1800.f) Out[Gy * N + Gx].Add(I);
@@ -210,7 +255,7 @@ ADesertSetting* ADesertSetting::Arrive(UWorld* World)
 
 UProceduralMeshComponent* ADesertSetting::Emit(const TCHAR* Name, FMapSurf& S, const TCHAR* Material, bool bSolid, bool bShadow)
 {
-    const FString Path = FString::Printf(TEXT("/Game/Art/Desert/%s.%s"), Material, Material);
+    const FString Path = Material[0] == TEXT('/') ? FString(Material) : FString::Printf(TEXT("/Game/Art/Desert/%s.%s"), Material, Material);   // (slice 3: or a whole path)
     auto* M = LoadObject<UMaterialInterface>(nullptr, *Path); if (!M) { ++Missing; UE_LOG(LogTemp, Warning, TEXT("CHUCK_DESERT_MISSING %s"), *Path); }
     auto* Mesh = NewObject<UProceduralMeshComponent>(this, FName(Name)); Mesh->SetupAttachment(RootComponent);
     Mesh->bUseComplexAsSimpleCollision = true; Mesh->bUseAsyncCooking = false; Mesh->RegisterComponent();
@@ -229,7 +274,8 @@ void ADesertSetting::Build()
     for (int32 First = 0; First < N; First += Per)
         Steps.Add([this, First, N]()
         {
-            FMapSurf S; for (int32 I = First; I < FMath::Min(First + Per, N); ++I) { BuildMesa(I, S); ++MesaCount; }
+            FMapSurf S; for (int32 I = First; I < FMath::Min(First + Per, N); ++I) { BuildMesa(I, S); MesaCount += Desert::Mesas()[I].Form >= 0; }
+            if (!S.V.Num()) return;
             Emit(*FString::Printf(TEXT("DesertRock%03d"), First / Per), S, TEXT("M_DesertRock"), true, true);
         });
     Steps.Add([this]() { BuildFar(); });
@@ -240,6 +286,7 @@ void ADesertSetting::Build()
     Steps.Add([this]() { BuildCamp(); });
     Steps.Add([this]() { BuildOasis(); });
     Steps.Add([this]() { BuildRuinHouse(); });
+    Steps.Add([this]() { BuildEast1(); });   // (2026-12-17, slice 3: DesertEast.cpp) E1, the first tear
     Steps.Add([this]() { BuildLight(); });
 }
 
@@ -248,7 +295,7 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
 {
     const int32 I0 = Cx * ChunkCells, J0 = Cy * ChunkCells; const float X0 = SandX0 + I0 * Cell, Y0 = SandY0 + J0 * Cell, Span = ChunkCells * Cell;
     // nothing to build where the whole square lies deep under the rock
-    float Most = -1e9f; for (int32 A = 0; A <= 4; ++A) for (int32 B = 0; B <= 4; ++B) Most = FMath::Max(Most, Desert::Walk(X0 + Span * A / 4.f, Y0 + Span * B / 4.f));
+    float Most = -1e9f; for (int32 A = 0; A <= 4; ++A) for (int32 B = 0; B <= 4; ++B) { const float Px = X0 + Span * A / 4.f, Py = Y0 + Span * B / 4.f; Most = FMath::Max(Most, FMath::Max(Desert::Walk(Px, Py), Desert::EastWalk(Px, Py))); }
     if (Most < -7500.f) return;
     constexpr int32 Np = ChunkCells + 1; TArray<float> Z; Z.SetNum((Np + 2) * (Np + 2));
     auto At = [&](int32 I, int32 J) -> float& { return Z[(J + 1) * (Np + 2) + (I + 1)]; };
@@ -260,11 +307,16 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
         const FVector N = FVector(At(I - 1, J) - At(I + 1, J), At(I, J - 1) - At(I, J + 1), 2.f * Cell).GetSafeNormal();
         S.Vert(P, N, FVector2D(P.X, P.Y) / 100.f, FColor::White);
     }
+    // (slice 3) no sand over the Astral tear: a cell with any corner past its edge is left out (the torn crust's ledge covers the gap)
+    TArray<uint8> Torn; Torn.SetNumZeroed(Np * Np);
+    if (X0 + Span > 26000.f && X0 < 36000.f) for (int32 J = 0; J < Np; ++J) for (int32 I = 0; I < Np; ++I) Torn[J * Np + I] = Desert::Tear(X0 + I * Cell, Y0 + J * Cell) > .6f;
     for (int32 J = 0; J < ChunkCells; ++J) for (int32 I = 0; I < ChunkCells; ++I)
     {
         const int32 A = J * Np + I, B = A + 1, C = A + Np + 1, D = A + Np;
+        if (Torn[A] | Torn[B] | Torn[C] | Torn[D]) continue;
         S.TriFacing(A, B, C, FVector::UpVector); S.TriFacing(A, C, D, FVector::UpVector);
     }
+    if (!S.T.Num()) return;
     UProceduralMeshComponent* M = Emit(*FString::Printf(TEXT("DesertSand_%d_%d"), Cx, Cy), S, TEXT("M_DesertSand"), true, true);
     M->ComponentTags.Add(TEXT("Sand"));
 }
@@ -272,7 +324,8 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
 // ---------------------------------------------------------------- a butte or mesa: layered sandstone, hard bands sheer, soft ones stepped back
 void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
 {
-    const Desert::FMesa& M = Desert::Mesas()[Index]; FRandomStream R(int32(M.Seed * 1000.f) + Index * 7919);
+    const Desert::FMesa& M = Desert::Mesas()[Index]; if (M.Form < 0) return;   // (slice 3: gone, E1's ground)
+    FRandomStream R(int32(M.Seed * 1000.f) + Index * 7919);
     // the bands, bottom to top: (thickness share, hard?)
     TArray<float> Tops; TArray<bool> Hard; float Sum = 0.f;
     while (Sum < 1.f) { const bool bHard = (Tops.Num() % 2) == (R.FRand() < .5f ? 0 : 1); const float T = bHard ? R.FRandRange(.14f, .3f) : R.FRandRange(.07f, .16f); Sum += T; Tops.Add(FMath::Min(Sum, 1.f)); Hard.Add(bHard); }
@@ -292,7 +345,10 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
     const bool bBack = M.R > 2150.f;   // (the mesas behind the faces: seen only far off and over the faces' tops, so coarser)
     const int32 Segs = bBack ? 28 : 44;
     const int32 Rows = bBack ? 14 : 26;
-    const float Base = -500.f, Top = M.Height;
+    // (slice 3) where the Astral tear runs in under a butte its foot goes on down into the deep
+    bool bOverTear = false;
+    if (M.C.X > 25000.f && M.C.X < 37000.f) for (int32 K = 0; K < 13 && !bOverTear; ++K) { const float A = UE_TWO_PI * K / 12.f, D = K == 12 ? 0.f : M.R * 1.2f; bOverTear = Desert::Tear(M.C.X + FMath::Cos(A) * D, M.C.Y + FMath::Sin(A) * D) > .05f; }
+    const float Base = bOverTear ? -4800.f : -500.f, Top = M.Height;
     const int32 First = S.V.Num(); TArray<FVector> P; P.SetNum((Segs + 1) * (Rows + 1));
     const FQuat Q(FVector::UpVector, FMath::DegreesToRadians(M.Yaw));
     for (int32 J = 0; J <= Rows; ++J) for (int32 I = 0; I <= Segs; ++I)
@@ -352,6 +408,8 @@ void ADesertSetting::BuildFar()
     {
         float Z = Desert::DuneTrain(X * .35f, Y * .35f, 5600.f, 900.f, 2.f) * 2.6f + 4200.f * (Desert::Fbm(X / 90000.f, Y / 90000.f) - .5f) + 400.f;
         for (const FPlat& P : Plats) { const float D = FVector2D::Distance(P.C, FVector2D(X, Y)) / P.R; if (D < 1.25f) Z = FMath::Max(Z, P.H * (1.f - FMath::SmoothStep(.86f, 1.f, D + .05f * Desert::Noise(X / 4000.f, Y / 4000.f))) + Z * .2f); }
+        // (slice 3) sunk deep under E1 and its rim (its own sand is there, and the tear looks down past it into the Astral)
+        if (X > 15000.f && X < 50000.f) { const float E = Desert::EastWalk(X, Y); if (E > -9000.f) Z = FMath::Lerp(Z, -4500.f, FMath::SmoothStep(-6500.f, -4500.f, E)); }
         return Z;
     };
     FMapSurf S; TArray<int32> Grid;
@@ -458,6 +516,7 @@ void ADesertSetting::Tick(float Dt)
     if (Steps.Num()) { RunStep(); return; }
     if (!bAwake) return;
     TickSlide(Dt);
+    TickEastRain(Dt);
 }
 
 // ---------------------------------------------------------------- the slipface: sand that will not hold him
@@ -483,3 +542,7 @@ void ADesertSetting::TickSlide(float Dt)
     else if (bSaved && (!Move->IsMovingOnGround() || !bOn)) { Move->GroundFriction = SavedFriction; Move->BrakingDecelerationWalking = SavedBraking; bSaved = false; }
     if (bOn != bSliding) { bSliding = bOn; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SLIDE on=%d slope=%.1f total=%.1f"), bOn, Slope, SlideSeconds); }
 }
+
+// (2026-12-17, slice 3)
+int32 ADesertSetting::GetGoneMesas() const { int32 N = 0; for (const Desert::FMesa& M : Desert::Mesas()) N += M.Form < 0; return N; }
+bool ADesertSetting::IsRainHeard() const { return RainSound && RainSound->IsPlaying(); }

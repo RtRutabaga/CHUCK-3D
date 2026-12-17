@@ -2,6 +2,31 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 17 (morning, overnight run) — Collided Desert slice 3, E1: the first tear (Claude)
+
+- **Asked:** the user, going to bed: "do considerably more work on the desert" (docs/regions/DESERT-OVERNIGHT.md step 9).
+- **Done:** past the slot canyon a blind bend (south, then north-east) leads into E1, the 2D game's `desert_east_1` map at 225 cm a
+  tile (`Tools/make_desert_east_data.py` -> `DesertEastData.h`). `DesertEast.cpp`: an Astral tear north-south through it (the map's
+  'V' cells, blurred, edge torn by noise), the sand rounding off at its brink and a crust of earth hanging under the edge (a ledge back
+  under the sand, an undercut face, a ragged foot), the Astral sea (`M_AstralDepth`) far below; the only way over is a slab of city road
+  in two pieces (kerbs, sidewalks, double yellow, dashed lanes, manhole cover, rebar, a cast-iron pipe, earth hanging under it, three lit
+  street lamps, a hydrant, the city's parked sedan with collision), the east piece across a 55 cm crack and 28 cm lower; rain
+  (`M_CityRain` streaks, the storm-rain loop in a box) on the slab only. The map's ruins (floors, broken walls, 13 columns, fallen
+  columns, blocks), scrub and dune heaps; its rock blocks as low buttes. E1's rim and the mesas behind it are appended after every
+  other mesa (old ones on E1's ground are marked gone, Form -1, big ones shrunk back, so no index or shape moves); buttes where the
+  tear runs under them go 48 m down; the far desert sinks under E1; the sand grid reaches 42 m east. New checkpoint "Desert First Tear";
+  a fall into the tear (under -15 m) respawns there.
+- **Validation:** editor `Local/run-desert.ps1 test e1i`: `CHUCK_DESERT_TEST failures=0 samples=6000 seen=0 reached=4 mesas=327
+  triangles=1065755 missing=0 fps=50.0`, every slice 2 check, plus `e1_built=1 torn=554 pieces=2 lamps=3 cars=1 walls=66 columns=13
+  e1_cross=1 rain_on=1 rain_shown=1396 rain_out=0 rain_heard=1 rain_away=0 tear_fall=1`. Stills `Local/desert-e1.png`.
+- **Fixed on the way:** the sightline audit (e1a-e1h): removing the old east wall for E1 let the hub and oasis see the high pieces
+  and the slab's lamps; E1's rim and back mesas now as tall as the wall they replace (east rim taller still), the big ones shrunk not
+  removed, the bend made to dip south, three small buttes in the slot's old dead-end pocket. Crust panels had light gaps (each used its
+  own direction): directions now per point.
+- **Flaws:** the rain has no cloud over it; the Astral far below shows only looking straight down; E1's east rim is a very tall wall
+  (it hides the collision; E2 will open it); the slab's ends are blocky strips; the car has no driver or damage.
+- **Package:** pending.
+
 ## December 17 (overnight) — Collided Desert slice 2: the four opening areas (Claude)
 
 - **Asked:** (the user, going to bed) "do considerably more work on the desert, account for possible session usage limits";

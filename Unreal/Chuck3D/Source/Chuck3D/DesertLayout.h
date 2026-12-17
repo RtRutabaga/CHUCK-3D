@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "DesertAreasData.h"
+#include "DesertEastData.h"
 
 // The Collided Desert's layout (Claude, 2026-12-16; docs/regions/COLLIDED-DESERT.md): the opening desert's walkable ground, the dune
 // field over it, the rock that closes it, and the points beyond it that its dunes and mesas must hide. Everything is in the desert's
@@ -111,6 +112,43 @@ namespace Desert
     inline float Pool(float X, float Y) { return FMath::SmoothStep(.3f, 1.2f, PoolField(X, Y, 190.f)); }
     inline float PoolBank(float X, float Y) { return FMath::SmoothStep(.04f, .35f, PoolField(X, Y, 330.f)); }
 
+    // ---- (2026-12-17, slice 3: DesertEast.cpp) the road east. Past the slot canyon's last bend the way turns north and then east again
+    // (the bend blind, so the opening area still sees nothing) into E1: the 2D game's desert_east_1 map, 225 cm a tile, its Astral
+    // tear running north-south through the middle with a slab of rained-on city road the only way over.
+    inline const TArray<FCapsule>& EastWays()
+    {
+        static const TArray<FCapsule> All = {
+            // (e1b: a first bend north then east let a line from the hub thread the slot) it dips south, then turns back north-east
+            {FVector2D(20600.f, 1250.f), FVector2D(21400.f, -250.f), 430.f},
+            {FVector2D(21400.f, -250.f), FVector2D(22600.f, 700.f), 450.f},
+            {FVector2D(22600.f, 700.f), FVector2D(23700.f, 1850.f), 520.f},
+        };
+        return All;
+    }
+    /** E1's open ground (the map inside its border), its edges a little ragged: how far inside (cm). */
+    inline float E1In(float X, float Y)
+    {
+        using namespace DesertEastData;
+        const float Xa = E1X0 + .5f * Tile, Xb = E1X0 + (E1W - 1.5f) * Tile, Yb = E1Y0 - .5f * Tile, Ya = E1Y0 - (E1H - 1.5f) * Tile;
+        return FMath::Min(FMath::Min(X - Xa, Xb - X), FMath::Min(Y - Ya, Yb - Y)) + 260.f * (Noise(X / 1700.f + 3.1f, Y / 1700.f) - .5f) * 2.f;
+    }
+    /** How far (cm) a point is inside the road east's walkable ground (the bend and E1); below 0, outside. */
+    inline float EastWalk(float X, float Y)
+    {
+        if (X < 19000.f) return -1e9f;
+        float Best = E1In(X, Y); const FVector2D P(X, Y);
+        for (const FCapsule& C : EastWays()) Best = FMath::Max(Best, CapsuleIn(C, P));
+        return Best;
+    }
+    /** E1's tile at a point ('#' outside it): the mask's letters (DesertEastData.h). */
+    char E1Tile(float X, float Y);
+    /** The Astral tear's share of a point (0 sound ground, 1 open Astral); its ragged edge lies about .5. */
+    float Tear(float X, float Y);
+    /** E1's sand: low dunes on a floor that climbs gently east, the 2D game's dune cells heaped up. */
+    float EastZ(float X, float Y);
+    /** The slab's top at a point (desert frame) if the road slab is under it; else a very low number. */
+    float SlabTop(float X, float Y);
+
     // (2026-12-16, slice 2) Form: 0 a butte or mesa, its foot in a talus apron; 1 the same with a narrower upper tier over a bench;
     // 2 a hoodoo: a thin pinnacle under a wider cap of harder rock
     struct FMesa { FVector2D C; float R, Height, Yaw, Squash, Seed; int32 Form = 0; };
@@ -153,8 +191,12 @@ namespace Desert
         { const float B = PoolBank(X, Y); if (B > 0.f) { Z = FMath::Lerp(Z, PoolLevel + 7.f, B); Z = FMath::Lerp(Z, PoolLevel - PoolDepth, Pool(X, Y)); } }
         // the slot canyon's floor: wind-packed, level, climbing a little toward the east
         Z = FMath::Lerp(Z, 120.f + (X - 8000.f) * .02f, Slot(X, Y));
+        // (2026-12-17, slice 3) the road east's own floor past the slot canyon
+        if (X > 19000.f) { const float E = EastWalk(X, Y); if (E > -3000.f) Z = FMath::Lerp(Z, EastZ(X, Y), FMath::SmoothStep(-3000.f, -200.f, E)); }
         // talus: sand banked against the foot of the rock, highest at the face
         const float Out = RockOut(X, Y); if (Out < 2400.f) Z += 300.f * FMath::Square(1.f - FMath::Max(Out, 0.f) / 2400.f) * (1.f - Slot(X, Y) * .8f);
+        // (slice 3) the tear: the sand breaks off and drops away into the Astral
+        if (X > 26000.f && X < 36000.f) { const float T = Tear(X, Y); if (T > .3f) Z -= 120.f * FMath::SmoothStep(.35f, .6f, T) + 2000.f * FMath::SmoothStep(.6f, .8f, T); }   // (the brink rounded; past .6 no sand is built)
         return Z;
     }
 
@@ -168,7 +210,11 @@ namespace Desert
             TArray<FMark> M;
             for (int32 I = 0; I < 8; ++I) for (int32 J = 0; J < 4; ++J)   // the collision east: a box of fragments, some of them high
                 M.Add({FVector(26000.f + I * 9000.f, -14000.f + J * 9500.f, (J % 2 ? 400.f : 1600.f) + 900.f * I * (I % 3 == 2)), false});
-            M.Add({FVector(23500.f, 1200.f, 200.f), false});       // E1's tear, just past the slot canyon's end
+            M.Add({FVector(30850.f, 4500.f, 200.f), false});       // (slice 3) E1's tear north of the slab, the slab's lamps, its south
+            M.Add({FVector(29900.f, 2500.f, 1050.f), false});
+            M.Add({FVector(31800.f, 1600.f, 1000.f), false});
+            M.Add({FVector(30850.f, -1500.f, 200.f), false});
+            M.Add({FVector(23900.f, 1850.f, 500.f), false});       // E1's way in, past the bend
             M.Add({FVector(40000.f, 0.f, 6000.f), false});         // the big floating pieces over the middle of it
             M.Add({FVector(70000.f, 4000.f, 9000.f), false});
             M.Add({FVector(-15500.f, -5200.f, 0.f), true});        // the oasis's southern Astral edge
@@ -190,6 +236,7 @@ namespace Desert
             {TEXT("DesertWest"), TEXT("Desert West Cove"), FVector2D(-9800.f, 1400.f), 180.f},
             {TEXT("DesertSouth"), TEXT("Desert South Pan"), FVector2D(0.f, -9200.f), -90.f},
             {TEXT("DesertEast"), TEXT("Desert Slot Canyon"), FVector2D(9000.f, 300.f), 0.f},
+            {TEXT("DesertE1"), TEXT("Desert First Tear"), FVector2D(24400.f, 1850.f), 0.f},   // (slice 3)
         };
         return All;
     }

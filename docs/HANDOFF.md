@@ -6,6 +6,9 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Collided Desert E1 (December 17 morning, Claude):** past a blind bend after the slot canyon, the first tear: an Astral tear with torn
+  earth edges, the two-piece road slab over it (lamps, hydrant, parked car, rain on it only), ruins and scrub; checkpoint "Desert First
+  Tear". Editor desert test 0 failures; package pending. See agent-handoffs/CLAUDE.md.
 - **Collided Desert slice 2 (December 17 overnight, Claude):** the orc camp (tents, racks, drum, fire pits, 7 orcs, 10 sacks),
   the oasis (wadeable pool, palms, reeds, cigarette grass), the ruined building (walls, gate arch, pillars, 10 skeletons, the chest),
   scrub, hoodoos, a natural arch. Editor desert test 0 failures; package verified (72 steps) and promoted as DesertAreas. See agent-handoffs/CLAUDE.md.

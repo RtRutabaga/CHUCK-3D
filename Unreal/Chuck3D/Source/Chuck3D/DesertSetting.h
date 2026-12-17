@@ -52,6 +52,19 @@ public:
     int32 GetSacks() const { return Sacks; }
     int32 GetCigGrass() const { return CigGrass; }
     int32 GetChests() const { return Chests; }
+    // (2026-12-17, slice 3: DesertEast.cpp) the road east
+    int32 GetTornEdges() const { return TornEdges; }
+    int32 GetSlabPieces() const { return SlabPieces; }
+    int32 GetSlabLamps() const { return SlabLamps; }
+    int32 GetE1Cars() const { return E1Cars; }
+    int32 GetE1Walls() const { return E1Walls; }
+    int32 GetE1Columns() const { return E1Columns; }
+    int32 GetE1Bushes() const { return E1Bushes; }
+    int32 GetGoneMesas() const;
+    /** Rain streaks drawn last frame, and how many drops were outside the slab's box (should be none). */
+    int32 GetRainShown() const { return RainShown; }
+    int32 GetRainOutside() const { return RainOutside; }
+    bool IsRainHeard() const;
     const TArray<TObjectPtr<AActor>>& GetLife() const { return Life; }
     /** The orcs, skeletons, sacks, grass and chest afresh (a respawn from the menu, the tests). */
     void SpawnLife();
@@ -74,6 +87,13 @@ private:
     void BuildCamp();
     void BuildOasis();
     void BuildRuinHouse();
+    void BuildEast1();
+    void TickEastRain(float Dt);
+    FVector RainBoxPoint(FRandomStream& R, bool bAnywhere) const;
+    UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rain;
+    UPROPERTY() TObjectPtr<UAudioComponent> RainSound;
+    TArray<FVector> Drops;
+    int32 TornEdges = 0, SlabPieces = 0, SlabLamps = 0, E1Cars = 0, E1Walls = 0, E1Columns = 0, E1Bushes = 0, RainShown = 0, RainOutside = 0;
     UPROPERTY() TArray<TObjectPtr<AActor>> Life;
     int32 Tents = 0, Racks = 0, Drums = 0, Fires = 0, Palms = 0, Reeds = 0, PoolTris = 0, WallPiers = 0, Flags = 0, Pillars = 0, Scrubs = 0, Acacias = 0;
     int32 Orcs = 0, Skeletons = 0, Sacks = 0, CigGrass = 0, Chests = 0;

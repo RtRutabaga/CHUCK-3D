@@ -258,6 +258,13 @@ every placement checked on walkable sand). `DesertAreas.cpp` builds them as `ADe
 - **Look:** scrub and dead acacias over the opening desert; butte feet in talus aprons, a third of the big ones tiered, three
   hoodoo clusters, a natural arch south-east of the hub.
 
+**Slice 3 notes (2026-12-17, E1):** `Tools/make_desert_east_data.py` turns each `desert_east_<n>` map into a tile mask
+(`DesertEastData.h`); `DesertEast.cpp` builds from it. The way in: a blind bend after the slot canyon (south, then north-east), with
+small buttes in the slot's old dead end; nothing of E1 is visible from the opening area (audit still 0). E1: the tear (blurred
+'V' cells, torn edge), earth crusts under its edges, the Astral sea below; the two-piece road slab (55 cm crack) with three lit lamps,
+a hydrant, a parked sedan; rain only over it; the map's ruins, scrub and dunes. E1's own rim of buttes is appended to the mesa list
+(older mesas on its ground marked gone); its east rim stands tall until E2 opens it. Checkpoint "Desert First Tear".
+
 Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug
 teleports.
