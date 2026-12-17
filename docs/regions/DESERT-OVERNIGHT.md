@@ -66,3 +66,4 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
   middle at Y 1800), open E1's east rim the way the bend was opened (old mesas on E2's ground Form -1, append E2's rim after E1's,
   keep the east rim tall, rerun the audit), then the Chult wedge from the Chult kit (ChultCanopy trees, the stream, snakes), the road
   debris, the scattered Astral scars (Tear() per stage), test phase 7 and stills.
+- 06:10-14:10: the E1 package verified (72 steps, none retried) and promoted as DesertE1; candidate removed. Next: E2 as above.

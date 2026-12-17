@@ -25,7 +25,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   own direction): directions now per point.
 - **Flaws:** the rain has no cloud over it; the Astral far below shows only looking straight down; E1's east rim is a very tall wall
   (it hides the collision; E2 will open it); the slab's ends are blocky strips; the car has no driver or damage.
-- **Package:** pending.
+- **Package:** verified (72 steps, none retried; `Local/verify-package-20261217-060955.log`) and promoted as DesertE1 (receipt f677be5); candidate removed, launcher current.
 
 ## December 17 (overnight) — Collided Desert slice 2: the four opening areas (Claude)
 
