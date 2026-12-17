@@ -21,7 +21,14 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     /** At World (on the floor), its front (local +X) facing Yaw. */
     static AFeyHagChest* Spawn(UWorld* World, const FVector& At, float Yaw);
-    static AFeyHagChest* Get(const UWorld* World);
+    static AFeyHagChest* Get(const UWorld* World);   // (the hag's: not the desert's)
+    /** (2026-12-16) The Collided Desert's ruins chest (2D PHASE-13.md 6: the captain's chest's language): the same chest, a carton of
+     *  cigarettes inside, as the captain's. Opened by Interact or a slash; it drops the carton once. */
+    static AFeyHagChest* SpawnDesert(UWorld* World, const FVector& At, float Yaw);
+    /** The chest he can open from where he stands, if any (Interact). */
+    static AFeyHagChest* Reachable(const UWorld* World, const AActor* Chuck);
+    bool IsDesert() const { return bCarton; }
+    bool HasDroppedCarton() const { return bCarton && bDropped; }
     virtual void Break(const FVector& Swing) override;
     bool CanInteract(const AActor* Chuck) const;
     void Open();
@@ -45,6 +52,6 @@ private:
     UPROPERTY() UProceduralMeshComponent* Lid = nullptr;
     UPROPERTY() UPointLightComponent* Glow = nullptr;
     TWeakObjectPtr<ACigarettePickup> Leaf;
-    bool bOpen = false, bDropped = false;
+    bool bOpen = false, bDropped = false, bCarton = false;
     float OpenClock = 0.f, LidAngle = 0.f;
 };

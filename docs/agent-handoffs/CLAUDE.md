@@ -2,6 +2,30 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 17 (overnight) — Collided Desert slice 2: the four opening areas (Claude)
+
+- **Asked:** (the user, going to bed) "do considerably more work on the desert, account for possible session usage limits";
+  the plan and resume notes are in `docs/regions/DESERT-OVERNIGHT.md`.
+- **Done:** the 2D maps placed by `Tools/make_desert_areas_data.py` (read-only reads of the 2D repo) into `DesertAreasData.h`;
+  `DesertAreas.cpp` (ADesertSetting steps BuildScrub, BuildArch, BuildCamp, BuildOasis, BuildRuinHouse, and SpawnLife on
+  arrival); `DesertLayout.h` (oasis pool carve, mesa Forms, the arch's feet); `DesertSetting` (steps, counters, butte talus
+  aprons, tiered buttes, nine hoodoos); `ATempleSkeleton` Kinds 4 (orc, `SK_Orc`) and 5 (desert skeleton), desert frame and
+  `bDesertCalm`; `AFeyHagChest::SpawnDesert` (drops a carton) and Chuck's Interact through `Reachable`; `ADesertSack`
+  (scratch splits it, every third holds a cigarette); `M_DesertPaint`/`M_DesertWater` (`Tools/create_desert_assets.py`);
+  the orc (`Tools/build_desert_creatures.py`, `Tools/import_desert_creatures.py`); the -1 m death plane no longer applies in
+  the desert (its cove and pool lie below it); `DesertTest.cpp` phase 5 (areas) and stills 40-54; Verify-Package `desert`
+  pattern needs the areas.
+- **Validation (editor):** `Local/desert-test-areas3.log` CHUCK_DESERT_TEST failures=0 samples=6002 seen=0 reached=4,
+  tents=3 fires=4 palms=9 piers=201 pillars=10 orcs=7 skeletons=10 sacks=10 cig_grass=9 chests=1 sack_split=1 chest_open=1
+  orc_notice=1 orc_down=1 (13 scratches) skeleton_notice=1 worst_leash=0 pool_wade=1; no ensures. Stills
+  `Saved/Screenshots/WindowsEditor/Desert/40-54`, sheet `Local/desert-areas.png` (sent).
+- **Fixed on the way:** run 1 killed him in the cove (world Z < -100 death plane) and tripped Chaos ensures (NaN from
+  pow(sin(pi)) in the arch, zero-area pole triangles in stones); the orc read black (skin and AO lightened).
+- **Flaws:** the ruin stone reads grey rock close up (M_DesertRock's dressed-stone layer); the pool is opaque blue, no shore
+  wetness; orcs and skeletons use the temple's mocap and sounds; the sack's split heap is a flat yellow disc; tent hides
+  have no texture of their own.
+- **Package:** pending (`Local/run-desert-areas-package.ps1`, candidate `Builds/DesertAreasCandidate`).
+
 ## December 16 — cabin: Entities as four real people, the desert map, a slower awakening (Claude)
 
 - **Asked:** the Entities vaguely like four people in the user's photos (same light, no hair or beard colours), each in a seat the

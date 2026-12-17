@@ -9,6 +9,7 @@
 #include "PhlegethosCreatures.h"
 #include "FeywildSetting.h"
 #include "FeyLife.h"
+#include "DesertSetting.h"
 #include "ChuckFlames.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -109,12 +110,14 @@ ATempleSkeleton::ATempleSkeleton()
     Clips.Add(TEXT("Grab"), Grab.Object); Clips.Add(TEXT("Swat"), Swat.Object); Clips.Add(TEXT("Rise"), Rise.Object); Clips.Add(TEXT("Collapse"), Collapse.Object);
 }
 
+bool ATempleSkeleton::bDesertCalm = false;
+
 ATempleSkeleton* ATempleSkeleton::SpawnAt(UWorld* World, const FTempleSkeletonPost& InPost)
 {
     if (!World) return nullptr;
     FActorSpawnParameters Params; Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
     Params.bDeferConstruction = true;
-    const float Hh = HalfHeight * (InPost.Kind == 2 ? FiendScale : InPost.Kind == 1 ? LemureScale : InPost.Kind == 3 ? RedcapScale : 1.f);
+    const float Hh = HalfHeight * (InPost.Kind == 2 ? FiendScale : InPost.Kind == 1 ? LemureScale : InPost.Kind == 3 ? RedcapScale : InPost.Kind == 4 ? OrcScale : 1.f);
     auto* S = World->SpawnActor<ATempleSkeleton>(InPost.Feet + FVector(0, 0, Hh + 2), FRotator(0, InPost.Yaw, 0), Params);
     if (!S) return nullptr;
     S->Post = InPost;
@@ -141,8 +144,8 @@ void ATempleSkeleton::BeginPlay()
     {
         // (2026-11-16) A lemure or the Pit Fiend: its own body on this rig (Tools/build_phleg_creatures.py), its own size,
         // lit by Phlegethos's light (channel 1 is the temple's torches).
-        const TCHAR* Path = IsFiend() ? TEXT("/Game/Art/Phlegethos/Creatures/SK_PitFiend.SK_PitFiend") : IsRedcap() ? TEXT("/Game/Art/Feywild/Creatures/SK_Redcap.SK_Redcap") : TEXT("/Game/Art/Phlegethos/Creatures/SK_Lemure.SK_Lemure");
-        if (USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, Path)) GetMesh()->SetSkinnedAssetAndUpdate(Body);
+        const TCHAR* Path = IsFiend() ? TEXT("/Game/Art/Phlegethos/Creatures/SK_PitFiend.SK_PitFiend") : IsRedcap() ? TEXT("/Game/Art/Feywild/Creatures/SK_Redcap.SK_Redcap") : IsOrc() ? TEXT("/Game/Art/Desert/Creatures/SK_Orc.SK_Orc") : Post.Kind == 5 ? nullptr : TEXT("/Game/Art/Phlegethos/Creatures/SK_Lemure.SK_Lemure");
+        if (USkeletalMesh* Body = Path ? LoadObject<USkeletalMesh>(nullptr, Path) : nullptr) GetMesh()->SetSkinnedAssetAndUpdate(Body);
         GetMesh()->SetLightingChannels(true, false, false);
         SetActorScale3D(FVector(KindScale()));
         GetCharacterMovement()->MaxStepHeight = IsFiend() ? 70.f : 30.f;
@@ -225,6 +228,12 @@ void ATempleSkeleton::BeginPlay()
         Load(StepSounds, TEXT("SFX_TRexStep"), 3); Load(RattleSounds, TEXT("SFX_BeholderGrowl"), 3); Load(SwingSounds, TEXT("SFX_ZombieSwing"), 2);
         Load(HitSounds, TEXT("SFX_FallThud"), 1); Load(RoarSounds, TEXT("SFX_TRexRoar"), 2); PitchScale = .72f;
     }
+    else if (IsOrc())
+    {
+        // (2026-12-16) a growl when it sees him (the beholder's, pitched up to a man's chest), a club's swing, a grunt as it falls
+        Load(StepSounds, TEXT("SFX_SkeletonStep"), 4); Load(RattleSounds, TEXT("SFX_BeholderGrowl"), 3); Load(SwingSounds, TEXT("SFX_ZombieSwing"), 2);
+        Load(HitSounds, TEXT("SFX_ZombieClawHit"), 3); Load(CollapseSounds, TEXT("SFX_ZombieDeath"), 1); Load(RiseSounds, TEXT("SFX_BeholderGrowl"), 3); PitchScale = 1.3f;
+    }
     else if (IsRedcap())
     {
         // (iron boots heard before it is seen; a snarl when it sees him; the sickle's swish)
@@ -242,7 +251,7 @@ void ATempleSkeleton::BeginPlay()
     Attenuation->Attenuation.bSpatialize = true;
     Attenuation->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
     Attenuation->Attenuation.AttenuationShapeExtents = FVector(220.f, 0.f, 0.f);
-    Attenuation->Attenuation.FalloffDistance = IsFiend() ? 6000.f : IsRedcap() ? 2800.f : 1800.f;
+    Attenuation->Attenuation.FalloffDistance = IsFiend() ? 6000.f : IsRedcap() || IsDesert() ? 2800.f : 1800.f;
     ResetToPost();
     int32 Loaded = 0;
     for (const auto& Clip : Clips) Loaded += Clip.Value != nullptr;
@@ -308,8 +317,8 @@ void ATempleSkeleton::Sound(const TArray<USoundBase*>& Set, float Volume)
 
 float ATempleSkeleton::FeetZ() const { return static_cast<float>(GetActorLocation().Z) - HalfHeightNow(); }
 
-FVector ATempleSkeleton::FrameOf(const FVector& World) const { return IsRedcap() ? FeyLocal(World) : Post.Kind ? PhlegLocal(World) : ChultTempleInteriorFrameOf(World); }
-FVector ATempleSkeleton::WorldOf(const FVector& Frame) const { return IsRedcap() ? FeyWorld(Frame) : Post.Kind ? PhlegWorld(Frame) : ChultTempleInteriorWorldOf(Frame); }
+FVector ATempleSkeleton::FrameOf(const FVector& World) const { return IsDesert() ? DesertLocal(World) : IsRedcap() ? FeyLocal(World) : Post.Kind ? PhlegLocal(World) : ChultTempleInteriorFrameOf(World); }
+FVector ATempleSkeleton::WorldOf(const FVector& Frame) const { return IsDesert() ? DesertWorld(Frame) : IsRedcap() ? FeyWorld(Frame) : Post.Kind ? PhlegWorld(Frame) : ChultTempleInteriorWorldOf(Frame); }
 
 void ATempleSkeleton::Face(const FVector& Dir, float DegPerSecond, float DeltaSeconds)
 {
@@ -552,7 +561,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     }
     if (bHeld) { GetCharacterMovement()->MaxWalkSpeed = 0; return; }
     // (Phlegethos's trials of the moves: its creatures hold still.)
-    if (IsRedcap() ? AFeyLife::bCalm : Post.Kind && APhlegFlameskull::bCalm) { GetCharacterMovement()->MaxWalkSpeed = 0; return; }
+    if (IsDesert() ? bDesertCalm : IsRedcap() ? AFeyLife::bCalm : Post.Kind && APhlegFlameskull::bCalm) { GetCharacterMovement()->MaxWalkSpeed = 0; return; }
     StateTime += DeltaSeconds;
     auto* Move = GetCharacterMovement();
     const float Speed = static_cast<float>(GetVelocity().Size2D());

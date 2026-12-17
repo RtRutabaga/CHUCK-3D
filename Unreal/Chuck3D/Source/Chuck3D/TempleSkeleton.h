@@ -158,10 +158,14 @@ public:
     bool IsLemure() const { return Post.Kind == 1; }
     bool IsFiend() const { return Post.Kind == 2; }
     bool IsRedcap() const { return Post.Kind == 3; }   // (2026-11-22, the Feywild: FeyLife.cpp)
-    float KindScale() const { return IsFiend() ? FiendScale : IsLemure() ? LemureScale : IsRedcap() ? RedcapScale : 1.f; }
+    // (2026-12-16, the Collided Desert: DesertAreas.cpp) Kind 4 an orc (its own body), Kind 5 a skeleton of the desert's ruins (the
+    // temple's own body, in the desert's light and frame).
+    bool IsOrc() const { return Post.Kind == 4; }
+    bool IsDesert() const { return Post.Kind == 4 || Post.Kind == 5; }
+    float KindScale() const { return IsFiend() ? FiendScale : IsLemure() ? LemureScale : IsRedcap() ? RedcapScale : IsOrc() ? OrcScale : 1.f; }
     float HalfHeightNow() const { return HalfHeight * KindScale(); }
     float RadiusNow() const { return Radius * KindScale(); }
-    int32 GetMaxHealth() const { return IsLemure() ? LemureHealth : IsRedcap() ? RedcapHealth : Health; }
+    int32 GetMaxHealth() const { return IsLemure() ? LemureHealth : IsRedcap() ? RedcapHealth : IsOrc() ? OrcHealth : Health; }
     int32 GetNotices() const { return Notices; }
     float GetMelt() const { return MeltT; }
     /** The Pit Fiend's mace head, world (zero for the others). */
@@ -217,6 +221,12 @@ public:
     static constexpr float RedcapSpeed = 112.f;
     static constexpr float RedcapNotice = 950.f;
     static constexpr int32 RedcapHealth = 5;
+    // An orc (2D PHASE-13.md 4: "roughly comparable in size to the existing human-sized undead ... move slightly faster than zombies
+    // ... somewhat higher durability"): a man's size and a little more, about the skeleton's pace, more scratches than one.
+    static constexpr float OrcScale = 1.04f;
+    static constexpr float OrcSpeed = 92.f;
+    static constexpr float OrcNotice = 850.f;
+    static constexpr int32 OrcHealth = 13;
     static constexpr float LemureSpeed = 50.f;       // (2D: 15 to the skeleton's 25)
     static constexpr float FiendPatrol = 95.f;
     static constexpr float FiendChase = 170.f;
@@ -227,6 +237,8 @@ public:
 
     static const TArray<TWeakObjectPtr<ATempleSkeleton>>& All();
     static ATempleSkeleton* SpawnAt(UWorld* World, const FTempleSkeletonPost& Post);
+    /** (2026-12-16) Tests: the desert's orcs and skeletons hold still. */
+    static bool bDesertCalm;
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -274,9 +286,9 @@ private:
     void FiendImpact(const FVector& At, float Strength, bool bEmbers, float BlastRadius, float Shake);
     FVector FrameOf(const FVector& World) const;
     FVector WorldOf(const FVector& Frame) const;
-    float ChaseSpeedNow() const { return IsFiend() ? FiendChase : IsLemure() ? LemureSpeed : IsRedcap() ? RedcapSpeed : ChaseSpeed; }
+    float ChaseSpeedNow() const { return IsFiend() ? FiendChase : IsLemure() ? LemureSpeed : IsRedcap() ? RedcapSpeed : IsOrc() ? OrcSpeed : ChaseSpeed; }
     float ReturnSpeedNow() const { return IsFiend() ? FiendPatrol * 1.2f : IsLemure() ? LemureSpeed * .9f : ReturnSpeed; }
-    float NoticeNow() const { return IsFiend() ? FiendNotice : IsRedcap() ? RedcapNotice : NoticeRange; }
+    float NoticeNow() const { return IsFiend() ? FiendNotice : IsRedcap() ? RedcapNotice : IsOrc() ? OrcNotice : NoticeRange; }
     float CloseNow() const { return IsFiend() ? FiendClose : CloseNotice; }
     FTempleSkeletonPost Post;
     FSkeletonAnimator Animator;

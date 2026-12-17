@@ -734,7 +734,7 @@ Step 'desert' {
 $desertLog=Join-Path $evidence ('verify-desert-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $desertProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$desertLog+'"'))
 if($desertProcess.ExitCode -or
-   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0' -Quiet)) {
+   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* tents=3 fires=4 palms=9 .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1' -Quiet)) {
     throw "Desert verification failed. Inspect $desertLog"
 }
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "DesertAreasData.h"
 
 // The Collided Desert's layout (Claude, 2026-12-16; docs/regions/COLLIDED-DESERT.md): the opening desert's walkable ground, the dune
 // field over it, the rock that closes it, and the points beyond it that its dunes and mesas must hide. Everything is in the desert's
@@ -92,7 +93,31 @@ namespace Desert
         if (U < C) { const float V = U / C; return A * (1.f - FMath::Pow(1.f - V, 1.7f)); }   // the windward back: convex up to the brink
         const float V = (U - C) / Lee; return A * (V < .8f ? (.9f - V) / .9f : 2.5f * FMath::Square(1.f - V) / .9f);   // the slipface, straight, its toe rounded
     }
-    struct FMesa { FVector2D C; float R, Height, Yaw, Squash, Seed; };
+    // ---- (2026-12-16, slice 2) the oasis's pool: a soft blob over the 2D map's water cells, its banks level, its bed a gentle bowl
+    constexpr float PoolLevel = -150.f;   // the water's face
+    constexpr float PoolDepth = 38.f;     // at its deepest (he wades: it reaches his chest)
+    /** The pool's field at a point: 0 well away, 1 deep inside; Wide, a wider one for the level bank and the turf. */
+    inline float PoolField(float X, float Y, float Sigma)
+    {
+        if (X < -17800.f || X > -13200.f || Y < -400.f || Y > 4000.f) return 0.f;
+        float F = 0.f;
+        for (int32 I = 0; I < DesertAreasData::OasisWaterN; ++I)
+        {
+            const float Dx = X - DesertAreasData::OasisWater[I][0], Dy = Y - DesertAreasData::OasisWater[I][1];
+            F += FMath::Exp(-(Dx * Dx + Dy * Dy) / (2.f * Sigma * Sigma));
+        }
+        return F;
+    }
+    inline float Pool(float X, float Y) { return FMath::SmoothStep(.3f, 1.2f, PoolField(X, Y, 190.f)); }
+    inline float PoolBank(float X, float Y) { return FMath::SmoothStep(.04f, .35f, PoolField(X, Y, 330.f)); }
+
+    // (2026-12-16, slice 2) Form: 0 a butte or mesa, its foot in a talus apron; 1 the same with a narrower upper tier over a bench;
+    // 2 a hoodoo: a thin pinnacle under a wider cap of harder rock
+    struct FMesa { FVector2D C; float R, Height, Yaw, Squash, Seed; int32 Form = 0; };
+    /** (slice 2) The natural arch over the hub's south-east: its feet, its rise. */
+    inline FVector2D ArchA() { return FVector2D(3300.f, -7300.f); }
+    inline FVector2D ArchB() { return FVector2D(5200.f, -5900.f); }
+    constexpr float ArchRise = 1150.f;
     const TArray<FMesa>& Mesas();   // DesertSetting.cpp
     /** The rock's footprint at the ground: how far outside every mesa (cm); below 0 under one. */
     float RockOut(float X, float Y);
@@ -124,6 +149,8 @@ namespace Desert
         Flat(Ovals()[1], 60.f, .25f); Flat(Ovals()[2], -160.f, .2f); Flat(Ovals()[3], 40.f, .15f);
         // (2026-12-16, the sightline audit) the cove's rim sand kept low: from 15 m up there the east's high fragments showed over the hub's far wall
         { const float K = FMath::SmoothStep(0.f, 1.f, FMath::Clamp((OvalIn(Ovals()[2], FVector2D(X, Y)) + 2500.f) / 2000.f, 0.f, 1.f)); Z = FMath::Lerp(Z, FMath::Min(Z, 950.f + .15f * FMath::Max(Z - 950.f, 0.f)), K); }
+        // (2026-12-16, slice 2) the oasis's pool: a level bank round it, then its bed
+        { const float B = PoolBank(X, Y); if (B > 0.f) { Z = FMath::Lerp(Z, PoolLevel + 7.f, B); Z = FMath::Lerp(Z, PoolLevel - PoolDepth, Pool(X, Y)); } }
         // the slot canyon's floor: wind-packed, level, climbing a little toward the east
         Z = FMath::Lerp(Z, 120.f + (X - 8000.f) * .02f, Slot(X, Y));
         // talus: sand banked against the foot of the rock, highest at the face

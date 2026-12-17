@@ -240,6 +240,24 @@ capsules); the dunes are two transverse trains meeting (max) on half a smooth dr
 audit traces from every 3 m of the opening area's sand at 45 and 300 cm to 35 marks (the east collision's boxes, E1's tear,
 the local Astral tears) and must see none. Still to do in the look: butte silhouettes (slopes, benches, fins, an arch, hoodoos).
 
+**Slice 2 notes (2026-12-16 night, overnight run, `docs/regions/DESERT-OVERNIGHT.md`):** the 2D maps (camp, oasis, ruins)
+are read by `Tools/make_desert_areas_data.py` into `DesertAreasData.h` (225/210/225 cm a tile, centred on the spoke ovals;
+every placement checked on walkable sand). `DesertAreas.cpp` builds them as `ADesertSetting` steps:
+- **Camp (north canyon):** three hide ridge tents (patchwork roof panels, a closed end, the open end's flaps tied back,
+  poles and guy ropes), two weapon racks, the war drum, four cold fire pits in scorched ground, bones. Seven orcs
+  (`ATempleSkeleton` Kind 4, `SK_Orc` from `Tools/build_desert_creatures.py`): the three nearest a fire asleep, four on
+  their feet; kept to the canyon. Ten burlap sacks (`ADesertSack`): a scratch splits one and it slumps; every third holds a
+  cigarette.
+- **Oasis (west cove):** a shallow pool carved into the sand (`Desert::Pool`, 38 cm deep, he wades), its water
+  (`M_DesertWater`, depth in vertex alpha), turf round it, reeds, nine palms with trunks, stones, ten cigarette-grass tufts.
+  No enemies.
+- **Ruins (south pan):** one building from the map's wall cells (piers joined to their neighbours, broken heights, fallen
+  stretches), the gate arch whole on the north wall, flagstones half drifted over, ten great pillars (some broken), columns,
+  fallen drums, spilled blocks. Ten skeletons (Kind 5, the temple's body) kept to the building, some lying. The chest in the
+  courtyard (`AFeyHagChest::SpawnDesert`) drops a carton.
+- **Look:** scrub and dead acacias over the opening desert; butte feet in talus aprons, a third of the big ones tiered, three
+  hoodoo clusters, a natural arch south-east of the hub.
+
 Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug
 teleports.

@@ -89,7 +89,14 @@ namespace Desert
                 const float Rad = FMath::Min(R.FRandRange(2300.f, 3200.f), -W - 1500.f), East = FMath::SmoothStep(4000.f, 14000.f, Jx);
                 M.Add({FVector2D(Jx, Jy), Rad, 2600.f + 2000.f * Noise(Jx / 7000.f, Jy / 7000.f) + 2200.f * East + 900.f * FMath::Clamp((-W - 4300.f) / 5000.f, 0.f, 1.f), (float)R.FRandRange(0.f, 360.f), (float)R.FRandRange(.65f, 1.f), (float)R.FRandRange(0.f, 100.f)});
             }
-            UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_MESAS faces=%d fill=%d"), Faces, M.Num() - Faces);
+            // (slice 2) a third of the big ones tiered (a bench, a narrower upper tier)
+            for (int32 I = 0; I < M.Num(); ++I) if (M[I].R > 1500.f && Hash(I, 77) < .34f) M[I].Form = 1;
+            // (slice 2) hoodoos in clusters near the rim, clear of the ways out and the arrival dune
+            const int32 Before = M.Num();
+            const FVector2D Hoodoos[] = {FVector2D(5900.f, -4600.f), FVector2D(6500.f, -3900.f), FVector2D(6900.f, -5000.f), FVector2D(-5600.f, 5600.f), FVector2D(-4900.f, 6300.f),
+                                         FVector2D(5300.f, -15300.f), FVector2D(5900.f, -14600.f), FVector2D(-19300.f, 3600.f), FVector2D(6600.f, 4200.f)};
+            for (const FVector2D& Hp : Hoodoos) if (Walk(Hp.X, Hp.Y) > 300.f) M.Add({Hp, (float)R.FRandRange(150.f, 230.f), (float)R.FRandRange(650.f, 1250.f), (float)R.FRandRange(0.f, 360.f), (float)R.FRandRange(.75f, 1.f), (float)R.FRandRange(0.f, 100.f), 2});
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_MESAS faces=%d fill=%d hoodoos=%d"), Faces, Before - Faces, M.Num() - Before);
             return M;
         }();
         return All;
@@ -113,7 +120,8 @@ namespace Desert
         for (int32 I : Grid[Gy * N + Gx])
         {
             const FVector2D D = (FVector2D(X, Y) - M[I].C).GetRotated(-M[I].Yaw); const float E = (D / FVector2D(M[I].R, M[I].R * M[I].Squash)).Size();
-            Best = FMath::Min(Best, (E - 1.f) * M[I].R * M[I].Squash);
+            const float Apron = M[I].Form == 2 ? 1.15f : 1.12f;   // (slice 2: the foot's apron)
+            Best = FMath::Min(Best, (E / Apron - 1.f) * M[I].R * M[I].Squash * (M[I].Form == 2 ? 6.f : 1.f));   // (a hoodoo's drift is small: a few metres, not the faces' 24 m)
         }
         return Best;
     }
@@ -226,6 +234,12 @@ void ADesertSetting::Build()
         });
     Steps.Add([this]() { BuildFar(); });
     Steps.Add([this]() { BuildRuins(); });
+    // (2026-12-16, slice 2: DesertAreas.cpp) the four opening areas
+    Steps.Add([this]() { BuildScrub(); });
+    Steps.Add([this]() { BuildArch(); });
+    Steps.Add([this]() { BuildCamp(); });
+    Steps.Add([this]() { BuildOasis(); });
+    Steps.Add([this]() { BuildRuinHouse(); });
     Steps.Add([this]() { BuildLight(); });
 }
 
@@ -288,6 +302,20 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
         float Rad = 1.f + .1f * (Desert::Fbm(Ca * 1.4f + M.Seed, Sa * 1.4f + M.Seed * .3f) - .5f) * 2.f;      // the outline's lobes
         Rad -= .055f * FMath::Pow(FMath::Abs(FMath::Sin(A * 7.f + M.Seed + 2.f * Desert::Noise(A * 2.f, Z / 900.f))), 8.f);   // gullies down the faces
         Rad += .035f * (Desert::Noise(A * 9.f + M.Seed, Z / 260.f) - .5f) * 2.f - Inset(U);
+        // (2026-12-16, slice 2) the silhouettes: a talus apron flaring out at the foot (less in the slot canyon), a narrower upper
+        // tier over a bench on the tiered ones, and the hoodoos' thin necks under their caps
+        if (M.Form == 2)
+        {
+            const float Neck = FMath::Lerp(1.15f, .48f, FMath::SmoothStep(0.f, .55f, U)) * (1.f - .1f * FMath::Sin(U * 17.f + M.Seed));
+            Rad = (U > .86f ? FMath::Lerp(.5f, 1.f, FMath::SmoothStep(.86f, .9f, U)) : Neck) * (1.f + .06f * (Desert::Noise(A * 3.f + M.Seed, U * 4.f) - .5f));
+        }
+        else
+        {
+            const float Tu = .26f + .06f * Desert::Noise(M.Seed, 1.f), Flare = M.R < 1000.f ? .1f : .2f;
+            if (Z >= 0.f && U < Tu) Rad *= 1.f + Flare * FMath::Square(1.f - U / Tu) * (.8f + .4f * Desert::Noise(A * 3.f + M.Seed, 2.f));
+            if (Z < 0.f) Rad *= 1.f + Flare;
+            if (M.Form == 1) { const float Bench = .52f + .14f * Desert::Noise(M.Seed, 5.f); Rad *= FMath::Lerp(1.f, .6f + .1f * FMath::Sin(A * 2.f + M.Seed), FMath::SmoothStep(Bench, Bench + .03f, U)); }
+        }
         const FVector L(Ca * M.R * Rad, Sa * M.R * M.Squash * Rad, Z);
         P[J * (Segs + 1) + I] = FVector(M.C.X, M.C.Y, 0.f) + Q.RotateVector(FVector(L.X, L.Y, 0.f)) + FVector(0, 0, Z);
     }
@@ -419,6 +447,7 @@ void ADesertSetting::BuildLight()
 void ADesertSetting::Wake()
 {
     bAwake = true; for (USceneComponent* C : Day) if (C) C->SetVisibility(true); if (Look) Look->bEnabled = true;
+    SpawnLife();
     for (UAudioComponent* A : Loops) if (A) A->Play();
     FTimerHandle Capture; TWeakObjectPtr<USkyLightComponent> Sky = SkyFill; GetWorldTimerManager().SetTimer(Capture, [Sky]() { if (Sky.IsValid()) Sky->RecaptureSky(); }, .4f, false);
 }

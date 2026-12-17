@@ -67,7 +67,7 @@ struct FTempleSkeletonPost
     const TCHAR* Space = TEXT("");
     // Phlegethos (2026-11-16, PhlegethosCreatures.cpp): 1 a lemure, 2 the Pit Fiend, on this rig and its clips (0: a temple
     // skeleton). Not 0: Leash is in the stage's frame (PhlegLocal), and the sounds are its own.
-    uint8 Kind = 0;
+    uint8 Kind = 0;                       // (2026-12-16: 3 a redcap, 4 a desert orc, 5 a desert ruins skeleton; DesertAreas.cpp)
     TArray<FVector> Route;                // the Pit Fiend's patrol (world), walked round and round
 };
 void ChultTempleSkeletonPosts(TArray<FTempleSkeletonPost>& Out);

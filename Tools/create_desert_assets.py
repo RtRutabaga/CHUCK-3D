@@ -8,6 +8,10 @@ CHUCK_DESERT_ONLY=M_DesertSand[,...] rebuilds only those. No new textures: the r
                  avalanche streaks down the slipfaces, heavier grains in the ripples' troughs; normals in world space.
   M_DesertRock   layered sandstone: its strata by height in the desert's own frame (so every butte's bands line up), desert varnish
                  streaking down the faces, sand lying on anything flat. Vertex alpha 0 is dressed stone (the ruins); RGB tints.
+  M_DesertPaint  (slice 2) things made and grown: vertex RGB the albedo (sRGB), A the weave (1 hide and cloth: a fine woven grain
+                 and a rougher face; 0 plain: wood, bone, leaves), a little world-space mottling; two-sided (leaves, tent walls).
+  M_DesertWater  (slice 2) the oasis's pool: deep green-blue to a sandy shallow edge (vertex alpha the depth, 0 shore .. 1 deep),
+                 slow wind ripples on its face, glossy.
   M_DesertSky    unlit dome: a clear late-afternoon sky, deep blue overhead to a pale dusty horizon, warm round the low sun.
                  SunDir (toward the sun) set by ADesertSetting.
 """
@@ -176,5 +180,45 @@ def sky(m):
     out(custom(m, SKY, {'D': node(m, unreal.MaterialExpressionVertexNormalWS), 'Sun': sun, 'Bright': scalar(m, 'Bright', 1.4)}), P.MP_EMISSIVE_COLOR)
 
 
-for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky)): material(name, fn)
+# ---------------------------------------------------------------- made and grown things (slice 2)
+PAINT = NOISE + r"""
+float3 c=pow(max(VC.rgb,.0001),2.2);
+float m=F.B(P.xy/37.+P.z/53.);c*=lerp(.88,1.08,m);
+float weave=VA;
+float2 q=P.xy+P.z*.7;float wv=(sin(q.x*1.9)*sin(q.y*1.9))*.5+.5;
+c*=lerp(1.,lerp(.93,1.04,wv),weave);
+Rough=lerp(.72,.9,weave);
+return c;
+"""
+
+
+def paint(m):
+    m.set_editor_property('two_sided', True)
+    v = vc(m)
+    c = custom(m, PAINT, {'VC': v, 'VA': (v, 'A'), 'P': wp(m)}, extra=[('Rough', F1)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(const(m, .3), P.MP_SPECULAR)
+
+
+WATER = NOISE + r"""
+float d=saturate(VA);
+float3 deep=float3(.02,.12,.12),shal=float3(.32,.36,.26),edge=float3(.46,.34,.2);
+float3 c=lerp(shal,deep,smoothstep(.05,.8,d));c=lerp(edge,c,smoothstep(0.,.12,d));
+float2 p=P.xy;float t=Time;
+float2 w=normalize(float2(.97,-.24));
+float a=F.N(p/90.+w*t*.35)-.5,b=F.N(p/31.-w.yx*t*.6+4.)-.5,e=F.N(p/12.+w*t*1.1+9.)-.5;
+float3 g=float3(a*.18+b*.12+e*.06,(b-a)*.14+e*.05,0);
+WN=normalize(float3(0,0,1)-g*smoothstep(0.,.15,d));
+Rough=lerp(.5,.04,smoothstep(0.,.15,d));
+return c;
+"""
+
+
+def water(m):
+    m.set_editor_property('tangent_space_normal', False)
+    v = vc(m)
+    c = custom(m, WATER, {'VA': (v, 'A'), 'P': wp(m), 'Time': node(m, unreal.MaterialExpressionTime)}, extra=[('Rough', F1), ('WN', F3)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .6), P.MP_SPECULAR)
+
+
+for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky), ('M_DesertPaint', paint), ('M_DesertWater', water)): material(name, fn)
 unreal.log('CHUCK_DESERT_ASSETS done')

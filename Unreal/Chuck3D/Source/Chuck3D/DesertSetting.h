@@ -38,6 +38,23 @@ public:
     /** Seconds he has spent sliding on a slipface since the region woke. */
     float GetSlideSeconds() const { return SlideSeconds; }
     bool IsSliding() const { return bSliding; }
+    // (2026-12-16, slice 2: DesertAreas.cpp) the four opening areas' things
+    int32 GetTents() const { return Tents; }
+    int32 GetFires() const { return Fires; }
+    int32 GetPalms() const { return Palms; }
+    int32 GetReeds() const { return Reeds; }
+    int32 GetPoolTris() const { return PoolTris; }
+    int32 GetWallPiers() const { return WallPiers; }
+    int32 GetPillars() const { return Pillars; }
+    int32 GetScrubs() const { return Scrubs; }
+    int32 GetOrcs() const { return Orcs; }
+    int32 GetSkeletons() const { return Skeletons; }
+    int32 GetSacks() const { return Sacks; }
+    int32 GetCigGrass() const { return CigGrass; }
+    int32 GetChests() const { return Chests; }
+    const TArray<TObjectPtr<AActor>>& GetLife() const { return Life; }
+    /** The orcs, skeletons, sacks, grass and chest afresh (a respawn from the menu, the tests). */
+    void SpawnLife();
     /** A slipface near a point (desert frame): the spot on it, and the way down it. */
     static bool FindSlipface(const FVector2D& Near, float Reach, FVector& OutAt, FVector& OutDown);
 
@@ -52,6 +69,14 @@ private:
     void BuildRuins();
     void BuildLight();
     void TickSlide(float Dt);
+    void BuildScrub();
+    void BuildArch();
+    void BuildCamp();
+    void BuildOasis();
+    void BuildRuinHouse();
+    UPROPERTY() TArray<TObjectPtr<AActor>> Life;
+    int32 Tents = 0, Racks = 0, Drums = 0, Fires = 0, Palms = 0, Reeds = 0, PoolTris = 0, WallPiers = 0, Flags = 0, Pillars = 0, Scrubs = 0, Acacias = 0;
+    int32 Orcs = 0, Skeletons = 0, Sacks = 0, CigGrass = 0, Chests = 0;
 
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Day;   // the sun, the sky's light, the fog, the look: off until he is here
     UPROPERTY() TObjectPtr<class UPostProcessComponent> Look;

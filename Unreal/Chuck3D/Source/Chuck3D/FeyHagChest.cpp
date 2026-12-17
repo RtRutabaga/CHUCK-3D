@@ -51,8 +51,24 @@ AFeyHagChest::AFeyHagChest()
 
 AFeyHagChest* AFeyHagChest::Get(const UWorld* World)
 {
-    if (World) for (TActorIterator<AFeyHagChest> It(const_cast<UWorld*>(World)); It; ++It) if (!It->IsActorBeingDestroyed()) return *It;
+    if (World) for (TActorIterator<AFeyHagChest> It(const_cast<UWorld*>(World)); It; ++It) if (!It->IsActorBeingDestroyed() && !It->bCarton) return *It;
     return nullptr;
+}
+
+AFeyHagChest* AFeyHagChest::Reachable(const UWorld* World, const AActor* Chuck)
+{
+    if (World) for (TActorIterator<AFeyHagChest> It(const_cast<UWorld*>(World)); It; ++It) if (!It->IsActorBeingDestroyed() && It->CanInteract(Chuck)) return *It;
+    return nullptr;
+}
+
+AFeyHagChest* AFeyHagChest::SpawnDesert(UWorld* World, const FVector& At, float Yaw)
+{
+    if (!World) return nullptr;
+    FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* C = World->SpawnActor<AFeyHagChest>(At, FRotator(0, Yaw, 0), P);
+    if (C) { C->bCarton = true; C->Build(); }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_CHEST at=%s yaw=%.0f"), *At.ToCompactString(), Yaw);
+    return C;
 }
 
 AFeyHagChest* AFeyHagChest::Spawn(UWorld* World, const FVector& At, float Yaw)
@@ -159,13 +175,13 @@ void AFeyHagChest::Open()
     bOpen = true; bBroken = true; OpenClock = 0.f;
     if (USoundBase* S = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_ShipCreak_02.SFX_ShipCreak_02")))
         UGameplayStatics::PlaySoundAtLocation(this, S, GetActorLocation() + FVector(0, 0, 40), .45f, .9f);
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_CHEST_OPEN"));
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_CHEST_OPEN desert=%d"), bCarton ? 1 : 0);
 }
 
 void AFeyHagChest::Tick(float Dt)
 {
     Super::Tick(Dt);
-    if (Leaf.IsValid() && !Leaf->IsGoldenAvailable() && !bTaken) { bTaken = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_LEAF_TAKEN")); }
+    if (!bCarton && Leaf.IsValid() && !Leaf->IsGoldenAvailable() && !bTaken) { bTaken = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_LEAF_TAKEN")); }
     if (!bOpen || OpenClock >= LidTime + 3.f) return;
     OpenClock += Dt;
     // The lid swings back past upright and settles (ease out, a little overshoot): about the hinge's Y, its front up.
@@ -177,6 +193,13 @@ void AFeyHagChest::Tick(float Dt)
     if (!bDropped && OpenClock > .6f)
     {
         bDropped = true;
+        if (bCarton)   // (the desert's: a carton tossed out over its front, as the captain's)
+        {
+            const FVector Front = GetActorForwardVector();
+            ACigarettePickup::SpawnCarton(GetWorld(), GetActorLocation() + FVector(0, 0, Body + 10.f), Front * 110.f + FVector(0, 0, 220.f), static_cast<float>(GetActorLocation().Z));
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_CARTON dropped=1"));
+            return;
+        }
         if (!bTaken)
         {
             const FVector Front = GetActorForwardVector();

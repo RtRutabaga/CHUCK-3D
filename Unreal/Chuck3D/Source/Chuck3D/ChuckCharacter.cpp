@@ -2731,9 +2731,8 @@ void AChuckCharacter::Interact()
     // The captain's chest aboard the ship (2026-11-03): interacting opens it, as scratching it does.
     if (AShipChest* Chest = AShipChest::Get(GetWorld()))
         if (Chest->CanInteract(this)) { Chest->Open(); return; }
-    // The hag's chest in her cottage (2026-12-06): a golden leaf inside.
-    if (AFeyHagChest* Chest = AFeyHagChest::Get(GetWorld()))
-        if (Chest->CanInteract(this)) Chest->Open();
+    // The hag's chest in her cottage (2026-12-06): a golden leaf inside; the desert ruins' (2026-12-16): a carton.
+    if (AFeyHagChest* Chest = AFeyHagChest::Reachable(GetWorld(), this)) Chest->Open();
 }
 void AChuckCharacter::Exhale()
 {
@@ -4448,7 +4447,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
             FallToDeath();
         }
     }
-    else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !InCitySewer(GetActorLocation()) && !InCityManhole(GetActorLocation(), true) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation())) FallToDeath();
+    else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !InCitySewer(GetActorLocation()) && !InCityManhole(GetActorLocation(), true) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation()) && !(InDesert(GetActorLocation()) && GetActorLocation().Z > -1500.f)) FallToDeath();   // (the desert: its cove and oasis pool lie under -1 m)
     // Into the city sewer's water (2026-12-09, CITY.md: a fall hazard, no swimming): an Astral death.
     else if (CitySewerWaterSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
     // Into one of the day city's floating Astral blocks (2026-12-14, the user: fall hazards): an Astral death.

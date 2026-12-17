@@ -5,6 +5,9 @@
 #include "DesertLayout.h"
 #include "ChuckCharacter.h"
 #include "DockGameMode.h"
+#include "DesertSack.h"
+#include "FeyHagChest.h"
+#include "TempleSkeleton.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -51,7 +54,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
 {
     UWorld* World = Owner->GetWorld(); auto* PC = Cast<APlayerController>(Chuck->GetController()); if (PC) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
-    struct FRun { FTimerHandle Timer; double At = 0, Began = 0, Stuck = 0; int32 Phase = 0, Step = 0, Leg = 0, Failures = 0, Frames = 0, Reached = 0, Shots = 0; float Longest = 0, Fps = 0, Best = 1e9f; bool bDone = false; FSight Sight; };
+    struct FRun { FTimerHandle Timer; double At = 0, Began = 0, Stuck = 0; int32 Phase = 0, Step = 0, Leg = 0, Failures = 0, Frames = 0, Reached = 0, Shots = 0; float Longest = 0, Fps = 0, Best = 1e9f; bool bDone = false; FSight Sight; FString Areas; TWeakObjectPtr<AActor> Pick; bool bShot = false; };
     auto W = MakeShared<FRun>(); W->At = W->Began = World->GetTimeSeconds(); W->Failures = Failures;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, Mode, PC, W]()
     {
@@ -75,7 +78,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (W->Phase == 0)   // through the portal: the arrival
         {
             if (T < 2.) return;
-            if (W->Step == 0) { const double T0 = FPlatformTime::Seconds(); ADesertSetting::Arrive(World); W->Step = 1; W->At = Now; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TEST arrive_seconds=%.2f"), FPlatformTime::Seconds() - T0); return; }
+            if (W->Step == 0) { ATempleSkeleton::bDesertCalm = true; /* (the walks: the orcs and skeletons hold still until the areas' checks) */ const double T0 = FPlatformTime::Seconds(); ADesertSetting::Arrive(World); W->Step = 1; W->At = Now; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TEST arrive_seconds=%.2f"), FPlatformTime::Seconds() - T0); return; }
             if (W->Step == 1 && T > .5) { Shot(TEXT("01_ArriveFalling")); W->Step = 2; return; }
             if (W->Step == 2 && T > 2.5) { Shot(TEXT("02_ArriveSlipface")); W->Step = 3; return; }
             if (W->Step == 3 && T > 7.)
@@ -101,10 +104,10 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             static const TArray<FLeg> Legs = {
                 {TEXT("North"), {FVector2D(1300.f, 6000.f), FVector2D(1500.f, 10500.f), FVector2D(1500.f, 13500.f)}},
                 {TEXT("West"), {FVector2D(-7000.f, 1000.f), FVector2D(-11000.f, 1400.f), FVector2D(-14000.f, 1500.f)}},
-                {TEXT("South"), {FVector2D(0.f, -6500.f), FVector2D(0.f, -10500.f), FVector2D(0.f, -13500.f)}},
+                {TEXT("South"), {FVector2D(0.f, -6500.f), FVector2D(0.f, -10500.f), FVector2D(-1460.f, -11700.f), FVector2D(-1460.f, -13400.f)}},   // (slice 2: in under the ruin's gate arch)
                 {TEXT("East"), {FVector2D(6500.f, 500.f), FVector2D(8200.f, 600.f), FVector2D(10600.f, -300.f), FVector2D(12600.f, 900.f), FVector2D(14600.f, 2100.f), FVector2D(16800.f, 900.f), FVector2D(19200.f, 1500.f)}},
             };
-            if (W->Leg >= Legs.Num()) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); W->Fps = W->Frames / FMath::Max(.1f, static_cast<float>(Now - W->Began)); Next(3); return; }
+            if (W->Leg >= Legs.Num()) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); W->Fps = W->Frames / FMath::Max(.1f, static_cast<float>(Now - W->Began)); Next(5); return; }
             const FLeg& Leg = Legs[W->Leg];
             if (W->Step == 0) { if (T < .5) return; Stand(FVector2D(0.f, 0.f), 0.f, -10.f); W->Step = 1; W->Stuck = Now; W->Best = 1e9f; return; }
             const int32 Wi = W->Step - 1;
@@ -124,6 +127,82 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             return;
         }
+        if (W->Phase == 5)   // (slice 2) the four areas: what was built, a sack split, the chest opened, an orc and a skeleton after him, an orc put down, the pool waded
+        {
+            if (!D) { ++W->Failures; Next(3); return; }
+            const TArray<TObjectPtr<AActor>>& Life = D->GetLife();
+            auto First = [&](auto Pred) -> AActor* { for (AActor* A : Life) if (IsValid(A) && Pred(A)) return A; return nullptr; };
+            if (W->Step == 0)
+            {
+                if (T < .5) return;
+                const bool bOk = D->GetTents() == 3 && D->GetFires() == 4 && D->GetPalms() == 9 && D->GetPoolTris() > 200 && D->GetWallPiers() > 150 && D->GetPillars() == 10 && D->GetScrubs() >= 60
+                    && D->GetOrcs() == 7 && D->GetSkeletons() == 10 && D->GetSacks() == 10 && D->GetCigGrass() >= 8 && D->GetChests() == 1 && !D->GetMissing();
+                W->Failures += !bOk;
+                W->Areas += FString::Printf(TEXT(" tents=%d fires=%d palms=%d pool=%d piers=%d pillars=%d scrub=%d orcs=%d skeletons=%d sacks=%d cig_grass=%d chests=%d"), D->GetTents(), D->GetFires(), D->GetPalms(), D->GetPoolTris(), D->GetWallPiers(), D->GetPillars(), D->GetScrubs(), D->GetOrcs(), D->GetSkeletons(), D->GetSacks(), D->GetCigGrass(), D->GetChests());
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_AREAS built=%d%s"), bOk, *W->Areas);
+                ATempleSkeleton::bDesertCalm = true;   // (they hold still while he goes about the sack and the chest)
+                W->Pick = First([](AActor* A) { return A->IsA<ADesertSack>(); }); W->Step = 1; W->At = Now; return;
+            }
+            if (W->Step == 1)   // a sack: he stands at it and scratches
+            {
+                AActor* S = W->Pick.Get(); if (!S) { ++W->Failures; W->Step = 3; return; }
+                if (T < .1) return;
+                if (T < .3) { const FVector At = S->GetActorLocation() - FVector(55.f, 0.f, 0.f); Chuck->ResetAtLocation(At + FVector(0, 0, 40.f)); Chuck->SetActorRotation(FRotator::ZeroRotator); Chuck->Recenter(); return; }
+                if (T > 1.2 && T < 1.4) { Chuck->Slash(); Chuck->SlashReleased(); return; }
+                if (T < 3.4) return;
+                const bool bSplit = Cast<ADesertSack>(S)->IsBroken(); W->Failures += !bSplit; W->Areas += FString::Printf(TEXT(" sack_split=%d"), bSplit);
+                Shot(TEXT("50_SackSplit")); W->Pick = First([](AActor* A) { return A->IsA<AFeyHagChest>(); }); W->Step = 2; W->At = Now; return;
+            }
+            if (W->Step == 2)   // the chest: he faces it and opens it
+            {
+                AFeyHagChest* C = Cast<AFeyHagChest>(W->Pick.Get()); if (!C) { ++W->Failures; W->Step = 3; return; }
+                if (T < .3) { const FVector Front = C->GetActorForwardVector(); Chuck->ResetAtLocation(C->GetActorLocation() + Front * 80.f + FVector(0, 0, 40.f)); Chuck->SetActorRotation((-Front).Rotation()); if (PC) PC->SetControlRotation(FRotator(-15.f, (-Front).Rotation().Yaw, 0.f)); Chuck->Recenter(); return; }
+                if (T > 1.0 && T < 1.2) { Chuck->Interact(); return; }
+                if (T < 3.5) return;
+                const bool bOpen = C->IsOpen() && C->HasDroppedCarton(); W->Failures += !bOpen; W->Areas += FString::Printf(TEXT(" chest_open=%d"), bOpen);
+                Shot(TEXT("51_ChestOpen")); W->Step = 3; W->At = Now; return;
+            }
+            if (W->Step == 3)   // an orc and a skeleton: each, on its feet, notices him in front of it and comes for him, and keeps to its ground
+            {
+                if (T < .2) { ATempleSkeleton::bDesertCalm = false; for (AActor* A : Life) if (auto* S = Cast<ATempleSkeleton>(A)) S->ResetToPost(); return; }
+                if (T < .5) return;
+                if (!W->Pick.IsValid() || !W->Pick->IsA<ATempleSkeleton>())
+                {
+                    W->Pick = First([](AActor* A) { const auto* S = Cast<ATempleSkeleton>(A); return S && S->IsOrc() && !S->GetPost().bDormant; });
+                    if (ATempleSkeleton* O = Cast<ATempleSkeleton>(W->Pick.Get())) { const FVector F = O->GetActorForwardVector(); Chuck->ResetAtLocation(O->GetActorLocation() + F * 420.f + FVector(0, 0, -40.f)); Chuck->SetActorRotation((-F).Rotation()); Chuck->Recenter(); }
+                    W->At = Now; return;
+                }
+                if (T < 4.5) return;
+                if (!W->bShot) { W->bShot = true; Shot(TEXT("52_OrcComes")); return; }   // (the still before he is moved on: a still is taken at the frame's end)
+                W->bShot = false;
+                ATempleSkeleton* O = Cast<ATempleSkeleton>(W->Pick.Get());
+                const bool bCame = O && O->GetNotices() > 0; W->Failures += !bCame; W->Areas += FString::Printf(TEXT(" orc_notice=%d orc_speed=%.0f"), bCame, O ? O->GetTopSpeed() : 0.f);
+                // ten-odd scratches: it goes down
+                if (O) { int32 N = 0; while (!O->IsDead() && N < 20) { O->TakeSlash(FVector(0, 1, 0)); ++N; } W->Areas += FString::Printf(TEXT(" orc_down=%d scratches=%d"), O->IsDead(), N); W->Failures += !O->IsDead() || N < 11; }
+                W->Pick = First([](AActor* A) { const auto* S = Cast<ATempleSkeleton>(A); return S && !S->IsOrc() && !S->GetPost().bDormant; });
+                if (ATempleSkeleton* S = Cast<ATempleSkeleton>(W->Pick.Get())) { const FVector F = S->GetActorForwardVector(); Chuck->ResetAtLocation(S->GetActorLocation() + F * 420.f + FVector(0, 0, -40.f)); Chuck->SetActorRotation((-F).Rotation()); Chuck->Recenter(); }
+                W->Step = 4; W->At = Now; return;
+            }
+            if (W->Step == 4)
+            {
+                if (T < 4.) return;
+                ATempleSkeleton* S = Cast<ATempleSkeleton>(W->Pick.Get()); const bool bCame = S && S->GetNotices() > 0; W->Failures += !bCame;
+                float Worst = 0.f; for (AActor* A : Life) if (auto* K = Cast<ATempleSkeleton>(A)) Worst = FMath::Max(Worst, K->GetWorstLeash());
+                W->Failures += Worst > 150.f;
+                W->Areas += FString::Printf(TEXT(" skeleton_notice=%d worst_leash=%.0f"), bCame, Worst); Shot(TEXT("53_SkeletonComes"));
+                ATempleSkeleton::bDesertCalm = true; W->Step = 5; W->At = Now; return;
+            }
+            if (W->Step == 5)   // the pool: he wades in to its middle and stands on its bed
+            {
+                if (T < .3) { Stand(FVector2D(-15550.f, 1800.f), 90.f, -12.f); return; }
+                if (T < 3.) return;
+                const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround(); const float Feet = L.Z - 34.65f;
+                const bool bWade = bGround && Feet < Desert::PoolLevel - 10.f && Feet > Desert::PoolLevel - Desert::PoolDepth - 15.f;
+                W->Failures += !bWade; W->Areas += FString::Printf(TEXT(" pool_wade=%d feet=%.0f"), bWade, Feet); Shot(TEXT("54_PoolWade"));
+                Next(3); return;
+            }
+            return;
+        }
         if (W->Phase == 3)   // stills: the place in its late light, from the ground at his height
         {
             struct FView { const TCHAR* Name; FVector2D At; float Yaw, Pitch; };
@@ -132,8 +211,13 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {TEXT("23_DuneTop"), FVector2D(-6450.f, 2600.f), -10.f, -12.f}, {TEXT("24_Ruins"), FVector2D(-1000.f, -3800.f), 140.f, -8.f}, {TEXT("25_SlotMouth"), FVector2D(7000.f, 600.f), -5.f, 2.f},
                 {TEXT("26_SlotInside"), FVector2D(13400.f, 1400.f), 30.f, 8.f}, {TEXT("27_NorthCanyon"), FVector2D(1400.f, 11000.f), 90.f, -2.f}, {TEXT("28_WestCove"), FVector2D(-13000.f, 1500.f), 180.f, -3.f},
                 {TEXT("29_SouthPan"), FVector2D(0.f, -12000.f), -90.f, -3.f}, {TEXT("30_HubSouthWest"), FVector2D(3500.f, 3000.f), 225.f, -5.f},
+                // (slice 2) the areas
+                {TEXT("40_Camp"), FVector2D(1400.f, 11800.f), 95.f, -6.f}, {TEXT("41_CampTents"), FVector2D(-1500.f, 13500.f), 40.f, -5.f}, {TEXT("42_CampFire"), FVector2D(3400.f, 12800.f), 120.f, -14.f},
+                {TEXT("43_Oasis"), FVector2D(-12400.f, 1600.f), 180.f, -6.f}, {TEXT("44_OasisPool"), FVector2D(-15400.f, -400.f), 95.f, -10.f}, {TEXT("45_OasisPalms"), FVector2D(-17600.f, 3000.f), -20.f, -2.f},
+                {TEXT("46_RuinGate"), FVector2D(-1460.f, -10400.f), -90.f, 4.f}, {TEXT("47_RuinCourt"), FVector2D(400.f, -14600.f), -110.f, -2.f}, {TEXT("48_RuinPillars"), FVector2D(1200.f, -15800.f), 200.f, 8.f},
+                {TEXT("49_Arch"), FVector2D(1200.f, -3200.f), -55.f, 6.f}, {TEXT("49b_Hoodoos"), FVector2D(3000.f, -2400.f), -40.f, 4.f},
             };
-            const int32 I = W->Step / 2; if (I >= UE_ARRAY_COUNT(Views)) { Quit(TEXT("done")); return; }
+            const int32 I = W->Step / 2; if (I >= UE_ARRAY_COUNT(Views)) { Quit(W->Areas); return; }
             if (W->Step % 2 == 0) { Stand(Views[I].At, Views[I].Yaw, Views[I].Pitch); W->Step++; W->At = Now; return; }
             if (T > 2.2) { Shot(Views[I].Name); W->Step++; W->At = Now; }
             return;

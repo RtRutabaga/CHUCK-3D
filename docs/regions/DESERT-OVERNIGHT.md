@@ -33,15 +33,15 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
 
 - [x] 0. Promote the cabin package (CabinRework) when it verifies; on a failure, read the verify log's FAIL lines, fix or rerun with
       `-RetryFailed`. Fill the cabin handoff entry's package line.
-- [ ] 1. Orcs: `Tools/build_desert_creatures.py` (SK_Orc on the temple rig, SDF like the redcap), its import, `ATempleSkeleton` Kind 4
+- [x] 1. Orcs: `Tools/build_desert_creatures.py` (SK_Orc on the temple rig, SDF like the redcap), its import, `ATempleSkeleton` Kind 4
       (desert frame, speed/health, sounds), stills.
-- [ ] 2. Orc camp: `DesertCamp.cpp` (tents, fire pits, scorched ground, sacks, racks, bones), orc posts with leashes in the canyon.
-- [ ] 3. Oasis: pool, turf, palms, reeds, cigarette grass, the Astral edge's look.
-- [ ] 4. Ruins: the building, pillars, arch, columns, the chest, skeleton patrols (Kind 5: the temple skeleton's body in the desert).
-- [ ] 5. Buttes: silhouettes (benches, fins, hoodoos, an arch) without breaking the sightline audit.
-- [ ] 6. `DesertTest.cpp`: camp/oasis/ruins checks (orcs chase and are put down, sacks/grass shred, chest opens, skeletons patrol,
+- [x] 2. Orc camp: `DesertCamp.cpp` (tents, fire pits, scorched ground, sacks, racks, bones), orc posts with leashes in the canyon.
+- [x] 3. Oasis: pool, turf, palms, reeds, cigarette grass, the Astral edge's look.
+- [x] 4. Ruins: the building, pillars, arch, columns, the chest, skeleton patrols (Kind 5: the temple skeleton's body in the desert).
+- [x] 5. Buttes: silhouettes (benches, fins, hoodoos, an arch) without breaking the sightline audit.
+- [x] 6. `DesertTest.cpp`: camp/oasis/ruins checks (orcs chase and are put down, sacks/grass shred, chest opens, skeletons patrol,
       audit still 0), stills; Verify-Package `desert` pattern widened.
-- [ ] 7. Docs (COLLIDED-DESERT.md slice 2 notes, HANDOFF.md, agent handoff, memory desert-plan), commit, push.
+- [x] 7. Docs (COLLIDED-DESERT.md slice 2 notes, HANDOFF.md, agent handoff, memory desert-plan), commit, push.
 - [ ] 8. Package `Builds/DesertAreasCandidate`, verify, promote as DesertAreas.
 - [ ] 9. If time remains: slice 3 (E1-E3) begins only after 8, one stage at a time, each committed.
 
@@ -50,3 +50,4 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
   DesertTest phase 5 (areas checks) + stills 40-49b, Verify-Package desert pattern widened. Next: after the package, Blender orc,
   import, materials, editor build, `Local/run-desert.ps1 test areas1`.
 - 22:45: step 0 done: CabinRework verified and promoted (56c78ec), candidate removed.
+- 01:10: steps 1-7 done (editor test failures=0, `Local/desert-test-areas3.log`), committed; next: step 8 package.
