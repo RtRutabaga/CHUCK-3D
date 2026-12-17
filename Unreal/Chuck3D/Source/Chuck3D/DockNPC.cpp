@@ -2704,6 +2704,10 @@ void ADockNPC::PoseSleeves(TArray<FTransform>& Space)
     // each hand inside the other's sleeve, as far as anyone can see.
     // From this body's own arm lengths, so the elbows bend about square whatever his size.
     const bool bSettled = GetWorld()->GetTimeSeconds() > 8.f;
+    // (2026-12-16) Each side's wrist was aimed from its own shoulder, so when the mocap idle dropped or turned one
+    // shoulder the cuffs drifted up to 9.5 cm apart: the two wrists now meet at one shared point (the mean of both
+    // sides' own targets), only the cross and the stack between them.
+    FVector Elbows[2], Wrists[2];
     for (int32 Side = 0; Side < 2; ++Side)
     {
         const float Out = Side == 0 ? ArmOut : -ArmOut;   // +Y is out on this side
@@ -2711,10 +2715,18 @@ void ADockNPC::PoseSleeves(TArray<FTransform>& Space)
         const FVector S = Space[Upper].GetLocation();
         const float A = static_cast<float>(FVector::Dist(S, Space[Lower].GetLocation()));
         const float B = static_cast<float>(FVector::Dist(Space[Lower].GetLocation(), Space[Hand].GetLocation()));
-        const FVector Elbow = S + FVector(ElbowAhead, Out * ElbowOut, -.75f).GetSafeNormal() * A;
-        const float Across = FMath::Abs(static_cast<float>(Elbow.Y) + Out * SleeveCross);
-        const FVector Wrist(Elbow.X + FMath::Sqrt(FMath::Max(B * B - Across * Across, .09f * B * B)), -Out * SleeveCross, Elbow.Z + 2.f + (Side == 0 ? SleeveStack : -SleeveStack));
-        TwoBone(Space, Upper, Lower, Hand, Wrist, Elbow - (S + Wrist) * .5f);
+        Elbows[Side] = S + FVector(ElbowAhead, Out * ElbowOut, -.75f).GetSafeNormal() * A;
+        const float Across = FMath::Abs(static_cast<float>(Elbows[Side].Y) + Out * SleeveCross);
+        Wrists[Side] = FVector(Elbows[Side].X + FMath::Sqrt(FMath::Max(B * B - Across * Across, .09f * B * B)), 0.f, Elbows[Side].Z + 2.f);
+    }
+    const FVector Meet = (Wrists[0] + Wrists[1]) * .5f;
+    for (int32 Side = 0; Side < 2; ++Side)
+    {
+        const float Out = Side == 0 ? ArmOut : -ArmOut;
+        const int32 Upper = BoneIndex[Of(UpperL, Side)], Lower = BoneIndex[Of(LowerL, Side)], Hand = BoneIndex[Of(HandL, Side)];
+        const FVector S = Space[Upper].GetLocation();
+        const FVector Wrist(Meet.X, -Out * SleeveCross, Meet.Z + (Side == 0 ? SleeveStack : -SleeveStack));
+        TwoBone(Space, Upper, Lower, Hand, Wrist, Elbows[Side] - (S + Wrist) * .5f);
         if (bSettled) WorstSleeveReach = FMath::Max(WorstSleeveReach, static_cast<float>(FVector::Dist(Space[Hand].GetLocation(), Wrist)));
     }
     if (bSettled) WorstSleeveGap = FMath::Max(WorstSleeveGap, static_cast<float>(FVector::Dist(Space[BoneIndex[HandL]].GetLocation(), Space[BoneIndex[Of(HandL, 1)]].GetLocation())));
