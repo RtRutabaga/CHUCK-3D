@@ -24,7 +24,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Flaws:** the ruin stone reads grey rock close up (M_DesertRock's dressed-stone layer); the pool is opaque blue, no shore
   wetness; orcs and skeletons use the temple's mocap and sounds; the sack's split heap is a flat yellow disc; tent hides
   have no texture of their own.
-- **Package:** pending (`Local/run-desert-areas-package.ps1`, candidate `Builds/DesertAreasCandidate`).
+- **Package:** `Local/verify-package-20261217-011450.log` CHUCK_PACKAGE_VERIFIED_ALL (72 steps, none retried); promoted as
+  DesertAreas (receipt a7fc71b), candidate removed.
 
 ## December 16 — cabin: Entities as four real people, the desert map, a slower awakening (Claude)
 

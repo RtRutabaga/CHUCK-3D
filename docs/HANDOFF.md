@@ -8,7 +8,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
 - **Collided Desert slice 2 (December 17 overnight, Claude):** the orc camp (tents, racks, drum, fire pits, 7 orcs, 10 sacks),
   the oasis (wadeable pool, palms, reeds, cigarette grass), the ruined building (walls, gate arch, pillars, 10 skeletons, the chest),
-  scrub, hoodoos, a natural arch. Editor desert test 0 failures; package pending. See agent-handoffs/CLAUDE.md.
+  scrub, hoodoos, a natural arch. Editor desert test 0 failures; package verified (72 steps) and promoted as DesertAreas. See agent-handoffs/CLAUDE.md.
 - **Cabin rework (December 16, Claude):** the Entities as four people in the seats the user named, the desert battle mat,
   a slower awakening (doors, nodding, walls one by one, show-only intense part, nodding after). Editor cabin test 0 failures;
   package verified (72 steps, wind/cityQuarter on retry) and promoted as CabinRework (56c78ec); the launcher runs it.

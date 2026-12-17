@@ -42,7 +42,7 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
 - [x] 6. `DesertTest.cpp`: camp/oasis/ruins checks (orcs chase and are put down, sacks/grass shred, chest opens, skeletons patrol,
       audit still 0), stills; Verify-Package `desert` pattern widened.
 - [x] 7. Docs (COLLIDED-DESERT.md slice 2 notes, HANDOFF.md, agent handoff, memory desert-plan), commit, push.
-- [ ] 8. Package `Builds/DesertAreasCandidate`, verify, promote as DesertAreas.
+- [x] 8. Package `Builds/DesertAreasCandidate`, verify, promote as DesertAreas.
 - [ ] 9. If time remains: slice 3 (E1-E3) begins only after 8, one stage at a time, each committed.
 
 - 22:35: source written, not built (package still verifying): DesertAreas.cpp (BuildScrub, BuildArch, BuildCamp, BuildOasis,
@@ -51,3 +51,5 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
   import, materials, editor build, `Local/run-desert.ps1 test areas1`.
 - 22:45: step 0 done: CabinRework verified and promoted (56c78ec), candidate removed.
 - 01:10: steps 1-7 done (editor test failures=0, `Local/desert-test-areas3.log`), committed; next: step 8 package.
+- 01:15: step 8 started: `Local/run-desert-areas-package.ps1` (background), log `Local/sc-desert-areas-package.log`. If cut off: check that log for CHUCK_PACKAGE_VERIFIED_ALL, then promote `Builds\DesertAreasCandidate\Windows` as DesertAreas; on failure rerun Verify-Package with -RetryFailed.
+- 01:20: step 8 done: verified 72/72 first pass, promoted DesertAreas (receipt a7fc71b), candidate removed. Next: step 9 (slice 3, E1).
