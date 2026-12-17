@@ -16,9 +16,11 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   SandZ over the opening area); the arrival barchan's face by its true gradient; the cove rim capped (it saw over the east wall);
   candy-stripe strata replaced by ~9 m formations with uneven beds; ripples softened; wider, lower talus.
 - **Validation (editor):** `Local/desert-test-s1l.log` CHUCK_DESERT_TEST failures=0 samples=6338 seen=0 slide=14.0 reached=4
-  mesas=256 fps=50; stills in `Saved/Screenshots/WindowsEditor/Desert/`. Not yet packaged at the time of writing.
-- **Also:** the city walk package (de5fd997) was not promoted (feyLife thorn pair and smoke's alchemist wrist gap failed twice);
-  `GetWristGap` now returns the worst solved gap over settled frames. Launcher still CabinAwakening.
+  mesas=256 fps=50; stills in `Saved/Screenshots/WindowsEditor/Desert/`.
+- **Package:** run 1 passed 71/72 and failed smoke on the alchemist's wrist gap (9.5 cm: each arm aimed from its own shoulder,
+  a mocap shoulder drop parted them). 16efddd1 makes both wrists meet at one shared point (editor smoke 5.0 cm, reach 0.6, 0
+  failures). Run 2 (receipt eb6c27b, `Local/verify-package-20261216-170256.log`) passed all 72 (feyLife on retry: the maze
+  mound's chase touched a hedge on the first pass); promoted as **DesertLook**, the launcher's build. It carries the city walk.
 - **Flaws:** buttes are round, sheer drums straight out of the sand (no slopes, benches, fins or arches yet); the slot is wider
   than planned in places; the far marks are points only (no collided worlds yet); no orcs/oasis/ruins content (slice 2).
 
