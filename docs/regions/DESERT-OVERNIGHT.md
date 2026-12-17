@@ -61,3 +61,8 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
   desert pattern. Testing `Local/run-desert.ps1 test e1a`. If cut off: rerun that, fix failures, then commit E1 and package.
 - 06:10: E1 passing (editor `Local/desert-test-e1i.log` failures=0, audit 0 seen after e1a-e1h fixes), committed; next: package
   as DesertE1 (`Local/run-desert-e1-package.ps1`), then E2.
+- 06:20: stopping after the E1 package (weekly usage 73%, to keep the user's week). **E2 next session:** add 'E2' to
+  `Tools/make_desert_east_data.py` STAGES (desert_east_2.txt, its column 0 at E1's east border X = 23200 + 67*225 = 38275, entry rows'
+  middle at Y 1800), open E1's east rim the way the bend was opened (old mesas on E2's ground Form -1, append E2's rim after E1's,
+  keep the east rim tall, rerun the audit), then the Chult wedge from the Chult kit (ChultCanopy trees, the stream, snakes), the road
+  debris, the scattered Astral scars (Tear() per stage), test phase 7 and stills.
