@@ -322,9 +322,38 @@ void ACabinSetting::BuildKitchen(FMapSurf& S, FMapSurf& Look, FMapSurf& Clear, F
             const FVector Bw(534.f, 500.f, Top + .8f); const FVector2D Ou[] = {{16.f, 13.f}, {14.5f, 8.f}, {10.f, 2.5f}, {5.5f, 0.f}}, Inn[] = {{0.f, 1.f}, {9.5f, 3.2f}, {14.f, 8.3f}, {15.7f, 13.f}};
             Look.LatheSmooth(Bw, Ou, 28, Chrome, 4); Look.LatheSmooth(Bw, Inn, 28, Chrome, 4); Puff(Look, Bw + Z * 7.f, FVector(11.f, 8.f, 5.f), CK(KCounter, .3f, .26f, .42f), 2.6f, Turned(30.f), 18, 10);
         }
-        const FVector M(484.f, 478.f, Top + 1.3f); const FQuat Mq = Turned(-9.f); const FColor Hide = CK(KCloth, .52f, .38f, .2f), Ink = CK(KPaint, .1f, .045f, .02f); auto P = [&](float U, float V, float Zz = 0.f) { return M + Mq.RotateVector(FVector(U, V, Zz)); };
-        constexpr int32 N = 12; for (int32 I = 0; I < N; ++I) { auto E = [&](int32 K, float V) { const float U = K / float(N) * 2.f - 1.f; return P(U * 27.f, V + .7f * FMath::Sin(K * 2.1f + V), .4f + 2.2f * FMath::Pow(FMath::Abs(U), 7.f)); }; CabinKit::Face(Look, E(I, -18.f), E(I + 1, -18.f), E(I + 1, 18.f), E(I, 18.f), Z, Hide, X, Y); }
-        for (int32 I = 0; I < 11; ++I) { const float U = -19.f + I * 3.6f; Bar(Look, P(U, 5.f * FMath::Sin(I * .9f), .75f), P(U + 2.2f, 5.f * FMath::Sin(I * .9f + .55f), .75f), .5f, .2f, Ink); } for (int32 D = 0; D < 4; ++D) for (int32 I = 0; I < 5; ++I) { const float U = -17.f + D * 9.f + (D % 2) * 3.f, V = D % 2 ? 11.f : -11.f; Bar(Look, P(U + I * 1.4f, V + 1.8f * FMath::Sin(I * .7f), .75f), P(U + (I + 1) * 1.4f, V + 1.8f * FMath::Sin((I + 1) * .7f), .75f), .35f, .2f, Ink); } for (const float A : {-45.f, 45.f}) Bar(Look, P(20.f, 9.f, .8f) + Turned(A).RotateVector(FVector(-2.2f, 0, 0)), P(20.f, 9.f, .8f) + Turned(A).RotateVector(FVector(2.2f, 0, 0)), .7f, .2f, CK(KPaint, .35f, .03f, .02f));
+        // (2026-12-16, the user: the map "more like the size and general look of this map on the cabin table irl but keep it desert
+        // looking") a battle mat as big as theirs, nearly the counter's depth: an inch grid, paper terrain tiles laid over it (here
+        // sand, dunes, sandstone roads and walls, a rock shelf, an oasis), painted figures, two stones, the dice
+        const FVector M(472.f, 484.f, Top + .9f); const FQuat Mq = Turned(-3.f); auto P = [&](float U, float V, float Zz = 0.f) { return M + Mq.RotateVector(FVector(U, V, Zz)); };
+        constexpr float Mu = 42.f, Mv = 29.f, Inch = 2.54f;
+        auto MatTile = [&](float U0, float V0, float U1, float V1, float Zz, const FColor& Col) { CabinKit::Face(Look, P(U0, V0, Zz), P(U1, V0, Zz), P(U1, V1, Zz), P(U0, V1, Zz), Z, Col, X, Y); };
+        MatTile(-Mu, -Mv, Mu, Mv, .2f, CK(KCloth, .6f, .46f, .27f));   // the mat
+        { const FColor Grid = CK(KPaint, .3f, .2f, .1f); for (float U = -Mu + Inch; U < Mu; U += Inch) Bar(Look, P(U, -Mv, .26f), P(U, Mv, .26f), .1f, .02f, Grid); for (float V = -Mv + Inch; V < Mv; V += Inch) Bar(Look, P(-Mu, V, .26f), P(Mu, V, .26f), .1f, .02f, Grid); }
+        {
+            const FColor Sand = CK(KPaint, .7f, .54f, .32f), Dune = CK(KPaint, .78f, .62f, .38f), Road = CK(KPaint, .55f, .3f, .17f), Wall = CK(KPaint, .48f, .26f, .15f), Shelf = CK(KPaint, .36f, .24f, .15f), Palm = CK(KPaint, .2f, .32f, .12f), Pool = CK(KPaint, .1f, .3f, .42f), Seam = CK(KPaint, .3f, .14f, .07f);
+            // the sandstone roads: two crossing runs of paving, their joints drawn on
+            auto Paving = [&](float U0, float V0, float U1, float V1) { MatTile(U0, V0, U1, V1, .32f, Road); for (float U = U0 + Inch * .5f; U < U1; U += Inch * .5f) Bar(Look, P(U, V0, .36f), P(U, V1, .36f), .07f, .02f, Seam); for (float V = V0 + Inch * .5f; V < V1; V += Inch * .5f) Bar(Look, P(U0, V, .36f), P(U1, V, .36f), .07f, .02f, Seam); };
+            Paving(-30.f * .5f - 7.f, -Mv + 2.f, -7.f, Mv - 2.f); Paving(-Mu + 2.f, -3.f * Inch, Mu - 4.f, -1.f * Inch);
+            // sand and dune tiles, the dunes with their ripples
+            MatTile(2.f, 2.f, 22.f, 24.f, .3f, Sand); MatTile(-38.f, 6.f, -24.f, 26.f, .3f, Dune); MatTile(24.f, -26.f, 40.f, -8.f, .3f, Dune);
+            for (int32 I = 0; I < 8; ++I) Bar(Look, P(-37.f, 8.f + I * 2.3f, .36f), P(-25.f, 9.f + I * 2.3f, .36f), .25f, .03f, CK(KPaint, .66f, .5f, .3f));
+            for (int32 I = 0; I < 7; ++I) Bar(Look, P(25.f, -25.f + I * 2.4f, .36f), P(39.f, -24.f + I * 2.4f, .36f), .25f, .03f, CK(KPaint, .66f, .5f, .3f));
+            // a walled ruin: sandstone walls a few squares long (raised card), a doorway in one
+            Box(Look, P(6.f, 6.f, .3f), P(20.f, 6.8f, 1.6f), Wall, 0); Box(Look, P(6.f, 6.f, .3f), P(6.8f, 22.f, 1.6f), Wall, 0); Box(Look, P(6.f, 21.2f, .3f), P(12.f, 22.f, 1.6f), Wall, 0); Box(Look, P(15.f, 21.2f, .3f), P(20.f, 22.f, 1.6f), Wall, 0); Box(Look, P(19.2f, 6.f, .3f), P(20.f, 22.f, 1.6f), Wall, 0);
+            // the rock shelf: a darker tile with a broken edge, stepped up
+            MatTile(22.f, 6.f, 40.f, 27.f, .3f, Shelf); Box(Look, P(26.f, 12.f, .3f), P(37.f, 24.f, 1.1f), Shelf, 0); Box(Look, P(29.f, 15.f, 1.1f), P(35.f, 21.f, 2.f), CK(KPaint, .42f, .28f, .17f), 0);
+            // the oasis: its pool and three palms
+            MatTile(-38.f, -27.f, -18.f, -10.f, .3f, Sand); Puff(Look, P(-28.f, -18.5f, .38f), FVector(6.f, 4.6f, .12f), Pool, 3.f, Mq, 22, 4);
+            for (int32 I = 0; I < 3; ++I) { const FVector Tr = P(-35.f + I * 7.f, -13.f - (I % 2) * 10.f, .3f); Rod(Look, Tr, Tr + Z * 4.5f, .3f, .22f, CK(KWood, .3f, .2f, .1f), 6); for (int32 J = 0; J < 5; ++J) { const float A = J * 1.2566f + I; Bar(Look, Tr + Z * 4.5f, Tr + Z * 3.8f + FVector(FMath::Cos(A) * 2.2f, FMath::Sin(A) * 2.2f, 0.f), .6f, .05f, Palm); } }
+        }
+        // the painted figures on their bases: the party on the road, others about the ruin and the rocks
+        {
+            const FVector2D Fig[] = {{-12.f, -4.f}, {-9.5f, -6.f}, {-12.f, -8.5f}, {-14.5f, -5.f}, {12.f, 14.f}, {16.f, 10.f}, {30.f, 18.f}, {-30.f, 16.f}, {3.f, -18.f}, {8.f, -22.f}, {33.f, -15.f}};
+            const FColor Paint[] = {CK(KPaint, .5f, .5f, .52f), CK(KPaint, .2f, .2f, .45f), CK(KPaint, .45f, .12f, .1f), CK(KPaint, .12f, .3f, .14f), CK(KPaint, .3f, .25f, .2f), CK(KPaint, .55f, .5f, .4f)};
+            for (int32 I = 0; I < UE_ARRAY_COUNT(Fig); ++I) { const FVector B = P(Fig[I].X, Fig[I].Y, .3f); const FColor& Col = Paint[I % UE_ARRAY_COUNT(Paint)]; Rod(Look, B, B + Z * .35f, 1.2f, 1.2f, CK(KPaint, .05f, .05f, .05f), 12); Rod(Look, B + Z * .35f, B + Z * 2.3f, .55f, .42f, Col, 8); Puff(Look, B + Z * 2.8f, FVector(.5f, .5f, .55f), Col, 2.f, None, 10, 6); }
+        }
+        for (const FVector2D& R0 : {FVector2D(-20.f, 22.f), FVector2D(37.f, -4.f)}) Puff(Look, P(R0.X, R0.Y, 1.7f), FVector(3.2f, 2.6f, 1.9f), CK(KPaint, .35f, .3f, .22f), 2.4f, Turned(R0.X * 3.f), 16, 10);   // the two stones
         for (int32 K = 0; K < 2; ++K)   // twenty-sided
         {
             const FVector C = P(K ? 31.f : -8.f, K ? -8.f : 8.f, 2.1f); const float Ph = 1.618034f, Sc = 1.15f; const FColor Dc = K ? CK(KCounter, .02f, .07f, .12f) : CK(KCounter, .16f, .015f, .03f); const FVector Vs[] = {{-1, Ph, 0}, {1, Ph, 0}, {-1, -Ph, 0}, {1, -Ph, 0}, {0, -1, Ph}, {0, 1, Ph}, {0, -1, -Ph}, {0, 1, -Ph}, {Ph, 0, -1}, {Ph, 0, 1}, {-Ph, 0, -1}, {-Ph, 0, 1}};

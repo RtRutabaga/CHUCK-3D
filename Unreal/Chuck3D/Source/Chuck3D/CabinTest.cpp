@@ -10,6 +10,7 @@
 #include "CitySetting.h"
 #include "DockGameMode.h"
 #include "Components/CapsuleComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -104,17 +105,19 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (W->Phase == 6)   // (2026-12-15) the four Entities: before each, talk; its line the 2D game's, byte for byte; then all heard
         {
             const TArray<TObjectPtr<ADockNPC>> Ents = C ? C->GetEntityList() : TArray<TObjectPtr<ADockNPC>>();
-            const int32 I = W->Step / 3;
+            const int32 I = W->Step / 5;   // (2026-12-16) first a portrait of each from across the room, then the talk
             if (I >= Ents.Num() || I >= int32(UE_ARRAY_COUNT(CabinEntityLines::Lines)))
             {
                 const int32 Heard = C ? C->GetEntitiesSpoken() : 0; W->Failures += Ents.Num() != 4 || Heard != 15;
                 W->Note += FString::Printf(TEXT(" entities=%d heard=%d"), Ents.Num(), Heard); Next(7); return;
             }
-            ADockNPC* N = Ents[I]; if (!N) { ++W->Failures; W->Step += 3; return; }
+            ADockNPC* N = Ents[I]; if (!N) { ++W->Failures; W->Step += 5; return; }
             const FVector Nl = CabinLocal(N->GetActorLocation()), Ahead = CabinLocal(N->GetActorLocation() + N->GetActorForwardVector() * 70.f);
-            if (W->Step % 3 == 0) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(CabinWorld(FVector(Ahead.X, Ahead.Y, 40.f))); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw, 0)); ++W->Step; W->At = Now; return; }
+            if (W->Step % 5 == 0) { const FVector From = I < 2 ? CabinWorld(FVector(I == 0 ? 250.f : 330.f, 440.f, 40.f)) : N->GetActorLocation() + N->GetActorForwardVector() * 210.f + N->GetActorRightVector() * 80.f; /* (the couches from the room's middle) */ Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(FVector(From.X, From.Y, CabinWorld(FVector(0, 0, 40.f)).Z)); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - From).Rotation().Yaw + 12.f, 0)); Chuck->Recenter(); ++W->Step; W->At = Now; return; }
+            if (W->Step % 5 == 1) { if (T < 1.5) return; Shot(FString::Printf(TEXT("EntityLook%d"), I)); ++W->Step; W->At = Now; return; }
+            if (W->Step % 5 == 2) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(CabinWorld(FVector(Ahead.X, Ahead.Y, 40.f))); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw, 0)); ++W->Step; W->At = Now; return; }
             if (T < 1.2) return;
-            if (W->Step % 3 == 1)
+            if (W->Step % 5 == 3)
             {
                 Chuck->Interact(); FString Who, Said; const bool bTalk = Chuck->GetDialogue(Who, Said) && Chuck->GetTalkingTo() == N; const bool bExact = bTalk && Said == CabinEntityLines::Lines[I];
                 W->Failures += !bExact || !N->EntityLineImage || !N->IsSeated(); Shot(FString::Printf(TEXT("Entity%d"), I));
@@ -139,12 +142,34 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 return;
             }
             const float S = A->GetSongTime();
-            if (W->Step == 2) { if (S > 7.f && W->Kept == 5) { Shot(TEXT("Awaken_01_Show")); W->Kept = 6; } if (S < 17.f) return; Shot(TEXT("Awaken_02_Drop")); W->Step = 3; W->At = Now; return; }
+            // (2026-12-16) the Entities: how deep they nod, the most any of them is talking, seeing or holding his head, whether shown
+            TArray<AActor*> Ents; UGameplayStatics::GetAllActorsWithTag(World, TEXT("CabinEntity"), Ents);
+            float Nod = 0.f, Act = 0.f; int32 Shown = 0;
+            for (AActor* E : Ents) if (const ADockNPC* N = Cast<ADockNPC>(E)) { Nod = FMath::Max(Nod, FMath::Abs(N->EntityAct.Nod)); Act = FMath::Max3(Act, N->EntityAct.Talk, FMath::Max(N->EntityAct.Vision, N->EntityAct.Despair)); Shown += !N->IsHidden(); }
+            static float MaxNod = 0.f; MaxNod = FMath::Max(MaxNod, Nod);
+            if (W->Step == 2)   // the doors and the nodding; the walls one by one and the Entities acting; the ceiling; the drop
+            {
+                auto Stand = [&](const FVector& At, const FVector& Look) { Chuck->ResetAtLocation(CabinWorld(At)); Chuck->SetActorRotation(FRotator(0.f, (CabinWorld(Look) - CabinWorld(At)).Rotation().Yaw, 0.f)); Chuck->Recenter(); };
+                if (S > 4.f && W->Kept == 5) { Stand(FVector(340.f, 430.f, 40.f), FVector(60.f, 330.f, 40.f)); W->Kept = 55; return; }   // (the chairs, the couch and two walls before him)
+                if (S > 12.f && W->Kept == 55) { Shot(TEXT("Awaken_01_Show")); W->Kept = 6; A->SkipTo(31.f); return; }
+                if (S > 34.f && W->Kept == 6)
+                {
+                    const int32 Moving = A->GetWallsMoving(); W->Failures += Moving < 2 || MaxNod < 3.f || Shown < 4;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST walls=%d nod=%.1f shown=%d"), Moving, MaxNod, Shown); Shot(TEXT("Awaken_01b_Walls")); W->Kept = 7; return;
+                }
+                static float MaxAct = 0.f; MaxAct = FMath::Max(MaxAct, Act);
+                if (S > 40.f && W->Kept == 7) { Stand(FVector(250.f, 430.f, 40.f), FVector(500.f, 320.f, 40.f)); W->Kept = 77; return; }   // (round to the futon and the television's side)
+                if (S > 46.f && W->Kept == 77) { Shot(TEXT("Awaken_01c_Acting")); W->Kept = 8; W->Failures += MaxAct < .9f; UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST acting=%.2f"), MaxAct); W->Note += FString::Printf(TEXT(" acting=%d"), MaxAct >= .9f); A->SkipTo(51.f); return; }
+                if (S > 53.f && W->Kept == 8) { Shot(TEXT("Awaken_01d_Ceiling")); W->Kept = 9; W->Note += FString::Printf(TEXT(" walls=%d"), A->GetWallsMoving()); return; }
+                if (S < A->DropAt + 3.f) return;
+                W->Failures += Shown > 0; W->Note += FString::Printf(TEXT(" hidden=%d"), Shown == 0);
+                Shot(TEXT("Awaken_02_Drop")); W->Step = 3; W->At = Now; return;
+            }
             if (W->Step == 3)   // standing on his tile through the first turn
             {
-                if (S < 24.f) return; const bool bOn = A->IsDreaming() && A->TileAt(Chuck->GetActorLocation()) >= 0;
+                if (S < A->DropAt + 10.f) return; const bool bOn = A->IsDreaming() && A->TileAt(Chuck->GetActorLocation()) >= 0;
                 W->Failures += !bOn || A->GetFalls() > 0; UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST ride=%d falls=%d at=%s"), bOn, A->GetFalls(), *L.ToCompactString()); Shot(TEXT("Awaken_03_Ring"));
-                A->SkipTo(40.f); W->Step = 4; W->At = Now; W->Stuck = Now; return;
+                A->SkipTo(A->GapAt); W->Step = 4; W->At = Now; W->Stuck = Now; return;
             }
             if (W->Step == 4)   // ahead of the gap: to the next tile, jumping when its edge is near
             {
@@ -162,15 +187,23 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (W->Step == 5)
             {
                 if (T < 3.) return; const float G = Chuck->GetCharacterMovement()->GravityScale; W->Failures += G > .5f;
-                UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST light=%.2f"), G); Shot(TEXT("Awaken_05_Stutter")); A->SkipTo(160.f); W->Step = 6; W->At = Now; return;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST light=%.2f"), G); Shot(TEXT("Awaken_05_Stutter")); A->SkipTo(150.f); W->Step = 6; W->At = Now; W->Kept = A->GetFalls(); return;
             }
-            if (W->Step == 6) { if (T < 4.) return; Shot(TEXT("Awaken_06_Build")); A->SkipTo(174.f); W->Step = 7; W->At = Now; return; }
+            if (W->Step == 6)   // (2026-12-16) the build is only a show: run him off his tile; he is put back on it, no death
+            {
+                Chuck->SetTestHoldWorld(T < 6. ? Chuck->GetActorForwardVector() * 100.f : FVector::ZeroVector); Chuck->SetRunHeld(T < 6.);
+                if (T < 10.) return;
+                const bool bOn = A->TileAt(Chuck->GetActorLocation()) >= 0; const int32 Saves = A->GetSaves(), Died = A->GetFalls() - W->Kept;
+                W->Failures += Saves < 1 || Died > 0 || !bOn; W->Note += FString::Printf(TEXT(" show_saves=%d show_deaths=%d"), Saves, Died);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST show_saves=%d deaths=%d on_tile=%d"), Saves, Died, bOn);
+                Chuck->SetRunHeld(false); Shot(TEXT("Awaken_06_Build")); A->SkipTo(174.f); W->Step = 7; W->At = Now; return;
+            }
             if (W->Step == 7)   // home
             {
                 if (A->GetState() != ACabinAwakening::EState::Done) { if (T > 25.) { ++W->Failures; Done(TEXT("awaken_whole=0")); } return; }
                 if (T < 18.) return;
                 const bool bIn = L.X > 0.f && L.X < 610.f && L.Y > 0.f && L.Y < 975.f && L.Z > -40.f && L.Z < 140.f && Chuck->GetCharacterMovement()->IsMovingOnGround();
-                W->Failures += !bIn || !A->IsPortalOpen() || Chuck->GetCharacterMovement()->GravityScale < .7f;
+                W->Failures += !bIn || !A->IsPortalOpen() || Chuck->GetCharacterMovement()->GravityScale < .7f || Shown < 4;
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST whole=1 in_room=%d portal=%d at=%s"), bIn, A->IsPortalOpen(), *L.ToCompactString()); Shot(TEXT("Awaken_07_Whole"));
                 Chuck->SetRunHeld(false); Chuck->ResetAtLocation(CabinWorld(FVector(480.f, 395.f, 40.f))); Chuck->SetActorRotation(FRotator(0, 0, 0)); W->Step = 8; W->At = Now; W->Stuck = Now; return;
             }
@@ -186,7 +219,9 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (W->Step == 9)   // through the portal along the counter
             {
                 if (T < 1.) return; Chuck->SetTestHoldWorld(CabinWorld(FVector(560.f, 478.f, 0.f)) - CabinWorld(FVector(425.f, 478.f, 0.f)));
+                static float NodAfter = 0.f; NodAfter = FMath::Max(NodAfter, Nod);
                 if (A->GetPortalCrossings() > 0 || T > 8.) { const int32 X = A->GetPortalCrossings(); W->Failures += X < 1; Shot(TEXT("Awaken_09_Portal"));
+                    W->Note += FString::Printf(TEXT(" nod_after=%d"), NodAfter > 2.f); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST nod_after=%.1f"), NodAfter);
                     Done(FString::Printf(TEXT("awaken=1 gap_falls=%d portal_through=%d"), W->Deaths, X)); }
                 return;
             }

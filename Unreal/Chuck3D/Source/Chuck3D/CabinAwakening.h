@@ -26,14 +26,21 @@ class UMaterialParameterCollection;
  * ready or they can spend more time around the cabin".
  *
  * Armed once he has heard all four Entities; it begins the next time he comes in through the front door (the 2D game's rule).
- * The room is cut into pieces a cell at a time on a worker thread while it is armed. Song time (Cabin_Awakened, 187.6 s) drives it:
- *  0-14   the track starts, the lamps go down, the two projectors light the room, both doorways open onto the Astral (a fall);
- *  14     the drop: the cabin comes apart. Its floor becomes a turning ring of tiles over the Astral sea; walls, roof and furniture
- *         peel away and orbit, the Entities riding their seats; the picture folds at its edges (M_CabinMirror);
- *  40-117 a gap runs round the ring, tiles dropping into the Astral and rising behind it: he keeps ahead of it, jumping;
+ * The room is cut into pieces a cell at a time on a worker thread while it is armed. Song time (Cabin_Awakened, 187.6 s) drives it.
+ * (2026-12-16, the user: "a slower build, immediately the doors become astral then the entities start head nodding to the song then
+ * slowly one by one each wall starts doing the dr strange effect then the full blown sequence"; the Entities seen until then, talking
+ * and seeing things after some nodding; the most intense part only a show, he cannot die in it; nodding again once it is whole.)
+ *  0      the track starts, both doorways open onto the Astral (a fall); the lamps go down, the two projectors light the room;
+ *  7-14   the Entities start nodding to it (CabinEntities.cpp);
+ *  22-49  one by one the walls slide, rise, twist and fold in pieces (left, right, front, rear), then the ceiling turns;
+ *         the Entities talk among themselves, see visions, hold their heads;
+ *  56     the full drop: the cabin comes apart. Its floor becomes a turning ring of tiles over the Astral sea; walls, roof and
+ *         furniture peel away and orbit; the Entities gone; the picture folds at its edges (M_CabinMirror);
+ *  70-117 a gap runs round the ring, tiles dropping into the Astral and rising behind it: he keeps ahead of it, jumping;
  *  118-130 the track stutters: everything stops and shudders on its hits, he is light (low gravity) over wider gaps;
- *  131-174 the build: faster orbits drawing in, a faster gap, the fold at its strongest;
- *  175-186 every piece flies home, carrying him; the real room again, the lamps low, the show on, the portal open over the map.
+ *  131-174 the build, only a show: his tile is held out of the gap and a fall puts him back on it; faster orbits drawing in;
+ *  175-186 every piece flies home, carrying him and the Entities; the real room again, the lamps low, the show on, the portal
+ *         open over the map, the Entities nodding to the cabin's track.
  */
 UCLASS()
 class CHUCK3D_API ACabinAwakening : public AActor
@@ -53,6 +60,9 @@ public:
     int32 GetShards() const { return Shards.Num(); }
     int32 GetTiles() const { return Course.Num(); }
     int32 GetFalls() const { return Falls; }
+    int32 GetSaves() const { return Saves; }            // falls caught in the build (no death)
+    int32 GetWallsMoving() const;                        // walls (and the ceiling) in motion now
+    bool IsShowOnly() const { return State == EState::Running && Song >= ImmortalFrom && Song < WholeAt; }   // (through the flight home too: his tile may be in the stopped gap)
     bool IsPortalOpen() const { return PortalOpen > .99f; }
     int32 GetPortalCrossings() const { return Crossings; }
     /** Where he comes back after a fall while it runs (CabinRespawn): a tile ahead of the gap, or the middle of the room. */
@@ -67,7 +77,9 @@ public:
     /** The portal's middle and its facing (the cabin's local cm; the test). */
     static FVector PortalLocal();
 
-    static constexpr float DropAt = 14.f;
+    static constexpr float DropAt = 56.f;
+    static constexpr float GapAt = 70.f;
+    static constexpr float ImmortalFrom = 131.f;
     static constexpr float HomeAt = 175.f;
     static constexpr float WholeAt = 186.2f;
 
@@ -77,6 +89,7 @@ private:
         UProceduralMeshComponent* Mesh = nullptr; UBoxComponent* Step = nullptr;
         FVector Home = FVector::ZeroVector; int32 Layer = 0, Tile = -1;
         float Radius = 0, Height = 0, Phase = 0, Dir = 1, Spin = 0, Delay = 0, Back = 0; FVector Axis = FVector::UpVector;
+        int32 Wall = -1; float Along = 0; uint64 ShellSecs = 0;   // (2026-12-16) which wall it is part of (4 the ceiling), how far along it; its sections of the house's shell
     };
     struct FBucket { TArray<FVector> V, N; TArray<FVector2D> UV; TArray<FColor> C; TArray<FProcMeshTangent> Tan; TArray<int32> T; };
     struct FCut { TMap<int32, TMap<int32, FBucket>> Cells; TMap<int32, float> Floor; };
@@ -90,6 +103,9 @@ private:
     void TickDream(float Dt);
     FTransform TilePose(int32 K) const;
     FTransform ShardPose(const FShard& S) const;
+    FTransform WallPose(const FShard& S) const;   // where it is while its wall moves (its home when it does not)
+    void Swap();     // the house's shell hidden, its pieces shown in its place (the walls move)
+    void Unswap();
     int32 CellKey(int32 X, int32 Y, int32 Z) const { return (Z * 64 + Y) * 64 + X; }
     int32 TileUnder(const FVector& World) const;
 
@@ -97,7 +113,9 @@ private:
     EState State = EState::Idle;
     float Song = 0.f, RingSpin = 0.f, Orbit = 0.f, Wave = 0.f, PortalOpen = 0.f, WaveStart = -1.f;
     bool bBroken = false, bHome = false, bCutting = false, bCutReady = false, bGravity = false;
-    int32 Falls = 0, Crossings = 0, NextMake = 0;
+    int32 Falls = 0, Crossings = 0, NextMake = 0, LockTile = -1, Saves = 0;
+    bool bSwapped = false, bFrontClear = false;
+    UPROPERTY() TArray<TObjectPtr<UPrimitiveComponent>> Swapped;
     float PrevPortalSide = 0.f;
     TSharedPtr<FCut, ESPMode::ThreadSafe> Cut;
     TArray<UMaterialInterface*> CutMaterials;

@@ -371,6 +371,14 @@ public:
     void SitOnGround(float Top, const FVector& LookAt);
     /** (2026-12-15) Sat on a chair or a couch, its seat Top cm over his feet, glancing about LookAt (the cabin's Entities). */
     void SitOnCabinSeat(float Top, const FVector& LookAt);
+    /** (2026-12-16) A cabin Entity's acting, set each frame by the cabin (CabinEntities.cpp): Nod (deg, the head down on the beat),
+     *  Turn (deg, the head and chest toward whoever he turns to, + to his left), Lean (0..1, in toward them), Talk (0..1, a hand up
+     *  in front of him, its palm open, moving with what he says; TalkSide 0 left, 1 right; TalkPhase the hand's swing), Vision (0..1,
+     *  both hands out, palms forward, leaning back, the head up: something seen) and Despair (0..1, bent over, his head in his hands). */
+    struct FEntityAct { float Nod = 0.f, Turn = 0.f, Lean = 0.f, Talk = 0.f, TalkPhase = 0.f, Vision = 0.f, Despair = 0.f; int32 TalkSide = 1; };
+    FEntityAct EntityAct;
+    /** (2026-12-16) The thigh's length (hip to knee), as this body is scaled: where a seat's front edge must be for the knees. */
+    float GetThighLength() const;
     /** (2026-12-15) His line drawn as an image (the cabin's Entities: glyphs no font in the game has), shown in the subtitle's place. */
     UPROPERTY() class UTexture2D* EntityLineImage = nullptr;
     /** Lines he says from the second conversation on (the homeless man's "... buddy."): they replace Lines when the first ends. */
@@ -754,6 +762,7 @@ private:
     float AnkleRest = 8.f;                // ankle height standing
     float WorstFootLift = 0.f, WorstLapHand = 0.f;
     void PoseSeated(TArray<FTransform>& Space);
+    void EntityDelta(TArray<FQuat>& Delta) const;   // (2026-12-16) EntityAct's body and head (the hands: PoseSeated)
     /** The clips, low-passed (ClipSmoothing): the CMU takes carry frame-to-frame noise that shook the legs. */
     TArray<FQuat> SmoothDelta;
     FVector SmoothHips = FVector::ZeroVector;

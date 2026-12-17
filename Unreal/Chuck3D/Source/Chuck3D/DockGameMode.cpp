@@ -230,6 +230,7 @@ void ADockGameMode::StartPlay()
     // zone 5), and their cabin track, looping, at the cabin (70). (SW_CabinAwakened waits for the activation.)
     auto* FeyTowerComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_ZephyrosTowerClouds.SW_ZephyrosTowerClouds"));
     auto* CabinComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_Cabin.SW_Cabin"));
+    if(CabinComponent) CabinComponent->OnAudioPlaybackPercentNative.AddWeakLambda(this,[](const UAudioComponent*,const USoundWave* Wave,const float Percent){ADockGameMode::CabinMusicAt=Wave?Percent*Wave->Duration:-1.f;ADockGameMode::CabinMusicStamp=FPlatformTime::Seconds();});
     MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent,CityNightComponent,CitySewerComponent,CityDayComponent,FeyTowerComponent,CabinComponent};
     if(MusicComponent)
     {
@@ -1570,6 +1571,8 @@ void ADockGameMode::ProbeLockedPaws(AChuckCharacter* Chuck,float DeltaSeconds)
 }
 
 float ADockGameMode::FeyLoud[7]={0,0,0,0,0,0,0};
+float ADockGameMode::CabinMusicAt=-1.f;
+double ADockGameMode::CabinMusicStamp=-100.0;
 double ADockGameMode::FeyLoudAt[7]={0,0,0,0,0,0,0};
 
 void ADockGameMode::FadeOutMusic(float Seconds)

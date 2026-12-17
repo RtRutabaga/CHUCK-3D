@@ -48,6 +48,10 @@ public:
     /** (2026-11-28) Each Feywild track's loudness as heard (its envelope): main, dark, open, maze, alt, dense, the dense woods' main. For the route walk's music audit. */
     static float FeyLoud[7];
     static double FeyLoudAt[7];   // (when each last reported; a track that has stopped reports nothing)
+    /** (2026-12-16) Where the cabin's own track is (s), while it plays: the Entities nod to it (CabinEntities.cpp). -1 when silent. */
+    static float CabinMusicAt;
+    static double CabinMusicStamp;
+    static float CabinMusicNow() { const double Ago = FPlatformTime::Seconds() - CabinMusicStamp; return CabinMusicAt >= 0.f && Ago < .5 ? CabinMusicAt + float(Ago) : -1.f; }
     static float FeyLoudNow(int32 I) { return FPlatformTime::Seconds() - FeyLoudAt[I] < .5 ? FeyLoud[I] : 0.f; }
 private:
     bool bSmokeTest = false;

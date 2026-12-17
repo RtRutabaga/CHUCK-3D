@@ -2,6 +2,23 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 16 — cabin: Entities as four real people, the desert map, a slower awakening (Claude)
+
+- **Asked:** the Entities vaguely like four people in the user's photos (same light, no hair or beard colours), each in a seat the
+  user named, the futon man's legs natural, the hooded man thinner than pictured; the table map the size and look of theirs but
+  desert; the awakening slower (doors Astral at once, nodding, walls one by one, then the full sequence), the Entities acting until
+  then, the intense part only a show, and nodding again after.
+- **Done:** `CabinEntities.cpp` (new seats and bodies, head meshes from the eyelid bones, `ShowEntities`, the acting schedule),
+  `DockNPC` (`FEntityAct`, `EntityDelta`, gesture hands in `PoseSeated`, `GetThighLength`), `CabinAwakening` (shell swap and
+  `WallPose`, drop 56 s, gap 70 s, `IsShowOnly` catch, the front door's sill), `CabinRoom.cpp` (the battle mat), `DockGameMode`
+  (`CabinMusicNow`), `Tools/make_cabin_awakened_beat.py` (fitted beat, also `CabinMusicBeat.h`), `CabinTest.cpp` (stills,
+  walls/acting/hidden/show/nod checks), Verify-Package `cabin` pattern.
+- **Validation (editor):** `Local/cabin-rework3.log` CHUCK_CABIN_TEST failures=0 ... acting=1 walls=5 hidden=1 show_saves=1
+  show_deaths=0 nod_after=1 awaken=1 portal_through=1. Stills in `Saved/Screenshots/WindowsEditor/Cabin/` (EntityLook0-3,
+  Awaken_01*). Not packaged yet.
+- **Flaws:** the likenesses are rough shapes (no faces of the people); the walls' motion is modest in the stills; wall-hung
+  things (pictures, curtains) stay put while their wall moves; the tile ride is now 47 s of gap instead of 77 s.
+
 ## December 16 — Collided Desert slice 1: the look (Claude)
 
 - **Asked:** start the Collided Desert (natural cliffs, dunes hiding the collision from the start, more parkour in the collided

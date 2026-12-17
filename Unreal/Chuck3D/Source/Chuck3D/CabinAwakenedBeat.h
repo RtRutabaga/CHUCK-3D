@@ -152,4 +152,7 @@ namespace CabinAwakenedBeat
     inline float LoudAt(float T) { const int32 I = FMath::Clamp(int32(T / Step), 0, int32(UE_ARRAY_COUNT(Loud)) - 1); return Loud[I]; }
     // seconds since the last onset at or before T (large before the first)
     inline float SinceHit(float T) { for (int32 I = FMath::Clamp(int32(T / Step), 0, int32(UE_ARRAY_COUNT(Hit)) - 1), K = 0; I >= 0 && K < 40; --I, ++K) if (Hit[I]) return T - I * Step; return 9.f; }
+    constexpr float BeatPeriod = 0.606f, BeatPhase = 0.085f;   // the steady beat fitted to the onsets
+    // a nod's depth at T, 0..1: 1 on each beat, 0 half way between
+    inline float NodAt(float T) { return .5f + .5f * FMath::Cos(UE_TWO_PI * (T - BeatPhase) / BeatPeriod); }
 }

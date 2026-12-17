@@ -76,6 +76,24 @@ renders them to `T_CabinEntityLine0..3` (Segoe UI and Microsoft Yi Baiti, render
 subtitle's place. Talking to an Entity marks it heard (`GetEntitiesSpoken`, a bit each); this is not yet saved. What hearing all
 four wakes (the map on the table, the south door) waits for the user's plan.
 
+### Their likenesses and seats (2026-12-16)
+
+The user sent four photographs (private, not in the repository) and asked that the Entities look vaguely like those four people
+while keeping the same light, with no hair or beard colours shown. They also set the seats. Only the shapes carry the likeness:
+`CabinEntities.cpp` builds a mesh on each head (`DressEntities`, carried by the head bone, in the Entity's own light).
+
+- The long couch by the fire: a cap with its brim, a short beard and an ear stud (`Worker` body).
+- The futon by the television: short hair, glasses and a full short beard (`Businessman`). He sits back so that his knees come
+  just past the futon's front edge (from his thigh's length) and his shins hang clear of it (the user: his legs "sit naturally").
+- The rear mustard chair, nearest the fire: bald, with glasses (`BusinessmanAsian`).
+- The front mustard chair, nearest the couch: his hood up, a long full beard down his chest and the hood's strings
+  (`HomelessMan`, 7% broader: the user asked for a little thinner than in his picture).
+
+Through the activation they act (`ADockNPC::FEntityAct`, set each frame by `TickEntities`): a nod on the track's beat (the
+steady beat fitted to its onsets, `CabinAwakenedBeat::BeatPeriod`; two of them nod every other beat); turning and leaning in to
+talk to one another with an open hand; both hands out, leaning back, at a vision; bent over with the head in the hands. Once the
+cabin is whole they nod to the cabin's own track (`CabinMusicBeat.h`, the playback time from `ADockGameMode::CabinMusicNow`).
+
 ## The activation (2026-12-15 evening)
 
 The user: "for the activation first the music for activation starts, the doors become astral sea fall hazards, the lights dim and
@@ -107,6 +125,26 @@ Cabin_Awakened (187.6 s, `SW_CabinAwakened`). Its loudness and onsets are read i
   The portal opens over the map (M_CabinPortal: grey and tie-dye light drawn into a spiral inside a ring of thrown sparks).
   It always turns to face the camera, like a sling ring's portal, so it is never seen edge-on. He can climb the counter by a
   stool and walk into it along the counter.
+
+**Reworked (2026-12-16).** The user asked for "a slower build, immediately the doors become astral then the entities start head
+nodding to the song then slowly one by one each wall starts doing the dr strange effect then the full blown sequence". They also
+asked that the Entities stay seen until the full sequence, and that the most intense part be only a show ("impossible to live
+through"). The timing above is now:
+
+- 0 s: both doorways are Astral at once. The front door only drops him once he has stepped clear of its sill.
+- 7–14 s: the Entities start nodding.
+- 22, 29, 36 and 43 s: the left, right, front and rear walls start moving in pieces, one at a time, and the ceiling starts
+  turning at 49 s. The house's shell is swapped for its cut pieces (`Swap`), and its collision stays, so the walls still stop
+  him. Along each wall, neighbouring pieces slide past each other, rise and fall, turn in the wall's plane and fold out on the
+  track's hits (`WallPose`). The ceiling turns over the room with a ripple running out through it.
+- From 24 s the Entities talk among themselves, see visions and hold their heads.
+- 56 s: the full drop (was 14 s). The Entities go, and they come back riding their seats home at 175 s.
+- 70 s: the gap starts (was 40 s).
+- 131 s until the cabin is whole: only a show. His tile is held out of the gap, and if he falls from it he is put back on it
+  with no death (`IsShowOnly`, `CHUCK_CABIN_AWAKEN_CAUGHT`).
+
+The table map is now a battle mat about 84 by 58 cm, the size of theirs: an inch grid with paper terrain tiles over it
+(sandstone roads, dunes, a walled ruin, a rock shelf, an oasis), painted figures, two stones and the dice.
 
 Not yet: the desert beyond the portal waits for its plan, so walking through it is only logged (CHUCK_CABIN_PORTAL_ENTER). Whether he
 has heard the Entities and whether the cabin has woken are not saved; a reload starts the cabin over.

@@ -34,7 +34,9 @@ namespace
     const FVector ProjSphere(30.f, 279.f, 59.f), ProjDome(578.f, 282.f, 151.f);
     float Smooth(float A, float B, float X) { return FMath::SmoothStep(A, B, X); }
     // the ring's spacing, centre to centre, as the song goes: closer at first, wide while he is light, then quick and tight
-    float Spacing(float T) { return FMath::Lerp(FMath::Lerp(FMath::Lerp(250.f, 272.f, Smooth(38.f, 42.f, T)), 330.f, Smooth(117.f, 120.f, T) * (1.f - Smooth(129.f, 132.f, T))), 286.f, Smooth(130.f, 134.f, T)); }
+    // (2026-12-16) the walls start one at a time, then the ceiling: left, right, front, rear, the ceiling
+    constexpr float WallStarts[] = {22.f, 29.f, 36.f, 43.f, 49.f};
+    float Spacing(float T) { return FMath::Lerp(FMath::Lerp(FMath::Lerp(250.f, 272.f, Smooth(ACabinAwakening::GapAt - 2.f, ACabinAwakening::GapAt + 2.f, T)), 330.f, Smooth(117.f, 120.f, T) * (1.f - Smooth(129.f, 132.f, T))), 286.f, Smooth(130.f, 134.f, T)); }
     FVector A2L(const FVector& G) { return FVector(G.Y, G.X, G.Z); }   // the grown cabin frame to the actors' own axes (CabinWorld)
     struct FV { FVector P, N, Tx; FVector2D UV; FLinearColor C; };
     FV Mix(const FV& A, const FV& B, float T) { return {FMath::Lerp(A.P, B.P, T), FMath::Lerp(A.N, B.N, T), FMath::Lerp(A.Tx, B.Tx, T), FMath::Lerp(A.UV, B.UV, T), FMath::Lerp(A.C, B.C, T)}; }
@@ -105,7 +107,7 @@ void ACabinAwakening::CutRoom()
     const FVector G0 = CabinGrow::Grow(FVector(-80.f, -120.f, 0.f)), G1 = CabinGrow::Grow(FVector(690.f, 1180.f, 0.f));
     GrowMin = FVector2D(G0.X - 40.f, G0.Y - 40.f); GrowMax = FVector2D(G1.X + 40.f, G1.Y + 40.f);
     NX = FMath::CeilToInt((GrowMax.X - GrowMin.X) / CellSize); NY = FMath::CeilToInt((GrowMax.Y - GrowMin.Y) / CellSize);
-    struct FSrc { TArray<FProcMeshVertex> V; TArray<uint32> I; int32 Mat; FTransform X; };
+    struct FSrc { TArray<FProcMeshVertex> V; TArray<uint32> I; int32 Mat; FTransform X; };   // (Mat: the material's index, | 1 << 20 for the house's shell)
     TArray<FSrc> Src; CutMaterials.Reset();
     TArray<UProceduralMeshComponent*> Meshes; Cabin->GetComponents(Meshes);
     for (UProceduralMeshComponent* M : Meshes)
@@ -115,7 +117,7 @@ void ACabinAwakening::CutRoom()
         {
             const FProcMeshSection* Sec = M->GetProcMeshSection(S); if (!Sec || !Sec->bSectionVisible || !Sec->ProcIndexBuffer.Num()) continue;
             FSrc& F = Src.AddDefaulted_GetRef(); F.V = Sec->ProcVertexBuffer; F.I = Sec->ProcIndexBuffer; F.X = M->GetRelativeTransform();
-            F.Mat = CutMaterials.AddUnique(M->GetMaterial(S));
+            F.Mat = CutMaterials.AddUnique(M->GetMaterial(S)) | (Name.StartsWith(TEXT("CabinShell")) ? 1 << 20 : 0);
         }
     }
     const FVector2D Mn = GrowMin; const int32 Nx = NX, Ny = NY;
@@ -196,11 +198,26 @@ void ACabinAwakening::MakeShards()
         const int32 K = MakeOrder[NextMake]; const int32 X = K % 64, Y = (K / 64) % 64, Z = K / 4096;
         const FVector Pv(GrowMin.Y + (Y + .5f) * CellSize, GrowMin.X + (X + .5f) * CellSize, 0.f);
         auto* M = NewObject<UProceduralMeshComponent>(this); M->SetupAttachment(RootComponent); M->SetMobility(EComponentMobility::Movable); M->bUseAsyncCooking = true; M->RegisterComponent();
-        int32 Sec = 0; for (auto& B : Cut->Cells[K]) { M->CreateMeshSection(Sec, B.Value.V, B.Value.T, B.Value.N, B.Value.UV, B.Value.C, B.Value.Tan, false); M->SetMaterial(Sec, CutMaterials.IsValidIndex(B.Key) ? CutMaterials[B.Key] : nullptr); ++Sec; }
+        int32 Sec = 0; uint64 ShellSecs = 0;
+        for (auto& B : Cut->Cells[K])
+        {
+            const int32 Mi = B.Key & 0xFFFFF; M->CreateMeshSection(Sec, B.Value.V, B.Value.T, B.Value.N, B.Value.UV, B.Value.C, B.Value.Tan, false); M->SetMaterial(Sec, CutMaterials.IsValidIndex(Mi) ? CutMaterials[Mi] : nullptr);
+            if ((B.Key >> 20) && Sec < 64) ShellSecs |= uint64(1) << Sec; ++Sec;
+        }
         M->SetCollisionEnabled(ECollisionEnabled::NoCollision); M->SetCastShadow(false); M->bNeverDistanceCull = true; M->SetRelativeLocation(Pv); M->SetVisibility(false);
-        FShard S; S.Mesh = M; S.Home = Pv; S.Layer = Z;
+        FShard S; S.Mesh = M; S.Home = Pv; S.Layer = Z; S.ShellSecs = ShellSecs;
         const float* Fl = Cut->Floor.Find(K); const float Gx = Pv.Y, Gy = Pv.X;
         const bool bHouse = Gx > H0.X - 30.f && Gx < H1.X + 30.f && Gy > H0.Y - 30.f && Gy < H1.Y + 30.f;
+        // (2026-12-16) its wall, if it is a piece of one (the column of cells each wall runs through), or of the ceiling
+        if (ShellSecs && Z == 2 && bHouse) S.Wall = 4;
+        else if (ShellSecs && Z == 1)
+        {
+            const float Fg = CabinGrow::Grow(FVector(0.f, Cabin::Front, 0.f)).Y, Rg = CabinGrow::Grow(FVector(0.f, Cabin::Rear, 0.f)).Y, Eg = H1.Y;
+            const float D[] = {FMath::Abs(Gx - static_cast<float>(H0.X)), FMath::Abs(Gx - static_cast<float>(H1.X)), FMath::Abs(Gy - Fg), FMath::Min(FMath::Abs(Gy - Rg), FMath::Abs(Gy - Eg))};
+            int32 Best = 0; for (int32 I = 1; I < 4; ++I) if (D[I] < D[Best]) Best = I;
+            const bool bAlong = Best < 2 ? (Gy > Fg - 60.f && Gy < Eg + 60.f) : (Gx > H0.X - 60.f && Gx < H1.X + 60.f);
+            if (D[Best] <= CellSize * .5f + 1.f && bAlong) { S.Wall = Best; S.Along = Best < 2 ? Gy : Gx; }
+        }
         if (Z == 0 && Fl && *Fl > 9000.f && bHouse)
         {
             S.Tile = 0;   // (ordered round the ring when the drop comes)
@@ -283,7 +300,7 @@ void ACabinAwakening::Begin(float At)
 {
     ACabinSetting* C = Cabin.Get(); if (!C || State == EState::Running) return;
     if (!bCutReady && !bCutting) CutRoom();
-    State = EState::Running; Song = At; bBroken = bHome = false; WaveStart = -1.f; Wave = 0.f; RingSpin = Orbit = 0.f;
+    State = EState::Running; Song = At; bBroken = bHome = false; bFrontClear = false; WaveStart = -1.f; Wave = 0.f; RingSpin = Orbit = 0.f; LockTile = -1;
     BuildExtras();
     if (!LampBase.Num()) for (UPointLightComponent* L : C->Lamps) LampBase.Add(L ? L->Intensity : 0.f);
     if (auto* Mode = GetWorld()->GetAuthGameMode<ADockGameMode>()) { Mode->FadeOutMusic(1.f); Mode->HoldMusic(CabinAwakenedBeat::Length - At + 4.f); }
@@ -298,6 +315,7 @@ void ACabinAwakening::SkipTo(float T)
 {
     if (State != EState::Running) return;
     Song = T; if (Music) Music->Play(T);
+    if (auto* Mode = GetWorld()->GetAuthGameMode<ADockGameMode>()) Mode->HoldMusic(CabinAwakenedBeat::Length - T + 4.f);   // (the cabin's own track back when this one ends)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_SKIP to=%.1f"), T);
 }
 
@@ -319,7 +337,7 @@ FTransform ACabinAwakening::TilePose(int32 K) const
     const float T = Song, Theta = CourseAngle[K] + RingSpin, R = Spacing(T) * N / UE_TWO_PI;
     float Z = 70.f * FMath::Sin(T * .21f) + 28.f * FMath::Sin(UE_TWO_PI * 2.f * K / N - T * .55f);
     FVector Shake = FVector::ZeroVector;
-    if (WaveStart >= 0.f)
+    if (WaveStart >= 0.f && !(K == LockTile && IsShowOnly()))   // (his own tile held out of it while it is only a show)
     {
         const float D = FMath::Fmod(K - Wave + 4.f * N, float(N));
         if (D < Gap) { const float P = 1.f - D / Gap; Z -= 1700.f * (Smooth(0.f, .28f, P) - Smooth(.72f, 1.f, P)); }
@@ -332,6 +350,63 @@ FTransform ACabinAwakening::TilePose(int32 K) const
     return FTransform(Q, FMath::Lerp(S.Home, Ring, U));
 }
 
+// (2026-12-16) A wall's pieces in the mirror-dimension manner: neighbours sliding past each other along it, rising and falling,
+// turning in the wall's own plane, folding out from it and back, pushed out on the track's hits; the ceiling turning over the
+// room with a ripple running out through it. Strength from its start (WallStarts), back to nothing as the pieces fly home.
+FTransform ACabinAwakening::WallPose(const FShard& S) const
+{
+    if (S.Wall < 0) return FTransform(S.Home);
+    const float T = Song, Start = WallStarts[S.Wall], Age = T - Start;
+    const float A = Smooth(Start, Start + 6.f, T) * (1.f - Smooth(HomeAt, WholeAt - 1.f, T)); if (A <= 0.f) return FTransform(S.Home);
+    const float Hit = FMath::Exp(-CabinAwakenedBeat::SinceHit(T) * 8.f);
+    const FVector H0 = CabinGrow::Grow(FVector(0.f, 0.f, 0.f)), H1 = CabinGrow::Grow(FVector(Cabin::W, Cabin::End, 0.f)); const FVector Mid((H0.Y + H1.Y) * .5f, (H0.X + H1.X) * .5f, 0.f);
+    if (S.Wall == 4)
+    {
+        const float R = static_cast<float>(FVector::Dist2D(S.Home, Mid)), Ang = A * FMath::DegreesToRadians(14.f) * FMath::Sin(.21f * Age) + A * .05f * Age * .1f;
+        const FQuat Q(FVector::UpVector, Ang);
+        return FTransform(Q, Mid + Q.RotateVector(S.Home - Mid) + FVector(0.f, 0.f, A * (32.f * FMath::Sin(.9f * Age - R / 150.f) + 14.f * Hit)));
+    }
+    // the wall's own axes, in the actors' frame (A2L: the grown X is the actors' Y): along it, and out of the house
+    const FVector Along = S.Wall < 2 ? FVector(1.f, 0.f, 0.f) : FVector(0.f, 1.f, 0.f);
+    const FVector Out = S.Wall == 0 ? FVector(0.f, -1.f, 0.f) : S.Wall == 1 ? FVector(0.f, 1.f, 0.f) : S.Wall == 2 ? FVector(-1.f, 0.f, 0.f) : FVector(1.f, 0.f, 0.f);
+    const float U = S.Along / 100.f, Par = (FMath::FloorToInt(S.Along / CellSize) % 2) ? 1.f : -1.f;
+    const FVector Offset = Along * (A * 55.f * Par * FMath::Sin(.55f * Age + U * .3f)) + FVector(0.f, 0.f, A * 35.f * FMath::Sin(.42f * Age + U * .9f + Par))
+        + Out * (A * (26.f + 20.f * FMath::Sin(.37f * Age + U * .6f) + 12.f * Hit));
+    const FQuat Q = FQuat(Out, A * FMath::DegreesToRadians(22.f) * FMath::Sin(.33f * Age + U * .7f)) * FQuat(Along, A * FMath::DegreesToRadians(18.f) * FMath::Sin(.29f * Age + U * .5f + 1.f));
+    const FVector C(0.f, 0.f, 142.f);   // (turned about its own middle, not the floor under it)
+    return FTransform(Q, S.Home + C - Q.RotateVector(C) + Offset);
+}
+
+int32 ACabinAwakening::GetWallsMoving() const
+{
+    if (State != EState::Running || !bSwapped) return 0;
+    int32 N = 0; for (const float At : WallStarts) N += Song >= At; return N;
+}
+
+void ACabinAwakening::Swap()
+{
+    ACabinSetting* C = Cabin.Get(); if (bSwapped || !C) return;
+    bSwapped = true;
+    TArray<UProceduralMeshComponent*> Meshes; C->GetComponents(Meshes);
+    for (UProceduralMeshComponent* M : Meshes) if (M->IsVisible() && M->GetName().StartsWith(TEXT("CabinShell"))) { M->SetVisibility(false); Swapped.Add(M); }   // (their collision stays: the walls still stop him)
+    int32 Shown = 0;
+    for (FShard& S : Shards)
+    {
+        if (!S.ShellSecs) continue; ++Shown; S.Mesh->SetVisibility(true);
+        for (int32 I = 0; I < S.Mesh->GetNumSections(); ++I) S.Mesh->SetMeshSectionVisible(I, I < 64 && (S.ShellSecs >> I) & 1);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_WALLS hidden=%d pieces=%d"), Swapped.Num(), Shown);
+}
+
+void ACabinAwakening::Unswap()
+{
+    if (!bSwapped) return;
+    bSwapped = false;
+    for (UPrimitiveComponent* P : Swapped) if (P) P->SetVisibility(true);
+    Swapped.Reset();
+    for (FShard& S : Shards) { for (int32 I = 0; I < S.Mesh->GetNumSections(); ++I) S.Mesh->SetMeshSectionVisible(I, true); S.Mesh->SetRelativeTransform(FTransform(S.Home)); S.Mesh->SetVisibility(false); }
+}
+
 FTransform ACabinAwakening::ShardPose(const FShard& S) const
 {
     const FVector H0 = CabinGrow::Grow(FVector(0.f, 0.f, 0.f)), H1 = CabinGrow::Grow(FVector(Cabin::W, Cabin::End, 0.f)); const FVector Mid((H0.Y + H1.Y) * .5f, (H0.X + H1.X) * .5f, 0.f);
@@ -342,8 +417,9 @@ FTransform ACabinAwakening::ShardPose(const FShard& S) const
     if (T >= 118.f && T < 130.f) { const float Hit = FMath::Exp(-CabinAwakenedBeat::SinceHit(T) * 10.f); const int32 Seed = int32(T * 10.f) * 131 + int32(S.Phase * 1000.f); FRandomStream G(Seed); Glitch = G.GetUnitVector() * 40.f * Hit; }
     const FVector Dream = Mid + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, Z) + Glitch;
     const float U = Smooth(DropAt + S.Delay, DropAt + S.Delay + 7.f, T) * (1.f - Smooth(HomeAt + S.Back, WholeAt - .7f, T));
-    const FQuat Q = FQuat::Slerp(FQuat::Identity, FQuat(S.Axis, Orbit * S.Spin * 2.2f), U);
-    return FTransform(Q, FMath::Lerp(S.Home, Dream, U));
+    const FTransform Base = WallPose(S);   // (a wall's piece leaves from where its wall had taken it)
+    const FQuat Q = FQuat::Slerp(Base.GetRotation(), FQuat(S.Axis, Orbit * S.Spin * 2.2f), U);
+    return FTransform(Q, FMath::Lerp(Base.GetLocation(), Dream, U));
 }
 
 int32 ACabinAwakening::TileUnder(const FVector& World) const
@@ -358,7 +434,7 @@ bool ACabinAwakening::SafeSpot(FVector& World) const
     if (State != EState::Running) return false;
     if (IsDreaming() && Course.Num())
     {
-        const int32 N = Course.Num(); const int32 K = WaveStart >= 0.f ? (FMath::FloorToInt(Wave + Gap) + 3) % N : 0;
+        const int32 N = Course.Num(); const int32 K = IsShowOnly() && LockTile >= 0 ? LockTile : WaveStart >= 0.f ? (FMath::FloorToInt(Wave + Gap) + 3) % N : 0;
         World = GetActorTransform().TransformPosition(TilePose(K).GetLocation() + FVector(0, 0, 60.f)); return true;
     }
     World = CabinWorld(FVector(305.f, 400.f, 40.f)); return true;
@@ -368,11 +444,13 @@ void ACabinAwakening::Break()
 {
     ACabinSetting* C = Cabin.Get(); if (!C || bBroken) return;
     bBroken = true;
+    Unswap();   // (the shell shown again for a moment, so that it is hidden and given back with everything else)
     TArray<UPrimitiveComponent*> Prims; C->GetComponents(Prims);
     // everything goes, the invisible blockers too (the porch's, the yard's, the trunks'): nothing of the house left to stand on in the Astral
     for (UPrimitiveComponent* P : Prims) if ((P->IsVisible() || P->GetCollisionEnabled() != ECollisionEnabled::NoCollision) && !P->GetName().Contains(TEXT("Sky")))
     { Hidden.Add(P); HiddenCollision.Add(P->GetCollisionEnabled()); HiddenShown.Add(P->IsVisible()); P->SetVisibility(false); P->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
-    for (FShard& S : Shards) { S.Mesh->SetVisibility(true); if (S.Step) S.Step->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); }
+    for (FShard& S : Shards) { S.Mesh->SetVisibility(true); S.Mesh->SetRelativeTransform(ShardPose(S)); if (S.Step) S.Step->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); }
+    C->ShowEntities(false);   // (2026-12-16, the user: the Entities seen until the full drop)
     Doors(false); if (Sea) Sea->SetVisibility(true);
     // the Entities ride their seats' pieces
     for (ADockNPC* N : C->GetEntityList())
@@ -401,6 +479,7 @@ void ACabinAwakening::Break()
 void ACabinAwakening::Whole()
 {
     ACabinSetting* C = Cabin.Get(); bHome = true;
+    Unswap(); if (C) C->ShowEntities(true); LockTile = -1;
     for (FShard& S : Shards) { if (S.Step) S.Step->DestroyComponent(); if (S.Mesh) S.Mesh->DestroyComponent(); }
     Shards.Reset(); Course.Reset(); CourseAngle.Reset(); MakeOrder.Reset(); NextMake = 0; bCutReady = false;
     for (int32 I = 0; I < Hidden.Num(); ++I) if (UPrimitiveComponent* P = Hidden[I]) { P->SetVisibility(!HiddenShown.IsValidIndex(I) || HiddenShown[I]); P->SetCollisionEnabled(HiddenCollision.IsValidIndex(I) ? HiddenCollision[I].GetValue() : ECollisionEnabled::QueryAndPhysics); }
@@ -469,7 +548,7 @@ void ACabinAwakening::TickDream(float Dt)
     const float Lamp = T < WholeAt ? FMath::Lerp(1.f, .06f, Smooth(.5f, 5.f, T)) : .3f;
     for (int32 I = 0; I < C->Lamps.Num() && I < LampBase.Num(); ++I) if (C->Lamps[I]) C->Lamps[I]->SetIntensity(LampBase[I] * Lamp);
     const float Show = Smooth(1.f, 6.f, T), Pulse = FMath::Clamp(Loud * .8f + Hit * .5f, 0.f, 1.5f);
-    float FoldV = T < DropAt - .4f ? 0.f : T < DropAt + 1.2f ? 1.f - .6f * Smooth(DropAt + .2f, DropAt + 1.2f, T) : .38f;
+    float FoldV = T < DropAt - .4f ? .22f * Smooth(WallStarts[0], WallStarts[4] + 4.f, T) : T < DropAt + 1.2f ? 1.f - .6f * Smooth(DropAt + .2f, DropAt + 1.2f, T) : .38f;
     if (T >= 117.f && T < 131.f) FoldV = .5f + .35f * Hit; if (T >= 131.f) FoldV = FMath::Lerp(.4f, .95f, Smooth(131.f, 170.f, T)); FoldV *= 1.f - Smooth(174.f, 185.f, T);
     if (ShowMpc)
     {
@@ -479,27 +558,55 @@ void ACabinAwakening::TickDream(float Dt)
     }
     for (int32 I = 0; I < ShowLights.Num(); ++I) if (ShowLights[I]) { ShowLights[I]->SetIntensity(Show * (I ? 4.f : 6.f) * (.75f + .4f * Pulse)); if (I) ShowLights[I]->SetLightColor(FLinearColor(360.f * FMath::Frac(T * .02f), .7f, 1.f).HSVToLinearRGB()); }
     if (Fold) Fold->BlendWeight = FoldV > .001f ? 1.f : 0.f;
-    // the doorways: open onto the Astral from the third second until the drop; walking into one, he falls
-    const bool bVeil = T >= 3.f && T < DropAt; Doors(bVeil && !bBroken);
+    // the doorways: open onto the Astral from the start until the drop; walking into one, he falls
+    const bool bVeil = T < DropAt; Doors(bVeil && !bBroken);
     if (Chuck && bVeil)
     {
         const FVector L = CabinLocal(Chuck->GetActorLocation());
         const bool bFront = L.X > 257.f && L.X < 343.f && L.Y > Front - 30.f && L.Y < Front + Thick + 6.f, bRear = L.X > 315.f && L.X < 397.f && L.Y > Rear - Thick - 6.f && L.Y < Rear + 30.f;
-        if ((bFront || bRear) && L.Z > -30.f && L.Z < 120.f) { Chuck->MoveIgnoreActorAdd(C); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_DOOR_FALL door=%s"), bFront ? TEXT("front") : TEXT("rear")); }
+        // (2026-12-16) the front door's fall only once he has stepped clear of its sill: he has just come in through it
+        if (!bFront) bFrontClear = true;
+        if ((bRear || (bFront && bFrontClear)) && L.Z > -30.f && L.Z < 120.f) { Chuck->MoveIgnoreActorAdd(C); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_DOOR_FALL door=%s"), bFront ? TEXT("front") : TEXT("rear")); }
     }
     static int32 Deaths = -1; if (Chuck) { if (Deaths < 0) Deaths = Chuck->GetFallDeaths(); if (Chuck->GetFallDeaths() > Deaths) { ++Falls; Deaths = Chuck->GetFallDeaths(); Chuck->MoveIgnoreActorRemove(C); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_FALL n=%d t=%.1f"), Falls, T); } }
     if (T >= DropAt && !bBroken) { if (Course.Num()) Break(); else if (FMath::Fmod(T, 2.f) < Dt) UE_LOG(LogTemp, Warning, TEXT("CHUCK_CABIN_AWAKEN_WAITING cut=%d made=%d/%d"), bCutReady, NextMake, MakeOrder.Num()); }
-    if (!bBroken) return;
+    // (2026-12-16) before it: the walls one by one, then the ceiling
+    if (!bBroken)
+    {
+        if (T >= WallStarts[0] && !bSwapped && Course.Num()) Swap();
+        if (bSwapped) for (const FShard& S : Shards) if (S.Wall >= 0 && T >= WallStarts[S.Wall]) S.Mesh->SetRelativeTransform(WallPose(S));
+        return;
+    }
+    if (T >= HomeAt) C->ShowEntities(true);   // (riding their seats home)
     // the clocks the pieces move by: the ring turning, the orbits, the gap going round
     const float Build = Smooth(131.f, 170.f, T), Still = T >= 118.f && T < 130.f ? 0.f : 1.f;
     RingSpin += Dt * FMath::DegreesToRadians(FMath::Lerp(3.f, 5.5f, Build)) * Still * (T < HomeAt ? 1.f : 0.f);
-    Orbit += Dt * FMath::Lerp(T < 40.f ? .05f : .08f, .26f, Build) * Still;
-    if (T >= 40.f && WaveStart < 0.f && Course.Num())
+    Orbit += Dt * FMath::Lerp(T < GapAt ? .05f : .08f, .26f, Build) * Still;
+    if (T >= GapAt && WaveStart < 0.f && Course.Num())
     {
         const int32 K = Chuck ? TileUnder(Chuck->GetActorLocation()) : 0; WaveStart = T; Wave = (K >= 0 ? K : 0) + Course.Num() * .5f - Gap;
         UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_GAP from=%.1f his_tile=%d"), Wave, K);
     }
     if (WaveStart >= 0.f) Wave += Dt * (T < 117.f ? .22f : T < 131.f ? 0.f : T < 174.f ? .38f : 0.f);
+    // (2026-12-16, the user: the build "impossible to live through", so "just a show") his tile held out of the gap; fallen
+    // from it, he is put back on it (no death); the rest of the ring goes on
+    if (IsShowOnly() && Chuck && Course.Num())
+    {
+        const FVector Lc = GetActorTransform().InverseTransformPosition(Chuck->GetActorLocation());
+        if (LockTile < 0)
+        {
+            LockTile = TileUnder(Chuck->GetActorLocation());
+            if (LockTile < 0) { float Bd = 1e12f; for (int32 K = 0; K < Course.Num(); ++K) { const float D = static_cast<float>(FVector::DistSquared2D(TilePose(K).GetLocation(), Lc)); if (D < Bd) { Bd = D; LockTile = K; } } }
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_SHOW tile=%d"), LockTile);
+        }
+        const FVector Tl = TilePose(LockTile).GetLocation();
+        if (Lc.Z < Tl.Z - 220.f)
+        {
+            Chuck->SetActorLocation(GetActorTransform().TransformPosition(Tl + FVector(0.f, 0.f, 70.f)), false, nullptr, ETeleportType::TeleportPhysics); Chuck->GetCharacterMovement()->Velocity = FVector::ZeroVector;
+            ++Saves; UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_CAUGHT n=%d t=%.1f"), Saves, T);
+        }
+    }
+    else if (!IsShowOnly()) LockTile = -1;
     if (T >= 118.f && T < 130.f && Chuck) { Chuck->GetCharacterMovement()->GravityScale = .32f; bGravity = true; }
     else if (bGravity && Chuck) { Chuck->GetCharacterMovement()->GravityScale = .8f; bGravity = false; }
     for (int32 K = 0; K < Course.Num(); ++K) Shards[Course[K]].Mesh->SetRelativeTransform(TilePose(K));

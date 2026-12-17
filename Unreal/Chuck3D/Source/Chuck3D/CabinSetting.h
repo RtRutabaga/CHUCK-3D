@@ -69,6 +69,11 @@ private:
     void BuildLight();
     void SpawnEntities();                                                               // CabinEntities.cpp
     void TickEntities(float T);
+    void DressEntities();
+public:
+    /** (2026-12-16) The Entities and their lights shown or hidden (the activation hides them while the house is in pieces). */
+    void ShowEntities(bool bShow);
+private:
     UPointLightComponent* Lamp(const FVector& At, const FLinearColor& Col, float Candelas, float Radius, bool bShadow, float Source = 8.f);
     UStaticMeshComponent* Place(const TCHAR* Mesh, const FVector& At, float Yaw, float Scale, bool bSolid, const FRotator& Tilt = FRotator::ZeroRotator);
     void LogAt(const FVector& At, float Deg, float Scale);
@@ -92,7 +97,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<class ADockNPC>> Entities;
     UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> EntityLights;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> EntityGlow;
-    int32 Spoken = 0; float EntityDressed = 0.f;
+    int32 Spoken = 0; float EntityDressed = 0.f; bool bEntityKit = false, bEntitiesShown = true;
     TArray<TFunction<void()>> Steps;   // what is still to build, a piece a frame (Ready)
     bool bAwake = false;
     float WinkAt = -1.f, NextWink = 0.f;
