@@ -31,7 +31,7 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
 
 ## Steps
 
-- [ ] 0. Promote the cabin package (CabinRework) when it verifies; on a failure, read the verify log's FAIL lines, fix or rerun with
+- [x] 0. Promote the cabin package (CabinRework) when it verifies; on a failure, read the verify log's FAIL lines, fix or rerun with
       `-RetryFailed`. Fill the cabin handoff entry's package line.
 - [ ] 1. Orcs: `Tools/build_desert_creatures.py` (SK_Orc on the temple rig, SDF like the redcap), its import, `ATempleSkeleton` Kind 4
       (desert frame, speed/health, sounds), stills.
@@ -44,3 +44,9 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
 - [ ] 7. Docs (COLLIDED-DESERT.md slice 2 notes, HANDOFF.md, agent handoff, memory desert-plan), commit, push.
 - [ ] 8. Package `Builds/DesertAreasCandidate`, verify, promote as DesertAreas.
 - [ ] 9. If time remains: slice 3 (E1-E3) begins only after 8, one stage at a time, each committed.
+
+- 22:35: source written, not built (package still verifying): DesertAreas.cpp (BuildScrub, BuildArch, BuildCamp, BuildOasis,
+  BuildRuinHouse, SpawnLife), DesertSetting.h/.cpp steps + counters + SpawnLife in Wake, mesa Forms (talus apron, tiered, hoodoos),
+  DesertTest phase 5 (areas checks) + stills 40-49b, Verify-Package desert pattern widened. Next: after the package, Blender orc,
+  import, materials, editor build, `Local/run-desert.ps1 test areas1`.
+- 22:45: step 0 done: CabinRework verified and promoted (56c78ec), candidate removed.

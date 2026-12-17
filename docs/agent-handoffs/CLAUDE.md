@@ -13,6 +13,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   `WallPose`, drop 56 s, gap 70 s, `IsShowOnly` catch, the front door's sill), `CabinRoom.cpp` (the battle mat), `DockGameMode`
   (`CabinMusicNow`), `Tools/make_cabin_awakened_beat.py` (fitted beat, also `CabinMusicBeat.h`), `CabinTest.cpp` (stills,
   walls/acting/hidden/show/nod checks), Verify-Package `cabin` pattern.
+- **Package:** `Local/verify-package-20261216-211124.log` CHUCK_PACKAGE_VERIFIED_ALL (72 steps; wind and cityQuarter passed on
+  their retries, both known flakes), promoted as CabinRework (receipt 56c78ec); the launcher runs it.
 - **Validation (editor):** `Local/cabin-rework3.log` CHUCK_CABIN_TEST failures=0 ... acting=1 walls=5 hidden=1 show_saves=1
   show_deaths=0 nod_after=1 awaken=1 portal_through=1. Stills in `Saved/Screenshots/WindowsEditor/Cabin/` (EntityLook0-3,
   Awaken_01*). Not packaged yet.

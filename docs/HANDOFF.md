@@ -6,6 +6,9 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Cabin rework (December 16, Claude):** the Entities as four people in the seats the user named, the desert battle mat,
+  a slower awakening (doors, nodding, walls one by one, show-only intense part, nodding after). Editor cabin test 0 failures;
+  package verified (72 steps, wind/cityQuarter on retry) and promoted as CabinRework (56c78ec); the launcher runs it.
 - **Collided Desert slice 1 (December 16, Claude):** the plan approved with late-afternoon light
   ([regions/COLLIDED-DESERT.md](regions/COLLIDED-DESERT.md)). Built: the cabin's portal drops him onto the arrival barchan's
   slipface; the hub's dune basin ringed by layered sandstone buttes, the four ways out (camp canyon N, oasis cove W, ruins'
