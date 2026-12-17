@@ -11,7 +11,7 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
   slipface; the hub's dune basin ringed by layered sandstone buttes, the four ways out (camp canyon N, oasis cove W, ruins'
   pan S, winding slot canyon E), the far desert, the ruins, the low sun, sky and haze; slipfaces slide him (he wades up them at
   half pace); a Desert checkpoint page; the sightline audit. Editor `-ChuckDesertTest` failures=0 (6338 sand points, seen=0,
-  4/4 walks). New Verify-Package step `desert`. Package with the city walk below.
+  4/4 walks). New Verify-Package step `desert`. Package with the city walk below: the first run (12-16) passed 71 of 72 steps, desert included, and failed only smoke on the alchemist wrist gap (9.5 cm, the two arms aimed from their own shoulders); fixed in 16efddd1 (one shared meeting point, editor smoke 5.0 cm, 0 failures) and rebuilding.
 - **City walk (December 16, Claude):** the city's walkers on natural CMU walks (16_15 crowd, 08_04 lady in red) instead of
   the "stiff walk"; feet land near flat. Day-life test 0 failures. Its own package failed verify on two repeat failures
   (Fey thorn wall pair, a frame hitch landed him short; the alchemist's wrist gap read 8-9.5 cm off the mesh, intermittent
