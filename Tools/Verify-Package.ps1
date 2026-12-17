@@ -723,7 +723,7 @@ Step 'cabin' {
 $cabinLog=Join-Path $evidence ('verify-cabin-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $cabinProcess=Start-Game @('-ChuckChultTest','-ChuckCabinTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$cabinLog+'"'))
 if($cabinProcess.ExitCode -or
-   !(Select-String -LiteralPath $cabinLog -Pattern 'CHUCK_CABIN_TEST failures=0 reached=(2\d|[3-9]\d) spots=([6-9]|\d\d) .*fell=1 back=1 music_region=70 .*missing=0 .*acting=1 walls=5 hidden=1 show_saves=[1-9]\d* show_deaths=0 nod_after=1 awaken=1 gap_falls=\d+ portal_through=[1-9]' -Quiet)) {
+   !(Select-String -LiteralPath $cabinLog -Pattern 'CHUCK_CABIN_TEST failures=0 reached=(2\d|[3-9]\d) spots=([6-9]|\d\d) .*fell=1 back=1 music_region=70 .*missing=0 .*acting=1 walls=5 hidden=1 show_saves=[1-9]\d* show_deaths=0 nod_after=1 awaken=1 gap_falls=\d+ portal_through=[1-9] .*arrival=1 arrival_ground=1 arrival_music=1' -Quiet)) {
     throw "Cabin verification failed. Inspect $cabinLog"
 }
 }

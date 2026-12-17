@@ -20,6 +20,7 @@
 #include "Misc/Paths.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "DesertSetting.h"
 
 void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
 {
@@ -105,19 +106,21 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (W->Phase == 6)   // (2026-12-15) the four Entities: before each, talk; its line the 2D game's, byte for byte; then all heard
         {
             const TArray<TObjectPtr<ADockNPC>> Ents = C ? C->GetEntityList() : TArray<TObjectPtr<ADockNPC>>();
-            const int32 I = W->Step / 5;   // (2026-12-16) first a portrait of each from across the room, then the talk
+            const int32 I = W->Step / 7;   // (2026-12-17) and from his side, his legs on the seat   // (2026-12-16) first a portrait of each from across the room, then the talk
             if (I >= Ents.Num() || I >= int32(UE_ARRAY_COUNT(CabinEntityLines::Lines)))
             {
                 const int32 Heard = C ? C->GetEntitiesSpoken() : 0; W->Failures += Ents.Num() != 4 || Heard != 15;
                 W->Note += FString::Printf(TEXT(" entities=%d heard=%d"), Ents.Num(), Heard); Next(7); return;
             }
-            ADockNPC* N = Ents[I]; if (!N) { ++W->Failures; W->Step += 5; return; }
+            ADockNPC* N = Ents[I]; if (!N) { ++W->Failures; W->Step += 7; return; }
             const FVector Nl = CabinLocal(N->GetActorLocation()), Ahead = CabinLocal(N->GetActorLocation() + N->GetActorForwardVector() * 70.f);
-            if (W->Step % 5 == 0) { const FVector From = I < 2 ? CabinWorld(FVector(I == 0 ? 250.f : 330.f, 440.f, 40.f)) : N->GetActorLocation() + N->GetActorForwardVector() * 210.f + N->GetActorRightVector() * 80.f; /* (the couches from the room's middle) */ Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(FVector(From.X, From.Y, CabinWorld(FVector(0, 0, 40.f)).Z)); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - From).Rotation().Yaw + 12.f, 0)); Chuck->Recenter(); ++W->Step; W->At = Now; return; }
-            if (W->Step % 5 == 1) { if (T < 1.5) return; Shot(FString::Printf(TEXT("EntityLook%d"), I)); ++W->Step; W->At = Now; return; }
-            if (W->Step % 5 == 2) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(CabinWorld(FVector(Ahead.X, Ahead.Y, 40.f))); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw, 0)); ++W->Step; W->At = Now; return; }
+            if (W->Step % 7 == 0) { const FVector From = I < 2 ? CabinWorld(FVector(I == 0 ? 250.f : 330.f, 440.f, 40.f)) : N->GetActorLocation() + N->GetActorForwardVector() * 210.f + N->GetActorRightVector() * 80.f; /* (the couches from the room's middle) */ Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(FVector(From.X, From.Y, CabinWorld(FVector(0, 0, 40.f)).Z)); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - From).Rotation().Yaw + 12.f, 0)); Chuck->Recenter(); ++W->Step; W->At = Now; return; }
+            if (W->Step % 7 == 1) { if (T < 1.5) return; Shot(FString::Printf(TEXT("EntityLook%d"), I)); ++W->Step; W->At = Now; return; }
+            if (W->Step % 7 == 2) { const FVector From = N->GetActorLocation() + N->GetActorForwardVector() * 60.f + N->GetActorRightVector() * (I == 1 ? -200.f : 200.f);   /* (the futon's man from the room's side) */ Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(FVector(From.X, From.Y, CabinWorld(FVector(0, 0, 40.f)).Z)); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - From).Rotation().Yaw - 20.f, 0)); Chuck->Recenter(); ++W->Step; W->At = Now; return; }
+            if (W->Step % 7 == 3) { if (T < 1.5) return; Shot(FString::Printf(TEXT("EntitySide%d"), I)); ++W->Step; W->At = Now; return; }
+            if (W->Step % 7 == 4) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->ResetAtLocation(CabinWorld(FVector(Ahead.X, Ahead.Y, 40.f))); Chuck->SetActorRotation(FRotator(0, (N->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw, 0)); ++W->Step; W->At = Now; return; }
             if (T < 1.2) return;
-            if (W->Step % 5 == 3)
+            if (W->Step % 7 == 5)
             {
                 Chuck->Interact(); FString Who, Said; const bool bTalk = Chuck->GetDialogue(Who, Said) && Chuck->GetTalkingTo() == N; const bool bExact = bTalk && Said == CabinEntityLines::Lines[I];
                 W->Failures += !bExact || !N->EntityLineImage || !N->IsSeated(); Shot(FString::Printf(TEXT("Entity%d"), I));
@@ -222,7 +225,21 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 static float NodAfter = 0.f; NodAfter = FMath::Max(NodAfter, Nod);
                 if (A->GetPortalCrossings() > 0 || T > 8.) { const int32 X = A->GetPortalCrossings(); W->Failures += X < 1; Shot(TEXT("Awaken_09_Portal"));
                     W->Note += FString::Printf(TEXT(" nod_after=%d"), NodAfter > 2.f); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST nod_after=%.1f"), NodAfter);
-                    Done(FString::Printf(TEXT("awaken=1 gap_falls=%d portal_through=%d"), W->Deaths, X)); }
+                    W->Note += FString::Printf(TEXT(" awaken=1 gap_falls=%d portal_through=%d"), W->Deaths, X); Chuck->SetTestHoldWorld(FVector::ZeroVector);
+                    if (X < 1) Done(TEXT("")); else { W->Step = 10; W->At = Now; } }
+                return;
+            }
+            if (W->Step == 10)   // (2026-12-17) the portal-travel scene: down the vortex, out of the desert's sky onto the dune, playable
+            {
+                static const struct { float At; const TCHAR* Name; } Stills[] = {{.9f, TEXT("Arrive_1_Vortex")}, {3.4f, TEXT("Arrive_2_Down")}, {5.15f, TEXT("Arrive_3_Mouth")}, {6.1f, TEXT("Arrive_4_Sky")}, {7.4f, TEXT("Arrive_5_Land")}};
+                for (const auto& St : Stills) if (T >= St.At && T - St.At < .021f + World->GetDeltaSeconds()) Shot(St.Name);
+                if (T < 2.f || (Chuck->IsInDesertArrival() && T < 22.f)) return;
+                static double FreeAt = -1.0; if (FreeAt < 0.0) FreeAt = T;
+                if (T - FreeAt < 1.5) return;   // (the play camera's blend, the region music's next look)
+                const bool bDesert = InDesert(Chuck->GetActorLocation()), bGround = Chuck->GetCharacterMovement()->IsMovingOnGround(), bMusic = Mode && Mode->IsDesertArrivalPlaying();
+                const int32 Region = Mode ? Mode->GetMusicRegion() : -1; const bool bFree = !Chuck->IsInDesertArrival() && !Chuck->IsThrown();
+                W->Failures += !bDesert || !bGround || !bMusic || !bFree; Shot(TEXT("Arrive_6_Playable"));
+                Done(FString::Printf(TEXT("arrival=%d arrival_ground=%d arrival_music=%d arrival_region=%d arrival_t=%.1f"), bDesert && bFree, bGround, bMusic, Region, T));
                 return;
             }
         }

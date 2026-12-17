@@ -34,6 +34,9 @@ public:
     void FadeOutMusic(float Seconds);
     /** No score for Seconds (the Fireball's silence, 2026-10-26); then the place's own comes back in. */
     void HoldMusic(float Seconds);
+    /** (2026-12-17) The desert's arrival track from its start (DesertArrival.cpp); the region music lets it play out. */
+    void PlayDesertArrival();
+    bool IsDesertArrivalPlaying() const;
     /** (Tests, 2026-11-30) How many of the region music tracks are playing. */
     int32 CountMusicPlaying() const;
     /** (2026-11-18) The fortress encounter's track ("Ritual of the Broken Sun"): seconds since it started, counted over its
@@ -87,6 +90,7 @@ private:
     float MusicDuck = 1.f, DuckLowest = 1.f, DuckQuiet = 0.f, DuckLevelNow = .35f;
     // The encounter's track: its place over its loops (from its playback percent).
     TWeakObjectPtr<class UAudioComponent> EncounterTrack;
+    TWeakObjectPtr<class UAudioComponent> DesertArrivalTrack;
     float EncounterLast = -1.f, EncounterLength = 0.f;
     int32 EncounterLoops = 0;
     double EncounterPos = 0, EncounterHeardAt = -1;

@@ -2,6 +2,28 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 17 (afternoon) — desert music, the portal arrival scene, the Entities' beards and couch sitting (Claude)
+
+- **Asked:** the user: remove the beards from the cap Entity and the couch Entity (not the hooded long-beard one), their legs natural on
+  the couches; the desert arrival track as a short portal-travel cutscene; the desert track; the trio encounter track for later; the
+  Zephyros throw track if not already in.
+- **Done:** the cap man's stubble and the futon man's beard are gone (`CabinEntities.cpp`); the two couch sitters lean back into the
+  backrest (`ADockNPC::SeatRecline`, 20/24 deg through the spine, head brought up; leaning in or despair brings them forward) since the
+  grown couches are deeper than a thigh. The user's three desert tracks imported (`Tools/import_desert_music.py`: SW_DesertArrival
+  once, SW_Desert and SW_DesertTrio looping). `ADesertArrival` (`DesertArrival.cpp`): walking into the portal starts a ~10 s scene to
+  the arrival track: down a vortex of the Entities' light (seven ribbons, 13 rings, the between-worlds void, the cabin's spiral mouth
+  above him, the far mouth growing below), then out of the desert's clear sky 19 m over the arrival slipface (his own fall: tumble,
+  crash land, up), the camera low on the dune; the play camera blends in, Esc skips. The arrival track plays on to its end, then the
+  desert track loops (music regions 81 then 80; `ADockGameMode::PlayDesertArrival`). The trio track waits for the arena. The Zephyros
+  throw file is the same audio as `City_ZephyrosLaunch.wav` (only its header metadata differs), so nothing changed there. E2's map data
+  is generated (`DesertEastData.h`; nothing builds it yet).
+- **Tests:** editor cabin test `Local/cabin-test-arr2.log`: failures=0 with `arrival=1 arrival_ground=1 arrival_music=1
+  arrival_region=81`; stills `Saved/Screenshots/WindowsEditor/Cabin/Arrive_*.png`, `EntitySide0/1.png`. Verify-Package's cabin step
+  now requires the arrival. **Package:** not built this round.
+- **Flaws:** the vortex shots have the cutscene letterbox and the HUD comes back at the sky cut; the ribbons read as flat grey paper;
+  the landing shot is against the sun (greyish); `EntitySide1` (futon from its side) is blocked by the couch arm, so the futon man's
+  recline is seen only from the front.
+
 ## December 17 (morning, overnight run) — Collided Desert slice 3, E1: the first tear (Claude)
 
 - **Asked:** the user, going to bed: "do considerably more work on the desert" (docs/regions/DESERT-OVERNIGHT.md step 9).

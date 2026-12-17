@@ -105,16 +105,14 @@ namespace
         };
         switch (Look)
         {
-        case EEntityLook::Cap:   // a cap, its brim ahead; stubble along his jaw; a stud in his right ear
+        case EEntityLook::Cap:   // a cap, its brim ahead; a stud in his right ear (2026-12-17, the user: no beard)
             Puff(S, E + FVector(-3.4f, 0.f, 6.2f) * K, FVector(10.6f, 9.4f, 5.4f) * K, Lit, 2.1f, None, 28, 14);
             Puff(S, E + FVector(7.8f, 0.f, 4.6f) * K, FVector(6.6f, 7.6f, .55f) * K, Lit, 3.f, FQuat(FVector::YAxisVector, FMath::DegreesToRadians(10.f)), 24, 6);
-            Puff(S, E + FVector(-2.6f, 0.f, -8.2f) * K, FVector(4.4f, 6.8f, 3.4f) * K, Lit, 2.f, None, 22, 12);
             Puff(S, E + FVector(-7.4f, 7.4f, -3.6f) * K, FVector(.6f, .6f, .6f) * K, Lit, 2.f, None, 10, 6);
             break;
-        case EEntityLook::DarkBeard:   // short hair, glasses, a full short beard
+        case EEntityLook::DarkBeard:   // short hair, glasses (2026-12-17, the user: his beard taken off)
             Puff(S, E + FVector(-3.6f, 0.f, 5.6f) * K, FVector(10.3f, 9.1f, 5.8f) * K, Lit, 2.2f, None, 28, 14);
             Glasses(2.4f);
-            Puff(S, E + FVector(-.4f, 0.f, -10.2f) * K, FVector(6.2f, 7.6f, 6.2f) * K, Lit, 2.1f, None, 24, 14);
             break;
         case EEntityLook::Bald:   // only his glasses
             Glasses(2.2f);
@@ -150,6 +148,9 @@ void ACabinSetting::SpawnEntities()
         N->Lines = {FString(CabinEntityLines::Lines[I])};   // (the 2D game's, byte for byte: CabinEntityLines.h)
         N->EntityLineImage = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Art/Cabin/T_CabinEntityLine%d.T_CabinEntityLine%d"), I, I)); if (!N->EntityLineImage) ++Missing;
         N->SitOnCabinSeat(CabinGrow::Grow(FVector(Hips.X, Hips.Y, S.Top)).Z, Ahead);   // (the seat as tall as the room has grown)
+        // (2026-12-17, the user: "have the entities legs naturally on the couches") the couches grew with the room, deeper than a thigh:
+        // on one he sits back into the backrest, knees at its edge, rather than perched upright on its front
+        if (S.Front > 0.f) N->SeatRecline = I == 0 ? 20.f : 24.f;
         UMaterialInstanceDynamic* Mid = Light ? UMaterialInstanceDynamic::Create(Light, this) : nullptr; if (Mid) Mid->SetScalarParameterValue(TEXT("Phase"), I * .27f);
         Entities.Add(N); EntityGlow.Add(Mid);
         EntityLights.Add(Lamp(FVector(Hips.X, Hips.Y, 105.f), EntityHue(0.f, I), .7f, 240.f, false, 30.f));

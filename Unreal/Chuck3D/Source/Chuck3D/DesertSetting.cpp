@@ -238,14 +238,15 @@ ADesertSetting* ADesertSetting::Enter(UWorld* World)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_ENTER hidden=%d triangles=%d mesas=%d missing=%d steps_left=%d seconds=%.2f"), Hidden, Stage->Triangles, Stage->MesaCount, Stage->Missing, Left, FPlatformTime::Seconds() - T0);
     return Stage;
 }
-ADesertSetting* ADesertSetting::Arrive(UWorld* World)
+ADesertSetting* ADesertSetting::Arrive(UWorld* World, float Drop, FVector* OutLanding, FVector* OutDown)
 {
     ADesertSetting* Stage = Enter(World); auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)); if (!Stage || !Chuck) return Stage;
     const Desert::FSpot& S = Desert::Spots()[0]; FVector At, Down;
     if (!FindSlipface(S.At, 2600.f, At, Down)) { At = FVector(S.At.X, S.At.Y, Desert::SandZ(S.At.X, S.At.Y)); Down = FVector(1, 0, 0); }
     // out of the sky a little up the slope from the spot, so he lands on the slipface and comes down it
     const FVector2D Flat = FVector2D(Down).GetSafeNormal(); const FVector2D From = FVector2D(At) - Flat * 160.f;
-    Chuck->ResetAtLocation(DesertWorld(FVector(From.X, From.Y, Desert::SandZ(From.X, From.Y) + 420.f)));
+    Chuck->ResetAtLocation(DesertWorld(FVector(From.X, From.Y, Desert::SandZ(From.X, From.Y) + Drop)));
+    if (OutLanding) *OutLanding = At; if (OutDown) *OutDown = Down;
     const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Flat.Y, Flat.X)); Chuck->SetActorRotation(FRotator(0.f, Yaw, 0.f));
     if (AController* C = Chuck->GetController()) C->SetControlRotation(FRotator(-12.f, Yaw, 0.f));
     Chuck->Recenter(); Chuck->GetCharacterMovement()->Velocity = FVector(Flat.X, Flat.Y, 0.f) * 260.f + FVector(0, 0, -120.f);

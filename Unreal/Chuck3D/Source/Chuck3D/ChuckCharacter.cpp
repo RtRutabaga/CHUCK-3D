@@ -36,6 +36,7 @@
 #include "FeyRiverScene.h"
 #include "FeyAscension.h"
 #include "CityThrow.h"
+#include "DesertArrival.h"
 #include "CitySetting.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Animation/AnimSequence.h"
@@ -4275,6 +4276,52 @@ void AChuckCharacter::BeginCityThrow(AFeyZephyros* Zephyros)
     CityThrowScene=ACityThrow::Start(this,Zephyros);
     UE_LOG(LogTemp,Display,TEXT("CHUCK_CITY_THROW_BEGIN"));
 }
+void AChuckCharacter::BeginDesertArrival()
+{
+    // (2026-12-17) Through the portal over the table map: down the portal's light, out of the desert's sky (DesertArrival.cpp).
+    if(bCutscene || DesertArrivalScene.IsValid()) return;
+    bSceneHold=false; bCutscene=true;
+    auto* Movement=GetCharacterMovement();
+    Movement->StopMovementImmediately();
+    Movement->DisableMovement();
+    SetActorEnableCollision(false);
+    bAscensionInput=false;
+    if(auto* PC=Cast<APlayerController>(Controller)) { bAscensionInput=InputEnabled(); DisableInput(PC); }
+    TalkingTo.Reset(); TalkLine=0;
+    LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=bMouthHeld=false; LadderIndex=-1;
+    Gait=EGait::Idle; AstralPhase=EAstral::None; NextExhaleAt=1e9f;
+    if(bAstralHidden) SetAstralHidden(false);
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
+    GetMesh()->SetVisibility(true,true);
+    SetClip(EClip::FallFlail,0,.2f);
+    DesertArrivalScene=ADesertArrival::Start(this);
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_DESERT_ARRIVAL_BEGIN scene=%d"),DesertArrivalScene.IsValid());
+}
+void AChuckCharacter::DesertSkyDrop(const FVector& V)
+{
+    // Out of the sky: his own movement again, turning end over end down onto the slipface (UpdateThrown crash-lands him and
+    // gets him up); his input still waits for the scene's end.
+    bCutscene=false; SetActorEnableCollision(true);
+    auto* Movement=GetCharacterMovement();
+    const FVector D=V.GetSafeNormal2D().IsNearlyZero()?GetActorForwardVector():V.GetSafeNormal2D();
+    const FVector Axis=FVector::CrossProduct(FVector::UpVector,D).GetSafeNormal();
+    SpinAxis=Axis.IsNearlyZero()?FVector::RightVector:Axis; SpinRate=4.5f; SpinAngle=0; BodyQuat=FQuat::Identity; BodyQuatFrom=BodyQuat; bBodyQuatLive=true;
+    bLegHeld=bMouthHeld=false; bRunJump=bSprintLeap=false; DodgeBufferedAt=AirJumpPressedAt=-1e3f;
+    Movement->SetMovementMode(MOVE_Falling); Movement->Velocity=V;
+    Gait=EGait::Thrown; ThrownPhase=EThrown::Flight; ThrownClock=0; ThrowPrevVel=V;
+    SetActorRotation(FRotator(0,D.Rotation().Yaw+180.f,0));
+    SetClip(EClip::Tumble,0,.1f);
+    PreviousMotionLocation=GetActorLocation();
+}
+void AChuckCharacter::EndDesertArrival()
+{
+    bCutscene=false; SetActorEnableCollision(true);
+    NextExhaleAt=GetWorld()->GetTimeSeconds()+8.f;
+    if(auto* PC=Cast<APlayerController>(Controller)) { if(bAscensionInput) EnableInput(PC); PC->SetViewTargetWithBlend(this,1.2f,VTBlend_EaseInOut,2.f); }
+    DesertArrivalScene.Reset();
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_DESERT_ARRIVAL_END at=%s"),*GetActorLocation().ToCompactString());
+}
 void AChuckCharacter::EndCityThrow()
 {
     // By the curbside bin, the rainy city's first spot, playable; his sanity whole again (he re-formed there).
@@ -4369,6 +4416,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && FeyRiverScene.IsValid()) FeyRiverScene->Skip();
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && AscensionScene.IsValid()) AscensionScene->Skip();
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && CityThrowScene.IsValid()) CityThrowScene->Skip();
+        else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && DesertArrivalScene.IsValid()) DesertArrivalScene->Skip();
         UpdateCutscenePose(DeltaSeconds);
         UpdateExhale(DeltaSeconds);
         return;

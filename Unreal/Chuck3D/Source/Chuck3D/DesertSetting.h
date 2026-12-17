@@ -28,7 +28,7 @@ public:
     /** The region, whatever is left of it built now; whatever stage stood goes dark and still. */
     static ADesertSetting* Enter(UWorld* World);
     /** Through the cabin's portal: the region entered, and he drops out of the sky onto a slipface near the arrival spot. */
-    static ADesertSetting* Arrive(UWorld* World);
+    static ADesertSetting* Arrive(UWorld* World, float Drop = 420.f, FVector* OutLanding = nullptr, FVector* OutDown = nullptr);   // (12-17: how high over the slipface; where)
     virtual void Tick(float DeltaSeconds) override;
 
     int32 GetTriangles() const { return Triangles; }

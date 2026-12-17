@@ -55,6 +55,12 @@ public:
     void BeginCityThrow(class AFeyZephyros* Zephyros);
     void EndCityThrow();
     bool IsInCityThrow() const { return CityThrowScene.IsValid(); }
+    /** (2026-12-17) Through the cabin's portal into the desert (DesertArrival.h): out of his control down the portal's light, then
+     *  out of the desert's sky (his own fall, still no input) onto the arrival dune; Esc skips. */
+    void BeginDesertArrival();
+    void DesertSkyDrop(const FVector& Velocity);
+    void EndDesertArrival();
+    bool IsInDesertArrival() const { return DesertArrivalScene.IsValid(); }
     const class ACityThrow* GetCityThrow() const { return CityThrowScene.Get(); }
     /** Take hold of swing grip Index now (GetChuckSwingGrips; the ship's ending cutscene puts him on the fore topsail yard). */
     void CatchSwingGrip(int32 Index);
@@ -575,6 +581,7 @@ private:
     friend class AFeyRiverScene;
     friend class AFeyAscension;
     friend class ACityThrow;
+    friend class ADesertArrival;
     friend class APhlegBleed;   // (2026-12-04: his clip in the river's drowning and the surge)
     friend class AFeyBog;       // (2026-12-04: dragged under by the bog's hands)
     bool bDemoEnded = false;
@@ -585,6 +592,7 @@ private:
     TWeakObjectPtr<class AFeyRiverScene> FeyRiverScene;
     TWeakObjectPtr<class AFeyAscension> AscensionScene;
     TWeakObjectPtr<class ACityThrow> CityThrowScene;
+    TWeakObjectPtr<class ADesertArrival> DesertArrivalScene;
     bool bAscensionInput = true;   // (whether his input was on when the Ascension began: tests run with it off)
     void BeginFallCutscene();
     /** In the cutscene the pose is the clip it sets (Base/BaseTime), with no gait logic or foot IK. */

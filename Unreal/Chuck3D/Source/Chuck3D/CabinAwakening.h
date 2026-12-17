@@ -51,6 +51,7 @@ public:
     static ACabinAwakening* Get(const UWorld* World);
     static ACabinAwakening* Active();   // the one running, if any (CabinRespawn has no world)
     static ACabinAwakening* Spawn(ACabinSetting* Cabin);
+    void FadeSong(float Seconds);   // (2026-12-17) through the portal: the desert's arrival track takes over
     virtual void Tick(float DeltaSeconds) override;
 
     enum class EState : uint8 { Idle, Armed, Running, Done };

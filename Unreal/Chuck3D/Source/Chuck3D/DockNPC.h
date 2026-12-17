@@ -377,6 +377,9 @@ public:
      *  both hands out, palms forward, leaning back, the head up: something seen) and Despair (0..1, bent over, his head in his hands). */
     struct FEntityAct { float Nod = 0.f, Turn = 0.f, Lean = 0.f, Talk = 0.f, TalkPhase = 0.f, Vision = 0.f, Despair = 0.f; int32 TalkSide = 1; };
     FEntityAct EntityAct;
+    /** (2026-12-17, the user: the couch Entities' legs natural on the couches) degrees he sits back into a deep couch's backrest,
+     *  the spine bent back and the head brought up to look ahead again (0 upright, as in a chair). */
+    float SeatRecline = 0.f;
     /** (2026-12-16) The thigh's length (hip to knee), as this body is scaled: where a seat's front edge must be for the knees. */
     float GetThighLength() const;
     /** (2026-12-15) His line drawn as an image (the cabin's Entities: glyphs no font in the game has), shown in the subtitle's place. */

@@ -214,3 +214,11 @@ The user's own three tracks, 48 kHz stereo, copied unchanged from their download
 - `Zephyros_TowerClouds.wav` (166.8 s; supplied as "Wizard's Tower in the Clouds") → `SW_ZephyrosTowerClouds`, looping, up at the tower (its platform and inside).
 - `Cabin.wav` (189.5 s) → `SW_Cabin`, looping, the cabin and its woods.
 - `Cabin_Awakened.wav` (187.6 s; supplied as `cabin_awakened.wav`) → `SW_CabinAwakened`, looping, for the cabin once it awakens (the activation, still to be built).
+
+## The desert — December 17, 2026 (Claude)
+
+The user's own three tracks, 48 kHz stereo, copied unchanged from their downloads and imported by `Tools/import_desert_music.py`:
+
+- `Desert_Arrival.wav` (93.2 s; supplied as `desert_arrival.wav`) → `SW_DesertArrival`, once, from the portal-travel scene (`DesertArrival.cpp`) to its end.
+- `Desert.wav` (158.0 s; supplied as `desert.wav`) → `SW_Desert`, looping, the desert after the arrival's track.
+- `Desert_Trio.wav` (103.2 s; supplied as `desert_trio.wav`) → `SW_DesertTrio`, looping, for the final trio encounter (arena not built yet).

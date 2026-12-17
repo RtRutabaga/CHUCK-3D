@@ -2417,12 +2417,13 @@ void ADockNPC::EntityDelta(TArray<FQuat>& Delta) const
     // (2026-12-16) the cabin Entities' acting: the nod from the chest up (most in the head), turned toward whoever he talks to,
     // leaning in; bent forward and the head down into his hands; leaning back with the head up at a vision
     const FEntityAct& E = EntityAct;
-    if (E.Nod == 0.f && E.Turn == 0.f && E.Lean == 0.f && E.Despair == 0.f && E.Vision == 0.f && E.Talk == 0.f) return;
-    const float Bend = 9.f * E.Lean + 22.f * E.Despair - 9.f * E.Vision;
+    if (E.Nod == 0.f && E.Turn == 0.f && E.Lean == 0.f && E.Despair == 0.f && E.Vision == 0.f && E.Talk == 0.f && SeatRecline == 0.f) return;
+    const float Back = SeatRecline * (1.f - .6f * E.Lean - .8f * E.Despair);   // (leaning in or bent over, he comes forward off the backrest)
+    const float Bend = 9.f * E.Lean + 22.f * E.Despair - 9.f * E.Vision - Back;
     Delta[Spine2] = Pitch(.45f * Bend) * Yaw(.2f * E.Turn) * Delta[Spine2];
     Delta[Chest] = Pitch(.55f * Bend + .15f * E.Nod) * Yaw(.25f * E.Turn) * Delta[Chest];
-    Delta[Neck] = Yaw(.25f * E.Turn) * Pitch(.35f * E.Nod + 12.f * E.Despair - 8.f * E.Vision) * Delta[Neck];
-    Delta[Head] = Yaw(.3f * E.Turn) * Pitch(.5f * E.Nod + 16.f * E.Despair - 12.f * E.Vision) * Delta[Head];
+    Delta[Neck] = Yaw(.25f * E.Turn) * Pitch(.35f * E.Nod + 12.f * E.Despair - 8.f * E.Vision + .45f * Back) * Delta[Neck];
+    Delta[Head] = Yaw(.3f * E.Turn) * Pitch(.5f * E.Nod + 16.f * E.Despair - 12.f * E.Vision + .4f * Back) * Delta[Head];
 }
 
 float ADockNPC::GetThighLength() const
