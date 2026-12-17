@@ -3,6 +3,7 @@
 #include "ChultTempleInterior.h"
 #include "PhlegethosSetting.h"
 #include "PhlegethosCreatures.h"
+#include "DesertSetting.h"
 #include "Components/PointLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/CapsuleComponent.h"
@@ -163,13 +164,13 @@ void ATempleSnake::Sound(const TArray<USoundBase*>& Set, float Volume)
 {
     if (!Set.Num()) return;
     // Heard only by a rat inside the temple with it (user 2026-11-12: heard from the skull path).
-    if (!Post.bFire && !ChultTempleSoundAudible(GetWorld(), HeadPos)) return;
+    if (!Post.bFire && !Post.bDesert && !ChultTempleSoundAudible(GetWorld(), HeadPos)) return;
     UGameplayStatics::PlaySoundAtLocation(this, Set[Random.RandRange(0, Set.Num() - 1)], HeadPos + FVector(0, 0, 5), Volume, Random.FRandRange(.92f, 1.08f), 0.f, Attenuation);
     ++SoundsPlayed;
 }
 
-FVector ATempleSnake::FrameOf(const FVector& World) const { return Post.bFire ? PhlegLocal(World) : ChultTempleInteriorFrameOf(World); }
-FVector ATempleSnake::WorldOf(const FVector& Frame) const { return Post.bFire ? PhlegWorld(Frame) : ChultTempleInteriorWorldOf(Frame); }
+FVector ATempleSnake::FrameOf(const FVector& World) const { return Post.bDesert ? DesertLocal(World) : Post.bFire ? PhlegLocal(World) : ChultTempleInteriorFrameOf(World); }
+FVector ATempleSnake::WorldOf(const FVector& Frame) const { return Post.bDesert ? DesertWorld(Frame) : Post.bFire ? PhlegWorld(Frame) : ChultTempleInteriorWorldOf(Frame); }
 
 float ATempleSnake::FloorAt(const FVector& World, float Fallback) const
 {
@@ -230,11 +231,11 @@ void ATempleSnake::Coil()
 void ATempleSnake::Advance(const FVector& Delta)
 {
     HeadPos += FVector(Delta.X, Delta.Y, 0);
-    if (Post.bFire) { const float Z = FloorAt(HeadPos, static_cast<float>(HeadPos.Z)); if (Z > -1e5f) HeadPos.Z = Z; }
+    if (Post.bFire || Post.bDesert) { const float Z = FloorAt(HeadPos, static_cast<float>(HeadPos.Z)); if (Z > -1e5f) HeadPos.Z = Z; }
     while (FVector::Dist2D(HeadPos, Trail[0]) >= Spacing)
     {
         FVector P = Trail[0] + (HeadPos - Trail[0]).GetSafeNormal2D() * Spacing;
-        if (Post.bFire) { const float Z = FloorAt(P, static_cast<float>(HeadPos.Z)); P.Z = Z > -1e5f ? Z : HeadPos.Z; }
+        if (Post.bFire || Post.bDesert) { const float Z = FloorAt(P, static_cast<float>(HeadPos.Z)); P.Z = Z > -1e5f ? Z : HeadPos.Z; }
         Trail.Insert(P, 0);
     }
     const int32 Keep = FMath::CeilToInt((Length + 30.f) / Spacing);
@@ -365,7 +366,7 @@ void ATempleSnake::Pose()
 bool ATempleSnake::Blocked(const FVector& From, const FVector& To) const
 {
     if (!InLeash(To)) return true;
-    if (Post.bFire)
+    if (Post.bFire || Post.bDesert)
     {
         // Not over a drop, up a boulder or out onto the lava: the floor ahead within a hand of where its head is.
         const float Z = FloorAt(To, static_cast<float>(HeadPos.Z));
@@ -459,6 +460,7 @@ void ATempleSnake::Tick(float DeltaSeconds)
         }
         GroundZ = static_cast<float>(HeadPos.Z);
     }
+    if (Post.bDesert) GroundZ = static_cast<float>(HeadPos.Z);
     if (State == EState::Dead)
     {
         DeathT += DeltaSeconds;

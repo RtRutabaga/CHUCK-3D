@@ -21,7 +21,7 @@ TILE = 225.
 # stage: map, the 3D X of its west edge (column 0), the 3D Y of its entry rows' middle
 STAGES = {
     'E1': ('desert_east_1.txt', 23200., 1800.),
-    'E2': ('desert_east_2.txt', 23200. + 67 * TILE, 1800.),   # (its west edge on E1's east edge; both stages' ways through at Y 1800)
+    'E2': ('desert_east_2.txt', 42300., 1800.),   # (40 m of rock east of E1's east edge, room for both rims; a gate canyon through it at Y 1800)
 }
 LETTER = {'V': 'T', '=': 'R', '≡': 'R', '⟁': 'D', 'ᛗ': 'J', 'ᚷ': 'G', 'ᚺ': 'S', 'ᛟ': 'F', 'ᛇ': 'H', 'ᛞ': 'P'}
 POINTS = {'Floor': '⌖', 'Wall': '⌗', 'Column': '⍏⍐', 'Fallen': '⍖⍗', 'Block': '⍓⍔', 'Scrub': '⍟', 'Grass': ',', 'Lane': '≡', 'Tree': '⍮', 'Bush': '⍯', 'Snake': '⌴'}

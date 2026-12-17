@@ -129,6 +129,7 @@ starfield beneath.
   - Jungle shoved into a dune field: trees growing from sand and a stream
     running out into the dunes.
   - Light parkour: fallen trunks, vines over scattered Astral scars.
+  *Built 12-17 evening:* 40 m east of E1 behind a rock band, joined by a 60 m gate canyon at Y 1800; checkpoint Desert Jungle Wedge.
 - **E3 — Feywild** [a Feywild mass filling the middle, redcaps]
   - Glow pools, mushrooms, Feywild growth over sand.
   - Sod islands lifted into the air on roots. The route hops across them,

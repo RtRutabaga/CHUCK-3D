@@ -132,16 +132,36 @@ namespace Desert
         const float Xa = E1X0 + .5f * Tile, Xb = E1X0 + (E1W - 1.5f) * Tile, Yb = E1Y0 - .5f * Tile, Ya = E1Y0 - (E1H - 1.5f) * Tile;
         return FMath::Min(FMath::Min(X - Xa, Xb - X), FMath::Min(Y - Ya, Yb - Y)) + 260.f * (Noise(X / 1700.f + 3.1f, Y / 1700.f) - .5f) * 2.f;
     }
-    /** How far (cm) a point is inside the road east's walkable ground (the bend and E1); below 0, outside. */
-    inline float EastWalk(float X, float Y)
+    /** (2026-12-17) E2's open ground, as E1In. */
+    inline float E2In(float X, float Y)
+    {
+        using namespace DesertEastData;
+        const float Xa = E2X0 + .5f * Tile, Xb = E2X0 + (E2W - 1.5f) * Tile, Yb = E2Y0 - .5f * Tile, Ya = E2Y0 - (E2H - 1.5f) * Tile;
+        return FMath::Min(FMath::Min(X - Xa, Xb - X), FMath::Min(Y - Ya, Yb - Y)) + 260.f * (Noise(X / 1700.f + 7.3f, Y / 1700.f + 1.1f) - .5f) * 2.f;
+    }
+    /** E2's walkable ground: the map, and the gap through the two stages' borders where E1's way out meets E2's way in (Y 1800). */
+    inline float E2Walk(float X, float Y)
+    {
+        if (X < 36500.f) return -1e9f;
+        static const FCapsule Gate{FVector2D(37300.f, 1800.f), FVector2D(43300.f, 1800.f), 560.f};   // (the gate canyon through the rock between them)
+        return FMath::Max(E2In(X, Y), CapsuleIn(Gate, FVector2D(X, Y)));
+    }
+    /** The bend and E1 alone (E1's rim was laid out against this, so it stays as it was). */
+    inline float EastWalkE1(float X, float Y)
     {
         if (X < 19000.f) return -1e9f;
         float Best = E1In(X, Y); const FVector2D P(X, Y);
         for (const FCapsule& C : EastWays()) Best = FMath::Max(Best, CapsuleIn(C, P));
         return Best;
     }
+    /** How far (cm) a point is inside the road east's walkable ground (the bend, E1, E2); below 0, outside. */
+    inline float EastWalk(float X, float Y) { return X < 19000.f ? -1e9f : FMath::Max(EastWalkE1(X, Y), E2Walk(X, Y)); }
     /** E1's tile at a point ('#' outside it): the mask's letters (DesertEastData.h). */
     char E1Tile(float X, float Y);
+    char E2Tile(float X, float Y);
+    /** (E2) how much of Chult's jungle is at a point (0..1, the map's jungle cells softened) and of its stream. */
+    float Jungle(float X, float Y);
+    float Stream(float X, float Y);
     /** The Astral tear's share of a point (0 sound ground, 1 open Astral); its ragged edge lies about .5. */
     float Tear(float X, float Y);
     /** E1's sand: low dunes on a floor that climbs gently east, the 2D game's dune cells heaped up. */
@@ -196,7 +216,7 @@ namespace Desert
         // talus: sand banked against the foot of the rock, highest at the face
         const float Out = RockOut(X, Y); if (Out < 2400.f) Z += 300.f * FMath::Square(1.f - FMath::Max(Out, 0.f) / 2400.f) * (1.f - Slot(X, Y) * .8f);
         // (slice 3) the tear: the sand breaks off and drops away into the Astral
-        if (X > 26000.f && X < 36000.f) { const float T = Tear(X, Y); if (T > .3f) Z -= 120.f * FMath::SmoothStep(.35f, .6f, T) + 2000.f * FMath::SmoothStep(.6f, .8f, T); }   // (the brink rounded; past .6 no sand is built)
+        if (X > 26000.f && X < 60000.f) { const float T = Tear(X, Y); if (T > .3f) Z -= 120.f * FMath::SmoothStep(.35f, .6f, T) + 2000.f * FMath::SmoothStep(.6f, .8f, T); }   // (the brink rounded; past .6 no sand is built)
         return Z;
     }
 
@@ -237,6 +257,7 @@ namespace Desert
             {TEXT("DesertSouth"), TEXT("Desert South Pan"), FVector2D(0.f, -9200.f), -90.f},
             {TEXT("DesertEast"), TEXT("Desert Slot Canyon"), FVector2D(9000.f, 300.f), 0.f},
             {TEXT("DesertE1"), TEXT("Desert First Tear"), FVector2D(24400.f, 1850.f), 0.f},   // (slice 3)
+            {TEXT("DesertE2"), TEXT("Desert Jungle Wedge"), FVector2D(43000.f, 1800.f), 0.f},   // (2026-12-17, E2)
         };
         return All;
     }

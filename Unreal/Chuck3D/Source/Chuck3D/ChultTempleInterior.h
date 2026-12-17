@@ -82,6 +82,9 @@ struct FTempleSnakePost
     // A Phlegethos fire snake (2026-11-16, PhlegethosCreatures.cpp): Leash is in the stage's frame (PhlegLocal), the
     // body follows the ground under it, and it burns.
     bool bFire = false;
+    // (2026-12-17) a Chult snake in the Collided Desert's jungle wedge (E2): Leash in the desert's frame (DesertLocal), the body
+    // following the ground under it, heard anywhere.
+    bool bDesert = false;
 };
 void ChultTempleSnakePosts(TArray<FTempleSnakePost>& Out);
 // Frame (S,T) rectangles of the chamber's piers, idol plinths and brazier (the snakes steer round them).

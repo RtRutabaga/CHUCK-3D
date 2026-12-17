@@ -67,3 +67,5 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
   keep the east rim tall, rerun the audit), then the Chult wedge from the Chult kit (ChultCanopy trees, the stream, snakes), the road
   debris, the scattered Astral scars (Tear() per stage), test phase 7 and stills.
 - 06:10-14:10: the E1 package verified (72 steps, none retried) and promoted as DesertE1; candidate removed. Next: E2 as above.
+
+- 12-17 evening: E2 built (jungle wedge, 40 m east of E1 behind a rock band, 60 m gate canyon at Y 1800); editor test failures=0, audit 0. Next: E3, then package.

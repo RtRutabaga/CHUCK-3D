@@ -37,6 +37,7 @@
 #include "FeyAscension.h"
 #include "CityThrow.h"
 #include "DesertArrival.h"
+#include "DesertLayout.h"
 #include "CitySetting.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Animation/AnimSequence.h"
@@ -4495,7 +4496,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
             FallToDeath();
         }
     }
-    else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !InCitySewer(GetActorLocation()) && !InCityManhole(GetActorLocation(), true) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation()) && !(InDesert(GetActorLocation()) && GetActorLocation().Z > -1500.f)) FallToDeath();   // (the desert: its cove and oasis pool lie under -1 m)
+    else if (GetActorLocation().Z < -100 && !IsWithinDockSewer(GetActorLocation()) && !InCitySewer(GetActorLocation()) && !InCityManhole(GetActorLocation(), true) && !IsWithinDockPantry(GetActorLocation()) && !InChultTempleSanctum(GetActorLocation()) && !InChultTempleRubble(GetActorLocation()) && !(InDesert(GetActorLocation()) && GetActorLocation().Z > -1500.f && !(GetActorLocation().Z < -700.f && Desert::Tear(DesertLocal(GetActorLocation()).X, DesertLocal(GetActorLocation()).Y) > .5f))) FallToDeath();   /* (12-17: or 7 m down in a tear or scar) */   // (the desert: its cove and oasis pool lie under -1 m)
     // Into the city sewer's water (2026-12-09, CITY.md: a fall hazard, no swimming): an Astral death.
     else if (CitySewerWaterSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
     // Into one of the day city's floating Astral blocks (2026-12-14, the user: fall hazards): an Astral death.

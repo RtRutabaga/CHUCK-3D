@@ -2,6 +2,22 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 17 (evening) — Collided Desert slice 3, E2: the jungle wedge (Claude)
+
+- Source: on 483dd091. Contract: unchanged (rig, spots list gains `DesertE2` "Desert Jungle Wedge").
+- E2 = the 2D game's desert_east_2 (data in `Tools/make_desert_east_data.py` -> `DesertEastData.h`, E2X0 42300): a wedge of Chult
+  jungle floor (M_FallGround) with 66 Chult trees (trunk collision), ~1040 ferns/elephant ears/shrubs, a stream (M_ChultStream), 8 Chult
+  snakes (ATempleSnake `bDesert`, desert frame, leashed), city road slabs heaved from its west edge, small Astral scars (`BuildTorn`,
+  extracted from E1, crust reach 120 so they stay open), ruins, scrub; its own rim (seed 20261218, raised to the far east), fill and
+  outcrops. E1's rim is unchanged (scan uses `EastWalkE1`); E1 mesas on E2's ground or the 60 m gate canyon are gone.
+- Sand chunks 12 -> 15 east. Falling more than 7 m into any desert tear/scar is a fall to death (`ChuckCharacter.cpp`).
+- Validation: editor desert test `Local/desert-test-e2d.log` failures=0, sightline audit seen=0, e2_built=1 (torn 194, trees 66,
+  snakes 8, stream 875), e2_cross=1 (walk E1 bank -> gate -> E2 east end), scar_fall=1 (back at E2's checkpoint). Earlier E1 checks
+  still pass. Stills `Saved/Screenshots/WindowsEditor/Desert/70*-77*`. Verify-Package desert pattern extended. Not packaged; the
+  launcher is still DesertE1 (stale for the music/arrival/E2 rounds).
+- Flaws: road slabs read thin and dark from afar; the scar view is flat sand with a far crack; ruins are boxy; the stream's edges are
+  hard. Next: E3 (the Feywild mass, redcaps, sod islands, mushroom bounce), then package and promote.
+
 ## December 17 (afternoon) — desert music, the portal arrival scene, the Entities' beards and couch sitting (Claude)
 
 - **Asked:** the user: remove the beards from the cap Entity and the couch Entity (not the hooded long-beard one), their legs natural on

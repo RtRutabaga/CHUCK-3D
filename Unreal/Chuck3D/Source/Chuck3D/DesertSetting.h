@@ -61,6 +61,14 @@ public:
     int32 GetE1Columns() const { return E1Columns; }
     int32 GetE1Bushes() const { return E1Bushes; }
     int32 GetGoneMesas() const;
+    // (2026-12-17, E2) the jungle wedge
+    int32 GetE2Torn() const { return E2Torn; }
+    int32 GetE2Trees() const { return E2Trees; }
+    int32 GetE2Ferns() const { return E2Ferns; }
+    int32 GetE2Snakes() const { return E2Snakes; }
+    int32 GetE2Debris() const { return E2Debris; }
+    int32 GetE2Walls() const { return E2Walls; }
+    int32 GetE2Stream() const { return E2StreamCells; }
     /** Rain streaks drawn last frame, and how many drops were outside the slab's box (should be none). */
     int32 GetRainShown() const { return RainShown; }
     int32 GetRainOutside() const { return RainOutside; }
@@ -88,13 +96,17 @@ private:
     void BuildOasis();
     void BuildRuinHouse();
     void BuildEast1();
+    void BuildEast2();
+    void BuildTorn(float X0, float X1, float Y0, float Y1, const TCHAR* Name, float Reach = 1e9f);   // (12-17) torn edges and the Astral under a stretch of the road east
     void TickEastRain(float Dt);
     FVector RainBoxPoint(FRandomStream& R, bool bAnywhere) const;
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rain;
     UPROPERTY() TObjectPtr<UAudioComponent> RainSound;
     TArray<FVector> Drops;
+    int32 E2Torn = 0, E2Trees = 0, E2Ferns = 0, E2Snakes = 0, E2Debris = 0, E2Walls = 0, E2StreamCells = 0;
     int32 TornEdges = 0, SlabPieces = 0, SlabLamps = 0, E1Cars = 0, E1Walls = 0, E1Columns = 0, E1Bushes = 0, RainShown = 0, RainOutside = 0;
     UPROPERTY() TArray<TObjectPtr<AActor>> Life;
+    UPROPERTY() TArray<TObjectPtr<AActor>> E2SnakeActors;   // (E2: kept apart from Life, which the menu respawns)
     int32 Tents = 0, Racks = 0, Drums = 0, Fires = 0, Palms = 0, Reeds = 0, PoolTris = 0, WallPiers = 0, Flags = 0, Pillars = 0, Scrubs = 0, Acacias = 0;
     int32 Orcs = 0, Skeletons = 0, Sacks = 0, CigGrass = 0, Chests = 0;
 

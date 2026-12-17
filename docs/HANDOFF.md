@@ -9,6 +9,9 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 - **Desert music and arrival (December 17 afternoon, Claude):** the user's arrival, desert and trio tracks imported; through the
   portal a ~10 s scene (a vortex of light, then out of the desert sky onto the dune) to the arrival track, which plays on before the
   desert track loops; two Entities' beards removed and the couch sitters lean back. Editor cabin test 0 failures; not packaged.
+- **Collided Desert E2 (December 17 evening, Claude):** the jungle wedge 40 m east of E1 through a gate canyon: Chult floor, trees,
+  ferns, a stream, 8 snakes, road slabs, small scars (fall = death, back at "Desert Jungle Wedge"). Editor test 0 failures, audit 0;
+  not packaged (launcher still DesertE1). See agent-handoffs/CLAUDE.md.
 - **Collided Desert E1 (December 17 morning, Claude):** past a blind bend after the slot canyon, the first tear: an Astral tear with torn
   earth edges, the two-piece road slab over it (lamps, hydrant, parked car, rain on it only), ruins and scrub; checkpoint "Desert First
   Tear". Editor desert test 0 failures; package verified (72 steps) and promoted as DesertE1. See agent-handoffs/CLAUDE.md.
