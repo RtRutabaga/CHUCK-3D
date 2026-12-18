@@ -13,8 +13,11 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - Sand chunks 12 -> 15 east. Falling more than 7 m into any desert tear/scar is a fall to death (`ChuckCharacter.cpp`).
 - Validation: editor desert test `Local/desert-test-e2d.log` failures=0, sightline audit seen=0, e2_built=1 (torn 194, trees 66,
   snakes 8, stream 875), e2_cross=1 (walk E1 bank -> gate -> E2 east end), scar_fall=1 (back at E2's checkpoint). Earlier E1 checks
-  still pass. Stills `Saved/Screenshots/WindowsEditor/Desert/70*-77*`. Verify-Package desert pattern extended. Not packaged; the
-  launcher is still DesertE1 (stale for the music/arrival/E2 rounds).
+  still pass. Stills `Saved/Screenshots/WindowsEditor/Desert/70*-77*`. Verify-Package desert pattern extended.
+- Package: the first run failed only smoke's music-duck check (it counted 28 tracks; now 30 with the two desert tracks, 70928ff).
+  Rebuilt: `Local/verify-package-20261217-185822.log` VERIFIED_ALL, 72 steps, cityAwning passed on its retry. Promoted as DesertE2
+  (`CHUCK_PROMOTED DesertE2 previous=Windows-Previous-20261217-DesertE2 kept=2`, DesertAreas pruned); candidate removed. The
+  launcher now has the desert music, the arrival scene, the couch changes and E2.
 - Flaws: road slabs read thin and dark from afar; the scar view is flat sand with a far crack; ruins are boxy; the stream's edges are
   hard. Next: E3 (the Feywild mass, redcaps, sod islands, mushroom bounce), then package and promote.
 
