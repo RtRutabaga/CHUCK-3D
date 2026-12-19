@@ -157,11 +157,11 @@ public:
     // cannot be scratched, and it gives him up at the edge of its ground.
     bool IsLemure() const { return Post.Kind == 1; }
     bool IsFiend() const { return Post.Kind == 2; }
-    bool IsRedcap() const { return Post.Kind == 3; }   // (2026-11-22, the Feywild: FeyLife.cpp)
+    bool IsRedcap() const { return Post.Kind == 3 || Post.Kind == 6; }   // (2026-11-22, the Feywild: FeyLife.cpp; 12-19: Kind 6 one in the desert's Feywild mass, E3)
     // (2026-12-16, the Collided Desert: DesertAreas.cpp) Kind 4 an orc (its own body), Kind 5 a skeleton of the desert's ruins (the
     // temple's own body, in the desert's light and frame).
     bool IsOrc() const { return Post.Kind == 4; }
-    bool IsDesert() const { return Post.Kind == 4 || Post.Kind == 5; }
+    bool IsDesert() const { return Post.Kind == 4 || Post.Kind == 5 || Post.Kind == 6; }
     float KindScale() const { return IsFiend() ? FiendScale : IsLemure() ? LemureScale : IsRedcap() ? RedcapScale : IsOrc() ? OrcScale : 1.f; }
     float HalfHeightNow() const { return HalfHeight * KindScale(); }
     float RadiusNow() const { return Radius * KindScale(); }

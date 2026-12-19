@@ -117,7 +117,7 @@ ATempleSkeleton* ATempleSkeleton::SpawnAt(UWorld* World, const FTempleSkeletonPo
     if (!World) return nullptr;
     FActorSpawnParameters Params; Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
     Params.bDeferConstruction = true;
-    const float Hh = HalfHeight * (InPost.Kind == 2 ? FiendScale : InPost.Kind == 1 ? LemureScale : InPost.Kind == 3 ? RedcapScale : InPost.Kind == 4 ? OrcScale : 1.f);
+    const float Hh = HalfHeight * (InPost.Kind == 2 ? FiendScale : InPost.Kind == 1 ? LemureScale : (InPost.Kind == 3 || InPost.Kind == 6) ? RedcapScale : InPost.Kind == 4 ? OrcScale : 1.f);
     auto* S = World->SpawnActor<ATempleSkeleton>(InPost.Feet + FVector(0, 0, Hh + 2), FRotator(0, InPost.Yaw, 0), Params);
     if (!S) return nullptr;
     S->Post = InPost;

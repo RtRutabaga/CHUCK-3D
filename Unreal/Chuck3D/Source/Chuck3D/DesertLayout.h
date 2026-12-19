@@ -154,11 +154,43 @@ namespace Desert
         for (const FCapsule& C : EastWays()) Best = FMath::Max(Best, CapsuleIn(C, P));
         return Best;
     }
-    /** How far (cm) a point is inside the road east's walkable ground (the bend, E1, E2); below 0, outside. */
-    inline float EastWalk(float X, float Y) { return X < 19000.f ? -1e9f : FMath::Max(EastWalkE1(X, Y), E2Walk(X, Y)); }
+    /** The bend, E1 and E2 alone (E2's rim was laid out against this, so it stays as it was). */
+    inline float EastWalkE2(float X, float Y) { return X < 19000.f ? -1e9f : FMath::Max(EastWalkE1(X, Y), E2Walk(X, Y)); }
+    /** (2026-12-19) E3's open ground, as E1In. */
+    inline float E3In(float X, float Y)
+    {
+        using namespace DesertEastData;
+        const float Xa = E3X0 + .5f * Tile, Xb = E3X0 + (E3W - 1.5f) * Tile, Yb = E3Y0 - .5f * Tile, Ya = E3Y0 - (E3H - 1.5f) * Tile;
+        return FMath::Min(FMath::Min(X - Xa, Xb - X), FMath::Min(Y - Ya, Yb - Y)) + 260.f * (Noise(X / 1700.f + 11.7f, Y / 1700.f + 4.4f) - .5f) * 2.f;
+    }
+    /** E3's walkable ground: the map, and the gate canyon through the rock between E2's way out and E3's way in (Y 1800). */
+    inline float E3Walk(float X, float Y)
+    {
+        if (X < 56500.f) return -1e9f;
+        static const FCapsule Gate{FVector2D(57300.f, 1800.f), FVector2D(63300.f, 1800.f), 560.f};
+        return FMath::Max(E3In(X, Y), CapsuleIn(Gate, FVector2D(X, Y)));
+    }
+    /** How far (cm) a point is inside the road east's walkable ground (the bend, E1, E2, E3); below 0, outside. */
+    inline float EastWalk(float X, float Y) { return X < 19000.f ? -1e9f : FMath::Max(EastWalkE2(X, Y), E3Walk(X, Y)); }
+    /** (E3) the rift torn through the Feywild mass from rim to rim, crossed by sod islands and a butte (DesertEast.cpp): its middle
+     * line's X at a Y, and its half width (cm); at the crossing (Y 1800) both are fixed, so the hops are what they were built for. */
+    constexpr float RiftY = 1800.f, RiftX0 = 74675.f, RiftHalfW = 860.f, RiftHalfE = 720.f;
+    inline float RiftCalm(float Y) { return FMath::SmoothStep(500.f, 1500.f, FMath::Abs(Y - RiftY)); }
+    inline float RiftX(float Y) { return RiftX0 + RiftCalm(Y) * 250.f * (Noise(Y / 2600.f + 3.3f, 1.7f) - .5f) * 2.f; }
+    /** How far inside the rift a point is (cm; below 0 outside), the west and east half widths apart. */
+    inline float RiftIn(float X, float Y)
+    {
+        const float K = RiftCalm(Y), D = X - RiftX(Y);
+        const float W = (D < 0.f ? RiftHalfW : RiftHalfE) + K * 120.f * (Noise(Y / 900.f + 8.1f, X / 4000.f) - .5f) * 2.f;
+        return W - FMath::Abs(D);
+    }
     /** E1's tile at a point ('#' outside it): the mask's letters (DesertEastData.h). */
     char E1Tile(float X, float Y);
     char E2Tile(float X, float Y);
+    char E3Tile(float X, float Y);
+    /** (E3) how much of the Feywild's mass is at a point (0..1), and of its glow pools. */
+    float Fey(float X, float Y);
+    float GlowPool(float X, float Y);
     /** (E2) how much of Chult's jungle is at a point (0..1, the map's jungle cells softened) and of its stream. */
     float Jungle(float X, float Y);
     float Stream(float X, float Y);
@@ -216,7 +248,7 @@ namespace Desert
         // talus: sand banked against the foot of the rock, highest at the face
         const float Out = RockOut(X, Y); if (Out < 2400.f) Z += 300.f * FMath::Square(1.f - FMath::Max(Out, 0.f) / 2400.f) * (1.f - Slot(X, Y) * .8f);
         // (slice 3) the tear: the sand breaks off and drops away into the Astral
-        if (X > 26000.f && X < 60000.f) { const float T = Tear(X, Y); if (T > .3f) Z -= 120.f * FMath::SmoothStep(.35f, .6f, T) + 2000.f * FMath::SmoothStep(.6f, .8f, T); }   // (the brink rounded; past .6 no sand is built)
+        if (X > 26000.f && X < 82000.f) { const float T = Tear(X, Y); if (T > .3f) { const float Lip = (X > 72500.f && X < 77000.f) ? FMath::Lerp(.12f, 1.f, RiftCalm(Y)) : 1.f; /* (12-19: at E3's crossing the banks' brinks are crisp, to jump from) */ Z -= 120.f * Lip * FMath::SmoothStep(.35f, .6f, T) + 2000.f * FMath::SmoothStep(.6f, .8f, T); } }   // (the brink rounded; past .6 no sand is built)
         return Z;
     }
 
@@ -258,6 +290,9 @@ namespace Desert
             {TEXT("DesertEast"), TEXT("Desert Slot Canyon"), FVector2D(9000.f, 300.f), 0.f},
             {TEXT("DesertE1"), TEXT("Desert First Tear"), FVector2D(24400.f, 1850.f), 0.f},   // (slice 3)
             {TEXT("DesertE2"), TEXT("Desert Jungle Wedge"), FVector2D(43000.f, 1800.f), 0.f},   // (2026-12-17, E2)
+            {TEXT("DesertE3"), TEXT("Desert Feywild Mass"), FVector2D(63200.f, 1800.f), 0.f},   // (2026-12-19, E3)
+            {TEXT("DesertE3Rift"), TEXT("Desert Feywild Rift"), FVector2D(73300.f, 1800.f), 0.f},   // (E3: the rift's west bank)
+            {TEXT("DesertE3East"), TEXT("Desert Feywild East"), FVector2D(77300.f, 1800.f), 0.f},   // (E3: past the rift; far enough east that a fall from the cap or the butte comes back west of it)
         };
         return All;
     }

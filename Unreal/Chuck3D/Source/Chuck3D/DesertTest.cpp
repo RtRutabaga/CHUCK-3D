@@ -2,6 +2,8 @@
 // cabin's portal and comes down the arrival dune's slipface; the sightline audit (nothing of the collision to be seen from anywhere he
 // can stand in the opening desert); a walk from the hub out to each of the four ways; stills of the place in its late light.
 #include "DesertSetting.h"
+#include "EngineUtils.h"
+#include "TempleSkeleton.h"
 #include "DesertSand.h"
 #include "DesertLayout.h"
 #include "ChuckCharacter.h"
@@ -308,6 +310,102 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (T < 9.) return;
                 const bool bBack = Chuck->GetCharacterMovement()->IsMovingOnGround() && L.Z > 0.f && Desert::EastWalk(L.X, L.Y) > 0.f && FVector2D::Distance(FVector2D(L), FVector2D(43000.f, 1800.f)) < 1500.f;
                 W->Failures += !bBack; W->Areas += FString::Printf(TEXT(" scar_fall=%d"), bBack); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E2 scar_fall=%d at=%s tear=%.2f"), bBack, *L.ToCompactString(), Desert::Tear(54450.f, -560.f));
+                Next(8); return;
+            }
+            return;
+        }
+        if (W->Phase == 8)   // (2026-12-19) E3, the Feywild mass: what was built; from E2's east end through the gate to the rift; over the
+        {                    // sod islands, off the cap onto the butte, down to the far bank; a fall into the rift brings him back at its west bank
+            if (!D) { ++W->Failures; Next(3); return; }
+            const auto& Hops = D->GetE3Hops();
+            auto Halt = [&]() { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); Chuck->SetTestJumpHeld(false); };
+            auto Fail = [&](const TCHAR* What) { ++W->Failures; W->Areas += FString::Printf(TEXT(" e3_cross=0 %s=1 hop=%d"), What, W->Leg); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E3 %s at=%s hop=%d gait=%s"), What, *L.ToCompactString(), W->Leg, Chuck->GetGaitName()); Halt(); W->Step = 6; W->At = Now; };
+            const float Feet = L.Z - 34.65f; const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround();
+            if (W->Step == 0)
+            {
+                if (T < .3) return;
+                const bool bOk = D->GetE3Torn() > 100 && D->GetE3Trees() > 25 && D->GetE3Plants() > 300 && D->GetE3Caps() > 60 && D->GetE3Pools() >= 15 && D->GetE3Islands() == 4 && D->GetE3Redcaps() == 6 && D->GetE3Walls() > 10 && D->GetE3Pollen() == 5 && D->GetE3CapR() > 0.f && !D->GetMissing();
+                W->Failures += !bOk;
+                W->Areas += FString::Printf(TEXT(" e3_built=%d e3_torn=%d e3_trees=%d plants=%d caps=%d pools=%d islands=%d redcaps=%d e3_walls=%d pollen=%d"), bOk, D->GetE3Torn(), D->GetE3Trees(), D->GetE3Plants(), D->GetE3Caps(), D->GetE3Pools(), D->GetE3Islands(), D->GetE3Redcaps(), D->GetE3Walls(), D->GetE3Pollen());
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E3 built=%d%s"), bOk, *W->Areas);
+                Stand(FVector2D(57700.f, 1800.f), 0.f, -4.f); W->Step = 1; W->Leg = 0; W->Stuck = Now; W->Best = 1e9f; W->At = Now; return;
+            }
+            if (W->Step == 1)   // the walk in: the gate canyon, the ruins' way, the turf, to the rift's west brink
+            {
+                const float Xw = Desert::RiftX0 - Desert::RiftHalfW;
+                const FVector2D Way[] = {FVector2D(60000.f, 1800.f), FVector2D(63300.f, 1800.f), FVector2D(66000.f, 1800.f), FVector2D(69000.f, 1800.f), FVector2D(72000.f, 1800.f), FVector2D(Xw - 260.f, Desert::RiftY)};
+                if (T < .5) return;
+                if (L.Z < -600.f) { Fail(TEXT("fell_walk")); return; }
+                if (W->Leg >= UE_ARRAY_COUNT(Way)) { Halt(); Shot(TEXT("80a_E3Brink")); W->Step = 2; W->Leg = 0; W->Pick = nullptr; W->Stuck = Now; W->At = Now; W->bShot = false; return; }
+                const FVector2D To = Way[W->Leg] - FVector2D(L);
+                if (To.Size() < (W->Leg + 1 == UE_ARRAY_COUNT(Way) ? 60.f : 200.f)) { ++W->Leg; W->Stuck = Now; W->Best = 1e9f; if (W->Leg == 2) Shot(TEXT("80_E3Gate")); return; }
+                if (To.Size() < W->Best - 100.f) { W->Best = To.Size(); W->Stuck = Now; }
+                if (W->Frames % 50 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E3 trace at=%s way=%d speed=%.0f"), *L.ToCompactString(), W->Leg, Chuck->GetCharacterMovement()->Velocity.Size2D());
+                Chuck->SetRunHeld(W->Leg + 1 < UE_ARRAY_COUNT(Way)); Chuck->SetTestHoldWorld(FVector(To.GetSafeNormal(), 0.f));
+                if (Now - W->Stuck > 30.) Fail(TEXT("stuck_walk"));
+                return;
+            }
+            if (W->Step == 2)   // the hops: run at the next island, leap 25 cm short of the edge he is on; settle on it, then the next
+            {
+                if (T < .6) return;
+                const float Z0 = Hops.Num() ? Hops[0].At.Z - 5.f : 0.f;
+                if (Feet < Z0 - 250.f) { Fail(TEXT("fell_hop")); return; }
+                if (W->Leg >= Hops.Num()) { Halt(); W->Areas += FString::Printf(TEXT(" e3_hops=%d"), Hops.Num()); Shot(TEXT("81_E3Islands")); W->Step = 3; W->At = Now; W->bShot = false; return; }
+                const ADesertSetting::FE3Hop& H = Hops[W->Leg]; const FVector2D To = FVector2D(H.At) - FVector2D(L);
+                if (bGround && To.Size() < H.R - 15.f && FMath::Abs(Feet - H.At.Z) < 20.f) { ++W->Leg; W->bShot = false; W->Stuck = Now; Halt(); W->At = Now; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E3 landed hop=%d at=%s"), W->Leg, *L.ToCompactString()); return; }
+                if (T < .35) return;   // (a breath on each island)
+                Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(FVector(To.GetSafeNormal(), 0.f));
+                if (bGround && !W->bShot && To.Size() < H.R + 70.f + 25.f) { W->bShot = true; Chuck->JumpPressed(); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E3 jump hop=%d from=%s speed=%.0f"), W->Leg, *L.ToCompactString(), Chuck->GetCharacterMovement()->Velocity.Size2D()); }
+                if (W->bShot && bGround && To.Size() > H.R + 40.f && Now - W->At > 3.) W->bShot = false;   // (short of it, still on his island: again)
+                if (Now - W->Stuck > 20.) Fail(TEXT("stuck_hop"));
+                return;
+            }
+            if (W->Step == 3)   // the cap: off the last island's far edge onto it, the jump held; let the bounce carry him, steering at the butte as he comes down
+            {
+                const FVector Cap = D->GetE3Cap(), Bu = D->GetE3Butte();
+                if (Feet < Cap.Z - 350.f) { Fail(TEXT("fell_cap")); return; }
+                if (D->GetE3Bounces() == 0)
+                {
+                    Chuck->SetTestJumpHeld(true); Chuck->SetRunHeld(false); Chuck->SetTestHoldWorld(FVector((FVector2D(Cap) - FVector2D(L)).GetSafeNormal(), 0.f));
+                    if (Now - W->At > 12.) Fail(TEXT("no_bounce"));
+                    return;
+                }
+                if (!W->bShot) { W->bShot = true; Shot(TEXT("82_E3Bounce")); W->At = Now; }
+                const float Vz = Chuck->GetVelocity().Z, Off = FVector2D::Distance(FVector2D(L), FVector2D(Bu));
+                Chuck->SetTestHoldWorld(Vz < 0.f && FMath::Abs(L.X - Bu.X) > 40.f ? FVector(FMath::Sign(Bu.X - L.X), 0.f, 0.f) : FVector::ZeroVector);   // (over the top, steer back onto it)
+                if (bGround && Now - W->At > .3)
+                {
+                    const bool bOn = Feet > Bu.Z - 40.f && FMath::Abs(L.X - Bu.X) < 170.f && FMath::Abs(L.Y - Bu.Y) < 440.f;
+                    W->Areas += FString::Printf(TEXT(" e3_bounce=%d e3_butte=%d"), D->GetE3Bounces(), bOn ? 1 : 0); W->Failures += !bOn;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E3 down_from_bounce butte=%d at=%s butte_top=%s off=%.0f"), bOn ? 1 : 0, *L.ToCompactString(), *Bu.ToCompactString(), Off);
+                    Halt(); Shot(TEXT("83_E3Butte")); W->Step = 4; W->At = Now; return;
+                }
+                if (Now - W->At > 8.) Fail(TEXT("bounce_lost"));
+                return;
+            }
+            if (W->Step == 4)   // off the butte's east side down to the far bank, and on east a way
+            {
+                if (T < .5) return;
+                const FVector2D Goal(Desert::RiftX0 + 1500.f, Desert::RiftY); const FVector2D To = Goal - FVector2D(L);
+                if (Feet < D->GetE3Butte().Z - 900.f) { Fail(TEXT("fell_bank")); return; }
+                if (To.Size() < 150.f && bGround) { Halt(); W->Areas += TEXT(" e3_cross=1"); Shot(TEXT("84_E3FarBank")); W->Step = 5; W->At = Now; return; }
+                Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(FVector(To.GetSafeNormal(), 0.f));
+                if (Now - W->At > 20.) Fail(TEXT("stuck_bank"));
+                return;
+            }
+            if (W->Step == 5)   // the redcaps stand on their turf (none fallen through it)
+            {
+                int32 Ok = 0, All = 0;
+                for (TActorIterator<ATempleSkeleton> It(World); It; ++It) if (It->IsRedcap() && It->IsDesert()) { ++All; const FVector Q = DesertLocal(It->GetActorLocation()); Ok += FMath::Abs(Q.Z - It->HalfHeightNow() - Desert::SandZ(Q.X, Q.Y)) < 120.f; }
+                W->Areas += FString::Printf(TEXT(" redcaps_ground=%d/%d"), Ok, All); W->Failures += Ok < 6;
+                W->Step = 6; W->At = Now; return;
+            }
+            if (W->Step == 6) { Halt(); Chuck->ResetAtLocation(DesertWorld(FVector(Desert::RiftX0, 4200.f, (Hops.Num() ? Hops[0].At.Z : 700.f) + 250.f))); W->Step = 7; W->At = Now; return; }   // over the rift, north of the crossing
+            if (W->Step == 7)
+            {
+                if (T < 9.) return;
+                const bool bBack = bGround && L.Z > 0.f && Desert::EastWalk(L.X, L.Y) > 0.f && FVector2D::Distance(FVector2D(L), FVector2D(73300.f, 1800.f)) < 1500.f;
+                W->Failures += !bBack; W->Areas += FString::Printf(TEXT(" rift_fall=%d"), bBack); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E3 rift_fall=%d at=%s"), bBack, *L.ToCompactString());
                 Next(3); return;
             }
             return;
@@ -333,6 +431,10 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {TEXT("71_E2Jungle"), FVector2D(48525.f, 4500.f), 60.f, -2.f}, {TEXT("72_E2Stream"), FVector2D(49825.f, 3000.f), 70.f, -6.f}, {TEXT("73_E2Road"), FVector2D(47525.f, -1100.f), 180.f, -4.f},
                 {TEXT("74_E2Scar"), FVector2D(53225.f, -600.f), 0.f, -12.f}, {TEXT("75_E2Ruins"), FVector2D(51225.f, -2300.f), 0.f, -2.f}, {TEXT("76_E2Back"), FVector2D(57525.f, 1800.f), 180.f, -2.f},
                 {TEXT("77_E2Into"), FVector2D(42325.f, 1800.f), 15.f, 0.f},
+                // (2026-12-19) E3
+                {TEXT("85_E3Into"), FVector2D(62900.f, 1800.f), 10.f, -2.f}, {TEXT("86_E3Grove"), FVector2D(66500.f, 3900.f), 20.f, -4.f}, {TEXT("87_E3Pool"), FVector2D(69600.f, 2500.f), 40.f, -10.f},
+                {TEXT("88_E3Rift"), FVector2D(73500.f, 3600.f), -30.f, -14.f}, {TEXT("89_E3Islands"), FVector2D(73300.f, 2300.f), -20.f, -12.f}, {TEXT("89b_E3Back"), FVector2D(76900.f, 2200.f), 190.f, -6.f},
+                {TEXT("89c_E3South"), FVector2D(70000.f, -2500.f), 30.f, -4.f},
             };
             const int32 I = W->Step / 2; if (I >= UE_ARRAY_COUNT(Views)) { Quit(W->Areas); return; }
             if (W->Step % 2 == 0) { Stand(Views[I].At, Views[I].Yaw, Views[I].Pitch); W->Step++; W->At = Now; return; }

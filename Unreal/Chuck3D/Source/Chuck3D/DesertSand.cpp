@@ -140,6 +140,8 @@ UDecalComponent* ADesertSandFx::NewPrint()
 void ADesertSandFx::Step(const FVector& Paw, const FVector& Facing, float Speed)
 {
     ++Steps;
+    // (2026-12-19) on the Feywild's turf or Chult's jungle floor (E2, E3) a step raises no sand and leaves no print
+    { const FVector L = DesertLocal(Paw); if (Desert::Fey(L.X, L.Y) > .5f || Desert::Jungle(L.X, L.Y) > .5f) { ++TurfSteps; return; } }
     const float Run = FMath::Clamp((Speed - 80.f) / 200.f, 0.f, 1.f);
     const FVector Back = -Facing.GetSafeNormal2D();
     Puff(Paw, 3 + int32(7 * Run), 40.f + 70.f * Run, 1 + int32(Run > .4f), 22.f + 26.f * Run, Back * (30.f + 90.f * Run));

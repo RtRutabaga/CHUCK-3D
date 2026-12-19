@@ -7,6 +7,7 @@ points. The mask's letters:
   R  city road on the ground
   K  rock ('#' inside the map)        D  a dune ('⟁')        J  Chult jungle floor      G  Chult dense growth    S  a Chult stream
   F  Feywild ground                   H  Feywild growth       P  a Feywild glow pool     .  sand (and anything else walkable)
+(E3, 2026-12-19: its Feywild trees, shrubs, mushrooms, redcaps, pollen beds and dune cells as points too)
   #  the map's border (the stage's rim of rock)
 
 python Tools/make_desert_east_data.py
@@ -22,9 +23,11 @@ TILE = 225.
 STAGES = {
     'E1': ('desert_east_1.txt', 23200., 1800.),
     'E2': ('desert_east_2.txt', 42300., 1800.),   # (40 m of rock east of E1's east edge, room for both rims; a gate canyon through it at Y 1800)
+    'E3': ('desert_east_3.txt', 62300., 1800.),   # (2026-12-19: 40 m east of E2's east edge, as E2 from E1)
 }
 LETTER = {'V': 'T', '=': 'R', '≡': 'R', '⟁': 'D', 'ᛗ': 'J', 'ᚷ': 'G', 'ᚺ': 'S', 'ᛟ': 'F', 'ᛇ': 'H', 'ᛞ': 'P'}
-POINTS = {'Floor': '⌖', 'Wall': '⌗', 'Column': '⍏⍐', 'Fallen': '⍖⍗', 'Block': '⍓⍔', 'Scrub': '⍟', 'Grass': ',', 'Lane': '≡', 'Tree': '⍮', 'Bush': '⍯', 'Snake': '⌴'}
+POINTS = {'Floor': '⌖', 'Wall': '⌗', 'Column': '⍏⍐', 'Fallen': '⍖⍗', 'Block': '⍓⍔', 'Scrub': '⍟', 'Grass': ',', 'Lane': '≡', 'Tree': '⍮', 'Bush': '⍯', 'Snake': '⌴',
+          'FeyTree': '⍰', 'FeyShrub': '⍱', 'Mushroom': '⍲', 'Redcap': '⌺', 'Pollen': '☼', 'Dune': '⟁'}
 
 
 def load(name):

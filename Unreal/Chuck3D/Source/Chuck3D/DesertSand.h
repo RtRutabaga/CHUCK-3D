@@ -56,7 +56,7 @@ private:
     UPROPERTY() TObjectPtr<UAudioComponent> SlideSound;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> StepSounds;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PourSounds;
-    int32 NextPrint = 0, Steps = 0, PrintsMade = 0, Landings = 0, DustDrawn = 0, GrainsDrawn = 0, DriftDrawn = 0, Missing = 0, SlideSprays = 0;
+    int32 TurfSteps = 0, NextPrint = 0, Steps = 0, PrintsMade = 0, Landings = 0, DustDrawn = 0, GrainsDrawn = 0, DriftDrawn = 0, Missing = 0, SlideSprays = 0;
     float Gust = .5f, SlideVol = 0.f, DriftCarry = 0.f, SprayCarry = 0.f, RillCarry = 0.f, Clock = 0.f;
     bool bWasSliding = false;
     FRandomStream Rand;

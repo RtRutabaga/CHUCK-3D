@@ -69,3 +69,17 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
 - 06:10-14:10: the E1 package verified (72 steps, none retried) and promoted as DesertE1; candidate removed. Next: E2 as above.
 
 - 12-17 evening: E2 built (jungle wedge, 40 m east of E1 behind a rock band, 60 m gate canyon at Y 1800); editor test failures=0, audit 0. Next: E3, then package.
+
+## 2026-12-19 overnight: E3 (the Feywild mass)
+
+The user, going to bed: "continue working when you're able to". The look pass is promoted (DesertLookPass, f195c923).
+Plan, one step at a time, each committed:
+- [ ] 1. `Tools/make_desert_east_data.py`: add E3 (desert_east_3.txt, 76x56) east of E2 behind a rock band with a gate canyon,
+      points for its Feywild trees/shrubs/mushrooms/redcaps/pollen/ruins.
+- [ ] 2. `DesertLayout.h`: E3In/E3Walk, gate, EastWalk, E3Tile, Feywild amount; spot DesertE3 "Desert Feywild Mass".
+- [ ] 3. `DesertEast.cpp` BuildEast3: Feywild ground (M_FeyGround-like), growth, glow pools, grove trees, shrubs, mushrooms,
+      pollen (FeySpores), redcaps (skeleton Kind 3, desert frame, leashed), the map's Astral scars, ruins, dunes; the plan's
+      parkour: sod islands on roots over a scar, a mushroom bounce onto a mesa top. E2's east rim opened like E1's.
+- [ ] 4. `DesertTest.cpp` phase 8 (built, cross, islands, bounce, scar fall), stills 80-89; Verify desert pattern; audit 0.
+- [ ] 5. Docs, commit, push; package `Local/run-desert-e3-package.ps1`, verify, promote as DesertE3.
+If cut off: read the log lines below, rerun `Local/run-desert.ps1 test <tag>`, fix, continue the list.

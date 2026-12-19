@@ -93,6 +93,11 @@ namespace
     const FField& E2Jungle() { static const FField F = MakeField(E2Mask, E2W, E2H, E2X0, E2Y0, "JGS", 2); return F; }
     const FField& E2Stream() { static const FField F = MakeField(E2Mask, E2W, E2H, E2X0, E2Y0, "S", 1); return F; }
     const FField& E2Dunes() { static const FField F = MakeField(E2Mask, E2W, E2H, E2X0, E2Y0, "D", 1); return F; }
+    // (2026-12-19) E3's: its own small scars, the Feywild's mass (ground, growth, pools), its glow pools, its dune cells
+    const FField& E3Scars() { static const FField F = MakeField(E3Mask, E3W, E3H, E3X0, E3Y0, "T", 2); return F; }
+    const FField& E3Fey() { static const FField F = MakeField(E3Mask, E3W, E3H, E3X0, E3Y0, "FHP", 2); return F; }
+    const FField& E3Pools() { static const FField F = MakeField(E3Mask, E3W, E3H, E3X0, E3Y0, "P", 1); return F; }
+    const FField& E3Dunes() { static const FField F = MakeField(E3Mask, E3W, E3H, E3X0, E3Y0, "D", 1); return F; }
     // the slab: two pieces of road, each a frame whose origin is its top's west end at the middle of the road, X along it
     struct FPiece { FTransform X; float L = 0.f; };
     constexpr float SlabHalfW = 562.f;
@@ -130,6 +135,18 @@ namespace Desert
     }
     float Tear(float X, float Y)
     {
+        // (2026-12-19, E3) its own small scars, and the rift torn through the Feywild mass from rim to rim (DesertLayout.h RiftIn); at
+        // the crossing its edges are left unragged, so the sod islands' hops are the ones they were built for
+        if (X > E3X0 - 2.f * Tile)
+        {
+            const float V = E3Scars().At(X, Y);
+            const float Ts = V <= .05f ? 0.f : FMath::Clamp(V + .26f * (Noise(X / 200.f + 9.f, Y / 200.f) - .5f) + .12f * (Noise(X / 80.f, Y / 80.f + 5.f) - .5f), 0.f, 1.f);
+            const float Rin = RiftIn(X, Y); if (Rin < -400.f) return Ts;
+            const float Fr = (E3Y0 - Y) / Tile, Beyond = FMath::Max(-Fr, Fr - (E3H - 1.f)) * Tile, Fade = 1.f - FMath::SmoothStep(1500.f, 3000.f, Beyond);
+            const float K = RiftCalm(Y);
+            const float Rv = FMath::Clamp(.5f + Rin / 300.f + K * (.26f * (Noise(X / 200.f + 2.f, Y / 200.f + 7.f) - .5f) + .12f * (Noise(X / 80.f + 6.f, Y / 80.f) - .5f)), 0.f, 1.f) * Fade;
+            return FMath::Max(Ts, Rv);
+        }
         // (E2) its scattered scars: small tears, each its own ragged edge
         if (X > E2X0 - Tile) { const float V = E2Scars().At(X, Y); return V <= .05f ? 0.f : FMath::Clamp(V + .26f * (Noise(X / 200.f + 9.f, Y / 200.f) - .5f) + .12f * (Noise(X / 80.f, Y / 80.f + 5.f) - .5f), 0.f, 1.f); }
         const float Fc = (X - E1X0) / Tile, Fr = (E1Y0 - Y) / Tile;
@@ -149,10 +166,28 @@ namespace Desert
         const int32 C = FMath::RoundToInt((X - E2X0) / Tile), R = FMath::RoundToInt((E2Y0 - Y) / Tile);
         return (C < 0 || R < 0 || C >= E2W || R >= E2H) ? '#' : E2Mask[R][C];
     }
+    char E3Tile(float X, float Y)
+    {
+        const int32 C = FMath::RoundToInt((X - E3X0) / Tile), R = FMath::RoundToInt((E3Y0 - Y) / Tile);
+        return (C < 0 || R < 0 || C >= E3W || R >= E3H) ? '#' : E3Mask[R][C];
+    }
+    float Fey(float X, float Y) { return X > E3X0 - 2.f * Tile ? FMath::Clamp(E3Fey().At(X, Y) * 1.6f - .3f, 0.f, 1.f) : 0.f; }
+    float GlowPool(float X, float Y) { return X > E3X0 - 2.f * Tile ? E3Pools().At(X, Y) : 0.f; }
     float Jungle(float X, float Y) { return X > E2X0 - 2.f * Tile ? FMath::Clamp(E2Jungle().At(X, Y) * 1.6f - .3f, 0.f, 1.f) : 0.f; }
     float Stream(float X, float Y) { return X > E2X0 - 2.f * Tile ? E2Stream().At(X, Y) : 0.f; }
     float EastZ(float X, float Y)
     {
+        if (X > E3X0 - 3.f * Tile)
+        {
+            // (2026-12-19, E3) the same floor climbing on east, its low dunes flattened under the Feywild's mass (its ground a gentle
+            // rolling turf), the glow pools sunk into it, the map's dune cells heaped up. At the gate it is E2's floor exactly (every
+            // E3 field is 0 off its map).
+            const float Fy = Fey(X, Y), Gp = GlowPool(X, Y);
+            float Z = 380.f + (X - 21000.f) * .006f + (1.f - .8f * Fy) * (DuneTrain(X, Y, 2300.f, 150.f, 6.1f) + 140.f * (Fbm(X / 6000.f, Y / 6000.f) - .5f)) + 70.f * Fy * (Fbm(X / 1300.f + 3.f, Y / 1300.f) - .5f);
+            Z += 230.f * FMath::Min(E3Dunes().At(X, Y) * 1.6f, 1.6f);
+            Z -= 55.f * FMath::SmoothStep(.15f, .7f, Gp);
+            return Z;
+        }
         if (X > E2X0 - 3.f * Tile)
         {
             // (E2) the floor goes on climbing gently east; low dunes on the sand, the jungle's floor flatter, its stream sunk into it,
@@ -587,7 +622,7 @@ void ADesertSetting::BuildEast2()
         UInstancedStaticMeshComponent* Trunk = Ism(TEXT("/Game/Art/ChultNature/SM_ChultIslandTrunkCollision.SM_ChultIslandTrunkCollision"), true, 0.f); if (Trunk) Trunk->SetHiddenInGame(true);
         auto PlaceTree = [&](float X, float Y)
         {
-            if (Desert::Tear(X, Y) > .15f || Desert::Stream(X, Y) > .3f || Desert::EastWalk(X, Y) < 150.f) return;
+            if (Desert::Tear(X, Y) > .15f || Desert::Stream(X, Y) > .3f || Desert::EastWalkE2(X, Y) < 150.f) return;
             const FTransform T(FRotator(0.f, R.FRandRange(0.f, 360.f), 0.f), FVector(X, Y, G(X, Y) - 30.f), FVector(R.FRandRange(.42f, .62f)));
             if (Tree) Tree->AddInstance(T, false); if (Trunk) Trunk->AddInstance(T, false); ++E2Trees;
         };

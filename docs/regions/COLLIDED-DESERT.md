@@ -136,6 +136,18 @@ starfield beneath.
   - Glow pools, mushrooms, Feywild growth over sand.
   - Sod islands lifted into the air on roots. The route hops across them,
     and a mushroom bounce lifts him onto a mesa top.
+  *Built 12-19 (overnight):* 40 m east of E2 behind a rock band, a 60 m gate canyon at Y 1800 (`DesertEast3.cpp`). The 2D map's
+  Feywild mass (M_FeyGround turf over the sand, grove oaks with trunk collision, ferns, broad leaves, foxgloves, celandines, grass,
+  glowing caps and amber giants, 20 glow-pool cells lit teal and violet, five pollen beds, bell-flower lamps along the way), the
+  hub's kind of ruins at both ends with the way through them left open, scrub, dunes, its own small scars, six redcaps
+  (`ATempleSkeleton` Kind 6: the Feywild redcap in the desert's frame), its own rim (seed 20261219, the east tall).
+  The parkour: a rift of Astral torn through the mass from rim to rim (`Desert::RiftIn`, X 74675, west half 8.6 m, east 7.2 m,
+  edges unragged at the crossing and its banks' brinks crisp). Four sod islands hang in it on their roots, 70 cm apart (a running
+  hop is about a metre), within 15 cm of each other's height; out of the last grows an amber cap 27 cm under its sod, with no
+  collision on its top: a fall through it throws him up as the city's awnings do (`TickEast3`, `AChuckCharacter::AwningBounce`), the
+  jump held for the full height, onto a butte of the desert's rock 3 m over the banks against the far bank; he drops from it to the
+  far bank. Checkpoints Desert Feywild Mass, Desert Feywild Rift (west bank), Desert Feywild East. On the road east a fall now brings
+  him back to the last checkpoint behind him, not the nearest (`DesertRespawn`). On turf or jungle floor a step raises no sand.
 - **E4 — Phlegethos** [basalt, three lava channels with fords, a lava fall
   into the Astral, spined devils]
   - Basalt column stepping-stones across lava.
