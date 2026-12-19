@@ -222,3 +222,18 @@ The user's own three tracks, 48 kHz stereo, copied unchanged from their download
 - `Desert_Arrival.wav` (93.2 s; supplied as `desert_arrival.wav`) → `SW_DesertArrival`, once, from the portal-travel scene (`DesertArrival.cpp`) to its end.
 - `Desert.wav` (158.0 s; supplied as `desert.wav`) → `SW_Desert`, looping, the desert after the arrival's track.
 - `Desert_Trio.wav` (103.2 s; supplied as `desert_trio.wav`) → `SW_DesertTrio`, looping, for the final trio encounter (arena not built yet).
+- (2026-12-18) The user: the journey's track should fade into the desert's the moment he arrives. At the cut to the desert's
+  sky (`ADesertArrival`, also on Esc) `ADockGameMode::DesertArrived` fades `SW_DesertArrival` out over 3.5 s and brings
+  `SW_Desert` in over 2.5 s (region 80 from then on); the arrival track no longer plays on to its end.
+
+## The desert's sand — December 18, 2026 (Claude)
+
+CC0 recordings from Freesound (each page checked for the CC0 deed; the public previews), fetched by
+`Tools/Fetch-DesertSounds.ps1` into `SourceAssets/Audio/SFX/Desert/Source/Freesound/` with a manifest (not committed), cut by
+`Tools/build_desert_sfx.py` (Blender) and imported by `Tools/import_desert_sfx.py` into `/Game/Art/Audio/SFX`:
+
+- `SFX_DesertStep_00-11`: paw steps on dry sand (705743 felix.blume, 383490 Daphne_in_Wonderland), single onsets, 1.12x, highpassed.
+- `SFX_DesertSlide_Loop`: sand moving under him down a slipface (851733 IENBA, with 627070 nicoproson's pour under it), looping.
+- `SFX_DesertPour_00-03`: sand pouring off (467301 XfiXy8, 627070), for landings and the start of a slide.
+- `SFX_DesertWind_Loop`: open-desert wind (697217 dhallcomposer with 402710 KasDonatov), looping, its level and pitch
+  breathing with the gusts that drive the blown sand.

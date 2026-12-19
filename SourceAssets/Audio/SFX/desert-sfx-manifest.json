@@ -1,0 +1,113 @@
+{
+ "sources": "Desert/Source/manifest.json (Freesound, CC0)",
+ "sounds": {
+  "SFX_DesertStep_00": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_705743 from 232.36 s at 1.12x, highpassed 90 Hz",
+   "sha256": "354498edf8fe155bb265bc30d3d602f809294864c7d037c5638f793a78d916d0"
+  },
+  "SFX_DesertStep_01": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_705743 from 37.07 s at 1.12x, highpassed 90 Hz",
+   "sha256": "a3681b8958c45821c8bcd2e7f2db0e6f22ba7cc659a5de5db32d48d81a304aaf"
+  },
+  "SFX_DesertStep_02": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_705743 from 231.27 s at 1.12x, highpassed 90 Hz",
+   "sha256": "6d8ae6f2f53438996b8d7fa036762deca8ac6bb354b37d86e28916578f0275da"
+  },
+  "SFX_DesertStep_03": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_705743 from 145.68 s at 1.12x, highpassed 90 Hz",
+   "sha256": "a06b4ddcb8293db756a795bd9e8790daba696ed86a7c21e2e88ccaf52b5af455"
+  },
+  "SFX_DesertStep_04": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_705743 from 50.78 s at 1.12x, highpassed 90 Hz",
+   "sha256": "f914a2458904636aea07fbdfbf2ba02ce8bf0d2cd738a2b897f4ccb3f2f0d4f0"
+  },
+  "SFX_DesertStep_05": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_705743 from 223.58 s at 1.12x, highpassed 90 Hz",
+   "sha256": "cd49ffbdc63b825b5b4bfb1b5152b55222dbd1eb8e74baf02a36cecee9a6168e"
+  },
+  "SFX_DesertStep_06": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_705743 from 189.26 s at 1.12x, highpassed 90 Hz",
+   "sha256": "82abcceaac9102f583877b86147157902ca1633aba31da19361084cc4cff24da"
+  },
+  "SFX_DesertStep_07": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_705743 from 40.18 s at 1.12x, highpassed 90 Hz",
+   "sha256": "102c660de35120cd2b561fa2a95076a8df70d33e3a40acfaa47d22f57ffda224"
+  },
+  "SFX_DesertStep_08": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_383490 from 42.14 s at 1.12x, highpassed 90 Hz",
+   "sha256": "beb9cd9c0d222ad8842ffa18f6d4b280bb60ee1714f413e3ad6f23a0165ced42"
+  },
+  "SFX_DesertStep_09": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_383490 from 69.91 s at 1.12x, highpassed 90 Hz",
+   "sha256": "3e98e886151185ddb29d586db99409b413bb4ab1eb5130e92c0a2d8e9d49ce48"
+  },
+  "SFX_DesertStep_10": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_383490 from 38.88 s at 1.12x, highpassed 90 Hz",
+   "sha256": "67c48c454f19de81d6bf629825a81a0c1b4ed77ba03c09228654a9865b5d1108"
+  },
+  "SFX_DesertStep_11": {
+   "seconds": 0.27,
+   "loop": false,
+   "source": "fs_383490 from 72.61 s at 1.12x, highpassed 90 Hz",
+   "sha256": "c79c3e7cfaee214b485dc25000517c91ac3004541ff44d73b090bcee57a58314"
+  },
+  "SFX_DesertSlide_Loop": {
+   "seconds": 12.0,
+   "loop": true,
+   "source": "fs_851733 from 4.0 s + fs_627070 from 47.0 s",
+   "sha256": "de50d4acf7284ca392c09eebd05ae8cc59119fd69cf9b6540693d7f0cfdc7d4c"
+  },
+  "SFX_DesertPour_00": {
+   "seconds": 1.4,
+   "loop": false,
+   "source": "fs_467301 from 0.31 s",
+   "sha256": "714d06055de8f5a4cdeb922b8277ff7c461fedebacafcc0ded49914661e82c6f"
+  },
+  "SFX_DesertPour_01": {
+   "seconds": 1.4,
+   "loop": false,
+   "source": "fs_467301 from 1.52 s",
+   "sha256": "0c16d35c87a52b8582ee5d36e1f1630240cff3a37d687d91f8d9befe545a9269"
+  },
+  "SFX_DesertPour_02": {
+   "seconds": 1.4,
+   "loop": false,
+   "source": "fs_627070 from 0.71 s",
+   "sha256": "5eb0a21a033766921b166de3a8deacd2d6bb9e62adc4e8dce744d197563b6dba"
+  },
+  "SFX_DesertPour_03": {
+   "seconds": 1.4,
+   "loop": false,
+   "source": "fs_627070 from 1.91 s",
+   "sha256": "bb43b590efe76110855c04101dce3d71734cad3cd35c42494422efa187f6db68"
+  },
+  "SFX_DesertWind_Loop": {
+   "seconds": 35.5,
+   "loop": true,
+   "source": "fs_697217 from 1.5 s + fs_402710 from 0.5 s",
+   "sha256": "b81f6d941f9cd0230056bf37a3f118c1b8c6bf43a3fa43d98f0dda15c4e16610"
+  }
+ }
+}

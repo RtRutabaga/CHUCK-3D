@@ -1,8 +1,11 @@
 """The Collided Desert's materials, slice 1 (Claude, 2026-12-16; docs/regions/COLLIDED-DESERT.md).
 
 UnrealEditor-Cmd <uproject> "-ExecutePythonScript=<absolute path to this file>" -unattended -nosplash -NoLiveCoding
-CHUCK_DESERT_ONLY=M_DesertSand[,...] rebuilds only those. No new textures: the rock borrows Chult's CC0 cliff_side photo set
-(Poly Haven, already in /Game/Art/ChultGorge) for its grain; everything else is drawn in the shader.
+CHUCK_DESERT_ONLY=M_DesertSand[,...] rebuilds only those. (2026-12-18, the look pass) CC0 Poly Haven photo sets fetched by
+Tools/Fetch-DesertTextures.ps1 into SourceAssets/Props/Desert/Textures are imported to /Game/Art/Desert/Tex: aerial_beach_01 (the
+sand's wind ripples), worn_rock_natural_01 (the cliffs' weathered sandstone), rock_face (desert varnish); the rock also keeps
+Chult's cliff_side set (/Game/Art/ChultGorge) for its larger fractures. The sand's dust, grains, blown sheets and paw prints
+(M_DesertDust, M_DesertGrain, M_DesertDrift, M_DesertPrint) are drawn by ADesertSandFx (DesertSand.cpp).
 
   M_DesertSand   the dunes. Wind ripples across the windward faces (crests across the wind, from the west a little north),
                  avalanche streaks down the slipfaces, heavier grains in the ripples' troughs; normals in world space.
@@ -18,7 +21,8 @@ CHUCK_DESERT_ONLY=M_DesertSand[,...] rebuilds only those. No new textures: the r
 import os
 import unreal
 
-DEST = '/Game/Art/Desert'; GORGE = '/Game/Art/ChultGorge'
+DEST = '/Game/Art/Desert'; GORGE = '/Game/Art/ChultGorge'; TEXDIR = '/Game/Art/Desert/Tex'; FIRE = '/Game/Art/ChultTemple/Fire'
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'SourceAssets', 'Props', 'Desert', 'Textures')
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools(); ASSETS = unreal.EditorAssetLibrary; LIB = unreal.MaterialEditingLibrary
 ASSETS.make_directory(DEST)
 ONLY = [n.strip() for n in os.environ.get('CHUCK_DESERT_ONLY', '').split(',') if n.strip()]
@@ -46,6 +50,26 @@ def vc(m): return node(m, unreal.MaterialExpressionVertexColor)
 def wp(m):   # from the owner's origin (the desert lies 7,000 km out: the world's own position is too coarse there)
     s = node(m, unreal.MaterialExpressionSubtract); link(node(m, unreal.MaterialExpressionWorldPosition), s, 'A'); link(node(m, unreal.MaterialExpressionActorPositionWS), s, 'B'); return s
 def tobj(m, path, kind=ST.SAMPLERTYPE_COLOR): return node(m, unreal.MaterialExpressionTextureObject, texture=unreal.load_asset(path), sampler_type=kind)
+
+
+def camrel(m):   # the camera from the owner's origin
+    s = node(m, unreal.MaterialExpressionSubtract); link(node(m, unreal.MaterialExpressionCameraPositionWS), s, 'A'); link(node(m, unreal.MaterialExpressionActorPositionWS), s, 'B'); return s
+
+
+def photo(asset, role):
+    """(2026-12-18) A Poly Haven 2K photo map from SourceAssets/Props/Desert/Textures, imported once (CHUCK_DESERT_REIMPORT=1 again)."""
+    name = f'T_{asset}_{role}'
+    tex = unreal.load_asset(f'{TEXDIR}/{name}') if ASSETS.does_asset_exist(f'{TEXDIR}/{name}') else None
+    if tex and not os.environ.get('CHUCK_DESERT_REIMPORT'): return tex
+    ASSETS.make_directory(TEXDIR)
+    task = unreal.AssetImportTask(); task.filename = os.path.join(SRC, f'{asset}_{role}_2k.jpg'); task.destination_path = TEXDIR; task.destination_name = name
+    task.automated = True; task.replace_existing = True; task.save = False
+    TOOLS.import_asset_tasks([task]); tex = unreal.load_asset(f'{TEXDIR}/{name}')
+    if not tex: raise RuntimeError(f'{name}: import failed (run Tools/Fetch-DesertTextures.ps1 first)')
+    tex.set_editor_property('srgb', role == 'diff')
+    tex.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_NORMALMAP if role == 'nor_dx' else unreal.TextureCompressionSettings.TC_DEFAULT)
+    ASSETS.save_loaded_asset(tex, only_if_is_dirty=False); unreal.log(f'CHUCK_DESERT_TEXTURE {name}')
+    return tex
 
 
 def custom(m, code, inputs, kind=F3, extra=()):
@@ -76,87 +100,110 @@ Fn F;
 '''
 
 # ---------------------------------------------------------------- the sand
-SAND = NOISE + r'''
-float3 n0=normalize(Vn);float2 p=P.xy;
-float mac=F.B(p/2600.),mid=F.B(p/340.+5.);
-float3 c=lerp(float3(.43,.26,.13),float3(.55,.36,.19),mac);c*=lerp(.94,1.05,mid);
+# (2026-12-18, the user: "make desert look much better ... really stunning") the first sand's drawn ripples were huge, even
+# and zebra-like from afar: now the CC0 beach-ripple photo's relief laid across the wind at two scales, warped and patchy,
+# strongest close by and gone by ~35 m (the dunes' own shading takes over), the colour warmer and paler, finer grain
+SAND = NOISE + r"""
+float3 n0=normalize(Vn);float2 p=P.xy;float dist=length(P-Cam);
+float mac=F.B(p/2600.),mid=F.B(p/340.+5.),fine=F.N(p/23.);
+float3 c=lerp(float3(.6,.4,.23),float3(.7,.5,.3),mac);c*=lerp(.95,1.04,mid)*lerp(.98,1.02,fine);
 float steep=saturate((1.-n0.z)/.22);           // 0 on the flat and the windward backs, 1 on a slipface
-// wind ripples: crests across the wind, about 9 cm apart, warped; each a long gentle back and a short steep front
-float2 w=normalize(float2(.97,-.24));
-float u=dot(p,w)/9.5+F.N(p/70.)*3.2+F.N(p/19.)*1.1;
-float px=length(float2(ddx(u),ddy(u)));float fade=saturate(1.6-px*2.2)*(1.-smoothstep(.45,.85,steep));
-float r=frac(u);float h=r<.72?r/.72:(1.-r)/.28;float dh=(r<.72?1./.72:-1./.28)/9.5;
-float amp=.3*fade*lerp(.6,1.15,F.N(p/400.));
-float3 g=float3(w*dh*amp,0);
-c*=lerp(1.,lerp(.94,1.03,h),fade);
+float2 w=normalize(float2(.97,-.24));float2 wa=float2(-w.y,w.x);   // the wind, and along the crests
+float2 q=float2(dot(p,wa),dot(p,w));
+float2 warp=float2(F.N(p/700.),F.N(p/700.+3.7))*90.+float2(F.N(p/160.+1.),F.N(p/160.+8.))*14.;
+float2 u1=(q+warp)/330.,u2=(float2(q.x*.94+q.y*.34,q.y*.94-q.x*.34)+warp*1.6)/560.+float2(.37,.61);
+float3 t1=Texture2DSample(RN,RNSampler,u1).rgb,t2=Texture2DSample(RN,RNSampler,u2).rgb;
+float2 r1=t1.rg*2-1,r2=t2.rg*2-1;r1.y=-r1.y;r2.y=-r2.y;   // (DirectX normals)
+float patch=smoothstep(.2,.75,F.N(p/520.+2.));             // the ripples come and go in patches, as the wind laid them
+float near=1.-smoothstep(900.,3500.,dist);
+float amp=lerp(.35,1.,patch)*near*(1.-smoothstep(.35,.85,steep));
+float2 rg=lerp(r1,r2,.42)*amp*.85;
+float3 g=float3(wa*rg.x+w*rg.y,0);
+float d1=dot(Texture2DSample(RD,RDSampler,u1).rgb,float3(.3,.55,.15));
+c*=lerp(1.,lerp(.9,1.08,saturate((d1-.35)*2.5+.5)),amp*.7);
+// far off, the wind's broad sheets and the dunes' streaky colour (the ripples' place)
+float sheet=F.N(float2(q.x/1400.,q.y/240.));c*=lerp(1.,lerp(.95,1.04,sheet),smoothstep(1500.,5000.,dist));
 // slipface: avalanche tongues down the face, finer and paler
 float2 dn=normalize(n0.xy+1e-4);float2 ac=float2(-dn.y,dn.x);
-float strk=F.N(float2(dot(p,ac)/38.,dot(p,dn)/420.));float t2=F.N(float2(dot(p,ac)/9.,dot(p,dn)/90.));
-c=lerp(c,c*lerp(.92,1.07,strk)*float3(1.03,1.01,.98),steep);
-g+=float3(ac*(t2-.5)*.12*steep,0);
-// grains: a faint sparkle
-float sp=step(.985,F.H(floor(p/.35)));
-Rough=lerp(.9,.82,h*fade)-sp*.25;
+float strk=F.N(float2(dot(p,ac)/38.,dot(p,dn)/420.));float t2s=F.N(float2(dot(p,ac)/9.,dot(p,dn)/90.));
+c=lerp(c,c*lerp(.93,1.07,strk)*float3(1.03,1.01,.98),steep);
+g+=float3(ac*(t2s-.5)*.1*steep,0);
+// grains: a faint sparkle close by
+float sp=step(.988,F.H(floor(p/.3)))*near;
+Rough=lerp(.92,.84,patch*near)-sp*.3;
 WN=normalize(n0-g);
 return c;
-'''
+"""
 
 
 def sand(m):
     m.set_editor_property('tangent_space_normal', False)
-    c = custom(m, SAND, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m)}, extra=[('Rough', F1), ('WN', F3)])
+    c = custom(m, SAND, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m),
+                         'RN': tobj(m, f'{TEXDIR}/T_aerial_beach_01_nor_dx', ST.SAMPLERTYPE_NORMAL), 'RD': tobj(m, f'{TEXDIR}/T_aerial_beach_01_diff')},
+               extra=[('Rough', F1), ('WN', F3)])
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .35), P.MP_SPECULAR)
 
 
 # ---------------------------------------------------------------- the rock
-ROCK = NOISE + r'''
-float3 n0=normalize(Vn);float3 a=pow(abs(n0),4.);a/=a.x+a.y+a.z;
-const float s=420.;
-float3 dx=Texture2DSample(TD,TDSampler,P.yz/s).rgb,dy=Texture2DSample(TD,TDSampler,P.xz/s).rgb,dz=Texture2DSample(TD,TDSampler,P.xy/s).rgb;
-float3 tex=dx*a.x+dy*a.y+dz*a.z;float lum=dot(tex,float3(.3,.55,.15));
-float2 nx=Texture2DSample(TN,TNSampler,P.yz/s).rg*2-1,ny=Texture2DSample(TN,TNSampler,P.xz/s).rg*2-1,nz=Texture2DSample(TN,TNSampler,P.xy/s).rg*2-1;
-float3 g=float3(0,nx.x,nx.y)*a.x*sign(n0.x)+float3(ny.x,0,ny.y)*a.y*sign(n0.y)+float3(nz.x,nz.y,0)*a.z;
+# (2026-12-18, the look pass: "better looking cliffs") weathered sandstone photographed (worn_rock_natural_01) for the faces'
+# grain and relief, close and far; Chult's cliff_side for the larger fractures; rock_face's dark streaks for the desert varnish
+# hanging down the walls; formations in reds, rusts and creams rather than one orange; the beds' partings deeper
+ROCK = NOISE + r"""
+float3 n0=normalize(Vn);float3 a=pow(abs(n0),4.);a/=a.x+a.y+a.z;float dist=length(P-Cam);
+#define TRI(T,s) (Texture2DSample(T,T##Sampler,P.yz/(s)).rgb*a.x+Texture2DSample(T,T##Sampler,P.xz/(s)).rgb*a.y+Texture2DSample(T,T##Sampler,P.xy/(s)).rgb*a.z)
+float3 tex=TRI(TD,360.);float lum=dot(tex,float3(.3,.55,.15));
+float lumF=dot(TRI(TD,1500.),float3(.3,.55,.15));   // the same grain four times larger, for the far faces
+float2 nx=Texture2DSample(TN,TNSampler,P.yz/360.).rg*2-1,ny=Texture2DSample(TN,TNSampler,P.xz/360.).rg*2-1,nz=Texture2DSample(TN,TNSampler,P.xy/360.).rg*2-1;
+float2 mx=Texture2DSample(CN,CNSampler,P.yz/950.).rg*2-1,my=Texture2DSample(CN,CNSampler,P.xz/950.).rg*2-1,mz=Texture2DSample(CN,CNSampler,P.xy/950.).rg*2-1;
+nx.y=-nx.y;ny.y=-ny.y;nz.y=-nz.y;mx.y=-mx.y;my.y=-my.y;mz.y=-mz.y;   // (DirectX normals)
+float near=1.-smoothstep(2500.,9000.,dist);
+float2 bx=nx*near+mx*.8,by=ny*near+my*.8,bz=nz*near+mz*.8;
+float3 g=float3(0,bx.x,bx.y)*a.x*sign(n0.x)+float3(by.x,0,by.y)*a.y*sign(n0.y)+float3(bz.x,bz.y,0)*a.z;
+float l=lerp(lumF,lum,near);
 float3 c;float rough=.88;
 if(VA>.5)
 {
-    // strata: by height in the desert's frame, wobbling a little across the land, a palette of sandstones
+    // strata: by height in the desert's frame, wobbling a little across the land
     float zz=P.z+70.*(F.N(P.xy/1700.)-.5)+22.*(F.N(P.xy/260.)-.5);
-    // (2026-12-16: the first bands read as candy stripes) formations ~9 m thick, each one sandstone, a neighbour's colour
-    // bleeding across its contacts; within each, beds of uneven thickness that only shift its tone
+    // formations ~9 m thick, each its own sandstone, a neighbour's colour bleeding across its contacts; within each, beds of uneven
+    // thickness that only shift its tone, a dark recessed parting under each
     float zu=zz/880.;float unit=floor(zu);float hb=F.H(float2(unit,3.7)),hn=F.H(float2(unit+1.,3.7));
-    float3 P0=float3(.55,.33,.18),P1=float3(.5,.27,.14),P2=float3(.58,.41,.26),P3=float3(.45,.25,.14);
-    float3 pal=hb<.3?P0:hb<.55?P1:hb<.8?P2:P3;float3 nxt=hn<.3?P0:hn<.55?P1:hn<.8?P2:P3;
-    pal=lerp(pal,nxt,smoothstep(.7,1.,frac(zu))*.5);
-    float bz=zz/150.+.8*F.N(float2(zz/600.,P.x/2000.));float band=floor(bz);float fb=frac(bz);
-    pal*=lerp(.9,1.08,F.H(float2(band,9.1)))*lerp(1.,.9,smoothstep(.85,1.,fb));   // the beds, a darker parting under each
-    pal*=lerp(.94,1.05,F.N(float2(zz/13.,P.x/900.)));         // fine laminae
-    c=pal*lerp(.55,1.25,saturate(lum/.35));
-    // desert varnish: dark streaks down the steep faces, from the lip of a hard band
+    float3 P0=float3(.6,.34,.19),P1=float3(.52,.27,.15),P2=float3(.72,.53,.35),P3=float3(.45,.24,.14);
+    float3 pal=hb<.32?P0:hb<.55?P1:hb<.78?P2:P3;float3 nxt=hn<.32?P0:hn<.55?P1:hn<.78?P2:P3;
+    pal=lerp(pal,nxt,smoothstep(.72,1.,frac(zu))*.5);
+    float bz2=zz/150.+.8*F.N(float2(zz/600.,P.x/2000.));float band=floor(bz2);float fb=frac(bz2);
+    pal*=lerp(.88,1.08,F.H(float2(band,9.1)))*lerp(1.,.72,smoothstep(.88,1.,fb));
+    pal*=lerp(.94,1.05,F.N(float2(zz/13.,P.x/900.)));
+    c=pal*lerp(.5,1.3,saturate((l-.2)/.42));
+    // desert varnish: dark streaks hanging down the steep faces from the lip of a hard band (the photo's own dark streaks, stretched)
     float up=1.-abs(n0.z);float2 tg=normalize(float2(-n0.y,n0.x)+1e-4);
-    float v=F.N(float2(dot(P.xy,tg)/55.,zz/700.))*.7+F.N(float2(dot(P.xy,tg)/14.,zz/240.))*.3;
-    c*=lerp(1.,.42,smoothstep(.6,.82,v)*smoothstep(.55,.9,up)*(1.-smoothstep(.0,.25,fb)));
-    // sand lying on what is flat enough to hold it
+    float vr=dot(Texture2DSample(VD,VDSampler,float2(dot(P.xy,tg)/700.,zz/2600.)).rgb,float3(.3,.55,.15));
+    float v=F.N(float2(dot(P.xy,tg)/55.,zz/700.))*.6+F.N(float2(dot(P.xy,tg)/14.,zz/240.))*.25+(.35-vr)*.6;
+    c*=lerp(1.,.45,smoothstep(.5,.78,v)*smoothstep(.55,.9,up)*(1.-smoothstep(.0,.25,fb)));
+    // pale sand-blasted lower faces, and sand lying on what is flat enough to hold it
     float lie=smoothstep(.62,.86,n0.z+(F.N(P.xy/60.)-.5)*.25);
-    c=lerp(c,float3(.5,.33,.17)*lerp(.95,1.05,F.N(P.xy/30.)),lie);g*=1.-lie*.8;rough=lerp(.86,.9,lie);
+    c=lerp(c,float3(.62,.42,.24)*lerp(.95,1.05,F.N(P.xy/30.)),lie);g*=1.-lie*.8;rough=lerp(.86,.92,lie);
     c*=VC.rgb;
 }
 else
 {
     // dressed stone: one pale sandstone, worn, the sand in its hollows
-    c=VC.rgb*float3(.66,.53,.38)*lerp(.62,1.18,saturate(lum/.35))*lerp(.9,1.05,F.N(P.xy/40.+P.z/55.));
-    float lie=smoothstep(.7,.9,n0.z);c=lerp(c,float3(.52,.35,.19),lie*.7);
+    c=VC.rgb*float3(.7,.56,.4)*lerp(.6,1.2,saturate((l-.2)/.42))*lerp(.9,1.05,F.N(P.xy/40.+P.z/55.));
+    float lie=smoothstep(.7,.9,n0.z);c=lerp(c,float3(.6,.41,.23),lie*.7);
 }
 Rough=rough;
-WN=normalize(n0+g*.9);
+WN=normalize(n0+g*.85);
 return c;
-'''
+"""
 
 
 def rock(m):
     m.set_editor_property('tangent_space_normal', False)
     v = vc(m)
-    c = custom(m, ROCK, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'VC': v, 'VA': (v, 'A'),
-                         'TD': tobj(m, f'{GORGE}/T_cliff_side_diff_2k'), 'TN': tobj(m, f'{GORGE}/T_cliff_side_nor_dx_2k', ST.SAMPLERTYPE_NORMAL)}, extra=[('Rough', F1), ('WN', F3)])
+    c = custom(m, ROCK, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m), 'VC': v, 'VA': (v, 'A'),
+                         'TD': tobj(m, f'{TEXDIR}/T_worn_rock_natural_01_diff'), 'TN': tobj(m, f'{TEXDIR}/T_worn_rock_natural_01_nor_dx', ST.SAMPLERTYPE_NORMAL),
+                         'CN': tobj(m, f'{GORGE}/T_cliff_side_nor_dx_2k', ST.SAMPLERTYPE_NORMAL), 'VD': tobj(m, f'{TEXDIR}/T_rock_face_diff')},
+               extra=[('Rough', F1), ('WN', F3)])
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .3), P.MP_SPECULAR)
 
 
@@ -199,6 +246,33 @@ def paint(m):
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(const(m, .3), P.MP_SPECULAR)
 
 
+# (2026-12-18) the oasis's turf: it was flat painted green. Now the Chult gorge's CC0 aerial grass-and-rock photo (Poly Haven
+# aerial_grass_rock), at two scales, its greens dulled toward the oasis's own olive, giving out to dry patches and sand at its
+# edges (the vertex colour's lushness: green over red), with the photo's own relief.
+TURF = NOISE + r"""
+float lush=saturate((VC.g-VC.r)*4.+.35);
+float2 u1=P.xy/420.,u2=P.xy/1500.+.37;
+float3 a=Texture2DSample(GD,GDSampler,u1).rgb,b=Texture2DSample(GD,GDSampler,u2).rgb;
+float3 g=lerp(a,b,.35);float l=dot(g,float3(.3,.55,.15));
+float3 grass=lerp(float3(l,l,l),g,.75)*float3(.86,1.,.72)*1.15;
+float dry=smoothstep(.45,.75,F.N(P.xy/260.)+.35*(1.-lush));
+float3 straw=float3(.42,.36,.22)*lerp(.75,1.15,l*2.);
+float3 c=lerp(grass,straw,dry*.8);
+c=lerp(float3(.6,.43,.27)*lerp(.85,1.05,F.N(P.xy/40.)),c,smoothstep(.1,.6,lush));
+float2 n=Texture2DSample(GN,GNSampler,u1).rg*2-1;
+WN=normalize(float3(n*.9,1));
+Rough=.9;
+return c;
+"""
+
+
+def turf(m):
+    v = vc(m)
+    c = custom(m, TURF, {'VC': v, 'P': wp(m), 'GD': tobj(m, '/Game/Art/ChultGorge/T_aerial_grass_rock_diff_2k'),
+                         'GN': tobj(m, '/Game/Art/ChultGorge/T_aerial_grass_rock_nor_dx_2k', ST.SAMPLERTYPE_NORMAL)}, extra=[('Rough', F1), ('WN', F3)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .25), P.MP_SPECULAR)
+
+
 WATER = NOISE + r"""
 float d=saturate(VA);
 float3 deep=float3(.02,.12,.12),shal=float3(.32,.36,.26),edge=float3(.46,.34,.2);
@@ -220,5 +294,84 @@ def water(m):
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .6), P.MP_SPECULAR)
 
 
-for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky), ('M_DesertPaint', paint), ('M_DesertWater', water)): material(name, fn)
+
+
+# ---------------------------------------------------------------- (2026-12-18) the sand in motion (ADesertSandFx, DesertSand.cpp)
+# Instanced camera-facing quads with six per-instance floats (frame, unused, opacity, red, green, blue): the colour is the sand's
+# as lit (unlit sprites), set in C++.
+DUST = r"""
+float n=64.;float f=fmod(max(Frame,0.),n),f0=floor(f),b=f-f0,f1=fmod(f0+1.,n);
+float2 c0=float2(fmod(f0,8.),floor(f0/8.)),c1=float2(fmod(f1,8.),floor(f1/8.));float2 uv=saturate(UV);
+float4 s=lerp(Texture2DSample(Tex,TexSampler,(uv+c0)/8.),Texture2DSample(Tex,TexSampler,(uv+c1)/8.),b);
+float fade=saturate(Opacity)*Soft*saturate((Depth-20.)/60.);
+float3 col=float3(R,G,B)*(.8+.35*s.r);
+return float4(col,s.a*fade);
+"""
+GRAIN = r"""
+float r=length(UV-.5)*2.;
+return float4(float3(R,G,B),smoothstep(1.,.35,r)*saturate(Opacity)*saturate((Depth-10.)/30.));
+"""
+DRIFT = NOISE + r"""
+// a low sheet of sand blown along the wind: streaky, thickest low and in its middle, its streaks running along it
+float2 uv=saturate(UV);
+float env=smoothstep(0.,.3,uv.x)*smoothstep(1.,.55,uv.x)*exp(-pow((uv.y-.55)/.24,2.));
+float s=F.N(float2(uv.x*5.-Frame*1.3,uv.y*16.))*F.N(float2(uv.x*2.2-Frame*.6+3.,uv.y*7.));
+float a=env*smoothstep(.12,.55,s)*saturate(Opacity)*Soft*saturate((Depth-30.)/90.);
+return float4(float3(R,G,B)*(.9+.3*s),a);
+"""
+
+
+def sprite(m, code, soft=None, tex=None):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property('two_sided', True)
+    m.set_editor_property('used_with_instanced_static_meshes', True)
+    data = [node(m, unreal.MaterialExpressionPerInstanceCustomData, data_index=i) for i in range(6)]
+    ins = {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'Frame': data[0], 'Opacity': data[2], 'R': data[3], 'G': data[4], 'B': data[5],
+           'Depth': node(m, unreal.MaterialExpressionPixelDepth)}
+    if soft: ins['Soft'] = node(m, unreal.MaterialExpressionDepthFade, fade_distance_default=soft)
+    if tex: ins['Tex'] = node(m, unreal.MaterialExpressionTextureObject, texture=tex)
+    c = custom(m, code, ins, kind=unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    rgb = node(m, unreal.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False); link(c, rgb, '')
+    al = node(m, unreal.MaterialExpressionComponentMask, r=False, g=False, b=False, a=True); link(c, al, '')
+    out(rgb, P.MP_EMISSIVE_COLOR); out(al, P.MP_OPACITY)
+
+
+def dust(m):
+    smoke = unreal.load_asset(f'{FIRE}/T_JetSmoke')
+    if not smoke: raise RuntimeError('T_JetSmoke missing: run Tools/import_temple_fire.py first')
+    sprite(m, DUST, 30., smoke)
+
+
+def grain(m): sprite(m, GRAIN)
+def drift(m): sprite(m, DRIFT, 40.)
+
+
+# a paw print pressed into the sand (a deferred decal laid along his heading: U across, V heel to toe), fading with its life
+PRINT = r"""
+float2 uv=UV;
+#define HT(q) (-(1.-smoothstep(.55,1.,length(((q)-float2(.5,.6))/float2(.2,.3))))*1.+.35*smoothstep(.85,1.,length(((q)-float2(.5,.6))/float2(.2,.3)))*(1.-smoothstep(1.,1.4,length(((q)-float2(.5,.6))/float2(.2,.3))))-.8*(1.-smoothstep(.4,1.,length(((q)-float2(.3,.2))/.075)))-.8*(1.-smoothstep(.4,1.,length(((q)-float2(.44,.14))/.075)))-.8*(1.-smoothstep(.4,1.,length(((q)-float2(.58,.14))/.075)))-.8*(1.-smoothstep(.4,1.,length(((q)-float2(.71,.2))/.075))))
+float h=HT(uv);float e=.012;
+float hu=HT(uv+float2(e,0.)),hv=HT(uv+float2(0.,e));
+float3 nn=normalize(float3(-(hu-h)/e*.012,-(hv-h)/e*.012,1.));
+WN=nn;
+float dep=saturate(-h*1.4),rim=saturate(h*2.5);
+Op=saturate(dep*1.3+rim)*Life;
+Rough=.92;
+return lerp(float3(.6,.4,.23),float3(.5,.32,.18),dep)*lerp(1.,1.06,rim);
+"""
+
+
+def footprint(m):
+    m.set_editor_property('material_domain', unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
+    c = custom(m, PRINT, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'Life': node(m, unreal.MaterialExpressionDecalLifetimeOpacity)},
+               extra=[('WN', F3), ('Op', F1), ('Rough', F1)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_NORMAL, 'WN'); out(c, P.MP_OPACITY, 'Op'); out(c, P.MP_ROUGHNESS, 'Rough')
+
+
+for name in ('aerial_beach_01', 'worn_rock_natural_01', 'rock_face'):
+    for role in ('diff', 'nor_dx', 'rough'): photo(name, role)
+for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky), ('M_DesertPaint', paint), ('M_DesertTurf', turf), ('M_DesertWater', water),
+                 ('M_DesertDust', dust), ('M_DesertGrain', grain), ('M_DesertDrift', drift), ('M_DesertPrint', footprint)): material(name, fn)
 unreal.log('CHUCK_DESERT_ASSETS done')

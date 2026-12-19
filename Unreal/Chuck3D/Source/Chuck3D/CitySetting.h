@@ -116,6 +116,9 @@ namespace City
     constexpr float DTowerHalf = 8000.f, DTowerY1 = 24000.f;
     // D5, the broken overpass south of D1's south towers: where he stands before its first gap (on the deck, 9 m up)
     const FVector DayOverpassSpot(1500.f, -11400.f, 900.f), DayOverpassFarSpot(-8150.f, -11300.f, 900.f);   // (and past its sound wall)
+    // (2026-12-18) the way on from its east stub to D6 (CityHeights.cpp BuildInterchange): the stub, the railway past the train, the
+    // viaduct's end under the signal gantry, the fallen tower's foot
+    const FVector DayOverpassEastSpot(9000.f, -11500.f, 900.f), DayRailwaySpot(15650.f, -5000.f, 300.f), DayTowerSpot(15650.f, 5600.f, 300.f), DayTowerFootSpot(20400.f, 6900.f, 600.f);
     /** (2026-12-13) The old fir in the tear, day-local: CabinFir()'s other side (CABIN.md). */
     inline FVector TearFir() { return FVector(D6X1 + 1150.f, TearY + 80.f, 2.f); }
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
@@ -229,6 +232,8 @@ private:
      *  and the spire; and the lifts (the cradle, the spire's hoist): platforms that go by themselves with him on them. */
     void BuildOverpass(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral);
     void BuildHeights(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral);
+    /** (2026-12-18) on from the overpass' east stub to D6: the dropped span, the train, the fallen tower (CityHeights.cpp) */
+    void BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral);
     struct FLift
     {
         UProceduralMeshComponent* Mesh = nullptr; UProceduralMeshComponent* Gate = nullptr; UAudioComponent* Hum = nullptr;

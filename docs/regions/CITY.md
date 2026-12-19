@@ -801,3 +801,27 @@ The user: "give the cars in the city front and back windsheilds". `CityTraffic.c
 between the glass stations glass (the windscreen and the back window), keeping the painted pillars at their sides. Box bodies
 (vans, buses) get a glass pane on their end caps: on the back of every box body, and on the front too when it is a bus. The van's
 glass now ends before its hood. Checked on the day overpass's stopped cars (`Local/shots/shots-cars`, not committed).
+
+## The overpass's way on to the collided street (2026-12-18)
+
+The user: the broken overpass was a dead end; a parkour route past it, "thematically appropriate", not "a contrived obstacle
+course", joining the collided street (D6) and the fir portal, as a second way beside the crane's golden-leaf leap.
+`CityHeights.cpp` `BuildInterchange`, east from the overpass's far deck (spot **City Day Overpass East**, day-local 9000,-11500):
+- the interchange broke with the collision: a **dropped span** fallen at a slant to a lower ramp, a **sign gantry** whose
+  catwalk crosses to the **sagged span** beyond;
+- an elevated **railway viaduct** (deck at 3 m) running north, broken in two places: over the first break a commuter **train of
+  three cars** stopped, the middle one riding up on its broken ends (leap from car roof to car roof); off the last car's end a
+  **signal cabinet** and a **cable drum** step down to the track; over the second break the two rails hang across on their
+  sole plates, sagging, and he walks a rail (spot **City Day Railway**);
+- at the viaduct's north end a **signal gantry** with a ladder, and from it the **fallen tower**: a skyscraper's top storeys lying
+  across the street on their side, a crack in its length, down its broken stump and the **rubble heap** (four tiers) and a
+  crushed car to the sidewalk that joins D6 (spots **City Day Fallen Tower**, **City Day Tower Foot**); a cigarette on the way;
+- two Astral hazards in the breaks under the spans; a fall respawns at the stretch's own spot (`CityRespawn`).
+Trial: high route 1 (`-ChuckCityEscapeTest -ChuckEscapeHigh -ChuckHighOnly=1 -ChuckHighStills`), 39 steps, reached
+(`Local/city-1213h-ic4.log`, stills `Saved/Screenshots/WindowsEditor/CityHigh/R1_*`). Walked legs must be run over the cabinet
+and drum: a walk off an edge is a drop hang.
+
+**Far windows (2026-12-18):** the windows of the distant towers round the overpass were speckled lit/dark pixel by pixel
+inside one window. The window hashes were seeded with the interpolated vertex colour, which varies a hair across a face; they
+now use the colour rounded to its 8-bit value (`tq` in `M_CityStreet` and `M_CityFar`, `Tools/create_city_assets.py`). Zoom
+stills `Tools/shots/city-overpass-windows-zoom.txt`: each window wholly lit or dark.

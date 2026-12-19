@@ -1,6 +1,7 @@
 // The Collided Desert, slice 1 (Claude, 2026-12-16; DesertSetting.h, DesertLayout.h, docs/regions/COLLIDED-DESERT.md): the region's actor,
 // its sand and rock, the hub's ruins, the late-afternoon sun, the slipface slide and the way in through the cabin's portal.
 #include "DesertSetting.h"
+#include "DesertSand.h"
 #include "DesertLayout.h"
 #include "DesertEastData.h"
 #include "FeyMesh.h"
@@ -270,7 +271,7 @@ ADesertSetting* ADesertSetting::Enter(UWorld* World)
         ++Hidden;
     }
     Stage->Wake();
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_ENTER hidden=%d triangles=%d mesas=%d missing=%d steps_left=%d seconds=%.2f"), Hidden, Stage->Triangles, Stage->MesaCount, Stage->Missing, Left, FPlatformTime::Seconds() - T0);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_ENTER hidden=%d triangles=%d mesas=%d boulders=%d missing=%d steps_left=%d seconds=%.2f"), Hidden, Stage->Triangles, Stage->MesaCount, Stage->Boulders, Stage->Missing, Left, FPlatformTime::Seconds() - T0);
     return Stage;
 }
 ADesertSetting* ADesertSetting::Arrive(UWorld* World, float Drop, FVector* OutLanding, FVector* OutDown)
@@ -380,8 +381,9 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
         return FMath::Min(In, Cap);
     };
     const bool bBack = M.R > 2150.f;   // (the mesas behind the faces: seen only far off and over the faces' tops, so coarser)
-    const int32 Segs = bBack ? 28 : 44;
-    const int32 Rows = bBack ? 14 : 26;
+    // (2026-12-18, the look pass: "better looking cliffs") the faces finer, so their fins, gullies and beds read close to
+    const int32 Segs = bBack ? 28 : 60;
+    const int32 Rows = bBack ? 14 : 36;
     // (slice 3) where the Astral tear runs in under a butte its foot goes on down into the deep
     bool bOverTear = false;
     if (M.C.X > 25000.f && M.C.X < 37000.f) for (int32 K = 0; K < 13 && !bOverTear; ++K) { const float A = UE_TWO_PI * K / 12.f, D = K == 12 ? 0.f : M.R * 1.2f; bOverTear = Desert::Tear(M.C.X + FMath::Cos(A) * D, M.C.Y + FMath::Sin(A) * D) > .05f; }
@@ -395,6 +397,11 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
         float Rad = 1.f + .1f * (Desert::Fbm(Ca * 1.4f + M.Seed, Sa * 1.4f + M.Seed * .3f) - .5f) * 2.f;      // the outline's lobes
         Rad -= .055f * FMath::Pow(FMath::Abs(FMath::Sin(A * 7.f + M.Seed + 2.f * Desert::Noise(A * 2.f, Z / 900.f))), 8.f);   // gullies down the faces
         Rad += .035f * (Desert::Noise(A * 9.f + M.Seed, Z / 260.f) - .5f) * 2.f - Inset(U);
+        if (!bBack)   // (2026-12-18) fins standing out between narrow, deep-cut gullies, wandering a little as they go up; finer fluting on them
+        {
+            const float Fin = 1.f - FMath::Abs(FMath::Sin(A * 11.f + M.Seed * 3.f + 1.3f * Desert::Noise(A * 2.f + M.Seed, Z / 1100.f)));
+            Rad += .03f * (FMath::Pow(Fin, 3.f) - .25f) + .012f * (Desert::Noise(A * 31.f + M.Seed, Z / 140.f) - .5f) * 2.f;
+        }
         // (2026-12-16, slice 2) the silhouettes: a talus apron flaring out at the foot (less in the slot canyon), a narrower upper
         // tier over a bench on the tiered ones, and the hoodoos' thin necks under their caps
         if (M.Form == 2)
@@ -426,6 +433,25 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
         const int32 A = First + J * (Segs + 1) + I, B = A + 1, C = A + Segs + 2, D = A + Segs + 1;
         const FVector Out = (S.V[A] - FVector(M.C.X, M.C.Y, S.V[A].Z)).GetSafeNormal();
         S.TriFacing(A, B, C, Out); S.TriFacing(A, C, D, Out);
+    }
+    // (2026-12-18) boulders fallen from the faces, lying round the foot outside the walkable ground (never in his way)
+    if (!bBack && M.Form != 2 && M.R > 500.f && Base > -1000.f)
+    {
+        const int32 Count = FMath::Clamp(int32(M.R / 140.f), 3, 16);
+        for (int32 K = 0; K < Count; ++K)
+        {
+            const float A = R.FRandRange(0.f, UE_TWO_PI), Rr = M.R * R.FRandRange(1.14f, 1.36f), Size = R.FRandRange(35.f, 120.f) * FMath::Clamp(M.R / 1400.f, .6f, 1.4f);
+            const FVector2D Loc = FVector2D(M.C.X, M.C.Y) + FVector2D(Q.RotateVector(FVector(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr * M.Squash, 0.f)));
+            if (FMath::Max(Desert::Walk(Loc.X, Loc.Y), Desert::EastWalk(Loc.X, Loc.Y)) > -250.f - Size) continue;
+            const FVector2D Prof[] = {{0.f, Size * .82f}, {Size * .5f, Size * .74f}, {Size * .9f, Size * .42f}, {Size * 1.f, Size * .12f}, {Size * .8f, -Size * .15f}, {Size * .3f, -Size * .3f}};
+            const float Seg = float(R.RandRange(6, 8));
+            const FVector At(Loc.X, Loc.Y, Desert::SandZ(Loc.X, Loc.Y) - Size * .28f);
+            const int32 B0 = S.V.Num();
+            S.Lathe(At, Prof, int32(Seg), Tint, R.FRandRange(.6f, .95f));
+            const FQuat Turn(FRotator(R.FRandRange(-14.f, 14.f), R.FRandRange(0.f, 360.f), R.FRandRange(-14.f, 14.f)));
+            for (int32 Vi = B0; Vi < S.V.Num(); ++Vi) { S.V[Vi] = At + Turn.RotateVector(S.V[Vi] - At); S.N[Vi] = Turn.RotateVector(S.N[Vi]); }
+            ++Boulders;
+        }
     }
     // the cap: a little domed, weathered flat
     const int32 Mid = S.Vert(FVector(M.C.X, M.C.Y, Top + 40.f + 60.f * Desert::Noise(M.Seed, 3.f)), FVector::UpVector, FVector2D::ZeroVector, Tint);
@@ -514,11 +540,14 @@ void ADesertSetting::BuildLight()
         if (UMaterialInterface* Mat = M->GetMaterial(0)) { auto* Mid = UMaterialInstanceDynamic::Create(Mat, this); const FVector To = -SunRot.Vector(); Mid->SetVectorParameterValue(TEXT("SunDir"), FLinearColor(To.X, To.Y, To.Z, 0.f)); M->SetMaterial(0, Mid); }
     }
     auto* Sun = NewObject<UDirectionalLightComponent>(this); Sun->SetMobility(EComponentMobility::Movable); Sun->SetAtmosphereSunLight(false); Sun->SetForwardShadingPriority(1);
-    Sun->SetIntensity(6.2f); Sun->SetLightColor(FLinearColor(1.f, .7f, .44f)); Sun->DynamicShadowDistanceMovableLight = 16000; Sun->DynamicShadowCascades = 4; Sun->CascadeDistributionExponent = 3.2f; Sun->SetVolumetricScatteringIntensity(1.4f);
+    // (2026-12-18, the look pass) a stronger, warmer low sun against a cooler, weaker sky: deeper shadows, the faces glowing;
+    // shadows further out, contact shadows for the fins and the ripples' small relief
+    Sun->SetIntensity(7.6f); Sun->SetLightColor(FLinearColor(1.f, .66f, .4f)); Sun->DynamicShadowDistanceMovableLight = 24000; Sun->DynamicShadowCascades = 4; Sun->CascadeDistributionExponent = 3.f; Sun->SetVolumetricScatteringIntensity(1.4f);
+    Sun->ContactShadowLength = .03f;
     Sun->SetEnableLightShaftBloom(true); Sun->SetBloomScale(.2f); Sun->SetBloomThreshold(.7f); Sun->SetBloomTint(FColor(255, 200, 140)); Sun->bUseInsetShadowsForMovableObjects = true;
     Attach(Sun, FVector::ZeroVector, SunRot);
     auto* Sky = NewObject<USkyLightComponent>(this); Sky->SetMobility(EComponentMobility::Movable); Sky->bRealTimeCapture = false; Sky->SourceType = ESkyLightSourceType::SLS_CapturedScene; Sky->SkyDistanceThreshold = 150000.f;
-    Sky->SetIntensity(1.5f); Sky->SetLightColor(FLinearColor(.74f, .84f, 1.f)); Sky->bLowerHemisphereIsBlack = true; Sky->SetLowerHemisphereColor(FLinearColor(.16f, .1f, .06f)); Attach(Sky); SkyFill = Sky;
+    Sky->SetIntensity(1.15f); Sky->SetLightColor(FLinearColor(.66f, .8f, 1.f)); Sky->bLowerHemisphereIsBlack = true; Sky->SetLowerHemisphereColor(FLinearColor(.16f, .1f, .06f)); Attach(Sky); SkyFill = Sky;
     auto* Fog = NewObject<UExponentialHeightFogComponent>(this);
     Fog->SetFogDensity(.0045f); Fog->SetFogHeightFalloff(.06f); Fog->SetFogMaxOpacity(.78f); Fog->SetStartDistance(2500.f); Fog->FogCutoffDistance = 3000000.f;
     Fog->SetFogInscatteringColor(FLinearColor(.42f, .36f, .3f)); Fog->SetDirectionalInscatteringExponent(6.f); Fog->SetDirectionalInscatteringStartDistance(4000.f); Fog->SetDirectionalInscatteringColor(FLinearColor(.9f, .56f, .28f));
@@ -527,14 +556,17 @@ void ADesertSetting::BuildLight()
     Look = NewObject<UPostProcessComponent>(this); Look->bUnbound = true; Look->bEnabled = false; Look->Priority = 60.f; FPostProcessSettings& P = Look->Settings;
     P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Histogram; P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = .9f; P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 1.7f; P.bOverride_AutoExposureBias = true; P.AutoExposureBias = 0.f;
     P.bOverride_BloomIntensity = true; P.BloomIntensity = .8f; P.bOverride_BloomThreshold = true; P.BloomThreshold = 1.1f; P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .36f;
-    P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(1, 1, 1, 1.08f); P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1, 1, 1, 1.07f);
+    P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(1, 1, 1, 1.1f); P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1, 1, 1, 1.1f);
     P.bOverride_ColorGainShadows = true; P.ColorGainShadows = FVector4(.9f, .96f, 1.12f, 1.f); P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.05f, 1.f, .93f, 1.f);
     P.bOverride_AmbientOcclusionIntensity = true; P.AmbientOcclusionIntensity = .65f;
     Attach(Look); Look->SetVisibility(true);
-    // the wind over the sand (CC0, the fall's own)
-    if (auto* W = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_FallWind_00.SFX_FallWind_00")))
+    // the wind over the sand: (2026-12-18) a recorded open-desert wind (Freesound CC0, Tools/build_desert_sfx.py), rising and falling
+    // with the gusts (SetWindGust); the fall's own wind if it is missing
+    USoundWave* W = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_DesertWind_Loop.SFX_DesertWind_Loop"));
+    if (!W) W = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_FallWind_00.SFX_FallWind_00"));
+    if (W)
     {
-        W->bLooping = true; auto* C = NewObject<UAudioComponent>(this); C->SetupAttachment(RootComponent); C->bAutoActivate = false; C->bAutoDestroy = false; C->bAllowSpatialization = false; C->SetSound(W); C->SetVolumeMultiplier(.18f); C->RegisterComponent(); Loops.Add(C);
+        W->bLooping = true; auto* C = NewObject<UAudioComponent>(this); C->SetupAttachment(RootComponent); C->bAutoActivate = false; C->bAutoDestroy = false; C->bAllowSpatialization = false; C->SetSound(W); C->SetVolumeMultiplier(.18f); C->RegisterComponent(); Loops.Add(C); WindLoop = C;
     }
     else ++Missing;
 }
@@ -543,6 +575,7 @@ void ADesertSetting::Wake()
 {
     bAwake = true; for (USceneComponent* C : Day) if (C) C->SetVisibility(true); if (Look) Look->bEnabled = true;
     SpawnLife();
+    ADesertSandFx::Get(GetWorld());   // (2026-12-18) the sand in motion: steps, the slide, the wind (DesertSand.cpp)
     for (UAudioComponent* A : Loops) if (A) A->Play();
     FTimerHandle Capture; TWeakObjectPtr<USkyLightComponent> Sky = SkyFill; GetWorldTimerManager().SetTimer(Capture, [Sky]() { if (Sky.IsValid()) Sky->RecaptureSky(); }, .4f, false);
 }
@@ -578,6 +611,12 @@ void ADesertSetting::TickSlide(float Dt)
     }
     else if (bSaved && (!Move->IsMovingOnGround() || !bOn)) { Move->GroundFriction = SavedFriction; Move->BrakingDecelerationWalking = SavedBraking; bSaved = false; }
     if (bOn != bSliding) { bSliding = bOn; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SLIDE on=%d slope=%.1f total=%.1f"), bOn, Slope, SlideSeconds); }
+}
+
+void ADesertSetting::SetWindGust(float Gust)
+{
+    if (!WindLoop) return;
+    WindLoop->SetVolumeMultiplier(FMath::Lerp(.1f, .3f, Gust)); WindLoop->SetPitchMultiplier(FMath::Lerp(.94f, 1.04f, Gust));
 }
 
 // (2026-12-17, slice 3)

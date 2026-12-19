@@ -730,11 +730,12 @@ if($cabinProcess.ExitCode -or
 # (2026-12-16) The Collided Desert, slice 1: out of the portal onto the arrival dune's slipface and down it; the sightline audit
 # (from every 3 m of the opening area's sand, at his eye and the camera's, none of the collision's or the Astral's marks shows);
 # from the hub out to the camp's canyon, the oasis cove, the ruins' pan and through the slot canyon east.
+# (2026-12-18) the sand in motion too: his steps' dust and prints, a landing's and the slide's sand, the wind's sheets (sand_fx).
 Step 'desert' {
 $desertLog=Join-Path $evidence ('verify-desert-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $desertProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$desertLog+'"'))
 if($desertProcess.ExitCode -or
-   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* tents=3 fires=4 palms=9 .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1 .* e1_built=1 .* e1_cross=1 .* rain_on=1 rain_shown=\d+ rain_out=0 rain_heard=1 rain_away=0 tear_fall=1 .*e2_built=1 .*snakes=8 .*e2_cross=1 .*scar_fall=1' -Quiet)) {
+   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* sand_fx=1 sand_steps=\d+ prints=\d+ sand_landings=[1-9]\d* slide_sprays=[1-9]\d* drift=[1-9]\d* .* sand_missing=0 .* tents=3 fires=4 palms=9 .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1 .* e1_built=1 .* e1_cross=1 .* rain_on=1 rain_shown=\d+ rain_out=0 rain_heard=1 rain_away=0 tear_fall=1 .*e2_built=1 .*snakes=8 .*e2_cross=1 .*scar_fall=1' -Quiet)) {
     throw "Desert verification failed. Inspect $desertLog"
 }
 }

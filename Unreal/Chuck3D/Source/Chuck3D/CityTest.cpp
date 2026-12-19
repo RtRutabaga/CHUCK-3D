@@ -2490,6 +2490,7 @@ void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             Chuck->SetActorLocation(D(34500.f, 10150.f, Half + 8.f), false, nullptr, ETeleportType::TeleportPhysics);
             Chuck->SetActorRotation(FRotator(0, 180.f, 0));
             ACityCarnage::bTestSparePlayer = false;
+            AChultRaptor::bTestIgnorePlayer = true;   // (2026-12-18: the guard raptor flung him into the breach mid-check, a flake; the police are what is measured here)
             W->Sanity0 = Chuck->GetSanity(); W->Bites0 = C->GetShotsAtChuck();
             W->Phase = 6; W->StepAt = Now; return;
         }
@@ -2501,7 +2502,7 @@ void ReviewCityCarnage(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (AtHim < 2 && T < 14.0) return;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CARNAGE_POLICE at_him=%d hits=%d sanity=%d->%d"), AtHim, C->GetHitsOnChuck(), W->Sanity0, Chuck->GetSanity());
             W->Failures += AtHim < 1;
-            ACityCarnage::bTestSparePlayer = true;
+            ACityCarnage::bTestSparePlayer = true; AChultRaptor::bTestIgnorePlayer = false;
             if (PC) PC->SetViewTarget(Chuck);
             W->Phase = 7; W->StepAt = Now; return;
         }

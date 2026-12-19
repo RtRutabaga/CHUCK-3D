@@ -2,6 +2,50 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 18-19 — the overpass's way on, the far windows, the desert music crossfade, the desert look pass (Claude)
+
+- **Asked:** (1) a full, natural parkour route on from the broken overpass to the collided street and the fir portal (the crane's
+  leap stays as the other way); (2) the speckled windows on the far towers round the overpass; (3) the journey's track to fade into
+  the desert's the moment he arrives; (4) the desert "really stunning" as the climax: better cliffs, sand effects walking, subtle wind
+  on the sand, realistic sand down the dunes, free resources welcome.
+- **Source:** on 182a87da. **Contract:** no rig, scale, clip or control change. New spots CityDayOverpassEast, CityDayRailway,
+  CityDayFallenTower, CityDayTowerFoot; new actor ADesertSandFx.
+- **Done:**
+  - Overpass (`CityHeights.cpp` `BuildInterchange`, `CitySetting`, `CityDay.cpp`): dropped span, sign-gantry catwalk, sagged span, a
+    railway viaduct with a stopped three-car train (roof-to-roof leaps), signal cabinet and cable drum down to the track, a sagging
+    rail walk over the second break, a signal gantry, the fallen tower across the street, its stump and rubble heap to the sidewalk
+    into D6; two Astral hazards; respawns per stretch. High route 1 of `-ChuckEscapeHigh`. Details in `regions/CITY.md`.
+  - Windows (`Tools/create_city_assets.py`): the window hashes were seeded by interpolated vertex colour (varies within a face);
+    now by the colour rounded to 8 bits. M_CityStreet and M_CityFar rebuilt. (A coincident-wall theory was tested and reverted.)
+  - Music (`DockGameMode`, `DesertArrival.cpp`, `CabinTest.cpp`): `DesertArrived()` at the sky cut fades the arrival track out
+    (3.5 s) and SW_Desert in (2.5 s); the cabin test's arrival check now wants the desert track playing.
+  - Desert look (`regions/COLLIDED-DESERT.md` "Look pass"): CC0 Poly Haven photo materials for sand and rock, oasis turf on the
+    gorge's grass photo (`M_DesertTurf`); finer front mesas with fins and gullies (no ledges), 1,557 boulders outside walkable
+    ground; warmer sun, cooler sky, longer and contact shadows. `DesertSand.h/.cpp`: step dust, grains, prints (decals) and sand
+    steps; landing bursts and pours; slide spray, rills and a slide loop; wind-blown sand sheets and spindrift with a gusting
+    wind loop (`SetWindGust`). CC0 Freesound recordings (`Tools/Fetch-DesertSounds.ps1`, `build_desert_sfx.py`,
+    `import_desert_sfx.py`; `SourceAssets/Audio/README.md`). Downloads are not committed; the fetch scripts bring them back.
+  - Test fixes: `DesertTest` logs `sand_fx` and Verify's desert step requires it; the carnage trial keeps raptors off him while it
+    measures the police (the guard raptor flung him into a breach in one verify run).
+- **Fixed on the way:** footprint decals destroy themselves when their fade ends (`SetFadeOut`): the pool's slots went null and the
+  editor crashed after ~34 s of walking; slots are now remade. Interchange trial: long legs over the 14 s step limit split; a walk
+  off the cabinet's edge drop-hangs, so that leg runs.
+- **Validation (editor):** interchange route `Local/city-1213h-ic4.log` reached=1 (39 steps), stills `CityHigh/R1_*`; window zoom
+  stills `Local/shots/city-overpass-windows-zoom/` (whole windows lit or dark); desert `Local/desert-test-look2.log` failures=0
+  samples=6000 seen=0 reached=4 fps=50.0, triangles 1.79 M (was ~1.07 M at E1), sand_fx=1 (1,648 steps and prints, 5 landings,
+  150 slide sprays, drift 13), every area, E1 and E2 check; stills `Saved/Screenshots/WindowsEditor/Desert/` (15_SandWalk new);
+  carnage `Local/city-1213-carnage-c5.log` failures=0.
+- **Package:** candidate 2 (`Builds/DesertLookCandidate2`): a first verify was cut off by my own shell timeout mid-run (not a
+  result); the full re-run (`Local/sc-desert-look-verify.log`) passed 71 of 72 (wind and smoke on retry, both known slow-machine
+  flakes) and failed cityCarnage twice (the "ignored" timing flake, then the guard raptor's fling). After the carnage test fix, candidate 3
+  (`Local/verify-package-20261219-014404.log`) CHUCK_PACKAGE_VERIFIED_ALL: 72 steps, 182 passes, run/wind/hero/cityQuarter on their
+  retries (hero is now flagged flaky, 13 retries in the ledger; cityQuarter's route 4 falls short on the second party-wall run under
+  load, here and on 12-16). Promoted as **DesertLookPass** (receipt names 182a87d: built from the working tree before this commit),
+  DesertE1 pruned, candidates removed; the launcher runs it.
+- **Not tested, and known flaws:** nothing played by hand or heard; the sand sounds were cut by level, not listened to. Prints are
+  faint from the play camera; the dust is subtle; boulders are smooth faceted lumps lit like the cliffs; the turf's edge against
+  sand is still a hard line in places; the interchange's pieces are boxy up close and the fallen tower's windows are flat.
+
 ## December 17 (evening) — Collided Desert slice 3, E2: the jungle wedge (Claude)
 
 - Source: on 483dd091. Contract: unchanged (rig, spots list gains `DesertE2` "Desert Jungle Wedge").

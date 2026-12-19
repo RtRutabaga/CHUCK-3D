@@ -1,0 +1,14 @@
+# The broken overpass (D5): its distant towers' windows, for the window glitch (2026-12-18). Tools/Take-Shots.ps1 Tools/shots/city-overpass-windows.txt
+at CityDayOverpass
+origin city
+wait 8
+fov 70
+shot OvNorthA -238500 -11400 1060  -236000 -4000 3000
+shot OvNorthB -238500 -11400 1060  -236000 -4000 3000
+shot OvWestA -238000 -11300 1060  -260000 -12000 4000
+shot OvWestB -238000 -11300 1060  -260000 -12000 4000
+shot OvSouthA -238000 -11800 1060  -230000 -60000 3000
+shot OvEastA -234000 -11500 1060  -200000 -8000 3000
+shot OvEastB -234000 -11500 1060  -200000 -8000 3000
+shot FarWestA -249000 -11300 1060  -270000 -2000 5000
+shot FarWestB -249000 -11300 1060  -270000 -2000 5000

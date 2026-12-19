@@ -1335,6 +1335,11 @@ const TArray<FCitySpot>& CitySpots()
         {TEXT("CityDayCollided"), TEXT("City Collided Street"), DayAt + DayCollidedSpot, 0.f},   // (2026-12-12) D6, below the landing building
         {TEXT("CityDayOverpass"), TEXT("City Day Overpass"), DayAt + DayOverpassSpot, 180.f},   // (2026-12-13) D5, on the deck before the first gap
         {TEXT("CityDayOverpassFar"), TEXT("City Day Overpass West"), DayAt + DayOverpassFarSpot, 180.f},   // past the sound wall, before the adrift slabs
+        // (2026-12-18) the way on to D6 (CityHeights.cpp BuildInterchange)
+        {TEXT("CityDayOverpassEast"), TEXT("City Day Overpass East"), DayAt + DayOverpassEastSpot, 0.f},
+        {TEXT("CityDayRailway"), TEXT("City Day Railway"), DayAt + DayRailwaySpot, 90.f},
+        {TEXT("CityDayFallenTower"), TEXT("City Day Fallen Tower"), DayAt + DayTowerSpot, 90.f},
+        {TEXT("CityDayTowerFoot"), TEXT("City Day Fallen Tower Foot"), DayAt + DayTowerFootSpot, 60.f},
     };
     return Spots;
 }
@@ -1363,7 +1368,16 @@ FVector CityRespawn(const FVector& World)
         // short of D6's landing building comes down west of it, so back at the site
         // (2026-12-13) off the overpass: its spot, or the one past its sound wall once he is well onto the deck beyond the
         // wall's gap (its lip is at -7580; not while still over the gap, and the spot itself is on its own side)
-        if (L.Y - DayAt.Y < -DInnerY && L.X - DayAt.X < D1X1 && L.X - DayAt.X > DRowX0) return CitySpotWorld(CitySpotOf(L.X - DayAt.X < DayOverpassFarSpot.X + 300.f ? TEXT("CityDayOverpassFar") : TEXT("CityDayOverpass")));
+        // (2026-12-18) on the way from the stub on to D6: the last of its spots he has passed (the way runs east, then north)
+        {
+            const float Dx = static_cast<float>(L.X - DayAt.X), Dy = static_cast<float>(L.Y - DayAt.Y);
+            if (Dx > 9400.f && Dx < D6X0 - 50.f && Dy > -14000.f && Dy < D6RoadY0 - D6Walk - 50.f && !(Dx < DRowX1 + 100.f && Dy > -DInnerY))
+            {
+                const TCHAR* Key = Dy > 5300.f ? (Dx > DayTowerFootSpot.X - 600.f ? TEXT("CityDayTowerFoot") : TEXT("CityDayFallenTower")) : (Dx > 15100.f && Dy > -5800.f) ? TEXT("CityDayRailway") : TEXT("CityDayOverpassEast");
+                return CitySpotWorld(CitySpotOf(Key));
+            }
+        }
+        if (L.Y - DayAt.Y < -DInnerY && L.X - DayAt.X < D1X1 && L.X - DayAt.X > DRowX0) return CitySpotWorld(CitySpotOf(L.X - DayAt.X > 6000.f ? TEXT("CityDayOverpassEast") : L.X - DayAt.X < DayOverpassFarSpot.X + 300.f ? TEXT("CityDayOverpassFar") : TEXT("CityDayOverpass")));
         auto Side = [](float X) { return X > D6X0 - 50.f ? 2 : X > SiteX0 - 100.f ? 1 : 0; };
         int32 Near = CitySpotOf(TEXT("CityDayAvenue")); double NearD = 1e30;
         const int32 Mine = Side(static_cast<float>(L.X - DayAt.X));

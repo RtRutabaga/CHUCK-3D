@@ -316,7 +316,7 @@ void ADesertSetting::BuildOasis()
             if (A >= 0 && B >= 0 && C >= 0) T.TriFacing(A, B, C, FVector::UpVector);
             if (A >= 0 && C >= 0 && D >= 0) T.TriFacing(A, C, D, FVector::UpVector);
         }
-        UProceduralMeshComponent* M = Emit(TEXT("DesertTurf"), T, TEXT("M_DesertPaint"), false, false); M->SetCastShadow(false);
+        UProceduralMeshComponent* M = Emit(TEXT("DesertTurf"), T, TEXT("M_DesertTurf"), false, false);   // (2026-12-18) its own photo-textured turf (was flat paint) M->SetCastShadow(false);
     }
     // ---- reeds along the water's edge and in its shallows
     {

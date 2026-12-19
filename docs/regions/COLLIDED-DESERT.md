@@ -44,6 +44,8 @@ not separate maps. Transitions are walked; there are no fades or prompts.
   settles behind him.
 - This takes the place of the 2D game's arrival cutscene. It is short, in
   engine, and its music is a slot for the user's track.
+- (2026-12-18, the user) The journey's track fades into the desert's track the moment he comes out of the
+  sky (`ADockGameMode::DesertArrived`: arrival out over 3.5 s, `SW_Desert` in over 2.5 s).
 
 ## Look
 
@@ -265,6 +267,24 @@ small buttes in the slot's old dead end; nothing of E1 is visible from the openi
 'V' cells, torn edge), earth crusts under its edges, the Astral sea below; the two-piece road slab (55 cm crack) with three lit lamps,
 a hydrant, a parked sedan; rain only over it; the map's ruins, scrub and dunes. E1's own rim of buttes is appended to the mesa list
 (older mesas on its ground marked gone); its east rim stands tall until E2 opens it. Checkpoint "Desert First Tear".
+
+**Look pass (2026-12-18):** the user: the desert is the climax, "really stunning", better cliffs, sand effects walking, subtle
+wind on the sand, realistic sand going down the dunes, free resources welcome.
+- Materials (`Tools/create_desert_assets.py`, CC0 Poly Haven photo sets fetched by `Tools/Fetch-DesertTextures.ps1` into
+  `SourceAssets/Props/Desert/Textures`, not committed, imported to `/Game/Art/Desert/Tex`): **sand** on aerial_beach_01's relief
+  laid across the wind at two scales, warped, fading with distance, slipface streaks, sparkle; **rock** triplanar on
+  worn_rock_natural_01 and rock_face (varnish streaks), a warmer palette, deeper bed partings; the oasis's **turf** on the Chult
+  gorge's aerial_grass_rock photo (`M_DesertTurf`, was flat green).
+- Cliffs (`BuildMesa`): front faces finer (60 x 36), with vertical fins between deep gullies and fluting, no shelves; 1,557
+  fallen boulders round the feet, only outside walkable ground.
+- Light: a stronger, warmer sun (7.6, shadows to 240 m, contact shadows), a cooler, weaker sky; contrast and saturation 1.1.
+- Sand in motion (`DesertSand.h/.cpp`, `ADesertSandFx`, sprite pools like the Feywild's spores): every paw step on sand
+  kicks dust (the Unity Labs flipbook) and grains, presses a print (decals, fading after 24 s) and plays a sand step; a landing
+  throws a burst and a pour; sliding down a slipface sprays sand off his feet, sends rills down ahead of him and plays the
+  slide loop by speed; the wind (a slow gust noise) blows low sheets of sand over the ground round him and spindrift off the
+  crests, and drives the wind loop's level.
+- Test: `DesertTest.cpp` logs `sand_fx` (steps, prints, landings, slide sprays, drift) and the still `15_SandWalk`; Verify's
+  desert step needs it.
 
 Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug

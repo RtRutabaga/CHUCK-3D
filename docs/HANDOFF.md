@@ -6,6 +6,11 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Overpass route, far windows, desert look pass (December 18-19, Claude):** past the broken overpass a parkour way through the
+  broken interchange, a stopped train on a railway viaduct, a rail walk and a fallen tower down to the collided street (D6); the far
+  towers' speckled windows fixed; the journey's track fades into the desert's on arrival; the desert's photo-textured sand and rock,
+  finned cliffs and boulders, warmer light, oasis turf, and sand in motion (step dust, prints, sounds, slide spray, wind-blown sand).
+  Editor tests 0 failures; package verified (72 steps) and promoted as DesertLookPass. See agent-handoffs/CLAUDE.md.
 - **Desert music and arrival (December 17 afternoon, Claude):** the user's arrival, desert and trio tracks imported; through the
   portal a ~10 s scene (a vortex of light, then out of the desert sky onto the dune) to the arrival track, which plays on before the
   desert track loops; two Entities' beards removed and the couch sitters lean back. Editor cabin test 0 failures; not packaged.

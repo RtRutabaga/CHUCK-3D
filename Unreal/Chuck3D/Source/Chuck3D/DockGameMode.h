@@ -36,6 +36,10 @@ public:
     void HoldMusic(float Seconds);
     /** (2026-12-17) The desert's arrival track from its start (DesertArrival.cpp); the region music lets it play out. */
     void PlayDesertArrival();
+    /** (2026-12-18, the user: "fades into desert soundtrack the moment you get there") out of the portal into the desert's sky: the
+     *  arrival's track fades out and the desert's fades in. */
+    void DesertArrived();
+    bool HasDesertArrived() const { return bDesertArrived; }
     bool IsDesertArrivalPlaying() const;
     /** (Tests, 2026-11-30) How many of the region music tracks are playing. */
     int32 CountMusicPlaying() const;
@@ -90,7 +94,8 @@ private:
     float MusicDuck = 1.f, DuckLowest = 1.f, DuckQuiet = 0.f, DuckLevelNow = .35f;
     // The encounter's track: its place over its loops (from its playback percent).
     TWeakObjectPtr<class UAudioComponent> EncounterTrack;
-    TWeakObjectPtr<class UAudioComponent> DesertArrivalTrack;
+    TWeakObjectPtr<class UAudioComponent> DesertArrivalTrack, DesertTrack;
+    bool bDesertArrived = true;
     float EncounterLast = -1.f, EncounterLength = 0.f;
     int32 EncounterLoops = 0;
     double EncounterPos = 0, EncounterHeardAt = -1;

@@ -165,6 +165,7 @@ void ADesertArrival::GoToSky(bool bTumble)
 {
     if (bSky) return;
     bSky = true; SkyAt = Clock;
+    if (UWorld* W = GetWorld()) if (auto* Mode = W->GetAuthGameMode<ADockGameMode>()) Mode->DesertArrived();   // (2026-12-18) the music crosses now
     if (Set) Set->SetVisibility(false, true);
     if (Air) Air->FadeOut(1.2f, 0.f);
     AChuckCharacter* C = Chuck.Get(); UWorld* World = GetWorld();

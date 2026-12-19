@@ -200,7 +200,7 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
     // of the edges where the ground breaks off into it: D1's east end, D4's lane end, the building site's east edge (the
     // crane's side, toward D6) and D6's west end
     for (const FVector4f& E : {FVector4f(D1X1, -DWalkOut, D1X1, DWalkOut), FVector4f(D4LaneEnd, D4LaneY0, D4LaneEnd, D4LaneY1),
-                               FVector4f(SiteX1, SiteY0, SiteX1, SiteY1), FVector4f(D6X0, D6RoadY0 - D6Walk, D6X0, D6RoadY1 + D6Walk)})
+                               FVector4f(SiteX1, SiteY0, SiteX1, SiteY1), FVector4f(D6X0, D6RoadY0, D6X0, D6RoadY1 + D6Walk)})   /* (2026-12-18: not across the south sidewalk, which the fallen tower's rubble now reaches) */
     {
         const FVector Line[] = {D(E.X, E.Y, -20.f), D(E.Z, E.W, -20.f)};
         OilVeil(Line, 140.f, false, E.X * .001f + E.Y * .002f);
@@ -1040,6 +1040,7 @@ void ACitySetting::BuildDay(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, 
     else ++Missing;
     BuildCollided(Walls, Solid, Ground, Props, Astral);
     BuildOverpass(Walls, Solid, Ground, Props, Astral);
+    BuildInterchange(Walls, Solid, Ground, Props, Astral);   // (2026-12-18)
     BuildHeights(Walls, Solid, Ground, Props, Astral);
     DayLots = Lots - Lots0;
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_DAY_BUILT lots=%d posts=%d trees=%d doors=%d planters=%d lamps=%d banners=%d arcades=%d scaffolds=%d links=%d routes=%d cranes=%d"), DayLots, Posts, DayTrees, Doors, Planters, Lamps.Num() - Lamps0, Banners, Arcades, Scaffolds, Links, DayRoutes.Num(), Cranes);

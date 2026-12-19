@@ -236,7 +236,7 @@ void ADockGameMode::StartPlay()
     // track, looping (80; 81 while the arrival's plays). Their trio encounter's track (SW_DesertTrio) waits for the arena.
     auto* DesertArrivalComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_DesertArrival.SW_DesertArrival"));
     auto* DesertComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_Desert.SW_Desert"));
-    DesertArrivalTrack=DesertArrivalComponent;
+    DesertArrivalTrack=DesertArrivalComponent; DesertTrack=DesertComponent;
     MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent,CityNightComponent,CitySewerComponent,CityDayComponent,FeyTowerComponent,CabinComponent,DesertArrivalComponent,DesertComponent};
     if(MusicComponent)
     {
@@ -324,9 +324,11 @@ void ADockGameMode::StartPlay()
         // In the desert (2026-12-17): the arrival's track plays out (81), then the user's desert track, looping (80).
         if(Chuck && InDesert(Chuck->GetActorLocation()))
         {
-            if(DesertArrival.IsValid() && DesertArrival->IsPlaying()) { Region->Mode=81; if(Self.IsValid()) Self->MusicRegion=81; return; }
+            // (2026-12-18) only until he is out of the portal into the desert's sky: then the two cross (DesertArrived)
+            const bool bArrived=!Self.IsValid() || Self->HasDesertArrived();
+            if(!bArrived && DesertArrival.IsValid() && DesertArrival->IsPlaying()) { Region->Mode=81; if(Self.IsValid()) Self->MusicRegion=81; return; }
             if(Region->Mode==80) return;
-            if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && Track!=DesertMusic && Track->IsPlaying()) Track->FadeOut(2.f,0.f);
+            if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && Track!=DesertMusic && Track->IsPlaying() && !(bArrived && Track==DesertArrival)) Track->FadeOut(2.f,0.f);
             if(DesertMusic.IsValid()) { if(DesertMusic->IsPlaying()) DesertMusic->AdjustVolume(3.f,.5f); else DesertMusic->FadeIn(Region->Mode==81?2.f:3.f,.5f); }
             Region->Mode=80; Region->Underground=false; if(Self.IsValid()) Self->MusicRegion=80;
             UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION desert=1 score=%d"),DesertMusic.IsValid());
@@ -1606,7 +1608,17 @@ void ADockGameMode::PlayDesertArrival()
     // (2026-12-17) through the portal: every other score goes, any hold is lifted, the arrival's track from its start
     FadeOutMusic(1.5f); MusicHoldUntil=-1;
     if(DesertArrivalTrack.IsValid()) DesertArrivalTrack->FadeIn(.4f,.55f,0.f);
+    bDesertArrived=false;
     UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_DESERT_ARRIVAL score=%d"),DesertArrivalTrack.IsValid());
+}
+void ADockGameMode::DesertArrived()
+{
+    if(bDesertArrived) return;
+    bDesertArrived=true;
+    // the arrival's track out over a few seconds while the desert's comes in under it from its start
+    if(DesertArrivalTrack.IsValid() && DesertArrivalTrack->IsPlaying()) DesertArrivalTrack->FadeOut(3.5f,0.f);
+    if(DesertTrack.IsValid()) { if(DesertTrack->IsPlaying()) DesertTrack->AdjustVolume(2.5f,.5f); else DesertTrack->FadeIn(2.5f,.5f,0.f); }
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_DESERT_ARRIVED score=%d"),DesertTrack.IsValid());
 }
 bool ADockGameMode::IsDesertArrivalPlaying() const { return DesertArrivalTrack.IsValid() && DesertArrivalTrack->IsPlaying(); }
 void ADockGameMode::HoldMusic(float Seconds)

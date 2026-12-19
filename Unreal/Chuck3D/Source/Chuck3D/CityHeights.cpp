@@ -715,3 +715,278 @@ bool ACitySetting::IsLiftAtRest(const FVector& Local, float Z) const
     for (const FLift& L : Lifts) if (L.Area.IsInside(FVector2D(Local.X, Local.Y))) return L.V == 0.f && FMath::Abs(L.Z - Z) < 1.f;
     return false;
 }
+
+// ---- D5 on to D6 (2026-12-18) ------------------------------------------------------------------------------------------
+// The user: "continue playable area past the broken overpass ... in a way that involves a parkour (not just jumps but full
+// parkour ...) thematically appropriate that doesn't feel like a contrived obstacle course ... a route that eventually connects
+// it to the collided street and doug fir forest portal". Past the overpass' east stub the expressway's next span has dropped at
+// its far end; the sign gantry that stood over the next one fell across the gap where that span went; a short span still
+// crosses the elevated railway, sagged. On the railway a train stopped where its viaduct broke, its middle car bridging the
+// break; past it the line runs north along the downtown's east edge, one span gone with only its two rails left hanging, to
+// where the viaduct ends, under a signal gantry, against a tower that fell from D6's south row and lies across the Astral on
+// its side. Along its windows (it snapped in two as it fell), onto what is left of its foot, and down its rubble onto D6's
+// south sidewalk. Walking down, balancing, running leaps, a sprint leap, a ladder, drops.
+void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Ground, FMapSurf& Props, FMapSurf& Astral)
+{
+    auto D = [](float X, float Y, float Z) { return DayLocal(X, Y, Z); };
+    FRandomStream R(1218);
+    const FColor Silver = DK(DMetal, .62f, .64f, .67f), Stripe = DK(DPaint, .06f, .18f, .5f), Rubber = DK(DPaint, .04f, .04f, .045f), Rail = DK(DMetal, .4f, .36f, .33f);
+    const FColor Sleeper = DK(DCard, .16f, .13f, .1f), Ballast = DK(DSlab, .36f, .35f, .33f), Frame = DK(DWindow, .2f, .22f, .25f), TowerStone = DK(DStone, .74f, .72f, .68f);
+    const FColor SignalLamp = DK(DGlow, .9f, .08f, .04f), CabGlass = DK(DWindow, .1f, .12f, .14f);
+    // a slab whose top runs from Z0 at X0 to Z1 at X1 (or along Y), Thick deep, every face
+    auto Sloped = [&](FMapSurf& S, float X0, float X1, float Y0, float Y1, float Z0, float Z1, float Thick, const FColor& Top, const FColor& Body, bool bAlongY = false)
+    {
+        auto P = [&](float U, float V, bool bTop) { const float X = bAlongY ? FMath::Lerp(X0, X1, V) : FMath::Lerp(X0, X1, U), Y = bAlongY ? FMath::Lerp(Y0, Y1, U) : FMath::Lerp(Y0, Y1, V); return D(X, Y, FMath::Lerp(Z0, Z1, U) - (bTop ? 0.f : Thick)); };
+        const FVector Up = (bAlongY ? FVector(0, Z0 - Z1, Y1 - Y0) : FVector(Z0 - Z1, 0, X1 - X0)).GetSafeNormal();
+        const FVector Al = bAlongY ? FVector(0, 1, 0) : FVector(1, 0, 0), Ac = bAlongY ? FVector(1, 0, 0) : FVector(0, 1, 0);
+        S.Face(P(0, 0, true), P(1, 0, true), P(1, 1, true), P(0, 1, true), Up, Top);
+        S.Face(P(0, 0, false), P(0, 1, false), P(1, 1, false), P(1, 0, false), -Up, Body);
+        S.Face(P(0, 0, false), P(1, 0, false), P(1, 0, true), P(0, 0, true), -Ac, Body); S.Face(P(0, 1, false), P(0, 1, true), P(1, 1, true), P(1, 1, false), Ac, Body);
+        S.Face(P(0, 0, false), P(0, 0, true), P(0, 1, true), P(0, 1, false), -Al, Body); S.Face(P(1, 0, false), P(1, 1, false), P(1, 1, true), P(1, 0, true), Al, Body);
+    };
+    // a broken edge: rebar and crumbs out of it (Sg the way out over the gap; along X at X, or along Y at Y)
+    auto Ragged = [&](float At, float Sg, float A0, float A1, float Z, bool bAlongX)
+    {
+        for (float A = A0 + 20.f; A < A1 - 20.f; A += R.FRandRange(38.f, 90.f))
+        {
+            const float L = R.FRandRange(18.f, 62.f), Zz = Z - R.FRandRange(24.f, 54.f), Dz = R.FRandRange(4.f, 34.f), Wo = R.FRandRange(-10.f, 10.f);
+            if (bAlongX) DBeam(Walls, D(At - Sg * 4.f, A, Zz), D(At + Sg * L, A + Wo, Zz - Dz), 2.2f, HRebar);
+            else DBeam(Walls, D(A, At - Sg * 4.f, Zz), D(A + Wo, At + Sg * L, Zz - Dz), 2.2f, HRebar);
+            if (R.FRand() < .45f) Walls.Box(bAlongX ? D(At + Sg * R.FRandRange(-2.f, 12.f), A + 14.f, Z - R.FRandRange(30.f, 70.f)) : D(A + 14.f, At + Sg * R.FRandRange(-2.f, 12.f), Z - R.FRandRange(30.f, 70.f)), FVector(R.FRandRange(8.f, 20.f), R.FRandRange(10.f, 24.f), R.FRandRange(8.f, 18.f)), R.FRandRange(0.f, 80.f), HConcDark);
+        }
+    };
+    auto WinQuad = [&](FMapSurf& S, const FVector& P0, const FVector& P1, const FVector& P2, const FVector& P3, const FVector& Nn, float Cols, float Rows)
+    {
+        const int32 I0 = S.Vert(P0, Nn, FVector2D(0, 0), Frame), I1 = S.Vert(P1, Nn, FVector2D(Cols, 0), Frame), I2 = S.Vert(P2, Nn, FVector2D(Cols, Rows), Frame), I3 = S.Vert(P3, Nn, FVector2D(0, Rows), Frame);
+        S.TriFacing(I0, I1, I2, Nn); S.TriFacing(I0, I2, I3, Nn);
+    };
+    auto Pier = [&](float X, float Y, float HalfX, float HalfY, float Top)
+    {
+        DBlock(Props, D(X - HalfX * .5f, Y - HalfY * .5f, -4200.f), D(X + HalfX * .5f, Y + HalfY * .5f, Top - 90.f), HConc);
+        DSlabB(Props, D(X - HalfX, Y - HalfY, Top - 190.f), D(X + HalfX, Y + HalfY, Top), HConc);
+    };
+    constexpr float Ym = (OvY0 + OvY1) * .5f;
+
+    // ---- the expressway: the dropped span, the fallen gantry, the sagged span over the railway
+    constexpr float S1X0 = 9520.f, S1X1 = 12300.f, S1Z0 = 890.f, S1Z1 = 640.f, S3X0 = 15000.f, S3X1 = 16300.f, S3Z = 780.f, TrY = -11150.f;
+    auto S1Z = [&](float X) { return FMath::Lerp(S1Z0, S1Z1, (X - S1X0) / (S1X1 - S1X0)); };
+    Sloped(Ground, S1X0, S1X1, OvY0, OvY1, S1Z0, S1Z1, 62.f, DayAsphalt, HConc);
+    for (float Y = OvY0 + 220.f; Y < OvY1; Y += 450.f) DBeam(Walls, D(S1X0 + 40.f, Y, S1Z0 - 120.f), D(S1X1 - 40.f, Y, S1Z1 - 120.f), 32.f, HGirder);
+    for (float X = S1X0 + 120.f; X + 300.f < S1X1; X += 750.f) for (const float Y : {OvY0 + 600.f, OvY0 + 1200.f}) Walls.Face(D(X, Y - 7.f, S1Z(X) + .8f), D(X + 300.f, Y - 7.f, S1Z(X + 300.f) + .8f), D(X + 300.f, Y + 7.f, S1Z(X + 300.f) + .8f), D(X, Y + 7.f, S1Z(X) + .8f), FVector::UpVector, DayLine);
+    Sloped(Props, S1X0 + 10.f, S1X1 - 10.f, OvY0, OvY0 + 28.f, S1Z0 + 82.f, S1Z1 + 82.f, 82.f, HConc, HConc);   // its south parapet (the north one went with the gantry)
+    Ragged(S1X0, -1.f, OvY0, OvY1, S1Z0, true); Ragged(S1X1, 1.f, OvY0, OvY1, S1Z1, true);
+    Pier(12100.f, Ym, 110.f, 820.f, S1Z1 - 70.f);   // (its far end come down on its pier's cap, cracked)
+    // the gantry, fallen across: its catwalk the way, rising to the next span; its truss under it, its signs hanging off
+    constexpr float TrX0 = 12240.f, TrX1 = 15060.f;
+    auto TrZ = [&](float X) { return FMath::Lerp(S1Z1, S3Z, (X - TrX0) / (TrX1 - TrX0)); };
+    Sloped(Props, TrX0, TrX1, TrY - 32.f, TrY + 32.f, S1Z1, S3Z, 8.f, HGrate, HGalv);
+    for (const float Sy : {-1.f, 1.f})
+    {
+        DBeam(Walls, D(TrX0, TrY + Sy * 30.f, S1Z1 - 12.f), D(TrX1, TrY + Sy * 30.f, S3Z - 12.f), 9.f, HGalv);
+        DBeam(Walls, D(TrX0, TrY + Sy * 30.f, S1Z1 - 150.f), D(TrX1, TrY + Sy * 30.f, S3Z - 150.f), 9.f, HGalv);
+        for (float X = TrX0; X + 160.f < TrX1; X += 160.f) { DBeam(Walls, D(X, TrY + Sy * 30.f, TrZ(X) - 150.f), D(X + 80.f, TrY + Sy * 30.f, TrZ(X + 80.f) - 12.f), 4.f, HGalv); DBeam(Walls, D(X + 80.f, TrY + Sy * 30.f, TrZ(X + 80.f) - 12.f), D(X + 160.f, TrY + Sy * 30.f, TrZ(X + 160.f) - 150.f), 4.f, HGalv); }
+    }
+    for (const FVector2D& Sp : {FVector2D(12700.f, 13180.f), FVector2D(13500.f, 13980.f), FVector2D(14300.f, 14780.f)})   // the signs, swung down
+    {
+        const float Z = TrZ((Sp.X + Sp.Y) * .5f) - 160.f;
+        Walls.Face(D(Sp.X, TrY - 40.f, Z), D(Sp.Y, TrY - 40.f, Z), D(Sp.Y, TrY - 120.f, Z - 220.f), D(Sp.X, TrY - 120.f, Z - 220.f), FVector(0, -1, .4f).GetSafeNormal(), HGreen);
+        Walls.Face(D(Sp.X, TrY - 41.f, Z), D(Sp.X, TrY - 121.f, Z - 220.f), D(Sp.Y, TrY - 121.f, Z - 220.f), D(Sp.Y, TrY - 41.f, Z), FVector(0, 1, -.4f).GetSafeNormal(), HGalv);
+    }
+    Pier(13650.f, TrY - 300.f, 110.f, 500.f, TrZ(13650.f) - 160.f);   // the old pier between, still under it
+    // the sagged span over the railway, ragged at both ends and along its north side
+    DBlock(Ground, D(S3X0, OvY0, S3Z - 14.f), D(S3X1, OvY1, S3Z), DayAsphalt);
+    DSlabB(Ground, D(S3X0 + 6.f, OvY0, S3Z - 62.f), D(S3X1 - 6.f, OvY1, S3Z - 14.f), HConc);
+    for (float Y = OvY0 + 220.f; Y < OvY1; Y += 450.f) DSlabB(Walls, D(S3X0 + 40.f, Y - 16.f, S3Z - 170.f), D(S3X1 - 40.f, Y + 16.f, S3Z - 62.f), HGirder);
+    DBlock(Props, D(S3X0 + 10.f, OvY0, S3Z), D(S3X1 - 10.f, OvY0 + 28.f, S3Z + 82.f), HConc);
+    Ragged(S3X0, -1.f, OvY0, OvY1, S3Z, true); Ragged(S3X1, 1.f, OvY0, OvY1, S3Z, true); Ragged(OvY1, 1.f, S3X0, S3X1, S3Z, false);
+    for (const float X : {S3X0 + 80.f, S3X1 - 80.f}) Pier(X, Ym, 140.f, 820.f, S3Z - 170.f);
+    // two cars slid down the dropped span to its foot, against the parapet
+    {
+        FMapSurf Cars;
+        struct FCar { float X, Y, Yaw; int32 Kind, Paint; };
+        const float Pitch = -FMath::RadiansToDegrees(FMath::Atan2(S1Z0 - S1Z1, S1X1 - S1X0));
+        for (const FCar& C : {FCar{11650.f, -12000.f, 8.f, 0, 5}, FCar{10900.f, -11980.f, -14.f, 2, 1}})
+        {
+            FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(C.Kind), C.Paint);
+            const FTransform X(FRotator(Pitch, C.Yaw, 0.f), D(C.X, C.Y, S1Z(C.X)));
+            const int32 Base = Cars.V.Num();
+            for (int32 I = 0; I < One.V.Num(); ++I) Cars.Vert(X.TransformPosition(One.V[I]), X.TransformVectorNoScale(One.N[I]), One.UV[I], One.C[I]);
+            for (const int32 I : One.T) Cars.T.Add(Base + I);
+            Solid.Box(D(C.X, C.Y, S1Z(C.X) + 70.f), FVector(220.f, 95.f, 70.f), C.Yaw, HGalv);
+        }
+        Emit(TEXT("CityDayParkedEast"), Cars, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityCar.M_CityCar")), true, true);
+    }
+
+    // ---- the elevated railway: north along the downtown's east edge on its viaduct, broken under the train and once more
+    constexpr float VX0 = 15350.f, VX1 = 15950.f, VXm = 15650.f, VZ = 300.f, VY0 = -12800.f, VY1 = 7000.f;
+    const FVector2D Decks[] = {{VY0, -8600.f}, {-7800.f, -1500.f}, {-500.f, VY1}};
+    for (const FVector2D& Dk : Decks)
+    {
+        DBlock(Ground, D(VX0, Dk.X, VZ - 20.f), D(VX1, Dk.Y, VZ), Ballast);
+        DSlabB(Ground, D(VX0 + 20.f, Dk.X, VZ - 150.f), D(VX1 - 20.f, Dk.Y, VZ - 20.f), HConc);
+        for (const float X : {VX0 + 140.f, VX1 - 140.f}) DSlabB(Walls, D(X - 30.f, Dk.X + 10.f, VZ - 260.f), D(X + 30.f, Dk.Y - 10.f, VZ - 150.f), HConcDark);
+        for (const float X : {VX0, VX1 - 22.f}) DBlock(Props, D(X, Dk.X, VZ), D(X + 22.f, Dk.Y, VZ + 55.f), HConc);   // low parapets
+        for (float Y = Dk.X + 30.f; Y + 26.f < Dk.Y; Y += 75.f) DBlock(Walls, D(VXm - 130.f, Y, VZ), D(VXm + 130.f, Y + 26.f, VZ + 6.f), Sleeper);
+        for (const float X : {VXm - 72.f, VXm + 72.f}) DBlock(Walls, D(X - 4.f, Dk.X, VZ + 6.f), D(X + 4.f, Dk.Y, VZ + 15.f), Rail);
+        DBlock(Walls, D(VXm + 150.f, Dk.X, VZ + 6.f), D(VXm + 175.f, Dk.Y, VZ + 22.f), DK(DPaint, .5f, .42f, .12f));   // the third rail's cover
+        for (float Y = Dk.X + 900.f; Y < Dk.Y - 300.f; Y += 2400.f) Pier(VXm, Y, 180.f, 140.f, VZ - 150.f);
+    }
+    for (const FVector2D& Dk : Decks) { Ragged(Dk.X, -1.f, VX0, VX1, VZ, false); Ragged(Dk.Y, 1.f, VX0, VX1, VZ, false); }
+    // the gap's two rails, left hanging across it on their sole plates, sagging
+    for (const float X : {VXm - 90.f, VXm + 90.f})
+    {
+        constexpr int32 N = 6;
+        for (int32 K = 0; K < N; ++K)
+        {
+            auto Zr = [&](int32 I) { const float T = float(I) / N; return VZ - 24.f * 4.f * T * (1.f - T); };
+            const float Ya = FMath::Lerp(-1520.f, -480.f, float(K) / N), Yb = FMath::Lerp(-1520.f, -480.f, float(K + 1) / N);
+            Sloped(Props, X - 22.f, X + 22.f, Ya, Yb, Zr(K), Zr(K + 1), 16.f, Rail, Rail, true);
+        }
+        for (float Y = -1400.f; Y < -560.f; Y += 140.f) DBeam(Walls, D(X - 30.f, Y, VZ - 30.f - R.FRandRange(0.f, 20.f)), D(X + R.FRandRange(-40.f, 40.f), Y + R.FRandRange(-30.f, 30.f), VZ - 120.f - R.FRandRange(0.f, 80.f)), 8.f, Sleeper);
+    }
+    // the train: three cars stopped over the first break, the middle one riding up on its broken ends
+    struct FCarT { float Y0, Y1, Roof; bool bCabS, bCabN; };
+    const FCarT Cars3[] = {{-10510.f, -9000.f, 750.f, true, false}, {-8930.f, -7450.f, 790.f, false, false}, {-7380.f, -5900.f, 740.f, false, true}};
+    for (int32 Ci = 0; Ci < 3; ++Ci)
+    {
+        const FCarT& C = Cars3[Ci];
+        constexpr float CX0 = 15500.f, CX1 = 15800.f;
+        const float Floor = C.Roof - 400.f;
+        DBlock(Props, D(CX0, C.Y0, Floor), D(CX1, C.Y1, C.Roof), Silver);
+        DBlock(Walls, D(CX0 + 20.f, C.Y0 + 40.f, C.Roof), D(CX1 - 20.f, C.Y1 - 40.f, C.Roof + 6.f), DK(DMetal, .48f, .5f, .52f));   // the roof's sheet
+        for (const float Sx : {-1.f, 1.f})
+        {
+            const float X = Sx < 0 ? CX0 - 3.f : CX1 + 3.f;
+            DBlock(Walls, D(X - 1.f, C.Y0 + 10.f, Floor + 70.f), D(X + 1.f, C.Y1 - 10.f, Floor + 100.f), Stripe);
+            const int32 Bays = FMath::FloorToInt((C.Y1 - C.Y0 - 200.f) / 190.f);
+            DWindows(Walls, D(X, Sx < 0 ? C.Y1 - 100.f : C.Y0 + 100.f, 0.f), D(X, Sx < 0 ? C.Y0 + 100.f : C.Y1 - 100.f, 0.f), Floor + 150.f, Floor + 290.f, FVector(Sx, 0, 0), Bays, 1, Frame);
+            for (const float Y : {C.Y0 + 380.f, C.Y1 - 380.f}) DBlock(Walls, D(X - 1.5f, Y - 60.f, Floor + 20.f), D(X + 1.5f, Y + 60.f, Floor + 330.f), DK(DMetal, .5f, .52f, .55f));   // doors
+        }
+        for (const float Y : {C.Y0 + 260.f, C.Y1 - 260.f}) DBlock(Walls, D(CX0 + 40.f, Y - 120.f, Floor - 90.f), D(CX1 - 40.f, Y + 120.f, Floor), Rubber);   // bogies
+        DBlock(Walls, D(CX0 + 30.f, (C.Y0 + C.Y1) * .5f - 160.f, C.Roof), D(CX0 + 80.f, (C.Y0 + C.Y1) * .5f + 160.f, C.Roof + 24.f), DK(DMetal, .4f, .42f, .44f));   // a vent along the roof's west side
+        if (C.bCabS || C.bCabN)
+        {
+            const float Y = C.bCabS ? C.Y0 - 2.f : C.Y1 + 2.f, Sy = C.bCabS ? -1.f : 1.f;
+            DBlock(Walls, D(CX0 + 30.f, Y - 1.f, Floor + 160.f), D(CX1 - 30.f, Y + 1.f, Floor + 300.f), CabGlass);
+            for (const float X : {CX0 + 50.f, CX1 - 50.f}) DBlock(Walls, D(X - 14.f, Y + Sy * 1.f, Floor + 70.f), D(X + 14.f, Y + Sy * 2.f, Floor + 90.f), DK(DGlow, .9f, .85f, .7f));
+        }
+        if (Ci < 2)   // the gangway's bellows to the next (its top a step down from the roofs)
+        {
+            const FCarT& Nx = Cars3[Ci + 1];
+            DBlock(Props, D(15540.f, C.Y1, Floor + 40.f), D(15760.f, Nx.Y0, FMath::Min(C.Roof, Nx.Roof) - 90.f), Rubber);
+        }
+    }
+    AddLadder(Walls, D(15820.5f, -10300.f, VZ), FVector(1, 0, 0), Cars3[0].Roof, D(15800.f, -10300.f, Cars3[0].Roof));   // (a way back up after a drop beside it)
+    // what he gets down by off the last car's nose: a signal cabinet, a cable drum on its side
+    DBlock(Props, D(15530.f, -5880.f, VZ), D(15770.f, -5560.f, 550.f), HGrate);
+    {
+        const FVector2D Prof[] = {{0.f, 120.f}, {120.f, 120.f}, {120.f, 0.f}, {0.f, 0.f}};
+        Props.Lathe(D(15650.f, -5520.f, 300.f), Prof, 14, Sleeper, 1.f);   // (a squat drum: its lid the step)
+    }
+    DBlock(Props, D(15560.f, -5600.f, VZ), D(15740.f, -5440.f, 420.f), Sleeper);   // (its collision, a flat top)
+    // the signal gantry at the viaduct's end: two posts, a grated walk across over the tracks and on out over the fallen tower,
+    // signals hanging off it, a ladder up from the ballast
+    constexpr float GY = 6600.f, GZ = 850.f;
+    for (const float X : {VX0 + 30.f, VX1 - 30.f}) DBlock(Props, D(X - 16.f, GY - 16.f, VZ), D(X + 16.f, GY + 16.f, GZ - 8.f), HGalv);
+    DSlabB(Props, D(VX0 - 50.f, GY - 40.f, GZ - 8.f), D(16100.f, GY + 40.f, GZ), HGrate);
+    for (const float H : {50.f, 100.f}) DBar(Props, D(VX0 - 40.f, GY + 38.f, GZ + H), D(16090.f, GY + 38.f, GZ + H), 4.f, HGalv);
+    for (const float X : {VX0 - 40.f, 15990.f, 16090.f}) DBar(Props, D(X, GY + 38.f, GZ), D(X, GY + 38.f, GZ + 100.f), 4.f, HGalv);
+    for (const float X : {15560.f, 15740.f})
+    {
+        DBlock(Walls, D(X - 18.f, GY - 50.f, GZ - 170.f), D(X + 18.f, GY - 42.f, GZ - 30.f), Rubber);
+        for (const float Z : {-60.f, -100.f, -140.f}) Walls.Box(D(X, GY - 52.f, GZ + Z), FVector(8.f, 2.f, 8.f), 0.f, Z < -120.f ? SignalLamp : Rubber);
+    }
+    AddLadder(Walls, D(15800.f, GY - 60.5f, VZ), FVector(0, -1, 0), GZ, D(15800.f, GY - 40.f, GZ));
+
+    // ---- the fallen tower: on its side along X, its roof against the viaduct's end, its foot at the stump in D6's row; its
+    // top the windows of what was its south face (sloping down to its foot), snapped across in the middle
+    constexpr float TX0 = 16000.f, TX1 = 19900.f, TY0 = 6000.f, TY1 = 7400.f, TZ0 = 800.f, TZ1 = 640.f, CrX0 = 17700.f, CrX1 = 17880.f, Sag = 20.f, Depth = 1400.f;
+    auto Tz = [&](float X) { return FMath::Lerp(TZ0, TZ1, (X - TX0) / (TX1 - TX0)) - (X > CrX1 - 1.f ? Sag : 0.f); };
+    for (const FVector2D& Pc : {FVector2D(TX0, CrX0), FVector2D(CrX1, TX1)})
+    {
+        const float Za = Tz(Pc.X), Zb = Tz(Pc.Y), Floors = FMath::RoundToFloat((Pc.Y - Pc.X) / 380.f), Cols = FMath::RoundToFloat((TY1 - TY0) / 280.f);
+        const FVector Up = FVector(Za - Zb, 0, Pc.Y - Pc.X).GetSafeNormal();
+        WinQuad(Ground, D(Pc.X, TY0, Za), D(Pc.X, TY1, Za), D(Pc.Y, TY1, Zb), D(Pc.Y, TY0, Zb), Up, Cols, Floors);   // (UV: columns across, floors along)
+        // its sides (what were its east and west faces) down into the Astral, and the stone at its corners
+        for (const float Y : {TY0, TY1})
+        {
+            const FVector Out(0, Y < 6500.f ? -1.f : 1.f, 0);
+            const float Yo = Y + Out.Y * 2.f;
+            WinQuad(Walls, D(Pc.X, Yo, Za - Depth), D(Pc.Y, Yo, Zb - Depth), D(Pc.Y, Yo, Zb - 40.f), D(Pc.X, Yo, Za - 40.f), Out, Floors, FMath::RoundToFloat(Depth / 280.f));
+            Walls.Face(D(Pc.X, Yo + Out.Y, Za - 40.f), D(Pc.Y, Yo + Out.Y, Zb - 40.f), D(Pc.Y, Yo + Out.Y, Zb + 2.f), D(Pc.X, Yo + Out.Y, Za + 2.f), Out, TowerStone);
+        }
+        Walls.Face(D(Pc.X, TY0, Za - Depth), D(Pc.Y, TY0, Zb - Depth), D(Pc.Y, TY1, Zb - Depth), D(Pc.X, TY1, Za - Depth), -FVector::UpVector, TowerStone);
+        // (its frames and spandrels are the window surface's own: nothing laid on it, nothing to fight it for depth)
+    }
+    // the roof end against the viaduct: its slab and parapet (the roof was its west face's top), a water tank fallen off it
+    DBlock(Props, D(TX0 - 60.f, TY0, TZ0 - Depth), D(TX0, TY1, TZ0 + 4.f), TowerStone);
+    DBlock(Walls, D(TX0 - 110.f, TY0 - 20.f, TZ0 - Depth + 200.f), D(TX0 - 60.f, TY1 + 20.f, TZ0 - Depth + 320.f), TowerStone);
+    {
+        const FVector2D Tank[] = {{0.f, 380.f}, {170.f, 380.f}, {170.f, 0.f}, {0.f, 0.f}};
+        Walls.Lathe(D(TX0 - 400.f, 7650.f, TZ0 - 900.f), Tank, 12, DK(DCard, .3f, .22f, .15f));
+    }
+    // the break: both ends ragged, a floor slab or two hanging out, rebar
+    Ragged(CrX0, 1.f, TY0, TY1, Tz(CrX0), true); Ragged(CrX1, -1.f, TY0, TY1, Tz(CrX1), true);
+    for (const float X : {CrX0, CrX1}) for (float Z = 0.f; Z < Depth - 200.f; Z += 380.f) { const float Sg = X < 17800.f ? 1.f : -1.f; DBlock(Walls, D(X + Sg * (X < 17800.f ? 0.f : -30.f), TY0 + 30.f, Tz(X) - Z - 40.f), D(X + Sg * 30.f, TY1 - 30.f, Tz(X) - Z - 20.f), HConcDark); }
+    // the stump in D6's row it broke from: its ground floor's slab, the shell round it broken off in steps
+    constexpr float SX0 = TX1, SX1 = 21300.f, SY0 = 5900.f, SY1 = 7420.f, SZ = 600.f;
+    DBlock(Walls, D(SX0, SY0, -2600.f), D(SX1, SY1, SZ - 40.f), DayDark); DBlock(Solid, D(SX0, SY0, -2600.f), D(SX1, SY1, SZ - 40.f), DayDark);
+    DSlabB(Ground, D(SX0 - 10.f, SY0 + 120.f, SZ - 40.f), D(SX1 - 120.f, SY1, SZ), HConc);
+    for (int32 K = 0; K < 9; ++K)   // the south shell, broken off in steps
+    {
+        const float X = SX0 + K * (SX1 - SX0) / 9.f, H = 220.f + 380.f * FMath::Abs(FMath::Sin(K * 1.7f + .3f));
+        DBlock(Props, D(X, SY0, SZ - 40.f), D(X + (SX1 - SX0) / 9.f - 10.f, SY0 + 110.f, SZ + H), TowerStone);
+    }
+    DBlock(Props, D(SX1 - 110.f, SY0, SZ - 40.f), D(SX1, SY1 - 120.f, SZ + 650.f), TowerStone);
+    for (float X = SX0 + 300.f; X < SX1 - 200.f; X += 380.f) DBeam(Walls, D(X, SY1 - 10.f, SZ - 20.f), D(X + R.FRandRange(-30.f, 30.f), SY1 + 60.f, SZ - R.FRandRange(20.f, 90.f)), 2.4f, HRebar);
+    // its rubble down to the street: slabs fallen in a heap over a crushed car, each a step down, to a piece of the sidewalk
+    struct FRubble { float X0, X1, Y0, Y1, Top, Yaw; };
+    const FRubble Heap[] = {{20350.f, 21150.f, 7420.f, 7880.f, 470.f, 4.f}, {20450.f, 21100.f, 7880.f, 8240.f, 340.f, -5.f}, {20400.f, 21220.f, 8240.f, 8560.f, 210.f, 3.f}, {20320.f, 21260.f, 8560.f, 8760.f, 100.f, -2.f}};
+    for (const FRubble& Hp : Heap)
+    {
+        const FVector C = D((Hp.X0 + Hp.X1) * .5f, (Hp.Y0 + Hp.Y1) * .5f, Hp.Top - 22.f);
+        Props.Box(C, FVector((Hp.X1 - Hp.X0) * .5f, (Hp.Y1 - Hp.Y0) * .5f, 22.f), Hp.Yaw, HConc);
+        Walls.Box(C - FVector(0, 0, 60.f), FVector((Hp.X1 - Hp.X0) * .45f, (Hp.Y1 - Hp.Y0) * .4f, 40.f), Hp.Yaw + 9.f, HConcDark);
+        for (int32 K = 0; K < 5; ++K) Walls.Box(D(R.FRandRange(Hp.X0, Hp.X1), R.FRandRange(Hp.Y0, Hp.Y1), Hp.Top - R.FRandRange(-6.f, 14.f)), FVector(R.FRandRange(10.f, 24.f), R.FRandRange(8.f, 20.f), R.FRandRange(6.f, 14.f)), R.FRandRange(0.f, 90.f), HConcDark);
+    }
+    {
+        FMapSurf Crushed; FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(0), 2);
+        const FTransform X(FRotator(-6.f, 75.f, 8.f), D(20780.f, 8030.f, -60.f), FVector(1.f, 1.f, .55f));
+        for (int32 I = 0; I < One.V.Num(); ++I) Crushed.Vert(X.TransformPosition(One.V[I]), X.TransformVectorNoScale(One.N[I]).GetSafeNormal(), One.UV[I], One.C[I]);
+        Crushed.T = One.T;
+        Emit(TEXT("CityDayCrushedCar"), Crushed, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityCar.M_CityCar")), false, true);
+    }
+    DBlock(Ground, D(19900.f, D6RoadY0 - D6Walk, -300.f), D(D6X0, D6RoadY0 - CurbW, CurbH), DaySlab);   // the sidewalk's broken-off end
+    DBlock(Ground, D(19900.f, D6RoadY0 - CurbW, -300.f), D(D6X0, D6RoadY0, CurbH), DayCurb);
+    Ragged(19900.f, -1.f, D6RoadY0 - D6Walk, D6RoadY0, CurbH, true);
+    CigPockets.Add(D(15650.f, -8200.f, Cars3[1].Roof));
+
+    // ---- two Astral blocks adrift beside the way (hazards, like the overpass')
+    for (const FVector4f& Bk : {FVector4f(14300.f, -9700.f, 980.f, 120.f), FVector4f(17300.f, 4200.f, 760.f, 150.f)})
+    {
+        const FVector C = D(Bk.X, Bk.Y, Bk.Z), H(Bk.W, Bk.W, Bk.W * .8f);
+        Astral.Box(C, H, 17.f, DayAstral); CityAddFloatingAstral(C, H, 17.f);
+        const FQuat Q(FRotator(0.f, 17.f, 0.f));
+        for (const float Sz : {1.f, -1.f})
+        {
+            const FVector Ring[] = {C + Q.RotateVector(FVector(-H.X - 4.f, -H.Y - 4.f, Sz * H.Z)), C + Q.RotateVector(FVector(H.X + 4.f, -H.Y - 4.f, Sz * H.Z)), C + Q.RotateVector(FVector(H.X + 4.f, H.Y + 4.f, Sz * H.Z)), C + Q.RotateVector(FVector(-H.X - 4.f, H.Y + 4.f, Sz * H.Z))};
+            OilVeil(Ring, Sz * 80.f, true, Bk.X * .01f + Sz);
+        }
+    }
+
+    // ---- the way (the trial's): from the stub down the dropped span, along the gantry, onto the train, over its roofs, down
+    // to the ballast, across a hanging rail, up the signal gantry, onto the fallen tower, over its break, down its rubble
+    {
+        TArray<FEscapeStep>& W = HighRoutes.AddDefaulted_GetRef();
+        W = {Go(9000.f, -11500.f, OvZ), Go(9700.f, -11300.f, S1Z(9700.f)), Go(11000.f, TrY, S1Z(11000.f)), Go(12150.f, TrY, S1Z(12150.f)), Go(12500.f, TrY, TrZ(12500.f)), Go(13700.f, TrY, TrZ(13700.f)),
+             Go(14950.f, TrY, TrZ(14950.f)), Go(15650.f, -11000.f, S3Z), Go(15650.f, -10800.f, S3Z), Leap(15650.f, -10616.f, 15650.f, -10250.f, Cars3[0].Roof),
+             Go(15650.f, -9300.f, Cars3[0].Roof), Leap(15650.f, -9016.f, 15650.f, -8750.f, Cars3[1].Roof), Go(15650.f, -7700.f, Cars3[1].Roof), Leap(15650.f, -7466.f, 15650.f, -7200.f, Cars3[2].Roof),
+             Go(15650.f, -6050.f, Cars3[2].Roof), Go(15650.f, -5100.f, VZ), Go(15600.f, -3500.f, VZ),   // (at a run over the cabinet and the drum: walked, each edge is a drop hang; legs under 14 s at a run)
+             Go(VXm - 90.f, -1800.f, VZ), Go(VXm - 90.f, -1000.f, VZ - 24.f), Go(VXm - 90.f, -200.f, VZ), Go(15650.f, 1400.f, VZ), Go(15650.f, 3000.f, VZ), Go(15720.f, 4700.f, VZ), Go(15800.f, 6300.f, VZ),
+             Climb(15800.f, GY - 60.5f, VZ, FVector(0, -1, 0), GZ), Go(15800.f, GY, GZ), Go(16060.f, GY, GZ), Go(16400.f, 6700.f, Tz(16400.f)),
+             Go(17500.f, 6700.f, Tz(17500.f)), Leap(17684.f, 6700.f, 18060.f, 6700.f, Tz(18060.f), 4), Go(19600.f, 6700.f, Tz(19600.f)), Go(20400.f, 6900.f, SZ),
+             Go(20750.f, 7300.f, SZ), Go(20750.f, 7680.f, 470.f), Go(20780.f, 8060.f, 340.f), Go(20800.f, 8400.f, 210.f), Go(20800.f, 8660.f, 100.f), Go(21000.f, 8830.f, CurbH),
+             Go(21900.f, D6RoadY0 - D6Walk * .5f, CurbH)};
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_INTERCHANGE cars=%d route=%d"), 3, HighRoutes.Last().Num());
+}

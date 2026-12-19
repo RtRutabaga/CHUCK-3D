@@ -1,0 +1,12 @@
+# Zoomed on the far towers' speckled windows from the overpass (2026-12-18).
+at CityDayOverpass
+origin city
+wait 8
+fov 12
+shot ZoomA -238000 -11300 1060  -257000 -23100 9300
+wait 0.3
+shot ZoomB -238000 -11300 1060  -257000 -23100 9300
+wait 0.3
+shot ZoomC -238000 -11300 1060  -257000 -23100 9300
+fov 70
+shot WideA -238000 -11300 1060  -260000 -12000 4000

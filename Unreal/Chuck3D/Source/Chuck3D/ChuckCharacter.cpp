@@ -1,4 +1,5 @@
 #include "ChuckCharacter.h"
+#include "DesertSand.h"
 #include "CabinSetting.h"
 #include "DesertSetting.h"
 #include "FeyHagChest.h"
@@ -270,7 +271,9 @@ void AChuckCharacter::PlayStep(const FVector& Paw, float Speed)
     bool bStone = false;
     FHitResult Hit;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(ChuckStepSurface), false, this);
-    if (GetWorld()->LineTraceSingleByChannel(Hit, Paw + FVector(0, 0, 10), Paw - FVector(0, 0, 15), ECC_Visibility, Query))
+    if (GetWorld()->LineTraceSingleByChannel(Hit, Paw + FVector(0, 0, 10), Paw - FVector(0, 0, 15), ECC_Visibility, Query)
+        && DesertSandStep(this, Hit.ImpactPoint, GetActorForwardVector(), Speed, Hit.GetComponent())) return;   // (2026-12-18) the desert's sand: its own step, dust, a print
+    if (Hit.bBlockingHit)
         if (const UPrimitiveComponent* Floor = Hit.GetComponent())
             if (const UMaterialInterface* Surface = Floor->GetMaterial(0))
                 bStone = Surface->GetName().Contains(TEXT("Stone")) || Surface->GetName().Contains(TEXT("Plaster")) || Surface->GetName().Contains(TEXT("SewerRock"));
@@ -3625,6 +3628,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
         LastWallNormal = FVector::ZeroVector; bWallJumpFlight = false; WallCoyoteUntil = -1; bChimney = false;
         const bool bStickHeld = bInput || FVector2D(InputRight, InputForward).SizeSquared() > .04f;
         const float Fall = AirApexZ - static_cast<float>(Location.Z);
+        DesertSandLand(this, Location - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), Fall);   // (2026-12-18) dust off the desert's sand
         if (Fall <= RollFallHeight) PlaySfx(LandSounds, ESfx::Land, LandVolume * FMath::Clamp(.6f + Fall / 120.f, .6f, 1.f));
         if (Fall > RollFallHeight) LandingRoll();
         // The leap lands on the forepaws, at that point of the gallop (or of

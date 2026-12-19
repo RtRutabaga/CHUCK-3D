@@ -2,6 +2,7 @@
 // cabin's portal and comes down the arrival dune's slipface; the sightline audit (nothing of the collision to be seen from anywhere he
 // can stand in the opening desert); a walk from the hub out to each of the four ways; stills of the place in its late light.
 #include "DesertSetting.h"
+#include "DesertSand.h"
 #include "DesertLayout.h"
 #include "ChuckCharacter.h"
 #include "DockGameMode.h"
@@ -107,11 +108,24 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {TEXT("South"), {FVector2D(0.f, -6500.f), FVector2D(0.f, -10500.f), FVector2D(-1460.f, -11700.f), FVector2D(-1460.f, -13400.f)}},   // (slice 2: in under the ruin's gate arch)
                 {TEXT("East"), {FVector2D(6500.f, 500.f), FVector2D(8200.f, 600.f), FVector2D(10600.f, -300.f), FVector2D(12600.f, 900.f), FVector2D(14600.f, 2100.f), FVector2D(16800.f, 900.f), FVector2D(19200.f, 1500.f)}},
             };
-            if (W->Leg >= Legs.Num()) { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); W->Fps = W->Frames / FMath::Max(.1f, static_cast<float>(Now - W->Began)); Next(5); return; }
+            if (W->Leg >= Legs.Num())
+            {
+                Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); W->Fps = W->Frames / FMath::Max(.1f, static_cast<float>(Now - W->Began));
+                // (2026-12-18) the sand in motion: his steps on the sand made their dust, prints and sound, the arrival's landing and
+                // slide threw sand, the wind's sheets were blowing round him
+                const ADesertSandFx* Fx = ADesertSandFx::Get(World, false);
+                const bool bSand = Fx && !Fx->GetMissing() && Fx->GetSteps() >= 20 && Fx->GetPrints() >= 20 && Fx->GetLandings() >= 1 && Fx->GetSlideSprays() >= 1 && Fx->GetDriftDrawn() >= 1;
+                W->Failures += !bSand;
+                W->Areas += FString::Printf(TEXT(" sand_fx=%d sand_steps=%d prints=%d sand_landings=%d slide_sprays=%d drift=%d dust=%d grains=%d gust=%.2f sand_missing=%d boulders=%d"), bSand,
+                    Fx ? Fx->GetSteps() : 0, Fx ? Fx->GetPrints() : 0, Fx ? Fx->GetLandings() : 0, Fx ? Fx->GetSlideSprays() : 0, Fx ? Fx->GetDriftDrawn() : 0, Fx ? Fx->GetDustDrawn() : 0, Fx ? Fx->GetGrainsDrawn() : 0,
+                    Fx ? Fx->GetGust() : 0.f, Fx ? Fx->GetMissing() : -1, D ? D->GetBoulders() : 0);
+                W->bShot = false; Next(5); return;
+            }
             const FLeg& Leg = Legs[W->Leg];
             if (W->Step == 0) { if (T < .5) return; Stand(FVector2D(0.f, 0.f), 0.f, -10.f); W->Step = 1; W->Stuck = Now; W->Best = 1e9f; return; }
             const int32 Wi = W->Step - 1;
             if (Wi >= Leg.Way.Num()) { ++W->Reached; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_WAY %s reached=1 t=%.1f"), Leg.Name, T); Shot(FString::Printf(TEXT("1%d_Way%s"), W->Leg, Leg.Name)); ++W->Leg; W->Step = 0; W->At = Now; return; }
+            if (W->Leg == 1 && Wi == 1 && !W->bShot && T > 4.) { W->bShot = true; Shot(TEXT("15_SandWalk")); }   // (2026-12-18) his steps' dust and prints, the blown sand
             const FVector2D To = Leg.Way[Wi] - FVector2D(L); if (To.Size() < 220.f) { ++W->Step; W->Stuck = Now; W->Best = 1e9f; return; }
             if (To.Size() < W->Best - 100.f) { W->Best = To.Size(); W->Stuck = Now; }   // stuck = no headway for 30 s
             Chuck->SetRunHeld(true);

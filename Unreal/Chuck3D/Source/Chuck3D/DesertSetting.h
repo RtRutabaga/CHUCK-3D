@@ -34,10 +34,13 @@ public:
     int32 GetTriangles() const { return Triangles; }
     int32 GetMissing() const { return Missing; }
     int32 GetMesas() const { return MesaCount; }
+    int32 GetBoulders() const { return Boulders; }
     bool IsBuilt() const { return !Steps.Num(); }
     /** Seconds he has spent sliding on a slipface since the region woke. */
     float GetSlideSeconds() const { return SlideSeconds; }
     bool IsSliding() const { return bSliding; }
+    /** (2026-12-18, DesertSand.cpp) the gusts, 0..1: the wind's recorded loop rises and falls with them. */
+    void SetWindGust(float Gust);
     // (2026-12-16, slice 2: DesertAreas.cpp) the four opening areas' things
     int32 GetTents() const { return Tents; }
     int32 GetFires() const { return Fires; }
@@ -114,10 +117,11 @@ private:
     UPROPERTY() TObjectPtr<class UPostProcessComponent> Look;
     UPROPERTY() TObjectPtr<USkyLightComponent> SkyFill;
     UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Loops;
+    UPROPERTY() TObjectPtr<UAudioComponent> WindLoop;
     TArray<TFunction<void()>> Steps;
     bool bAwake = false, bSliding = false, bSaved = false;
     float SlideSeconds = 0.f, SavedFriction = 8.f, SavedBraking = 2048.f;
-    int32 Triangles = 0, Missing = 0, MesaCount = 0;
+    int32 Triangles = 0, Missing = 0, MesaCount = 0, Boulders = 0;
 };
 
 FVector DesertOrigin();

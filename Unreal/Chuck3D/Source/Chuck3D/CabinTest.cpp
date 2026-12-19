@@ -236,7 +236,7 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (T < 2.f || (Chuck->IsInDesertArrival() && T < 22.f)) return;
                 static double FreeAt = -1.0; if (FreeAt < 0.0) FreeAt = T;
                 if (T - FreeAt < 1.5) return;   // (the play camera's blend, the region music's next look)
-                const bool bDesert = InDesert(Chuck->GetActorLocation()), bGround = Chuck->GetCharacterMovement()->IsMovingOnGround(), bMusic = Mode && Mode->IsDesertArrivalPlaying();
+                const bool bDesert = InDesert(Chuck->GetActorLocation()), bGround = Chuck->GetCharacterMovement()->IsMovingOnGround(), bMusic = Mode && Mode->HasDesertArrived() && Mode->GetMusicRegion() == 80;   // (2026-12-18: the desert's track from the sky cut)
                 const int32 Region = Mode ? Mode->GetMusicRegion() : -1; const bool bFree = !Chuck->IsInDesertArrival() && !Chuck->IsThrown();
                 W->Failures += !bDesert || !bGround || !bMusic || !bFree; Shot(TEXT("Arrive_6_Playable"));
                 Done(FString::Printf(TEXT("arrival=%d arrival_ground=%d arrival_music=%d arrival_region=%d arrival_t=%.1f"), bDesert && bFree, bGround, bMusic, Region, T));

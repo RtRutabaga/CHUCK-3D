@@ -155,7 +155,8 @@ def tobj(m, tex, normal=False, mask=False):
 STREET = NOISE + r"""
 float3 n=normalize(N);
 float kind=round((VA*255.-12.)/25.);
-float3 tint=VC.rgb;
+float3 tint=VC.rgb;float3 tq=round(VC.rgb*255.)/255.;   // (2026-12-18) hash seeds rounded to the vertex colour's bytes (see FAR)
+
 float3 base=tint;float rough=.6;float metal=0.;float3 glow=0;float3 bend=0;float wet=Wet;
 float up=saturate(n.z);
 float sewer=step(P.z,SewerZ);wet*=1.-sewer*.6;
@@ -185,7 +186,7 @@ else if(kind<1.5){ // concrete slabs: the photo's tiles, stained, the joints dar
   float3 lc=lh>.99?float3(.26,.05,.02):lh>.975?float3(.3,.12,.03):float3(.24,.16,.05);
   base=lerp(base,lc,leaf);rough=lerp(rough,.3,leaf);tk*=1.-leaf;}}
 else if(kind<2.5){ // brick: one of two photos by the building (sooty dark or red), old castle brick in the sewer; worn
- float pick=F.H(floor(tint.gb*97.));
+ float pick=F.H(floor(tq.gb*97.));
  float S=lerp(lerp(190.,250.,step(.5,pick)),240.,sewer);float2 uv=float2(fp.x,-fp.y)/S;
  float3 ra=Texture2DSample(RD,RDSampler,uv).rgb,rb=Texture2DSample(WD,WDSampler,uv).rgb,rc=Texture2DSample(KD,KDSampler,uv).rgb;
  float2 na=Texture2DSample(RN,RNSampler,uv).rg,nb=Texture2DSample(WN,WNSampler,uv).rg,nc=Texture2DSample(KN,KNSampler,uv).rg;
@@ -203,7 +204,7 @@ else if(kind<2.5){ // brick: one of two photos by the building (sooty dark or re
 else if(kind<3.5){ // dressed stone: pale blocks 120 x 60, fine joints, weathered darker low and in streaks
  float2 q=fp/float2(120.,60.);q.x+=.5*fmod(floor(q.y),2.);float2 id=floor(q),f=frac(q);
  float jn=min(min(f.x,1-f.x)*120.,min(f.y,1-f.y)*60.);float j=smoothstep(.3,1.,jn);
- float h=F.H(id+tint.r*9.);
+ float h=F.H(id+tq.r*9.);
  float2 uv=float2(fp.x,-fp.y)/300.;tn=Texture2DSample(PN,PNSampler,uv).rg*2-1;tk=.35;
  base=float3(.36,.34,.32)*tint*lerp(.85,1.05,h)*lerp(.55,1.,j)*lerp(.8,1.,F.B(fp/50.));
  float streak=F.N(float2(fp.x/30.,fp.y/600.));base*=lerp(1.,.65,smoothstep(.45,.85,streak));
@@ -217,7 +218,7 @@ else if(kind<5.5){ // windows: UV.x columns, UV.y floors; frames, mullions, glas
  float2 aw=max(fwidth(UV),1e-4);
  float fr=saturate((f.x-.12)/aw.x+.5)*saturate((.88-f.x)/aw.x+.5)*saturate((f.y-.16)/aw.y+.5)*saturate((.86-f.y)/aw.y+.5);
  float mull=saturate((abs(f.x-.5)-.018)/aw.x+.5);   // a sash bar down the middle
- float h=F.H(id+tint.b*31.);float lit=step(1.-Lit,h);
+ float h=F.H(id+tq.b*31.);float lit=step(1.-Lit,h);
  float3 room=lerp(float3(1.,.5,.2),float3(1.,.7,.42),F.H(id+2.))*lerp(.45,1.,F.H(id+8.));   // (some dim: a lamp in a far room)
  room=lerp(room,float3(.55,.7,1.),step(.9,F.H(id+21.)));     // a television's blue in a few
  float2 g=(f-float2(.12,.16))/float2(.76,.7);                  // the glass's own 0..1
@@ -336,15 +337,16 @@ def void(m):
 
 FAR = NOISE + r"""
 float kind=round((VA*255.-12.)/25.);
-float3 tint=VC.rgb;float d=length(P-Cam);float3 L=P-Origin.xyz;
+float3 tint=VC.rgb;float3 tq=round(VC.rgb*255.)/255.;   // (2026-12-18) hash seeds from the vertex colour rounded to its bytes: interpolated it wobbles in the last bits across a face, and the hash turned a far window lit and dark pixel by pixel (speckled windows from the overpass)
+float d=length(P-Cam);float3 L=P-Origin.xyz;
 float night=1.-Day;
 float3 c=tint*lerp(.028,.42,Day);float3 glow=0;
 if(kind<.5){}
 else if(kind<1.5){ // windows
  float2 id=floor(UV),f=frac(UV);float2 w=fwidth(UV);float far=saturate(max(w.x,w.y)*4.-.3);
- float chunk=F.H(floor(id/float2(5.,3.))+tint.b*51.+tint.r*7.);
- float share=Lit*lerp(.25,1.6,chunk)*lerp(.6,1.3,F.H(float2(tint.r*91.,tint.g*37.)));
- float lit=step(1.-share,F.H(id+tint.b*97.+tint.g*13.));
+ float chunk=F.H(floor(id/float2(5.,3.))+tq.b*51.+tq.r*7.);
+ float share=Lit*lerp(.25,1.6,chunk)*lerp(.6,1.3,F.H(float2(tq.r*91.,tq.g*37.)));
+ float lit=step(1.-share,F.H(id+tq.b*97.+tq.g*13.));
  float2 aw=max(w,1e-4);   // (2026-12-12) anti-aliased edges
  float fr=saturate((f.x-.14)/aw.x+.5)*saturate((.86-f.x)/aw.x+.5)*saturate((f.y-.2)/aw.y+.5)*saturate((.84-f.y)/aw.y+.5);
  float3 room=lerp(float3(1.,.64,.32),float3(.8,.88,1.),step(.82,F.H(id+3.)));
