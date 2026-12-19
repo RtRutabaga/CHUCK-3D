@@ -2,6 +2,25 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 19 — Collided Desert slice 3, E3: the Feywild mass (Claude)
+
+- **Asked:** the user, going to bed: "continue working when you're able to" (the desert overnight plan's next stage, E3).
+- **Source:** c662556d. **Contract:** no rig, scale, clip or control change. `ATempleSkeleton` Kind 6 (desert redcap); spots
+  DesertE3, DesertE3Rift, DesertE3East; east of X 19000 a desert death respawns at the last spot behind him (largest spot X
+  at most 300 cm ahead), not the nearest.
+- **Done:** `DesertEast3.cpp` (new): the 2D game's desert_east_3, 40 m east of E2 through a gate canyon: torn ground, Fey turf,
+  36 grove oaks with collision, ~2,100 ferns/foxgloves, 168 glowing caps, 20 lit glow pools, bell lamps, pollen, ruins, scrub,
+  six redcaps, its own rim. A rift of Astral (`Desert::Rift*`, X 74675) torn through it, crossed on four sod islands hung on
+  roots, then an amber cap (`TickEast3`) that bounces him onto a butte and down to the far bank. Steps on turf raise no sand
+  (`DesertSand` `TurfSteps`). `DesertTest` phase 8 and stills 80-89c; Verify's desert pattern requires the E3 checks.
+- **Validation (editor):** `Local/desert-test-e3c.log` failures=0, seen=0, reached=4, fps 50, e3_hops=4 e3_bounce=1 e3_butte=1
+  e3_cross=1 redcaps_ground=6/6 rift_fall=1 scar_fall=1. Runs e3a (too few trees; respawn picked the spot ahead) and e3b (he
+  landed past the butte) failed and were fixed.
+- **Package:** `Local/verify-package-20261219-063406.log` CHUCK_PACKAGE_VERIFIED_ALL, 72 steps, none retried. Promoted as
+  **DesertE3** (receipt c662556), DesertE2 pruned, candidate removed; the launcher runs it.
+- **Not tested, and known flaws:** nothing played by hand. The butte is still close to a drum; the islands' roots are plain;
+  the redcaps use the skeletons' mocap; the turf's edge against sand is hard.
+
 ## December 18-19 — the overpass's way on, the far windows, the desert music crossfade, the desert look pass (Claude)
 
 - **Asked:** (1) a full, natural parkour route on from the broken overpass to the collided street and the fir portal (the crane's

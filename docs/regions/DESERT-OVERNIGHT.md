@@ -74,12 +74,18 @@ maps `chuck/chuck/assets/maps/desert_orc_camp.txt`, `desert_oasis.txt`, `desert_
 
 The user, going to bed: "continue working when you're able to". The look pass is promoted (DesertLookPass, f195c923).
 Plan, one step at a time, each committed:
-- [ ] 1. `Tools/make_desert_east_data.py`: add E3 (desert_east_3.txt, 76x56) east of E2 behind a rock band with a gate canyon,
+- [x] 1. `Tools/make_desert_east_data.py`: add E3 (desert_east_3.txt, 76x56) east of E2 behind a rock band with a gate canyon,
       points for its Feywild trees/shrubs/mushrooms/redcaps/pollen/ruins.
-- [ ] 2. `DesertLayout.h`: E3In/E3Walk, gate, EastWalk, E3Tile, Feywild amount; spot DesertE3 "Desert Feywild Mass".
-- [ ] 3. `DesertEast.cpp` BuildEast3: Feywild ground (M_FeyGround-like), growth, glow pools, grove trees, shrubs, mushrooms,
+- [x] 2. `DesertLayout.h`: E3In/E3Walk, gate, EastWalk, E3Tile, Feywild amount; spot DesertE3 "Desert Feywild Mass".
+- [x] 3. `DesertEast.cpp` BuildEast3: Feywild ground (M_FeyGround-like), growth, glow pools, grove trees, shrubs, mushrooms,
       pollen (FeySpores), redcaps (skeleton Kind 3, desert frame, leashed), the map's Astral scars, ruins, dunes; the plan's
       parkour: sod islands on roots over a scar, a mushroom bounce onto a mesa top. E2's east rim opened like E1's.
-- [ ] 4. `DesertTest.cpp` phase 8 (built, cross, islands, bounce, scar fall), stills 80-89; Verify desert pattern; audit 0.
+- [x] 4. `DesertTest.cpp` phase 8 (built, cross, islands, bounce, scar fall), stills 80-89; Verify desert pattern; audit 0.
 - [ ] 5. Docs, commit, push; package `Local/run-desert-e3-package.ps1`, verify, promote as DesertE3.
 If cut off: read the log lines below, rerun `Local/run-desert.ps1 test <tag>`, fix, continue the list.
+
+- 12-19 05:40-06:35: E3 built and tested in the editor (e3a: the whole crossing on the first run, 2 failures = too few oaks and
+  the scar-fall respawn ahead of him; e3b: a lumpier butte top let the bounce carry him past it; e3c: failures=0, audit 0).
+  Rift moved to X 74675 (clear of the map's glow pools). Respawn on the road east now = last checkpoint behind him. Committed
+  c662556d; package `Local/run-desert-e3-package.ps1` started 06:40 -> Builds/DesertE3Candidate, log Local/sc-desert-e3-package.log.
+  If cut off: check that log for CHUCK_PACKAGE_VERIFIED_ALL, then promote as DesertE3 (Tools/Promote-Build.ps1), remove the candidate.
