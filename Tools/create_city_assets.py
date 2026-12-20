@@ -358,7 +358,7 @@ else if(kind<1.5){ // windows
  float3 glass=lerp(float3(.2,.23,.27),float3(.3,.33,.37),tint.b);
  c=lerp(tint*.03,lerp(stone,glass,lerp(1.,fr,1.-far)*.7)*(1.-far*.25),Day);}
 else if(kind<2.5){glow=tint*2.6*lerp(1.,.35,Day);c=tint*lerp(.1,.6,Day);}
-else if(kind<3.5){float b=step(.5,frac(T*.55+F.H(floor(L.xy/500.))));glow=float3(1.,.05,.02)*7.*b*lerp(1.,.6,Day);c=float3(.08,.01,.01);}
+else if(kind<3.5){float ph=frac(T*.5+F.H(floor(L.xy/2000.)));float b=smoothstep(0.,.06,ph)*(1.-smoothstep(.3,.42,ph));glow=float3(1.,.012,.006)*3.2*b*lerp(1.,.75,Day);c=float3(.05,.004,.004);}   // (2026-12-19) aviation obstruction beacons: deep red, a soft 0.6 s flash at 30 a minute, one tower in step
 else if(kind<4.5){ // water: dark, the city's light broken in it
  float rip=F.N(float2(L.x*.004,L.y*.0004+T*.08))*F.N(float2(L.x*.0011+T*.03,L.y*.0021));
  c=lerp(float3(.006,.008,.011),float3(.2,.23,.26),Day);

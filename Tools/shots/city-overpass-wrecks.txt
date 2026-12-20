@@ -1,0 +1,11 @@
+# The broken overpass's wrecks (2026-12-19): the pile-up, the parapet crash, the car on its roof, the taxi, all lamps dark. Tools/Take-Shots.ps1 Tools/shots/city-overpass-wrecks.txt
+at CityDayOverpass
+origin city
+wait 8
+fov 70
+shot PileUp -229300 -11900 1080  -231700 -11300 950
+shot PileSide -231200 -12250 1020  -232300 -11320 940
+shot Parapet -232300 -11600 1060  -233350 -12150 950
+shot OnRoof -233300 -10800 1080  -234400 -11200 930
+shot Taxi -231700 -10500 1040  -232700 -10900 950
+shot AlongDeck -228500 -11500 1250  -236000 -11400 900

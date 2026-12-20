@@ -419,7 +419,7 @@ void ADesertSetting::BuildEast1()
             LampAt.Add(P.X.TransformPosition(Post(L, FVector(1320.f, -505.f, 15.f), FVector(0, 1, 0))));
             const FVector2D Hy[] = {{0.f, 82.f}, {9.f, 80.f}, {12.f, 70.f}, {12.f, 60.f}, {14.f, 58.f}, {14.f, 8.f}, {18.f, 6.f}, {18.f, 0.f}};
             const FVector H(820.f, 480.f, 15.f); L.LatheSmooth(H, Hy, 12, Red, 2); Bar(L, H + FVector(-20.f, 0, 50.f), H + FVector(20.f, 0, 50.f), 10.f, Red);
-            FMapSurf C; ACityTraffic::Shape(C, ACityTraffic::Sedan, 4);
+            FMapSurf C; ACityTraffic::Shape(C, ACityTraffic::Sedan, 4, true);
             FBox Bx(ForceInit); for (const FVector& V : C.V) Bx += V;
             const FTransform At(FRotator(0.f, 3.f, 0.f), FVector(640.f, -262.f, 0.f));
             Append(Car, C, At * P.X);

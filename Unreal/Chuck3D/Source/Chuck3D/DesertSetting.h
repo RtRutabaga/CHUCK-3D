@@ -46,6 +46,11 @@ public:
     int32 GetTents() const { return Tents; }
     int32 GetFires() const { return Fires; }
     int32 GetPalms() const { return Palms; }
+    int32 GetOasisPapyrus() const { return OasisPapyrus; }
+    int32 GetOasisLilies() const { return OasisLilies; }
+    int32 GetOasisShrubs() const { return OasisShrubs; }
+    int32 GetOasisTufts() const { return OasisTufts; }
+    int32 GetOasisFlies() const { return Flies.Num(); }
     int32 GetReeds() const { return Reeds; }
     int32 GetPoolTris() const { return PoolTris; }
     int32 GetWallPiers() const { return WallPiers; }
@@ -116,6 +121,12 @@ private:
     void BuildArch();
     void BuildCamp();
     void BuildOasis();
+    void BuildOasisGrove();   // (2026-12-19, DesertOasis.cpp) date palms, papyrus, lilies, oleander, grass
+    void TickOasis(float Dt);
+    struct FFly { FVector Home, At, To, V; float Wait = 0.f, Phase = 0.f; };
+    TArray<FFly> Flies;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> FlyMeshes;
+    int32 OasisPapyrus = 0, OasisLilies = 0, OasisShrubs = 0, OasisTufts = 0;
     void BuildRuinHouse();
     void BuildEast1();
     void BuildEast2();
@@ -145,6 +156,7 @@ private:
     UPROPERTY() TObjectPtr<USkyLightComponent> SkyFill;
     UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Loops;
     UPROPERTY() TObjectPtr<UAudioComponent> WindLoop;
+    UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> SandHaze;   // (2026-12-19) thicker with the gusts
     TArray<TFunction<void()>> Steps;
     bool bAwake = false, bSliding = false, bSaved = false;
     float SlideSeconds = 0.f, SavedFriction = 8.f, SavedBraking = 2048.f;

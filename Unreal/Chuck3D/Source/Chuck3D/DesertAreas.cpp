@@ -338,21 +338,8 @@ void ADesertSetting::BuildOasis()
         }
         UProceduralMeshComponent* M = Emit(TEXT("DesertReeds"), Rd, TEXT("M_DesertPaint"), false, true); M->SetCullDistance(9000.f);
     }
-    // ---- palms (the Chult fall's palm), each with a trunk he cannot walk through; stones by the water
-    if (UStaticMesh* PalmMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Cutscenes/FallToChult/SM_FallPalm.SM_FallPalm")))
-    {
-        auto* H = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, TEXT("DesertPalms")); H->SetupAttachment(RootComponent); H->SetStaticMesh(PalmMesh);
-        H->SetCollisionEnabled(ECollisionEnabled::NoCollision); H->RegisterComponent();
-        for (int32 I = 0; I < OasisPalmN; ++I)
-        {
-            const float X = OasisPalm[I][0] + R.FRandRange(-60.f, 60.f), Y = OasisPalm[I][1] + R.FRandRange(-60.f, 60.f); const float Sc = R.FRandRange(.75f, 1.05f);
-            H->AddInstance(FTransform(FRotator(0.f, R.FRandRange(0.f, 360.f), 0.f), DesertWorld(FVector(X, Y, Ground(X, Y) - 8.f)), FVector(Sc)), true);
-            auto* Trunk = NewObject<UCapsuleComponent>(this); Trunk->SetupAttachment(RootComponent); Trunk->InitCapsuleSize(14.f * Sc + 4.f, 260.f); Trunk->SetCollisionProfileName(TEXT("BlockAll"));
-            Trunk->SetRelativeLocation(FVector(X, Y, Ground(X, Y) + 250.f)); Trunk->RegisterComponent();
-            ++Palms;
-        }
-    }
-    else ++Missing;
+    // ---- (2026-12-19) the grove: date palms, papyrus, lilies, oleander, grass, dragonflies (DesertOasis.cpp); stones by the water
+    BuildOasisGrove();
     {
         FMapSurf St;
         for (int32 K = 0; K < 22; ++K)

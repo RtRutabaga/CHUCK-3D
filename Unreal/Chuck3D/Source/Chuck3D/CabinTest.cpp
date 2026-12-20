@@ -203,11 +203,18 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             if (W->Step == 7)   // home
             {
+                // (2026-12-19) the user ended the show where the shut bedroom comes back: put him there just before it is whole
+                if (A->GetState() == ACabinAwakening::EState::Running && A->GetSongTime() > ACabinAwakening::WholeAt - .3f && W->Kept != 91)
+                { W->Kept = 91; Chuck->ResetAtLocation(CabinWorld(FVector(150.f, 820.f, 60.f))); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST put_in_shut=1")); }
                 if (A->GetState() != ACabinAwakening::EState::Done) { if (T > 25.) { ++W->Failures; Done(TEXT("awaken_whole=0")); } return; }
-                if (T < 18.) return;
+                if (T < 24.) return;   // (the song's end at ~13.6 s, the hold 4 s more, then the region's next look)
                 const bool bIn = L.X > 0.f && L.X < 610.f && L.Y > 0.f && L.Y < 975.f && L.Z > -40.f && L.Z < 140.f && Chuck->GetCharacterMovement()->IsMovingOnGround();
-                W->Failures += !bIn || !A->IsPortalOpen() || Chuck->GetCharacterMovement()->GravityScale < .7f || Shown < 4;
-                UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST whole=1 in_room=%d portal=%d at=%s"), bIn, A->IsPortalOpen(), *L.ToCompactString()); Shot(TEXT("Awaken_07_Whole"));
+                const bool bOpen = !(L.X < Cabin::PartX && L.Y > Cabin::PartY && !(L.X > Cabin::AlcX && L.Y > Cabin::AlcY && L.Y < Cabin::Rear));
+                const int32 Region = Mode ? Mode->GetMusicRegion() : -1, Others = Mode ? Mode->CountMusicPlaying() : -1; const bool bSong = A->IsSongPlaying();
+                const bool bOneTrack = Region == 71 && bSong && Others == 0;
+                W->Failures += !bIn || !bOpen || !bOneTrack || !A->IsPortalOpen() || Chuck->GetCharacterMovement()->GravityScale < .7f || Shown < 4;
+                W->Note += FString::Printf(TEXT(" whole_open=%d one_track=%d"), bIn && bOpen, bOneTrack);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_TEST whole=1 in_room=%d open=%d portal=%d region=%d song=%d others=%d at=%s"), bIn, bOpen, A->IsPortalOpen(), Region, bSong, Others, *L.ToCompactString()); Shot(TEXT("Awaken_07_Whole"));
                 Chuck->SetRunHeld(false); Chuck->ResetAtLocation(CabinWorld(FVector(480.f, 395.f, 40.f))); Chuck->SetActorRotation(FRotator(0, 0, 0)); W->Step = 8; W->At = Now; W->Stuck = Now; return;
             }
             if (W->Step == 8)   // up the counter by a stool, as a player would

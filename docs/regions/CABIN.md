@@ -146,6 +146,15 @@ through"). The timing above is now:
 The table map is now a battle mat about 84 by 58 cm, the size of theirs: an inch grid with paper terrain tiles over it
 (sandstone roads, dunes, a walled ruin, a rock shelf, an oasis), painted figures, two stones and the dice.
 
+**When the cabin is whole again (2026-12-19, the user found it):** he could end the show standing where the closed rooms come back
+(the bedrooms and bath behind the partition), and the walls then closed round him. At the moment the cabin is whole he is now put
+on the living-room floor by the fire if he is out of the house, inside the closed rooms' plan below the partition's top (the
+alcove excepted), or if his capsule overlaps anything solid (`CHUCK_CABIN_AWAKEN_SAFE away= shut= stuck=`). The awakened track
+(SW_CabinAwakened, looping) is the only music from then on: the cabin's region is 71 while the awakening runs or is done, and the
+region timer no longer fades SW_Cabin back in over it when the hold runs out; if the awakened track has stopped, it is brought
+back (`ResumeSong`, `CHUCK_CABIN_AWAKEN_SONG_BACK`). The cabin test puts him in the shut bedroom just before the cabin is whole
+and checks both (`whole_open=1 one_track=1`). The Entities, who nodded on to SW_Cabin once the cabin was whole, now nod to the
+awakened track's beat (`GetAfterSongTime`, its looping time from the moment the cabin is whole).
 Not yet: the desert beyond the portal waits for its plan, so walking through it is only logged (CHUCK_CABIN_PORTAL_ENTER). Whether he
 has heard the Entities and whether the cabin has woken are not saved; a reload starts the cabin over.
 

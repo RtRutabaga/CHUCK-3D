@@ -583,7 +583,7 @@ void ADesertSetting::BuildLight()
     Fog->SetFogDensity(.0045f); Fog->SetFogHeightFalloff(.06f); Fog->SetFogMaxOpacity(.78f); Fog->SetStartDistance(2500.f); Fog->FogCutoffDistance = 3000000.f;
     Fog->SetFogInscatteringColor(FLinearColor(.42f, .36f, .3f)); Fog->SetDirectionalInscatteringExponent(6.f); Fog->SetDirectionalInscatteringStartDistance(4000.f); Fog->SetDirectionalInscatteringColor(FLinearColor(.9f, .56f, .28f));
     Fog->SetVolumetricFog(true); Fog->SetVolumetricFogScatteringDistribution(.6f); Fog->SetVolumetricFogExtinctionScale(.25f); Fog->SetVolumetricFogDistance(6000.f); Fog->SetVolumetricFogAlbedo(FColor(255, 226, 190));
-    Attach(Fog, FVector(0, 0, -200.f));
+    Attach(Fog, FVector(0, 0, -200.f)); SandHaze = Fog;
     Look = NewObject<UPostProcessComponent>(this); Look->bUnbound = true; Look->bEnabled = false; Look->Priority = 60.f; FPostProcessSettings& P = Look->Settings;
     P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Histogram; P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = .9f; P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 1.7f; P.bOverride_AutoExposureBias = true; P.AutoExposureBias = 0.f;
     P.bOverride_BloomIntensity = true; P.BloomIntensity = .8f; P.bOverride_BloomThreshold = true; P.BloomThreshold = 1.1f; P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .36f;
@@ -619,6 +619,7 @@ void ADesertSetting::Tick(float Dt)
     TickSlide(Dt);
     TickEastRain(Dt);
     TickEast3(Dt);
+    TickOasis(Dt);
 }
 
 // ---------------------------------------------------------------- the slipface: sand that will not hold him
@@ -649,6 +650,8 @@ void ADesertSetting::SetWindGust(float Gust)
 {
     if (!WindLoop) return;
     WindLoop->SetVolumeMultiplier(FMath::Lerp(.1f, .3f, Gust)); WindLoop->SetPitchMultiplier(FMath::Lerp(.94f, 1.04f, Gust));
+    // (2026-12-19) sand carried in the air: the haze thickens a little and warms with each gust
+    if (SandHaze) { SandHaze->SetFogDensity(FMath::Lerp(.0042f, .0054f, Gust * Gust)); SandHaze->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.42f, .36f, .3f), FLinearColor(.5f, .4f, .3f), Gust * Gust)); }
 }
 
 // (2026-12-17, slice 3)

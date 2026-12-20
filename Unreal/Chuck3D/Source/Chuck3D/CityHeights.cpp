@@ -275,21 +275,85 @@ void ACitySetting::BuildOverpass(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
         DBeam(Walls, A, B, 13.f, HGalv); DBeam(Walls, B, C, 8.f, HGalv); Walls.Box(C, FVector(14.f, 40.f, 6.f), 0.f, HGalv);
         Solid.Box(A + FVector(0, 0, 200.f), FVector(8.f, 8.f, 200.f), 0.f, HGalv);
     }
-    // the cars that stopped (the user: no more traffic by day): still, some askew, doors shut, and a bus over the end
+    // the cars left on it when the city broke (2026-12-19, the user: fewer, lights off, abandoned, some crashes): a rear-end
+    // pile-up at the stub with its skid marks, one swerved into the south parapet, one on its roof, a taxi left with its
+    // door open and a suitcase burst beside it; west, two left askew with doors open, and the bus over the end. All dark.
     {
         FMapSurf Cars;
-        struct FParked { float X, Y, Z, Yaw, Pitch; int32 Kind, Paint; };
-        for (const FParked& C : {FParked{8700.f, -11000.f, OvZ, 172.f, 0.f, 0, 2}, FParked{7800.f, -11500.f, OvZ, 180.f, 0.f, 1, 0}, FParked{7050.f, -10960.f, OvZ, 184.f, 0.f, 2, 6}, FParked{8050.f, -12060.f, OvZ, 8.f, 0.f, 0, 4},
-                                 FParked{6100.f, -11500.f, OvZ, 176.f, 0.f, 0, 3}, FParked{5900.f, -12080.f, OvZ, -4.f, 0.f, 0, 0}, FParked{1500.f, -12050.f, OvZ, 14.f, 0.f, 0, 6}, FParked{-1750.f, -11020.f, OvZ, 158.f, 0.f, 1, 0},
-                                 FParked{-3900.f, -12080.f, OvZ, -22.f, 0.f, 2, 2}, FParked{-10150.f, -10960.f, LastZ, 195.f, 0.f, 0, 1}, FParked{-12260.f, -11950.f, LastZ - 36.f, 180.f, -9.f, 3, 0}})
+        struct FWreck { float X, Y, Z, Yaw, Pitch, Roll; int32 Kind, Paint; float CrushF, CrushR; int32 Door; bool bCrazed; };
+        // a car's own extent (rear x, front x, half width, roof z) before it is placed
+        auto Extent = [](int32 Kind) { FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(Kind), 0, true); FBox B(ForceInit); for (const FVector& V : One.V) B += V; return B; };
+        const FBox SedanB = Extent(0), VanB = Extent(2);
+        const float PileX = 8350.f, VanX = PileX - (SedanB.Max.X - 70.f * .62f) - (-VanB.Min.X - 60.f * .62f) - 14.f;   // (the van's crushed tail at the sedan's crushed nose)
+        const FWreck Wrecks[] = {
+            {PileX, -11300.f, OvZ, 178.f, 0.f, 0.f, 0, 2, 70.f, 0.f, 0, true},           // the pile-up: the sedan that ran into the van
+            {VanX, -11330.f, OvZ, 171.f, 0.f, 0.f, 2, 6, 0.f, 60.f, 1, false},             // (its driver's door open)
+            {6650.f, -12150.f, OvZ, -125.f, 4.f, 0.f, 0, 4, 85.f, 0.f, -1, true},          // swerved into the parapet
+            {5600.f, -11200.f, OvZ, 96.f, 0.f, 180.f, 0, 3, 0.f, 0.f, 0, true},            // on its roof
+            {7300.f, -10900.f, OvZ, 200.f, 0.f, 0.f, 1, 0, 0.f, 0.f, 1, false},            // the taxi, left
+            {-1750.f, -11020.f, OvZ, 158.f, 0.f, 0.f, 0, 1, 0.f, 0.f, -1, false},
+            {-10150.f, -10960.f, LastZ, 195.f, 0.f, 0.f, 0, 5, 0.f, 0.f, 1, false},
+            {-12260.f, -11950.f, LastZ - 36.f, 180.f, -9.f, 0.f, 3, 0, 0.f, 0.f, 0, true}};   // the bus over the end
+        for (const FWreck& C : Wrecks)
         {
-            FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(C.Kind), C.Paint);
-            const FTransform X(FRotator(C.Pitch, C.Yaw, 0.f), D(C.X, C.Y, C.Z));
+            FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(C.Kind), C.Paint, true, C.bCrazed);
+            FBox B(ForceInit); for (const FVector& V : One.V) B += V;
+            // crumpled: the crushed end pushed in, its top buckled down, its sides bulged
+            for (FVector& V : One.V)
+                for (const float Sgn : {1.f, -1.f})
+                {
+                    const float Crush = Sgn > 0 ? C.CrushF : C.CrushR; if (Crush <= 0.f) continue;
+                    const float Edge = Sgn > 0 ? B.Max.X - Crush : B.Min.X + Crush, In = (V.X - Edge) * Sgn; if (In <= 0.f) continue;
+                    const float F = FMath::Min(In / Crush, 1.f);
+                    V.X = Edge + Sgn * In * .38f; V.Y *= 1.f + .06f * F;
+                    if (V.Z > 55.f) V.Z -= F * (V.Z > 95.f ? 24.f : 9.f) - 4.f * F * FMath::Sin(V.Y * .09f + V.X * .05f);
+                }
+            // a door left open: its panel swung out about its front edge (the window down)
+            if (C.Door != 0)
+            {
+                const FColor Paint = ACityTraffic::BodyPaint(static_cast<ACityTraffic::EType>(C.Kind), C.Paint), Trim = DK(DPaint, .02f, .02f, .022f);
+                const FVector Hinge(B.Max.X * .28f, C.Door * B.Max.Y, 0.f); const float A = FMath::DegreesToRadians(58.f);
+                const FVector Dir(-FMath::Cos(A), C.Door * FMath::Sin(A), 0.f); const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
+                One.Box(Hinge + Dir * 52.f + FVector(0, 0, 66.f), FVector(52.f, 2.5f, 32.f), Yaw, Paint);
+                One.Box(Hinge + Dir * 52.f + FVector(0, 0, 130.f), FVector(52.f, 1.5f, 2.5f), Yaw, Paint);
+                One.Box(Hinge + Dir * 102.f + FVector(0, 0, 114.f), FVector(2.5f, 1.5f, 18.f), Yaw, Paint);
+                One.Box(Hinge + Dir * 92.f + FVector(0, 0, 82.f) + FVector(Dir.Y, -Dir.X, 0) * -3.f * C.Door, FVector(7.f, 1.f, 2.f), Yaw, Trim);   // (its handle)
+            }
+            const FTransform X(FRotator(C.Pitch, C.Yaw, C.Roll), D(C.X, C.Y, C.Z + (C.Roll > 90.f ? B.Max.Z - 6.f : 0.f)));
             const int32 Base = Cars.V.Num();
             for (int32 I = 0; I < One.V.Num(); ++I) Cars.Vert(X.TransformPosition(One.V[I]), X.TransformVectorNoScale(One.N[I]), One.UV[I], One.C[I]);
             for (const int32 I : One.T) Cars.T.Add(Base + I);
         }
         Emit(TEXT("CityDayParked"), Cars, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityCar.M_CityCar")), true, true);
+        // what the crashes and the flight left on the deck (no collision: nothing to trip on)
+        const FColor Skid = DK(DPaint, .012f, .012f, .013f), Chip = DK(DMetal, .72f, .74f, .76f), Black = DK(DPaint, .02f, .02f, .022f), Paper = DK(DPaint, .8f, .79f, .75f);
+        auto Marks = [&](const FVector2D& A, const FVector2D& Bm, const FVector2D& Bend, float Gauge)
+        {
+            constexpr int32 N = 14;
+            for (int32 K = 0; K < N; ++K)
+            {
+                auto P = [&](float T) { return FMath::Lerp(FMath::Lerp(A, Bend, T), FMath::Lerp(Bend, Bm, T), T); };
+                const FVector2D P0 = P(float(K) / N), P1 = P(float(K + 1) / N), Dv = (P1 - P0), Side = FVector2D(-Dv.Y, Dv.X).GetSafeNormal() * Gauge * .5f;
+                const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dv.Y, Dv.X)), L = static_cast<float>(Dv.Size()) * .5f + 2.f, Fade = K < 3 ? .4f + .2f * K : 1.f;
+                for (const float S : {-1.f, 1.f}) Walls.Box(D(float((P0.X + P1.X) * .5f + S * Side.X), float((P0.Y + P1.Y) * .5f + S * Side.Y), OvZ + .6f), FVector(L, 11.f * Fade, .3f), Yaw, Skid);
+            }
+        };
+        Marks(FVector2D(9050.f, -11240.f), FVector2D(PileX + 230.f, -11295.f), FVector2D(8800.f, -11330.f), 150.f);
+        Marks(FVector2D(7900.f, -11420.f), FVector2D(6790.f, -11960.f), FVector2D(7300.f, -11500.f), 150.f);
+        Marks(FVector2D(6300.f, -10950.f), FVector2D(5720.f, -11180.f), FVector2D(6000.f, -11000.f), 150.f);
+        for (const FVector2D& At : {FVector2D(PileX - 230.f, -11310.f), FVector2D(6560.f, -12290.f), FVector2D(5600.f, -11200.f)})
+        {
+            for (int32 K = 0; K < 70; ++K) { const float A = R.FRandRange(0.f, 2.f * PI), Rr = 30.f + 160.f * FMath::Square(R.FRand()); Walls.Box(D(float(At.X + FMath::Cos(A) * Rr), float(At.Y + FMath::Sin(A) * Rr), OvZ + .5f), FVector(R.FRandRange(1.f, 3.5f), R.FRandRange(1.f, 3.f), .4f), R.FRandRange(0.f, 180.f), Chip); }
+            for (int32 K = 0; K < 5; ++K) Walls.Box(D(float(At.X + R.FRandRange(-70.f, 70.f)), float(At.Y + R.FRandRange(-70.f, 70.f)), OvZ + .4f), FVector(R.FRandRange(20.f, 45.f), R.FRandRange(12.f, 30.f), .25f), R.FRandRange(0.f, 180.f), Black);   // (oil)
+        }
+        Walls.Box(D(6420.f, -12010.f, OvZ + 6.f), FVector(80.f, 7.f, 6.f), 34.f, Black);    // the swerved car's bumper
+        Walls.Box(D(PileX - 420.f, -11180.f, OvZ + 3.f), FVector(48.f, 6.f, 3.f), 81.f, Black);   // a trim strip
+        // the taxi's fare's suitcase, burst open, clothes out of it; papers blown along the deck
+        Props.Box(D(7180.f, -10760.f, OvZ + 11.f), FVector(36.f, 24.f, 11.f), 23.f, DK(DPaint, .05f, .08f, .2f));
+        Walls.Box(D(7212.f, -10790.f, OvZ + 30.f), FVector(36.f, 2.f, 24.f), 23.f + 0.f, DK(DPaint, .05f, .08f, .2f));   // (its lid up)
+        for (const FColor& Cl : {DK(DPaint, .6f, .1f, .1f), DK(DPaint, .8f, .78f, .7f), DK(DPaint, .1f, .2f, .35f), DK(DPaint, .3f, .3f, .3f)})
+            Walls.Box(D(7180.f + R.FRandRange(-90.f, 60.f), -10760.f + R.FRandRange(-60.f, 80.f), OvZ + 1.5f), FVector(R.FRandRange(14.f, 26.f), R.FRandRange(10.f, 20.f), 1.2f), R.FRandRange(0.f, 180.f), Cl);
+        for (int32 K = 0; K < 40; ++K) Walls.Box(D(R.FRandRange(4800.f, 8900.f), R.FRandRange(-12300.f, -10700.f), OvZ + .5f + K * .01f), FVector(10.5f, 14.8f, .2f), R.FRandRange(0.f, 180.f), Paper);
     }
     CigPockets.Add(D(9300.f, -11700.f, OvZ));
     // the way (the trial's): up the ramp, west along the road, up the gantry
@@ -807,7 +871,7 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
         const float Pitch = -FMath::RadiansToDegrees(FMath::Atan2(S1Z0 - S1Z1, S1X1 - S1X0));
         for (const FCar& C : {FCar{11650.f, -12000.f, 8.f, 0, 5}, FCar{10900.f, -11980.f, -14.f, 2, 1}})
         {
-            FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(C.Kind), C.Paint);
+            FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(C.Kind), C.Paint, true);
             const FTransform X(FRotator(Pitch, C.Yaw, 0.f), D(C.X, C.Y, S1Z(C.X)));
             const int32 Base = Cars.V.Num();
             for (int32 I = 0; I < One.V.Num(); ++I) Cars.Vert(X.TransformPosition(One.V[I]), X.TransformVectorNoScale(One.N[I]), One.UV[I], One.C[I]);
@@ -828,7 +892,12 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
         for (const float X : {VX0, VX1 - 22.f}) DBlock(Props, D(X, Dk.X, VZ), D(X + 22.f, Dk.Y, VZ + 55.f), HConc);   // low parapets
         for (float Y = Dk.X + 30.f; Y + 26.f < Dk.Y; Y += 75.f) DBlock(Walls, D(VXm - 130.f, Y, VZ), D(VXm + 130.f, Y + 26.f, VZ + 6.f), Sleeper);
         for (const float X : {VXm - 72.f, VXm + 72.f}) DBlock(Walls, D(X - 4.f, Dk.X, VZ + 6.f), D(X + 4.f, Dk.Y, VZ + 15.f), Rail);
-        DBlock(Walls, D(VXm + 150.f, Dk.X, VZ + 6.f), D(VXm + 175.f, Dk.Y, VZ + 22.f), DK(DPaint, .5f, .42f, .12f));   // the third rail's cover
+        // the third rail's cover, solid (2026-12-19, the user: no collision where it met the ladder), parted at the two ladders' feet
+        {
+            const float Gaps[] = {-10300.f, 6540.f}; float Y0 = Dk.X;   // (each gap 1.6 m)
+            for (const float G : Gaps) if (G > Dk.X && G < Dk.Y) { DBlock(Props, D(VXm + 150.f, Y0, VZ + 6.f), D(VXm + 175.f, G - 80.f, VZ + 22.f), DK(DPaint, .5f, .42f, .12f)); Y0 = G + 80.f; }
+            DBlock(Props, D(VXm + 150.f, Y0, VZ + 6.f), D(VXm + 175.f, Dk.Y, VZ + 22.f), DK(DPaint, .5f, .42f, .12f));
+        }
         for (float Y = Dk.X + 900.f; Y < Dk.Y - 300.f; Y += 2400.f) Pier(VXm, Y, 180.f, 140.f, VZ - 150.f);
     }
     for (const FVector2D& Dk : Decks) { Ragged(Dk.X, -1.f, VX0, VX1, VZ, false); Ragged(Dk.Y, 1.f, VX0, VX1, VZ, false); }
@@ -950,7 +1019,7 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
         for (int32 K = 0; K < 5; ++K) Walls.Box(D(R.FRandRange(Hp.X0, Hp.X1), R.FRandRange(Hp.Y0, Hp.Y1), Hp.Top - R.FRandRange(-6.f, 14.f)), FVector(R.FRandRange(10.f, 24.f), R.FRandRange(8.f, 20.f), R.FRandRange(6.f, 14.f)), R.FRandRange(0.f, 90.f), HConcDark);
     }
     {
-        FMapSurf Crushed; FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(0), 2);
+        FMapSurf Crushed; FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(0), 2, true, true);
         const FTransform X(FRotator(-6.f, 75.f, 8.f), D(20780.f, 8030.f, -60.f), FVector(1.f, 1.f, .55f));
         for (int32 I = 0; I < One.V.Num(); ++I) Crushed.Vert(X.TransformPosition(One.V[I]), X.TransformVectorNoScale(One.N[I]).GetSafeNormal(), One.UV[I], One.C[I]);
         Crushed.T = One.T;
@@ -982,7 +1051,7 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
              Go(14950.f, TrY, TrZ(14950.f)), Go(15650.f, -11000.f, S3Z), Go(15650.f, -10800.f, S3Z), Leap(15650.f, -10616.f, 15650.f, -10250.f, Cars3[0].Roof),
              Go(15650.f, -9300.f, Cars3[0].Roof), Leap(15650.f, -9016.f, 15650.f, -8750.f, Cars3[1].Roof), Go(15650.f, -7700.f, Cars3[1].Roof), Leap(15650.f, -7466.f, 15650.f, -7200.f, Cars3[2].Roof),
              Go(15650.f, -6050.f, Cars3[2].Roof), Go(15650.f, -5100.f, VZ), Go(15600.f, -3500.f, VZ),   // (at a run over the cabinet and the drum: walked, each edge is a drop hang; legs under 14 s at a run)
-             Go(VXm - 90.f, -1800.f, VZ), Go(VXm - 90.f, -1000.f, VZ - 24.f), Go(VXm - 90.f, -200.f, VZ), Go(15650.f, 1400.f, VZ), Go(15650.f, 3000.f, VZ), Go(15720.f, 4700.f, VZ), Go(15800.f, 6300.f, VZ),
+             Go(VXm - 90.f, -1800.f, VZ), Go(VXm - 90.f, -1000.f, VZ - 24.f), Go(VXm - 90.f, -200.f, VZ), Go(15650.f, 1400.f, VZ), Go(15650.f, 3000.f, VZ), Go(15720.f, 4700.f, VZ), Go(15740.f, 6360.f, VZ),   /* (west of the third rail cover, solid since 12-19) */
              Climb(15800.f, GY - 60.5f, VZ, FVector(0, -1, 0), GZ), Go(15800.f, GY, GZ), Go(16060.f, GY, GZ), Go(16400.f, 6700.f, Tz(16400.f)),
              Go(17500.f, 6700.f, Tz(17500.f)), Leap(17684.f, 6700.f, 18060.f, 6700.f, Tz(18060.f), 4), Go(19600.f, 6700.f, Tz(19600.f)), Go(20400.f, 6900.f, SZ),
              Go(20750.f, 7300.f, SZ), Go(20750.f, 7680.f, 470.f), Go(20780.f, 8060.f, 340.f), Go(20800.f, 8400.f, 210.f), Go(20800.f, 8660.f, 100.f), Go(21000.f, 8830.f, CurbH),

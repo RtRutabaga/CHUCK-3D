@@ -313,34 +313,76 @@ void ADesertSetting::BuildEast3()
             L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(14.f); L->SetLightColor(FLinearColor(1.f, .62f, .25f)); L->SetAttenuationRadius(420.f); L->SetCastShadows(false); L->RegisterComponent();
             E3BounceSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_StormFlap_00.SFX_StormFlap_00"));
         }
-        // the butte: the desert's own rock standing up out of the deep, against the far bank, its top a little uneven but level enough
+        // the butte: the desert's own rock standing up out of the deep, against the far bank, its top a little uneven but level
+        // enough to land on. (2026-12-19, the user: "make the butte look better"; it was a plain drum) A rounded caprock rim (kept where the old one was: the cap's bounce lands on it);
+        // below it, hard beds that jut and soft beds worn back, fins and gullies running down its faces, two lobes in plan;
+        // under the banks' level it narrows, jagged, and breaks off into the Astral, a few broken pieces drifting under it
         {
             FMapSurf S; E3Butte = FVector(Xc + 560.f, Yr, Z0 + 300.f);
-            constexpr int32 N = 44; const float Levels[] = {0.f, -14.f, -60.f, -140.f, -230.f, -330.f, -480.f, -700.f, -1000.f, -1500.f, -2300.f, -3400.f}, Widen[] = {.86f, .97f, 1.f, 1.02f, 1.f, 1.04f, 1.f, .97f, .93f, .82f, .7f, .55f};
+            constexpr int32 N = 64;
+            TArray<float> Levels = {0.f, -9.f, -26.f}; for (float Z = -50.f; Z > -900.f; Z -= 32.f) Levels.Add(Z);
+            for (const float Z : {-1050.f, -1250.f, -1500.f, -1800.f, -2150.f, -2550.f, -3000.f, -3400.f}) Levels.Add(Z);
+            auto Widen = [](float Z, int32 Li) { if (Li == 0) return .88f; if (Li == 1) return .95f; if (Li == 2) return .98f; if (Z > -900.f) return FMath::Lerp(.99f, 1.04f, FMath::Clamp(-Z / 800.f, 0.f, 1.f)); return FMath::Lerp(1.04f, .42f, FMath::Clamp((-Z - 900.f) / 2500.f, 0.f, 1.f)); };
+            // the top: a slightly domed, cracked cap (rings in from its rim), then the faces ring by ring
             TArray<int32> Ring;
-            const int32 Top = S.Vert(E3Butte, FVector::UpVector, FVector2D(E3Butte.X, E3Butte.Y) / 300.f, FColor::White);
-            for (int32 Li = 0; Li < UE_ARRAY_COUNT(Levels); ++Li) for (int32 K = 0; K < N; ++K)
+            const int32 Top = S.Vert(E3Butte + FVector(0, 0, 3.f), FVector::UpVector, FVector2D(E3Butte.X, E3Butte.Y) / 300.f, FColor::White);
+            auto PlanR = [&](float Cx, float Sy) { const float Fin = (Desert::Noise(Cx * 4.6f + 11.f, Sy * 4.6f + 3.f) - .5f) * 2.f, Lump = (Desert::Noise(Cx * 1.6f + 2.f, Sy * 1.6f + 5.f) - .5f) * 2.f; return 1.f + .2f * Lump + .13f * Fin - .06f * FMath::Abs(Cx); };
+            TArray<int32> Inner;
+            for (const float In : {.35f, .7f})
+                for (int32 K = 0; K < N; ++K)
+                {
+                    const float A = UE_TWO_PI * K / N, Cx = FMath::Cos(A), Sy = FMath::Sin(A), Rr = FMath::Max(PlanR(Cx, Sy), .98f) * .88f * In;
+                    const FVector P(E3Butte.X + Cx * 160.f * Rr, E3Butte.Y + Sy * 430.f * Rr, E3Butte.Z + 2.f * (1.f - In) + 4.f * (Desert::Noise(Cx * 7.f + In * 5.f, Sy * 7.f) - .5f));
+                    Inner.Add(S.Vert(P, FVector::UpVector, FVector2D(P.X, P.Y) / 300.f, FColor::White));
+                }
+            for (int32 Li = 0; Li < Levels.Num(); ++Li) for (int32 K = 0; K < N; ++K)
             {
-                const float A = UE_TWO_PI * K / N, Cx = FMath::Cos(A), Sy = FMath::Sin(A);
-                // lumpy in plan, with upright fins and gullies down its faces (the same at every level, so they run down it) and
-                // each bed a little in or out of the one over it
-                const float Fin = (Desert::Noise(Cx * 4.6f + 11.f, Sy * 4.6f + 3.f) - .5f) * 2.f, Lump = (Desert::Noise(Cx * 1.6f + 2.f, Sy * 1.6f + 5.f) - .5f) * 2.f;
-                const float Bed = Li == 0 ? 0.f : (Desert::Noise(Li * .9f + 4.f, Cx * .8f + Sy * .5f) - .5f) * 2.f;
-                const float Rr = FMath::Max(1.f + .2f * Lump + .13f * Fin + .05f * Bed, Li <= 2 ? .98f : .7f) * Widen[Li];   // (the top no smaller than planned: it is a landing)
-                const FVector P(E3Butte.X + Cx * 160.f * Rr, E3Butte.Y + Sy * 430.f * Rr, E3Butte.Z + Levels[Li] + (Li == 0 ? 10.f * (Desert::Noise(Cx * 3.f, Sy * 3.f) - .5f) : Li == 1 ? -8.f * Desert::Noise(Cx * 5.f + 1.f, Sy * 5.f) : 0.f));
-                Ring.Add(S.Vert(P, Li == 0 ? FVector::UpVector : FVector(Cx, Sy * .35f, 0.f).GetSafeNormal(), FVector2D(P.X + P.Y, P.Z) / 300.f, FColor::White));
+                const float A = UE_TWO_PI * K / N, Cx = FMath::Cos(A), Sy = FMath::Sin(A), Z = Levels[Li];
+                const float Flute = (Desert::Noise(Cx * 11.f + 1.f, Sy * 11.f + 7.f) - .5f) * 2.f, Gully = FMath::Max(0.f, Desert::Noise(Cx * 6.f + 21.f, Sy * 6.f + 2.f) - .62f) * 2.6f;
+                const float Hard = Desert::Noise(-Z / 95.f + 4.2f, 1.3f + Cx * .4f), Bed = (Li < 3 || Z > -150.f) ? 0.f : (Hard > .56f ? .055f : Hard < .4f ? -.075f : 0.f) * FMath::Clamp(1.f + Z / 1200.f, 0.f, 1.f);
+                const float Jag = Z < -900.f ? .16f * (Desert::Noise(Cx * 6.f + Z / 230.f, Sy * 6.f + 4.f) - .5f) * 2.f : 0.f;
+                float Rr = (PlanR(Cx, Sy) + (Li < 3 ? 0.f : .05f * Flute - .12f * Gully) + Bed + Jag) * Widen(Z, Li);
+                if (Li <= 2) Rr = FMath::Max(Rr, .98f * Widen(Z, Li));   // (the top no smaller than planned: it is a landing)
+                const FVector P(E3Butte.X + Cx * 160.f * Rr, E3Butte.Y + Sy * 430.f * Rr, E3Butte.Z + Z + (Li == 0 ? 6.f * (Desert::Noise(Cx * 3.f, Sy * 3.f) - .5f) : 0.f));
+                Ring.Add(S.Vert(P, FVector(Cx, Sy * .35f, 0.f).GetSafeNormal(), FVector2D(P.X + P.Y, P.Z) / 300.f, FColor::White));
             }
-            for (int32 K = 0; K < N; ++K) S.TriFacing(Top, Ring[K], Ring[(K + 1) % N], FVector::UpVector);
-            for (int32 Li = 0; Li + 1 < UE_ARRAY_COUNT(Levels); ++Li) for (int32 K = 0; K < N; ++K)
+            for (int32 K = 0; K < N; ++K) S.TriFacing(Top, Inner[K], Inner[(K + 1) % N], FVector::UpVector);
+            for (int32 K = 0; K < N; ++K) { const int32 A = Inner[K], B = Inner[(K + 1) % N], Cc = Inner[N + (K + 1) % N], D = Inner[N + K]; S.TriFacing(A, B, Cc, FVector::UpVector); S.TriFacing(A, Cc, D, FVector::UpVector); }
+            for (int32 K = 0; K < N; ++K) { const int32 A = Inner[N + K], B = Inner[N + (K + 1) % N], Cc = Ring[(K + 1) % N], D = Ring[K]; S.TriFacing(A, B, Cc, FVector::UpVector); S.TriFacing(A, Cc, D, FVector::UpVector); }
+            for (int32 Li = 0; Li + 1 < Levels.Num(); ++Li) for (int32 K = 0; K < N; ++K)
             {
                 const int32 A = Ring[Li * N + K], B = Ring[Li * N + (K + 1) % N], Cc = Ring[(Li + 1) * N + (K + 1) % N], D = Ring[(Li + 1) * N + K];
                 const FVector Out = ((S.V[A] + S.V[Cc]) * .5f - FVector(E3Butte.X, E3Butte.Y, S.V[A].Z)).GetSafeNormal();
                 S.TriFacing(A, B, Cc, Out); S.TriFacing(A, Cc, D, Out);
             }
+            // smooth normals from the faces round each point (the fins and beds catch the low sun)
+            { TArray<FVector> Nn; Nn.Init(FVector::ZeroVector, S.V.Num()); for (int32 I = 0; I + 2 < S.T.Num(); I += 3) { const FVector Fn = FVector::CrossProduct(S.V[S.T[I + 2]] - S.V[S.T[I]], S.V[S.T[I + 1]] - S.V[S.T[I]]); for (int32 J = 0; J < 3; ++J) Nn[S.T[I + J]] += Fn; }
+              for (int32 I = 0; I < S.V.Num(); ++I) { FVector V = Nn[I].GetSafeNormal(); if (FVector::DotProduct(V, S.N[I]) < 0.f) V = -V; if (!V.IsNearlyZero()) S.N[I] = V; } }
             Emit(TEXT("DesertE3Butte"), S, TEXT("M_DesertRock"), true, true);
-            // a tuft of the Feywild's grass and a few caps that rode up on it
-            FMapSurf T; for (int32 K = 0; K < 4; ++K) E3Stone(T, E3Butte + FVector(R.FRandRange(-80.f, 80.f), R.FRandRange(-300.f, 300.f), 4.f), FVector(R.FRandRange(14.f, 24.f), R.FRandRange(12.f, 20.f), 8.f), R.FRandRange(0.f, 9.f), FColor(150, 130, 100, 0));
+            // on its top: loose stones, sand lying in a hollow, dry grass; under it, broken pieces adrift in the Astral
+            FMapSurf T; for (int32 K = 0; K < 6; ++K) E3Stone(T, E3Butte + FVector(R.FRandRange(-90.f, 90.f), R.FRandRange(-330.f, 330.f), 4.f), FVector(R.FRandRange(10.f, 24.f), R.FRandRange(10.f, 20.f), R.FRandRange(6.f, 10.f)), R.FRandRange(0.f, 9.f), FColor(150, 130, 100, 0));
             Emit(TEXT("DesertE3ButteStones"), T, TEXT("M_DesertRock"), true, true);
+            FMapSurf BG; const FColor Straw = FColor(150, 132, 84, 0), Olive = FColor(112, 112, 64, 0);
+            for (int32 K = 0; K < 9; ++K)
+            {
+                const FVector B0 = E3Butte + FVector(R.FRandRange(-100.f, 100.f), R.FRandRange(-340.f, 340.f), 0.f);
+                for (int32 J = 0; J < 8; ++J)
+                {
+                    const float A = R.FRandRange(0.f, UE_TWO_PI), H = R.FRandRange(14.f, 30.f); const FVector Out(FMath::Cos(A), FMath::Sin(A), 0.f), Sd(-Out.Y, Out.X, 0.f);
+                    const FVector Tip = B0 + FVector(0, 0, H) + Out * H * R.FRandRange(.2f, .6f);
+                    const FColor C = R.FRand() < .6f ? Straw : Olive;
+                    const int32 I0 = BG.Vert(B0 - Sd * .9f, Out, FVector2D::ZeroVector, C), I1 = BG.Vert(B0 + Sd * .9f, Out, FVector2D::ZeroVector, C), I2 = BG.Vert(Tip, Out, FVector2D::ZeroVector, C);
+                    BG.T.Append({I0, I2, I1});
+                }
+            }
+            Emit(TEXT("DesertE3ButteGrass"), BG, TEXT("M_DesertPaint"), false, false);
+            FMapSurf Fr;
+            for (int32 K = 0; K < 5; ++K)
+            {
+                const float A = R.FRandRange(0.f, UE_TWO_PI);
+                E3Stone(Fr, E3Butte + FVector(FMath::Cos(A) * R.FRandRange(150.f, 320.f), FMath::Sin(A) * R.FRandRange(300.f, 600.f), R.FRandRange(-2400.f, -1100.f)), FVector(R.FRandRange(50.f, 120.f), R.FRandRange(50.f, 110.f), R.FRandRange(40.f, 90.f)), R.FRandRange(0.f, 9.f), FColor::White);
+            }
+            Emit(TEXT("DesertE3ButteShards"), Fr, TEXT("M_DesertRock"), false, true);
         }
     }
 

@@ -100,6 +100,7 @@
 #include "ShipCrew.h"
 #include "ShipStorm.h"
 #include "ShipEnding.h"
+#include "CabinAwakening.h"
 
 ADockGameMode::ADockGameMode()
 {
@@ -314,11 +315,17 @@ void ADockGameMode::StartPlay()
         // At the cabin (2026-12-13, 70): (2026-12-14) the user's cabin track, looping; everything else fades out.
         if(Chuck && InCabin(Chuck->GetActorLocation()))
         {
-            if(Region->Mode==70) return;
-            if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && Track!=CabinMusic && Track->IsPlaying()) Track->FadeOut(2.5f,0.f);
-            if(CabinMusic.IsValid()) { if(CabinMusic->IsPlaying()) CabinMusic->AdjustVolume(3.f,.5f); else CabinMusic->FadeIn(3.f,.5f); }
-            Region->Mode=70; Region->Underground=false; if(Self.IsValid()) Self->MusicRegion=70;
-            UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION cabin=1"));
+            // (2026-12-19, the user: two tracks over each other after the awakening) once it has begun, its own looping track
+            // is the cabin's music (71): the cabin track stays out instead of coming back over it when the hold ends
+            ACabinAwakening* Awake=ACabinAwakening::Get(World);
+            const bool bAwake=Awake && (Awake->GetState()==ACabinAwakening::EState::Running || Awake->GetState()==ACabinAwakening::EState::Done);
+            if(bAwake && Self.IsValid() && Self->IsDesertArrivalPlaying()) return;   // (through the portal: the arrival's scene has the music)
+            if(Region->Mode==(bAwake?71:70)) { if(bAwake && !Awake->IsSongPlaying()) Awake->ResumeSong(); return; }
+            if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && (bAwake || Track!=CabinMusic) && Track->IsPlaying()) Track->FadeOut(2.5f,0.f);
+            if(bAwake) Awake->ResumeSong();
+            else if(CabinMusic.IsValid()) { if(CabinMusic->IsPlaying()) CabinMusic->AdjustVolume(3.f,.5f); else CabinMusic->FadeIn(3.f,.5f); }
+            Region->Mode=bAwake?71:70; Region->Underground=false; if(Self.IsValid()) Self->MusicRegion=Region->Mode;
+            UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION cabin=1 awake=%d"),bAwake?1:0);
             return;
         }
         // In the desert (2026-12-17): the arrival's track plays out (81), then the user's desert track, looping (80).

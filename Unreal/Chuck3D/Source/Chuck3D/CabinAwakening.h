@@ -52,11 +52,17 @@ public:
     static ACabinAwakening* Active();   // the one running, if any (CabinRespawn has no world)
     static ACabinAwakening* Spawn(ACabinSetting* Cabin);
     void FadeSong(float Seconds);   // (2026-12-17) through the portal: the desert's arrival track takes over
+    /** (2026-12-19) After the awakening its own track (looping) is the cabin's music: back in if it had stopped. */
+    void ResumeSong();
+    bool IsSongPlaying() const;
     virtual void Tick(float DeltaSeconds) override;
 
     enum class EState : uint8 { Idle, Armed, Running, Done };
     EState GetState() const { return State; }
     float GetSongTime() const { return Song; }
+    /** After the cabin is whole: where the looping awakened track is (seconds), or -1. */
+    float GetAfterSongTime() const { return AfterSong; }
+    static constexpr float SongLength = 187.6f;
     bool IsDreaming() const { return State == EState::Running && Song >= DropAt && !bHome; }
     int32 GetShards() const { return Shards.Num(); }
     int32 GetTiles() const { return Course.Num(); }
@@ -112,7 +118,7 @@ private:
 
     TWeakObjectPtr<ACabinSetting> Cabin;
     EState State = EState::Idle;
-    float Song = 0.f, RingSpin = 0.f, Orbit = 0.f, Wave = 0.f, PortalOpen = 0.f, WaveStart = -1.f;
+    float Song = 0.f, RingSpin = 0.f, Orbit = 0.f, Wave = 0.f, PortalOpen = 0.f, WaveStart = -1.f, AfterSong = -1.f;
     bool bBroken = false, bHome = false, bCutting = false, bCutReady = false, bGravity = false;
     int32 Falls = 0, Crossings = 0, NextMake = 0, LockTile = -1, Saves = 0;
     bool bSwapped = false, bFrontClear = false;

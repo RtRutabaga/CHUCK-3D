@@ -75,7 +75,7 @@ namespace
             S.Face(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), -Y, Col);
             S.Face(P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), -Z, Col);
         }
-        void Blink(const FVector& At, float Size = 600.f)
+        void Blink(const FVector& At, float Size = 260.f)
         {
             Box(At - FVector(Size * .5f), At + FVector(Size * .5f), KF(FBlink, 1, 0, 0)); ++Lights;
         }
@@ -232,7 +232,7 @@ void ACitySetting::BuildMetropolis()
             Z = T[1];
         }
         Fs.Bar(FVector(SpireAt, Z), FVector(SpireAt, Z + 12000.f), 300.f, Stone);
-        Fs.Blink(FVector(SpireAt, Z + 12200.f), 700.f);
+        Fs.Blink(FVector(SpireAt, Z + 12200.f), 320.f);
         Spire = MoveTemp(SpireS);
         ++F.Buildings;
         // the clock tower: a lit face on each side under a pyramid roof

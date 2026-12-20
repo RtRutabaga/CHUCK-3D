@@ -12,6 +12,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "EngineUtils.h"
@@ -492,9 +493,22 @@ void ACabinAwakening::Whole()
     {
         if (C) Chuck->MoveIgnoreActorRemove(C);
         if (bGravity) { Chuck->GetCharacterMovement()->GravityScale = .8f; bGravity = false; }
-        const FVector L = CabinLocal(Chuck->GetActorLocation()); if (L.Z < -120.f || L.X < -300.f || L.X > 900.f || L.Y < -300.f || L.Y > 1300.f) Chuck->ResetAtLocation(CabinWorld(FVector(305.f, 420.f, 45.f)));
+        // (2026-12-19, the user: he could end the show standing where the shut rooms come back, walled in) put back in the
+        // open room when he is out of the house, inside the closed rooms' plan, or the restored house overlaps his capsule
+        const FVector L = CabinLocal(Chuck->GetActorLocation());   // (the plan, ungrown)
+        const bool bAway = L.Z < -120.f || L.X < -300.f || L.X > 900.f || L.Y < -300.f || L.Y > 1300.f;
+        const bool bAlcove = L.X > Cabin::AlcX && L.Y > Cabin::AlcY && L.Y < Cabin::Rear;
+        const bool bShut = L.Z < Cabin::PartTop && L.X > -Cabin::Thick && L.X < Cabin::PartX + 25.f && L.Y > Cabin::PartY - 25.f && L.Y < Cabin::End + Cabin::Thick && !bAlcove;
+        bool bStuck = false;
+        if (UCapsuleComponent* Cap = Chuck->GetCapsuleComponent())
+        {
+            FCollisionQueryParams Q(SCENE_QUERY_STAT(CabinWhole), false, Chuck);
+            bStuck = GetWorld()->OverlapBlockingTestByChannel(Chuck->GetActorLocation(), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius() - 2.f, Cap->GetScaledCapsuleHalfHeight() - 2.f), Q);
+        }
+        if (bAway || bShut || bStuck) Chuck->ResetAtLocation(CabinWorld(FVector(305.f, 420.f, 45.f)));
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_SAFE away=%d shut=%d stuck=%d plan=(%.0f,%.0f,%.0f)"), bAway, bShut, bStuck, L.X, L.Y, L.Z);
     }
-    State = EState::Done;
+    State = EState::Done; AfterSong = Song;   // (2026-12-19) the looping track's own time from here, for the Entities' nod
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_WHOLE falls=%d"), Falls);
 }
 
@@ -518,6 +532,7 @@ void ACabinAwakening::Tick(float Dt)
         else if (L.Y < Cabin::Front - 160.f || L.X < 200.f || L.X > 400.f) bOutFrontDoor = false;
     }
     if (State == EState::Running) TickDream(Dt);
+    if (State == EState::Done && AfterSong >= 0.f) { AfterSong += Dt; if (AfterSong >= SongLength) AfterSong -= SongLength; }
     if (State == EState::Done)
     {
         PortalOpen = FMath::Min(1.f, PortalOpen + Dt / 3.f); const float Pulse = FMath::Exp(-FMath::Max(0.f, GetWorld()->GetTimeSeconds() - PrevPortalSide) * 3.f);
@@ -539,7 +554,15 @@ void ACabinAwakening::Tick(float Dt)
     }
 }
 
-void ACabinAwakening::FadeSong(float Seconds) { if (Music && Music->IsPlaying()) Music->FadeOut(Seconds, 0.f); }
+void ACabinAwakening::FadeSong(float Seconds) { if (IsValid(Music) && Music->IsPlaying()) Music->FadeOut(Seconds, 0.f); }
+bool ACabinAwakening::IsSongPlaying() const { return IsValid(Music) && Music->IsPlaying(); }
+void ACabinAwakening::ResumeSong()
+{
+    if (State == EState::Idle || State == EState::Armed || IsSongPlaying()) return;
+    if (!IsValid(Music)) if (auto* Wave2 = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SW_CabinAwakened.SW_CabinAwakened"))) Music = UGameplayStatics::CreateSound2D(GetWorld(), Wave2, .75f, 1.f, 0.f, nullptr, false, false);
+    if (IsValid(Music)) { Music->FadeIn(3.f, .75f); AfterSong = 0.f; }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_SONG_BACK"));
+}
 
 void ACabinAwakening::TickDream(float Dt)
 {

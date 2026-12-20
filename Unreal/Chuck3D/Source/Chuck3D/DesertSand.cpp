@@ -20,11 +20,12 @@
 
 namespace
 {
-    constexpr int32 MaxGrains = 1500, MaxDust = 260, MaxDrift = 140, PrintPool = 64;
+    constexpr int32 MaxGrains = 1800, MaxDust = 260, MaxDrift = 220, MaxPlume = 420, PrintPool = 64;
+    constexpr float PlumeReach = 14000.f;   // (2026-12-19) crests streaming sand out to 140 m
     constexpr float Near = 4500.f, DustFrames = 64.f;
     // the sand's dust and grains as lit by the low sun and the sky (unlit sprites: their colour is their light; matched by eye to
     // the sunlit sand in the stills, Tools/shots/desert-sand.txt)
-    const FLinearColor DustLit(.62f, .43f, .27f), GrainLit(.5f, .33f, .19f), DriftLit(.74f, .53f, .34f);
+    const FLinearColor DustLit(.62f, .43f, .27f), GrainLit(.5f, .33f, .19f), DriftLit(.74f, .53f, .34f), PlumeLit(.86f, .63f, .42f);
     float Smooth01(float X) { X = FMath::Clamp(X, 0.f, 1.f); return X * X * (3.f - 2.f * X); }
     FTransform Billboard(const FVector& P, const FVector& Eye, float Spin, float Size)
     {
@@ -68,6 +69,7 @@ ADesertSandFx* ADesertSandFx::Get(UWorld* World, bool bCreate)
     A->GrainFx = A->Pool(TEXT("SandGrains"), TEXT("/Game/Art/Desert/M_DesertGrain.M_DesertGrain"), MaxGrains);
     A->DustFx = A->Pool(TEXT("SandDust"), TEXT("/Game/Art/Desert/M_DesertDust.M_DesertDust"), MaxDust);
     A->DriftFx = A->Pool(TEXT("SandDrift"), TEXT("/Game/Art/Desert/M_DesertDrift.M_DesertDrift"), MaxDrift);
+    A->PlumeFx = A->Pool(TEXT("SandPlume"), TEXT("/Game/Art/Desert/M_DesertDrift.M_DesertDrift"), MaxPlume);
     UMaterialInterface* PrintMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Desert/M_DesertPrint.M_DesertPrint"));
     A->Missing += PrintMat == nullptr;
     A->PrintMat = PrintMat;
@@ -218,6 +220,26 @@ void ADesertSandFx::TickSlide(float Dt, AChuckCharacter* Chuck)
     }
 }
 
+// (2026-12-19) the dunes' brinks, found once: sand that stands higher than the sand a little upwind of it, with the lee face
+// falling away steeply downwind of it (a slipface's top, where real dunes stream sand in the wind); one to every 6.5 m cell
+void ADesertSandFx::BuildCrests()
+{
+    bCrestsBuilt = true; Crests.Reset();
+    const FVector2D W = Desert::Wind(); constexpr float Step = 350.f, Cell = 650.f, Look = 220.f;
+    TSet<FIntPoint> Taken;
+    for (float X = -15000.f; X <= 42000.f; X += Step)
+        for (float Y = -15000.f; Y <= 15000.f; Y += Step)
+        {
+            if (Desert::Walk(X, Y) < -3500.f && Desert::EastWalk(X, Y) < -3500.f) continue;
+            const float Jx = X + (Desert::Hash(int32(X), int32(Y)) - .5f) * Step, Jy = Y + (Desert::Hash(int32(Y), int32(X) + 7) - .5f) * Step;
+            const float Z = Desert::SandZ(Jx, Jy), Zd = Desert::SandZ(Jx + W.X * Look, Jy + W.Y * Look), Zu = Desert::SandZ(Jx - W.X * Look, Jy - W.Y * Look);
+            const float Drop = Z - Zd; if (Drop < 70.f || Drop > 320.f || Zu > Z + 6.f) continue;   // (more than a slipface's drop: a cliff or the tear)
+            const FIntPoint K(FMath::FloorToInt(Jx / Cell), FMath::FloorToInt(Jy / Cell)); if (Taken.Contains(K)) continue; Taken.Add(K);
+            FCrest C; C.P = DesertWorld(FVector(Jx, Jy, Z)); C.Drop = FMath::Clamp((Drop - 70.f) / 90.f, 0.f, 1.f); Crests.Add(C);
+        }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_CRESTS n=%d"), Crests.Num());
+}
+
 void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
 {
     UWorld* World = GetWorld();
@@ -229,7 +251,8 @@ void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
     while (DriftCarry >= 1.f && Drift.Num() < MaxDrift)
     {
         DriftCarry -= 1.f;
-        const float A = Rand.FRandRange(0.f, 2.f * PI), R = FMath::Lerp(250.f, 2800.f, FMath::Sqrt(Rand.FRand()));
+        const bool bFar = Rand.FRand() < .35f;   // (2026-12-19) a third of the sheets further out, bigger (out to 60 m)
+        const float A = Rand.FRandRange(0.f, 2.f * PI), R = bFar ? Rand.FRandRange(2800.f, 6000.f) : FMath::Lerp(250.f, 2800.f, FMath::Sqrt(Rand.FRand()));
         const FVector Try = FVector(Eye.X + FMath::Cos(A) * R, Eye.Y + FMath::Sin(A) * R, Eye.Z) - W * 300.f;
         FHitResult Hit; if (!Ground(Try, Hit) || Hit.ImpactNormal.Z < .55f) continue;
         // a crest (higher than the sand a little upwind and downwind) throws more, and higher
@@ -239,6 +262,7 @@ void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
         D.V = W * Rand.FRandRange(160.f, 300.f) * (.6f + .7f * Gust) + FVector(0, 0, Rand.FRandRange(0.f, 6.f) + 18.f * Crest);
         D.Life = Rand.FRandRange(2.2f, 4.5f); D.Size0 = Rand.FRandRange(150.f, 360.f); D.Size1 = Rand.FRandRange(14.f, 30.f) * (1.f + .6f * Crest);   // (length, height)
         D.Frame = Rand.FRand() * 100.f; D.Rate = Rand.FRandRange(.6f, 1.2f); D.Peak = Rand.FRandRange(.05f, .1f) * (1.f + 1.2f * Crest) * (.5f + Gust);
+        if (bFar) { D.Size0 *= 2.4f; D.Size1 *= 1.7f; D.Life *= 1.3f; D.Peak *= .85f; }
         Drift.Add(D);
         // spindrift: torn off a crest's lip in a gust
         if (Crest > .5f && Rand.FRand() < Gust)
@@ -257,6 +281,54 @@ void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
             FHitResult Hit; if (Ground(D.P, Hit)) D.P.Z = FMath::Lerp(D.P.Z, Hit.ImpactPoint.Z + 10.f, .5f); else D.Life = FMath::Min(D.Life, D.Age + .4f);
         }
     }
+    // (2026-12-19) plumes off the brinks in view out to 140 m: more and longer in the gusts; each a long veil streaming downwind,
+    // spreading and settling into the lee as it goes
+    if (!bCrestsBuilt) BuildCrests();
+    const FVector Fwd = GetWorld()->GetFirstPlayerController() && GetWorld()->GetFirstPlayerController()->PlayerCameraManager ? GetWorld()->GetFirstPlayerController()->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
+    if (FMath::Fmod(Clock, .5f) < Dt || !NearCrests.Num())
+    {
+        NearCrests.Reset();
+        for (int32 I = 0; I < Crests.Num(); ++I)
+        {
+            FCrest& C = Crests[I]; const FVector To = C.P - Eye; const float D = static_cast<float>(To.Size2D());
+            if (D > PlumeReach || (D > 2500.f && FVector::DotProduct(To / D, Fwd) < .25f)) continue;
+            if (C.Sand < 0) { FHitResult Hit; C.Sand = Ground(C.P, Hit) ? 1 : 0; if (C.Sand) C.P.Z = Hit.ImpactPoint.Z; }
+            if (C.Sand) NearCrests.Add(I);
+        }
+    }
+    PlumeCarry += Dt * FMath::Min(110.f, NearCrests.Num() * (.12f + 1.1f * Gust * Gust));
+    while (PlumeCarry >= 1.f && Plume.Num() < MaxPlume && NearCrests.Num())
+    {
+        PlumeCarry -= 1.f;
+        const FCrest& C = Crests[NearCrests[Rand.RandRange(0, NearCrests.Num() - 1)]];
+        if (Rand.FRand() > .35f + .65f * C.Drop) continue;
+        const FVector Side(-W.Y, W.X, 0.f);
+        FDust D; D.P = C.P + Side * Rand.FRandRange(-240.f, 240.f) + FVector(0, 0, Rand.FRandRange(6.f, 22.f));
+        D.V = W * Rand.FRandRange(300.f, 520.f) * (.55f + .6f * Gust) + FVector(0, 0, Rand.FRandRange(12.f, 46.f));
+        D.Life = Rand.FRandRange(2.8f, 5.5f); D.Size0 = Rand.FRandRange(260.f, 520.f); D.Size1 = Rand.FRandRange(45.f, 100.f);
+        D.Frame = Rand.FRand() * 100.f; D.Rate = Rand.FRandRange(.5f, 1.f); D.Peak = Rand.FRandRange(.06f, .14f) * (.35f + .9f * Gust) * (.6f + .4f * C.Drop);
+        Plume.Add(D); ++PlumesMade;
+    }
+    for (int32 I = Plume.Num() - 1; I >= 0; --I)
+    {
+        FDust& D = Plume[I]; D.Age += Dt;
+        if (D.Age >= D.Life || FVector::Dist2D(Eye, D.P) > PlumeReach + 2000.f) { Plume.RemoveAtSwap(I); continue; }
+        D.V *= FMath::Exp(-.15f * Dt); D.V.Z -= 14.f * Dt; D.P += D.V * Dt; D.Frame += D.Rate * Dt;
+        D.Size0 *= 1.f + .32f * Dt; D.Size1 *= 1.f + .5f * Dt;
+    }
+    // fine grains streaming past, low over the sand, in the gusts (none in a calm)
+    const APawn* Who = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+    const float Floor = Who ? static_cast<float>(Who->GetActorLocation().Z) - 34.f : static_cast<float>(Eye.Z) - 150.f;
+    MoteCarry += Dt * 160.f * FMath::Pow(Gust, 2.5f);
+    while (MoteCarry >= 1.f && Grains.Num() < MaxGrains)
+    {
+        MoteCarry -= 1.f;
+        const float A = Rand.FRandRange(0.f, 2.f * PI), R = Rand.FRandRange(80.f, 1000.f);
+        FGrain G; G.bAir = true; G.P = FVector(Eye.X + FMath::Cos(A) * R, Eye.Y + FMath::Sin(A) * R, Floor + 3.f + 70.f * FMath::Square(Rand.FRand())) - W * 400.f;
+        G.V = W * Rand.FRandRange(500.f, 900.f) * (.6f + .5f * Gust) + FVector(Rand.FRandRange(-20.f, 20.f), Rand.FRandRange(-20.f, 20.f), Rand.FRandRange(-10.f, 14.f));
+        G.Life = Rand.FRandRange(1.1f, 2.1f); G.Size = Rand.FRandRange(.9f, 1.8f); G.Shade = Rand.FRandRange(.9f, 1.35f);
+        Grains.Add(G); ++MotesMade;
+    }
 }
 
 void ADesertSandFx::Tick(float DeltaSeconds)
@@ -264,7 +336,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     UWorld* World = GetWorld();
     const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-    if (!PC || !PC->PlayerCameraManager || !GrainFx || !DustFx || !DriftFx) return;
+    if (!PC || !PC->PlayerCameraManager || !GrainFx || !DustFx || !DriftFx || !PlumeFx) return;
     const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
     auto* Chuck = Cast<AChuckCharacter>(PC->GetPawn());
     const float Dt = FMath::Clamp(DeltaSeconds, 0.f, 1.f / 20.f);
@@ -272,7 +344,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
     const bool bHere = InDesert(Eye);
     if (!bHere)
     {
-        if (Grains.Num() || Dust.Num() || Drift.Num()) { Grains.Reset(); Dust.Reset(); Drift.Reset(); }
+        if (Grains.Num() || Dust.Num() || Drift.Num() || Plume.Num()) { Grains.Reset(); Dust.Reset(); Drift.Reset(); Plume.Reset(); }
         if (SlideSound && SlideSound->IsPlaying()) SlideSound->Stop();
     }
     else
@@ -288,7 +360,8 @@ void ADesertSandFx::Tick(float DeltaSeconds)
     {
         FGrain& G = Grains[I]; G.Age += Dt;
         if (G.Age >= G.Life || FVector::Dist(Eye, G.P) > Near) { Grains.RemoveAtSwap(I); continue; }
-        if (!G.bHug) { G.V *= FMath::Exp(-1.2f * Dt); G.V.Z -= 980.f * Dt; G.V += Wd * Dt; }
+        if (G.bAir) G.V.Z += 30.f * FMath::Sin(G.Age * 9.f + G.Size * 40.f) * Dt;   // (a mote rides the wind, bobbing)
+        else if (!G.bHug) { G.V *= FMath::Exp(-1.2f * Dt); G.V.Z -= 980.f * Dt; G.V += Wd * Dt; }
         G.P += G.V * Dt;
     }
     for (int32 I = Dust.Num() - 1; I >= 0; --I)
@@ -300,12 +373,12 @@ void ADesertSandFx::Tick(float DeltaSeconds)
     }
     // draw
     const FTransform Hidden(FQuat::Identity, Eye, FVector::ZeroVector);
-    TArray<FTransform> GX, CX, DX; GX.Init(Hidden, GrainFx->GetInstanceCount()); CX.Init(Hidden, DustFx->GetInstanceCount()); DX.Init(Hidden, DriftFx->GetInstanceCount());
-    int32 NG = 0, NC = 0, ND = 0;
+    TArray<FTransform> GX, CX, DX, PX; GX.Init(Hidden, GrainFx->GetInstanceCount()); CX.Init(Hidden, DustFx->GetInstanceCount()); DX.Init(Hidden, DriftFx->GetInstanceCount()); PX.Init(Hidden, PlumeFx->GetInstanceCount());
+    int32 NG = 0, NC = 0, ND = 0, NP = 0, NM = 0;
     for (const FGrain& G : Grains)
     {
         if (NG >= GX.Num()) break;
-        const float A = G.Age / G.Life; const int32 Index = NG++;
+        const float A = G.Age / G.Life; const int32 Index = NG++; NM += G.bAir;
         GX[Index] = Billboard(G.P, Eye, 0.f, G.Size);
         const float Data[6] = {0.f, 0.f, Smooth01(G.Age / .05f) * (1.f - Smooth01((A - .7f) / .3f)), GrainLit.R * G.Shade, GrainLit.G * G.Shade, GrainLit.B * G.Shade};
         GrainFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
@@ -327,11 +400,21 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         const float Data[6] = {D.Frame, 0.f, D.Peak * Smooth01(A / .25f) * (1.f - Smooth01((A - .6f) / .4f)) * Smooth01((float(FVector::Dist(Eye, D.P)) - 120.f) / 300.f), DriftLit.R, DriftLit.G, DriftLit.B};
         DriftFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
     }
+    for (const FDust& D : Plume)
+    {
+        if (NP >= PX.Num()) break;
+        const float A = D.Age / D.Life; const int32 Index = NP++;
+        PX[Index] = Streak(D.P, Eye, W, D.Size0, D.Size1);
+        const float Dist = static_cast<float>(FVector::Dist(Eye, D.P));
+        const float Data[6] = {D.Frame, 0.f, D.Peak * Smooth01(A / .2f) * (1.f - Smooth01((A - .55f) / .45f)) * Smooth01((Dist - 250.f) / 500.f) * (1.f - Smooth01((Dist - PlumeReach * .85f) / (PlumeReach * .15f))), PlumeLit.R, PlumeLit.G, PlumeLit.B};
+        PlumeFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
+    }
+    PlumeFx->BatchUpdateInstancesTransforms(0, PX, true, false, true); PlumeFx->MarkRenderStateDirty();
     GrainFx->BatchUpdateInstancesTransforms(0, GX, true, false, true);
     DustFx->BatchUpdateInstancesTransforms(0, CX, true, false, true);
     DriftFx->BatchUpdateInstancesTransforms(0, DX, true, false, true);
     GrainFx->MarkRenderStateDirty(); DustFx->MarkRenderStateDirty(); DriftFx->MarkRenderStateDirty();
-    GrainsDrawn = NG; DustDrawn = NC; DriftDrawn = ND;
+    GrainsDrawn = NG; DustDrawn = NC; DriftDrawn = ND; PlumeDrawn = NP; MotesDrawn = NM;
 }
 
 bool DesertSandStep(AActor* Who, const FVector& Paw, const FVector& Facing, float Speed, const UPrimitiveComponent* Floor)

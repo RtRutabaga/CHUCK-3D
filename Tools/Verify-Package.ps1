@@ -723,7 +723,7 @@ Step 'cabin' {
 $cabinLog=Join-Path $evidence ('verify-cabin-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $cabinProcess=Start-Game @('-ChuckChultTest','-ChuckCabinTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$cabinLog+'"'))
 if($cabinProcess.ExitCode -or
-   !(Select-String -LiteralPath $cabinLog -Pattern 'CHUCK_CABIN_TEST failures=0 reached=(2\d|[3-9]\d) spots=([6-9]|\d\d) .*fell=1 back=1 music_region=70 .*missing=0 .*acting=1 walls=5 hidden=1 show_saves=[1-9]\d* show_deaths=0 nod_after=1 awaken=1 gap_falls=\d+ portal_through=[1-9] .*arrival=1 arrival_ground=1 arrival_music=1' -Quiet)) {
+   !(Select-String -LiteralPath $cabinLog -Pattern 'CHUCK_CABIN_TEST failures=0 reached=(2\d|[3-9]\d) spots=([6-9]|\d\d) .*fell=1 back=1 music_region=70 .*missing=0 .*acting=1 walls=5 hidden=1 show_saves=[1-9]\d* show_deaths=0 whole_open=1 one_track=1 nod_after=1 awaken=1 gap_falls=\d+ portal_through=[1-9] .*arrival=1 arrival_ground=1 arrival_music=1' -Quiet)) {
     throw "Cabin verification failed. Inspect $cabinLog"
 }
 }
@@ -736,7 +736,7 @@ Step 'desert' {
 $desertLog=Join-Path $evidence ('verify-desert-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $desertProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$desertLog+'"'))
 if($desertProcess.ExitCode -or
-   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* sand_fx=1 sand_steps=\d+ prints=\d+ sand_landings=[1-9]\d* slide_sprays=[1-9]\d* drift=[1-9]\d* .* sand_missing=0 .* tents=3 fires=4 palms=9 .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1 .* e1_built=1 .* e1_cross=1 .* rain_on=1 rain_shown=\d+ rain_out=0 rain_heard=1 rain_away=0 tear_fall=1 .*e2_built=1 .*snakes=8 .*e2_cross=1 .*scar_fall=1 .*e3_built=1 .*islands=4 redcaps=6 .*e3_hops=4 .*e3_bounce=[1-9]\d* e3_butte=1 .*e3_cross=1 redcaps_ground=6/6 rift_fall=1' -Quiet)) {
+   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* plumes=1 crests=\d+ plumes_made=\d+ motes_made=\d+ sand_fx=1 sand_steps=\d+ prints=\d+ sand_landings=[1-9]\d* slide_sprays=[1-9]\d* drift=[1-9]\d* .* sand_missing=0 .* tents=3 fires=4 palms=(2[4-9]|3\d) .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1 .* e1_built=1 .* e1_cross=1 .* rain_on=1 rain_shown=\d+ rain_out=0 rain_heard=1 rain_away=0 tear_fall=1 .*e2_built=1 .*snakes=8 .*e2_cross=1 .*scar_fall=1 .*e3_built=1 .*islands=4 redcaps=6 .*e3_hops=4 .*e3_bounce=[1-9]\d* e3_butte=1 .*e3_cross=1 redcaps_ground=6/6 rift_fall=1' -Quiet)) {
     throw "Desert verification failed. Inspect $desertLog"
 }
 }

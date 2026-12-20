@@ -66,6 +66,7 @@ namespace
         TArray<float> Pillars;    // x of the side pillars between windows
         bool bBox = false;        // a van's or bus' near-flat sides (a squarer section)
         bool bLitInside = false;  // a bus: its side windows lit from within
+        bool bDark = false;       // (2026-12-19) abandoned: head and tail lamps unlit lenses
         FColor Paint = FColor::Black, Glass = KC(CGlass, .25f, .3f, .33f);
     };
     float RoofAt(const FBody& B, float X)
@@ -191,8 +192,8 @@ namespace
         const float Hz = B.bBox ? B.Clear + 45.f : B.Clear + 44.f, Tz = B.bBox ? B.Clear + 60.f : B.Clear + 50.f;
         for (const float Side : {-1.f, 1.f})
         {
-            Lamp(S, FVector(X1 - 3.f, Side * (B.HalfW - 26.f), Hz), FVector(4.f, 14.f, 7.f), KC(CGlow, 1.f, .9f, .72f));
-            Lamp(S, FVector(X0 + 3.f, Side * (B.HalfW - 22.f), Tz), FVector(4.f, 15.f, 8.f), KC(CGlow, .5f, .008f, .004f));
+            Lamp(S, FVector(X1 - 3.f, Side * (B.HalfW - 26.f), Hz), FVector(4.f, 14.f, 7.f), B.bDark ? KC(CTrim, .5f, .5f, .48f) : KC(CGlow, 1.f, .9f, .72f));
+            Lamp(S, FVector(X0 + 3.f, Side * (B.HalfW - 22.f), Tz), FVector(4.f, 15.f, 8.f), B.bDark ? KC(CTrim, .22f, .02f, .015f) : KC(CGlow, .5f, .008f, .004f));
         }
         Lamp(S, FVector(X1 - 2.f, 0.f, Hz - 6.f), FVector(4.f, B.HalfW - 46.f, 9.f), KC(CTrim, .02f, .02f, .022f));
         Lamp(S, FVector(0.f, 0.f, B.Clear + 2.f), FVector(B.Len * .5f - 20.f, B.HalfW - 6.f, 2.f), KC(CTrim, .01f, .01f, .01f));
@@ -239,11 +240,17 @@ void ACityTraffic::BeginPlay()
     Build();
 }
 
-void ACityTraffic::Shape(FMapSurf& S, EType Type, int32 Paint)
+FColor ACityTraffic::BodyPaint(EType Type, int32 Paint)
 {
     const FLinearColor& Pc = Paints[FMath::Clamp(Paint, 0, static_cast<int32>(UE_ARRAY_COUNT(Paints)) - 1)];
-    FBody B = Spec(Type, Type == Taxi ? KC(CPaint, .75f, .52f, .04f) : Type == Bus ? KC(CPaint, .55f, .1f, .07f) : KC(CPaint, Pc.R, Pc.G, Pc.B));
-    B.bLitInside = false;
+    return Type == Taxi ? KC(CPaint, .75f, .52f, .04f) : Type == Bus ? KC(CPaint, .55f, .1f, .07f) : KC(CPaint, Pc.R, Pc.G, Pc.B);
+}
+
+void ACityTraffic::Shape(FMapSurf& S, EType Type, int32 Paint, bool bDark, bool bCrazed)
+{
+    FBody B = Spec(Type, BodyPaint(Type, Paint));
+    B.bLitInside = false; B.bDark = bDark;
+    if (bCrazed) B.Glass = KC(CGlass, .5f, .53f, .55f);   // (a crash: the glass crazed white)
     BuildBody(S, B);
     if (Type == Taxi) { Lamp(S, FVector(-20.f, 0.f, 150.f), FVector(16.f, 26.f, 7.f), KC(CTrim, .5f, .42f, .2f)); Lamp(S, FVector(-20.f, 0.f, 142.f), FVector(10.f, 20.f, 2.f), KC(CTrim, .02f, .02f, .02f)); }
     if (Type == Bus) Lamp(S, FVector(597.f, 0.f, 268.f), FVector(3.f, 85.f, 16.f), KC(CTrim, .02f, .02f, .02f));

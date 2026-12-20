@@ -274,15 +274,22 @@ def turf(m):
 
 
 WATER = NOISE + r"""
+// (2026-12-19, the user: the oasis "more stunning") clear spring water: the sand bed seen through the shallows, turquoise as it
+// deepens, deep teal in the middle; caustics wandering over the shallow bed, a pale wet line at the edge, fine wind ripples and
+// a glassy face that holds the sky and the sun's glints
 float d=saturate(VA);
-float3 deep=float3(.02,.12,.12),shal=float3(.32,.36,.26),edge=float3(.46,.34,.2);
-float3 c=lerp(shal,deep,smoothstep(.05,.8,d));c=lerp(edge,c,smoothstep(0.,.12,d));
 float2 p=P.xy;float t=Time;
 float2 w=normalize(float2(.97,-.24));
-float a=F.N(p/90.+w*t*.35)-.5,b=F.N(p/31.-w.yx*t*.6+4.)-.5,e=F.N(p/12.+w*t*1.1+9.)-.5;
-float3 g=float3(a*.18+b*.12+e*.06,(b-a)*.14+e*.05,0);
+float3 bed=float3(.5,.43,.29),shal=float3(.09,.46,.44),mid=float3(.03,.3,.33),deep=float3(.01,.11,.16);
+float3 c=lerp(bed*float3(.78,.92,.86),shal,smoothstep(.0,.3,d));c=lerp(c,mid,smoothstep(.3,.65,d));c=lerp(c,deep,smoothstep(.6,1.,d));
+float k1=1.-abs(F.N(p/26.+float2(t*.21,t*.13))-.5)*2.,k2=1.-abs(F.N(p/19.-float2(t*.17,-t*.19)+5.)-.5)*2.;
+float caus=pow(saturate(k1),9.)+pow(saturate(k2),9.);
+c+=float3(.3,.34,.24)*caus*(1.-smoothstep(.15,.6,d))*.55;
+float wet=1.-smoothstep(0.,.07,d);c=lerp(c,float3(.62,.6,.52),wet*.45*(.55+.45*F.N(p/7.+t*.3)));
+float a=F.N(p/90.+w*t*.35)-.5,b=F.N(p/31.-w.yx*t*.6+4.)-.5,e=F.N(p/11.+w*t*1.3+9.)-.5,f=F.N(p/5.+w*t*2.2+2.)-.5;
+float3 g=float3(a*.07+b*.05+e*.03+f*.012,(b-a)*.055+e*.022+f*.01,0);
 WN=normalize(float3(0,0,1)-g*smoothstep(0.,.15,d));
-Rough=lerp(.5,.04,smoothstep(0.,.15,d));
+Rough=lerp(.45,.07,smoothstep(0.,.12,d));
 return c;
 """
 
@@ -291,7 +298,7 @@ def water(m):
     m.set_editor_property('tangent_space_normal', False)
     v = vc(m)
     c = custom(m, WATER, {'VA': (v, 'A'), 'P': wp(m), 'Time': node(m, unreal.MaterialExpressionTime)}, extra=[('Rough', F1), ('WN', F3)])
-    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .6), P.MP_SPECULAR)
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .3), P.MP_SPECULAR)
 
 
 

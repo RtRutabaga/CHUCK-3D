@@ -117,7 +117,10 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 // slide threw sand, the wind's sheets were blowing round him
                 const ADesertSandFx* Fx = ADesertSandFx::Get(World, false);
                 const bool bSand = Fx && !Fx->GetMissing() && Fx->GetSteps() >= 20 && Fx->GetPrints() >= 20 && Fx->GetLandings() >= 1 && Fx->GetSlideSprays() >= 1 && Fx->GetDriftDrawn() >= 1;
-                W->Failures += !bSand;
+                // (2026-12-19) the crests' plumes and the motes in the gusts
+                const bool bPlumes = Fx && Fx->GetCrests() >= 60 && Fx->GetPlumesMade() >= 50 && Fx->GetMotesMade() >= 20;
+                W->Failures += !bSand || !bPlumes;
+                W->Areas += FString::Printf(TEXT(" plumes=%d crests=%d plumes_made=%d motes_made=%d"), bPlumes, Fx ? Fx->GetCrests() : 0, Fx ? Fx->GetPlumesMade() : 0, Fx ? Fx->GetMotesMade() : 0);
                 W->Areas += FString::Printf(TEXT(" sand_fx=%d sand_steps=%d prints=%d sand_landings=%d slide_sprays=%d drift=%d dust=%d grains=%d gust=%.2f sand_missing=%d boulders=%d"), bSand,
                     Fx ? Fx->GetSteps() : 0, Fx ? Fx->GetPrints() : 0, Fx ? Fx->GetLandings() : 0, Fx ? Fx->GetSlideSprays() : 0, Fx ? Fx->GetDriftDrawn() : 0, Fx ? Fx->GetDustDrawn() : 0, Fx ? Fx->GetGrainsDrawn() : 0,
                     Fx ? Fx->GetGust() : 0.f, Fx ? Fx->GetMissing() : -1, D ? D->GetBoulders() : 0);
@@ -151,9 +154,10 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (W->Step == 0)
             {
                 if (T < .5) return;
-                const bool bOk = D->GetTents() == 3 && D->GetFires() == 4 && D->GetPalms() == 9 && D->GetPoolTris() > 200 && D->GetWallPiers() > 150 && D->GetPillars() == 10 && D->GetScrubs() >= 60
+                const bool bOk = D->GetTents() == 3 && D->GetFires() == 4 && D->GetPalms() >= 24 && D->GetOasisPapyrus() >= 20 && D->GetOasisLilies() >= 40 && D->GetOasisShrubs() >= 10 && D->GetOasisTufts() >= 600 && D->GetOasisFlies() == 7 && D->GetPoolTris() > 200 && D->GetWallPiers() > 150 && D->GetPillars() == 10 && D->GetScrubs() >= 60
                     && D->GetOrcs() == 7 && D->GetSkeletons() == 10 && D->GetSacks() == 10 && D->GetCigGrass() >= 8 && D->GetChests() == 1 && !D->GetMissing();
                 W->Failures += !bOk;
+                W->Areas += FString::Printf(TEXT(" papyrus=%d lilies=%d oleander=%d tufts=%d flies=%d"), D->GetOasisPapyrus(), D->GetOasisLilies(), D->GetOasisShrubs(), D->GetOasisTufts(), D->GetOasisFlies());
                 W->Areas += FString::Printf(TEXT(" tents=%d fires=%d palms=%d pool=%d piers=%d pillars=%d scrub=%d orcs=%d skeletons=%d sacks=%d cig_grass=%d chests=%d"), D->GetTents(), D->GetFires(), D->GetPalms(), D->GetPoolTris(), D->GetWallPiers(), D->GetPillars(), D->GetScrubs(), D->GetOrcs(), D->GetSkeletons(), D->GetSacks(), D->GetCigGrass(), D->GetChests());
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_AREAS built=%d%s"), bOk, *W->Areas);
                 ATempleSkeleton::bDesertCalm = true;   // (they hold still while he goes about the sack and the chest)

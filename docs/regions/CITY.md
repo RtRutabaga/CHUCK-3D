@@ -825,3 +825,20 @@ and drum: a walk off an edge is a drop hang.
 inside one window. The window hashes were seeded with the interpolated vertex colour, which varies a hair across a face; they
 now use the colour rounded to its 8-bit value (`tq` in `M_CityStreet` and `M_CityFar`, `Tools/create_city_assets.py`). Zoom
 stills `Tools/shots/city-overpass-windows-zoom.txt`: each window wholly lit or dark.
+
+## The overpass in calamity, the yellow bar, the tower lights (2026-12-19)
+
+- **The user:** fewer cars on the broken overpass, headlights off, more signs of abandonment and some crashes; the yellow bar at
+  the train track's ladder had no collision; what are the orange flashing lights on the towers?
+- **Cars (`CityHeights.cpp`):** the overpass's parked rows are gone; eight wrecks tell what happened instead: a sedan rear-ended
+  into a van (both crumpled, the van's back door open), a car that swerved into the parapet, one on its roof, an abandoned taxi
+  with its door open, two left with doors open along the way, and a bus hanging over the end of the dropped span. Skid marks
+  lead into each crash; glass, oil, a bumper, a trim strip, papers and a burst suitcase lie round them. Every car on the
+  overpass, and the crushed car and the E1 sedan in the desert, has its lamps dark (`ACityTraffic::Shape(..., bDark, bCrazed)`;
+  crazed glass on the crashed ones). The street traffic still has its lamps on.
+- **The yellow bar:** the third-rail cover along the viaduct was drawn without collision, and both of the track's ladders
+  stand on it. It is now solid, with a 1.6 m gap at each ladder so the climb is unchanged; the route's waypoint by the first
+  ladder moved off it.
+- **The tower lights** are aircraft obstruction beacons. They read orange because they were 6 m bright red boxes blooming; now
+  they are smaller (2.6 m, the spire's 3.2 m) and deep red, and each fades on and off slowly about thirty times a minute, out
+  of step with its neighbours (`M_CityFar` kind 3).

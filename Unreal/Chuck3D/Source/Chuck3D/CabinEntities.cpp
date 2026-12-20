@@ -217,6 +217,8 @@ void ACabinSetting::TickEntities(float T)
     const ACabinAwakening* A = ACabinAwakening::Get(GetWorld());
     const bool bRunning = A && A->GetState() == ACabinAwakening::EState::Running, bDone = A && A->GetState() == ACabinAwakening::EState::Done;
     const float S = bRunning ? A->GetSongTime() : 0.f; const float Music = bDone ? ADockGameMode::CabinMusicNow() : -1.f;
+    // (2026-12-19) once whole, the awakened track plays on alone (no more SW_Cabin over it): they nod to its beat
+    const float After = bDone && Music < 0.f && A->IsSongPlaying() ? A->GetAfterSongTime() : -1.f;
     for (int32 I = 0; I < Entities.Num() && I < 4; ++I)
     {
         ADockNPC* N = Entities[I]; if (!N) continue;
@@ -238,6 +240,11 @@ void ACabinSetting::TickEntities(float T)
             {
                 const float P = CabinAwakenedBeat::BeatPeriod * (bHalf ? 2.f : 1.f);
                 Beat = .5f + .5f * FMath::Cos(UE_TWO_PI * (S - CabinAwakenedBeat::BeatPhase) / P); Groove = FMath::SmoothStep(7.f, 14.f, S) * (S >= 118.f && S < 130.f ? .3f : 1.f);
+            }
+            else if (After >= 0.f)
+            {
+                const float P = CabinAwakenedBeat::BeatPeriod * (bHalf ? 2.f : 1.f);
+                Beat = .5f + .5f * FMath::Cos(UE_TWO_PI * (After - CabinAwakenedBeat::BeatPhase) / P); Groove = .8f;
             }
             else if (Music >= 0.f)
             {

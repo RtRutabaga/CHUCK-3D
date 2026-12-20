@@ -236,6 +236,23 @@ a shelf between Chuck and the rift the wizard is opening in the east.
 - The midday Waterdeep finale, Bobert, the credits and anything after are
   **phase 14, out of scope.**
 
+## Wind-blown sand, the oasis, the butte (2026-12-19)
+
+- **The user:** sand coming off the dune tops in the wind and sand in the wind overall, as in real deserts and other desert
+  games; a more stunning oasis (other games as inspiration); a better butte. The redcaps' animation stays as it is.
+- **Sand in the wind (`DesertSand.cpp`, `DesertSetting.cpp`):** at start the dunes are searched for crests (a drop of 0.7-3.2 m
+  over 2.2 m downwind and nothing higher upwind; one per 6.5 m cell). Crests within 140 m and roughly in view stream long
+  pale veils of sand off their lee as the gusts rise, which grow, settle and fade; far drift sheets cross the open sand; at
+  strong gusts fine grains fly low over the ground. The haze thickens and warms with each gust.
+- **The oasis (`DesertOasis.cpp`, after the springs of Assassin's Creed Origins' Siwa, Breath of the Wild's Gerudo springs and
+  Journey's warm light):** clear water from the sand bed through turquoise to deep teal, caustics in the shallows, a wet line at
+  the edge, fine wind ripples (`M_DesertWater`); about thirty full date palms (ringed trunks, arching pinnate fronds, a skirt of
+  dead fronds, dates), the shore palms leaning over the water, the 2D map's palms each in a clump, young palms among them;
+  papyrus in the shallows, lilies with pink and white lotus flowers, flowering oleander, thick grass, dragonflies. Trunks keep
+  their collision; the west walk in to the shore is kept clear.
+- **The butte (`DesertEast3.cpp`):** no longer a drum: a rounded caprock rim (where the cap's bounce lands him), hard beds
+  jutting and soft beds worn back, fins and gullies down its faces, two lobes in plan, narrowing and jagged below the banks into
+  the Astral, with broken pieces drifting under it; stones and dry grass on its top.
 ## Build order (each slice is verified and promoted before the next)
 
 1. **Look slice:** arrival, hub dunes and mesas, sky and light, the sand
