@@ -2,6 +2,48 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 19 — cabin trap and double music, overpass calamity, wind-blown sand, the oasis, the butte (Claude)
+
+- **Asked:** (1) the cabin awakening could end with him standing in the closed-off rooms, trapped when the walls return; (2) two
+  soundtracks overlapping after the awakening; (3) sand blowing off the dune tops and in the wind; (4) a more stunning oasis; (5) a
+  better butte (redcap animation left as is); (6) ideas, not work, for real parkour on the overpass route; (7) the yellow bar at the
+  train-track ladder had no collision; (8) fewer overpass cars, lights off, abandonment and crashes; (9) what the towers' flashing
+  lights are.
+- **Source:** a51d44ad (built from the working tree on 40236914; the commit is that tree). **Contract:** no rig, scale, clip or control change. `ACityTraffic::Shape` gains `bDark, bCrazed`
+  (defaults keep old calls); music region 71 = the awakened cabin.
+- **Done:**
+  - Cabin (`CabinAwakening.cpp/.h`, `DockGameMode.cpp`, `CabinTest.cpp`): when the cabin is whole he is put by the fire if he is out
+    of the house, in the closed rooms' plan under the partition top, or overlapping anything (`CHUCK_CABIN_AWAKEN_SAFE`). The region
+    timer no longer fades SW_Cabin back over the looping awakened track (region 71; `ResumeSong`). The test puts him in the shut
+    bedroom just before and checks `whole_open=1 one_track=1`. The Entities nod on to the awakened track's beat
+    (`CabinEntities.cpp`, `GetAfterSongTime`): with SW_Cabin gone they had stopped (Verify's `nod_after=1` caught it).
+  - Overpass (`CityHeights.cpp`, `CityTraffic.cpp/.h`, `DesertEast.cpp`): parked rows replaced by eight wrecks (rear-end pile-up,
+    parapet crash, a car on its roof, taxi and two others with doors open, the bus over the end), crush deformation, crazed glass,
+    skid marks, glass, oil, bumper, papers, a burst suitcase; all overpass cars, the crushed car and the E1 sedan dark. The
+    third-rail cover is solid, gapped at both ladders; the route waypoint moved off it.
+  - Tower lights (`CityMetropolis.cpp`, `create_city_assets.py`): aircraft obstruction beacons, now 2.6 m (spire 3.2 m), deep red,
+    a slow fade on and off about 30 times a minute, out of step. M_CityFar rebuilt.
+  - Sand (`DesertSand.cpp/.h`, `DesertSetting.cpp/.h`): dune crests found at start (114); crests within 140 m stream lee veils
+    with the gusts; far drift sheets; low flying grains at strong gusts; haze thickens and warms with gusts.
+  - Oasis (`DesertOasis.cpp` new, `DesertAreas.cpp`, `create_desert_assets.py`): turquoise-to-teal water with caustics and a wet
+    edge (M_DesertWater rebuilt); 30 procedural date palms with collision (the 9 SM_FallPalm gone), papyrus, lilies and lotus,
+    oleander, 1,100 grass tufts, 7 dragonflies. Colours chosen bright enough to hold against the backlit shade.
+  - Butte (`DesertEast3.cpp`): rounded caprock rim kept where the bounce lands, jutting and recessed beds, fins and gullies, two
+    lobes, a jagged narrowing base into the Astral, drifting shards, stones and grass on top.
+  - Tests/Verify: `DesertTest` wants palms >= 24, the oasis counts and `plumes=1`; Verify's desert and cabin patterns updated.
+    Shot list `Tools/shots/city-overpass-wrecks.txt`.
+- **Validation (editor):** `Local/cabin-test-1219b.log` failures=0, AWAKEN_SAFE shut=1, whole_open=1 one_track=1 nod_after=1.
+  `Local/desert-test-1219c.log` failures=0 seen=0 pool_wade=1 e3_butte=1 (1219a failed: the new butte's lip stopped the bounce;
+  rim rounded back). `Local/cityhigh-test-1219a.log` failures=0 tried=6 reached=6. Stills: desert 43-45 and 82-88;
+  `Local/shots/city-overpass-wrecks/`. A first package (CalamityOasis, run before the nod fix) failed only `cabin` on
+  `nod_after=0`; phleg flaked and passed on retry; that candidate was deleted. One editor build ran during its verify (my slip).
+- **Package:** `Local/verify-package-20261219-182047.log` CHUCK_PACKAGE_VERIFIED_ALL, 72 steps, feyLife and smoke passed on
+  retry (both in the flake ledger). Promoted as **CalamityOasis** (receipt 4023691 + this tree), DesertLookPass pruned, previous
+  kept as Windows-Previous-20261219-CalamityOasis, candidate removed; the launcher runs it.
+- **Not tested, and known flaws:** nothing played by hand; the music overlap was checked by the test's count of playing tracks,
+  not listened to. A gamma "lift" of the oasis colours was wrong (washed them out) and was removed for brighter colours. The
+  wrecks are box-built like the rest of the traffic. The overpass parkour ideas are in the reply only, not built.
+
 ## December 19 — Collided Desert slice 3, E3: the Feywild mass (Claude)
 
 - **Asked:** the user, going to bed: "continue working when you're able to" (the desert overnight plan's next stage, E3).
