@@ -357,7 +357,8 @@ void ReviewChultTempleRun(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         {
             // Stand in the wave's first axe's path: it hits once and knocks him back along the causeway.
             Limit = 15;
-            if (Run->Sub == 0) { Chuck->SetRunHeld(false); if (Steer(AxeS[1], CM, 12)) { Stop(); Run->Sub = 1; Run->At = Now; } }
+            // (2026-12-20) A hit on the way in counts too: the axe now throws him back, and walking in again met it a second time.
+            if (Run->Sub == 0 && Traps->AxeHits == Run->AxeHits) { Chuck->SetRunHeld(false); if (Steer(AxeS[1], CM, 12)) { Stop(); Run->Sub = 1; Run->At = Now; } }
             else if (Traps->AxeHits > Run->AxeHits || Now - Run->At > 5)
             {
                 Done = true; Run->bPass = Traps->AxeHits == Run->AxeHits + 1 && Chuck->GetSanity() == AChuckCharacter::MaxSanity - 1 && NewDeaths == 0;

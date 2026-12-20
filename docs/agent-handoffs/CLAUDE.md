@@ -2,6 +2,40 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 20 — overpass parkour, the earth rumble, the axes knock him down (Claude)
+
+- **Asked:** (1) write the plan for the approved overpass parkour (required wall runs, plain existing brachiation, crumbling
+  slabs; every hazard telegraphed) and build it; (2) a rumbling earth sound in place of the Phlegethos falling sound (parkour
+  and the Pit Fiend's encounter), also for the city; (3) the sewer gates' knock-back for the temple's swinging axes.
+- **Source:** this commit (the package was built from the same tree minus the axe trial's test fix below, on 03c830cf).
+  **Contract:** no rig, scale, clip or control change; `AChuckCharacter::Blasted` reused.
+- **Done:**
+  - Plan: `docs/regions/CITY.md` "The overpass's parkour" + "Built". `CityHeights.cpp` `BuildInterchange`: the dropped span
+    is a crumbling lane (a lone panel, then a group of five that cracks when he steps on and falls behind him, violet crack
+    glow, crack + rumble, dust); a noise wall over the sagged span's hole to wall-run; a 1.5 m corridor between the stopped
+    and derailed trains with two required wall-run kicks (cars parted where an early kick lands); a catenary of eight arms to
+    brachiate (short gaps and one wide one to pump); the finale's two crumbling panels, a relay hut wall run and three arms.
+    `CitySetting.h/.cpp`: `AddCrumble`/`TickCrumbles` (rearm on death/respawn or when he is 15 m away), four respawn spots.
+    `CityTest.cpp`: moves 7 (chain) and 8 (swing line).
+  - Rumble: `Tools/Fetch-RumbleSounds.ps1`, `build_rumble_sfx.py`, `import_rumble_sfx.py`; `SFX_EarthRumble_00..03` (CC0,
+    credits in `SourceAssets/Audio/README.md`). `PhlegethosSetting.cpp` (columns, steps) and `PhlegethosBleed.cpp` (slabs)
+    use them; the city panels too.
+  - Axes: `ChultTempleRunTraps.cpp` HitBack throws him (`Blasted` 320/150) on an axe hit only. `ChultTempleRunTest.cpp`
+    axe_hit ends at the first hit, also one on the way in (see validation).
+  - Verify: cityHigh wants `crumbles=8 arms=11`; run wants axe_hit with gait=Thrown.
+- **Validation (editor):** `Local/cityhigh1-test-p10.log` (route 1) failures=0, chains=2, 7 falls none under him (p1-p9 the
+  failures fixed: wall height, floor jitter fling, skirt breaks, 0.7 s chain catch, gap position, pump timing, last-arm
+  step-down). `Local/phleg-1220a.log` failures=0 passed=23 missing=0. `Local/temple-run-1220a.log` and `-1220b.log`
+  failures=0, axe_hit gait=Thrown. Stills `Local/shots/city-overpass-parkour/` (noise wall repainted after them, not re-shot).
+- **Package:** `Local/verify-package-20261220-003441.log` CHUCK_PACKAGE_VERIFIED, 72 steps, all six city high routes reached;
+  run and phleg passed on retry. phleg = lake_slabs (known flake). run = axe_hit: the axe hit him while he walked in, threw him
+  back, he walked in and was hit again before the trial counted (hits=2): the trial's fault, fixed after the package and
+  checked in the editor only (1220b). Promoted as **OverpassParkour** (receipt 03c830c + this tree), DesertE3 pruned,
+  previous kept, candidate removed; the launcher runs it.
+- **Not tested, and known flaws:** nothing played by hand; the rumbles were chosen by level, not listened to. The parkour
+  is tuned to the trial's inputs; a player's timing on the two-kick corridor and the pumped gap is untried. Everything is
+  box-built like the rest of the overpass.
+
 ## December 19 — cabin trap and double music, overpass calamity, wind-blown sand, the oasis, the butte (Claude)
 
 - **Asked:** (1) the cabin awakening could end with him standing in the closed-off rooms, trapped when the walls return; (2) two

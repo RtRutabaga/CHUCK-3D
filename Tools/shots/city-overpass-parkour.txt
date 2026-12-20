@@ -1,0 +1,12 @@
+# The overpass's parkour (2026-12-19): the crumbling lane, the noise wall over the hole, the hanging piece and the trains' corridor, the catenary's arms, the finale. Tools/Take-Shots.ps1 Tools/shots/city-overpass-parkour.txt
+at CityDayRailway
+origin city
+wait 8
+fov 70
+shot Lane -230700 -10500 1150  -229000 -11150 700
+shot LaneClose -230300 -11800 1000  -229200 -11150 780
+shot NoiseWall -225100 -10700 1000  -224550 -11250 820
+shot Corridor -224120 -11300 1050  -224120 -9000 350
+shot CorridorSide -224500 -9500 1200  -224120 -8400 300
+shot Catenary -224800 -2300 700  -224350 -1000 400
+shot Finale -224900 2400 800  -224380 3800 320

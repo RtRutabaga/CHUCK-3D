@@ -119,6 +119,8 @@ namespace City
     // (2026-12-18) the way on from its east stub to D6 (CityHeights.cpp BuildInterchange): the stub, the railway past the train, the
     // viaduct's end under the signal gantry, the fallen tower's foot
     const FVector DayOverpassEastSpot(9000.f, -11500.f, 900.f), DayRailwaySpot(15650.f, -5000.f, 300.f), DayTowerSpot(15650.f, 5600.f, 300.f), DayTowerFootSpot(20400.f, 6900.f, 600.f);
+    // (2026-12-19, the overpass's parkour) past the crumbling lane, on the sagged span, in the trains' corridor, past the catenary
+    const FVector DayGantryFootSpot(11900.f, -11150.f, 678.f), DaySaggedSpot(15140.f, -11150.f, 780.f), DayCorridorSpot(15875.f, -10150.f, 300.f), DayCatenarySpot(15650.f, 200.f, 300.f);
     /** (2026-12-13) The old fir in the tear, day-local: CabinFir()'s other side (CABIN.md). */
     inline FVector TearFir() { return FVector(D6X1 + 1150.f, TearY + 80.f, 2.f); }
     inline FVector DayLocal(float X, float Y, float Z) { return DayAt + FVector(X, Y, Z); }   // (day-local to the city's local)
@@ -242,6 +244,26 @@ private:
     TArray<FLift> Lifts;
     UPROPERTY() TArray<UProceduralMeshComponent*> LiftMeshes;
     UPROPERTY() TArray<UAudioComponent*> LiftHums;
+    // (2026-12-19) A deck panel that cracks (violet light in its cracks, dust, the crack's sound) and drops into the Astral
+    // with an earth rumble: alone, Delay s after he first stands on it; in a group (Group >= 0), all of the group cracks as
+    // he stands on any of it and each drops Delay s after that. Back after a death, or once he is 15 m from all its group.
+    struct FCrumble
+    {
+        UProceduralMeshComponent* Mesh = nullptr;
+        FVector C = FVector::ZeroVector;   // local: the middle of its top
+        FVector2D Half = FVector2D::ZeroVector;
+        int32 Group = -1; float Delay = 1.2f;
+        uint8 State = 0;   // 0 whole, 1 cracking, 2 falling, 3 gone
+        float At = 0.f, Due = 0.f;
+        FVector Drop = FVector::ZeroVector, Vel = FVector::ZeroVector; FRotator Rot = FRotator::ZeroRotator, Spin = FRotator::ZeroRotator;
+    };
+    TArray<FCrumble> Crumbles;
+    UPROPERTY() TArray<UProceduralMeshComponent*> CrumbleMeshes;
+    UPROPERTY() TArray<class USoundBase*> CrumbleSounds;   // cracks 0-1, rumbles 2-5
+    int32 CrumbleDeaths = -1; float CrumbleClock = 0.f;
+    /** One panel: Body its mesh (local), Glow its cracks' lines (shown as it cracks), Top its top's middle (local). */
+    void AddCrumble(const TCHAR* Name, FMapSurf& Body, FMapSurf& Glow, const FVector& Top, const FVector2D& Half, int32 Group, float Delay);
+    void TickCrumbles(float Dt);
     UPROPERTY() UAudioComponent* HighWind = nullptr;
     UPROPERTY() class USkeletalMeshComponent* Statue = nullptr;
     UPROPERTY() UProceduralMeshComponent* FarSpire = nullptr;   // (the metropolis' own, by night only)
@@ -311,6 +333,11 @@ public:
     const TArray<TArray<FEscapeStep>>& GetEscapeRoutes() const { return EscapeRoutes; }
     const TArray<TArray<FEscapeStep>>& GetDayRoutes() const { return DayRoutes; }   // (2026-12-11, D4's scaffolds and rooftop links)
     const TArray<TArray<FEscapeStep>>& GetHighRoutes() const { return HighRoutes; }   // (2026-12-13, the overpass and the high points)
+    /** (2026-12-19, CITY.md "The overpass's parkour") the crumbling deck panels: how many, how many have cracked and fallen
+     *  since the start, how many times they came back; whole panels now. */
+    int32 GetCrumbleCount() const { return Crumbles.Num(); }
+    int32 CrumbleCracks = 0, CrumbleFalls = 0, CrumbleRearms = 0, CrumbleEarly = 0;
+    int32 GetCrumblesWhole() const { int32 N = 0; for (const FCrumble& C : Crumbles) N += C.State == 0; return N; }
     int32 LiftRides = 0;
     /** The lift under this place (local) stands still with its deck at Z. */
     bool IsLiftAtRest(const FVector& Local, float Z) const;

@@ -427,3 +427,10 @@ makes an awkward motion)".
 - The flagstones are plain slabs, not the goal art's carved blocks.
 - The hills are a smooth heightfield (1.2 m grid): from low down their slopes read soft, like clay, more than broken rock. Between the clearing and the plain they are dark.
 - Not played by hand.
+
+## The falling sound (2026-12-19)
+
+The user: the falling sound used in the parkour and in the Pit Fiend's encounter "sounds a little too much like rocks hitting
+rocks"; a rumbling earth sound instead. The stage's sinking columns and crumbling steps now fall with `SFX_EarthRumble_00/01`
+and the bleedthrough's slabs with `SFX_EarthRumble_02/03` (CC0 recordings, `SourceAssets/Audio/README.md` "The earth
+rumble"), in place of the synthesised `SFX_TempleSlabFall_*` (still the temple's own). The cracks before a fall are unchanged.

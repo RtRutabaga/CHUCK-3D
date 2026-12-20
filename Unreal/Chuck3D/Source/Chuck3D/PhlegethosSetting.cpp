@@ -55,7 +55,7 @@ namespace
     enum ESound { RumbleLoop, SplashHiss, Crack0, Crack1, Fall0, Fall1, Thunder0, Thunder1, Thunder2, Slam0, Slam1, SoundCount };
     constexpr float SunBase = 1.32f;   // (2026-12-04, the user: "slightly increase lighting in the darker parts": was 1.2)
     const TCHAR* SoundNames[SoundCount] = {TEXT("SFX_ForgeLoop_00"), TEXT("SFX_TempleRunFireHiss_00"), TEXT("SFX_TempleSlabCrack_00"),
-        TEXT("SFX_TempleSlabCrack_01"), TEXT("SFX_TempleSlabFall_00"), TEXT("SFX_TempleSlabFall_01"), TEXT("SFX_StormThunderFar_00"), TEXT("SFX_StormThunderFar_03"),
+        TEXT("SFX_TempleSlabCrack_01"), TEXT("SFX_EarthRumble_00"), TEXT("SFX_EarthRumble_01"), TEXT("SFX_StormThunderFar_00"), TEXT("SFX_StormThunderFar_03"),
         TEXT("SFX_StormThunderNear_01"), TEXT("SFX_StormSlam_01"), TEXT("SFX_StormSlam_03")};
 }
 

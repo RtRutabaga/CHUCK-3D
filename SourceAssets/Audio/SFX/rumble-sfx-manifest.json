@@ -1,0 +1,28 @@
+{
+  "sounds": {
+    "SFX_EarthRumble_00": {
+      "seconds": 3.2,
+      "loop": false,
+      "source": "fs_222521 from 0.20 s + fs_668067 from 27.70 s lowpassed 400 Hz",
+      "sha256": "203e83644a02a1d71e22fea5e10504d1e473193ae366a94caf177d7d68a7db13"
+    },
+    "SFX_EarthRumble_01": {
+      "seconds": 3.2,
+      "loop": false,
+      "source": "fs_222521 from 2.45 s + fs_668067 from 29.95 s lowpassed 400 Hz",
+      "sha256": "7ad2a45e61c22993b46069e67f37efc7cd2085ec88c0ea02c39e1dd67be53607"
+    },
+    "SFX_EarthRumble_02": {
+      "seconds": 3.2,
+      "loop": false,
+      "source": "fs_668067 from 27.70 s lowpassed 400 Hz + fs_222521 from 2.45 s highpassed 200 Hz",
+      "sha256": "dba91c77f34bd34af2bde563d0c902160b31844983dc88d7ba18e91b75c2c5d4"
+    },
+    "SFX_EarthRumble_03": {
+      "seconds": 3.2,
+      "loop": false,
+      "source": "fs_668067 from 29.95 s lowpassed 400 Hz + fs_222521 from 0.20 s highpassed 200 Hz",
+      "sha256": "00f4088e25c72ebb9d9b09e33e1baade86c72da0d259e72b539ad92f5e2fbabe"
+    }
+  }
+}

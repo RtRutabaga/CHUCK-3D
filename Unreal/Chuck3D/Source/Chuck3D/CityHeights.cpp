@@ -1,6 +1,8 @@
 #include "CitySetting.h"
 #include "CityDayKit.h"
 #include "CityTraffic.h"
+#include "FeySpores.h"
+#include "ChuckClimbable.h"
 #include "ChuckCharacter.h"
 #include "Animation/AnimSequence.h"
 #include "Components/AudioComponent.h"
@@ -780,6 +782,104 @@ bool ACitySetting::IsLiftAtRest(const FVector& Local, float Z) const
     return false;
 }
 
+// ---- the crumbling deck panels (2026-12-19, CITY.md "The overpass's parkour") -----------------------------------------
+// Phlegethos' bleed slabs' look (PhlegethosBleed.cpp) on the day city's material: a crack's warning (violet Astral light in
+// its cracks, a shudder, dust, the crack's sound), then the drop, tumbling, with an earth rumble.
+void ACitySetting::AddCrumble(const TCHAR* Name, FMapSurf& Body, FMapSurf& Glow, const FVector& Top, const FVector2D& Half, int32 Group, float Delay)
+{
+    UMaterialInterface* Mat = StreetMid ? static_cast<UMaterialInterface*>(StreetMid) : Street;
+    FCrumble C; C.C = Top; C.Half = Half; C.Group = Group; C.Delay = Delay;
+    C.Mesh = Emit(Name, Body, Mat, true, true);
+    C.Mesh->CreateMeshSection(1, Glow.V, Glow.T, Glow.N, Glow.UV, Glow.C, Glow.Tan, false);
+    C.Mesh->SetMaterial(1, Mat); C.Mesh->SetMeshSectionVisible(1, false);
+    CrumbleMeshes.Add(C.Mesh);
+    if (CrumbleSounds.Num() == 0)
+        for (const TCHAR* S : {TEXT("SFX_TempleSlabCrack_00"), TEXT("SFX_TempleSlabCrack_01"), TEXT("SFX_EarthRumble_00"), TEXT("SFX_EarthRumble_01"), TEXT("SFX_EarthRumble_02"), TEXT("SFX_EarthRumble_03")})
+        {
+            USoundBase* Snd = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/%s.%s"), S, S));
+            Missing += !Snd; CrumbleSounds.Add(Snd);
+        }
+    Crumbles.Add(C);
+}
+
+void ACitySetting::TickCrumbles(float Dt)
+{
+    if (Crumbles.Num() == 0) return;
+    AChuckCharacter* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+    if (!Chuck) return;
+    CrumbleClock += Dt;
+    const float Now = CrumbleClock;
+    const FVector P = CityLocal(Chuck->GetActorLocation());
+    UPrimitiveComponent* Floor = Chuck->GetCharacterMovement()->IsMovingOnGround() ? Chuck->GetCharacterMovement()->CurrentFloor.HitResult.GetComponent() : nullptr;
+    auto Place = [](FCrumble& C)
+    {
+        const FQuat Q(C.Rot);
+        C.Mesh->SetRelativeLocationAndRotation(C.C + C.Drop - Q.RotateVector(C.C), Q);
+    };
+    auto Play = [&](int32 I, const FVector& Local, float Vol, float Pitch)
+    {
+        if (CrumbleSounds.IsValidIndex(I) && CrumbleSounds[I]) UGameplayStatics::PlaySoundAtLocation(this, CrumbleSounds[I], CityWorld(Local), Vol, Pitch);
+    };
+    auto Crack = [&](FCrumble& C, float Due)
+    {
+        if (C.State != 0) return;
+        C.State = 1; C.At = Now; C.Due = Due; ++CrumbleCracks;
+        C.Mesh->SetMeshSectionVisible(1, true);
+        Play(FMath::RandBool() ? 0 : 1, C.C, .75f, FMath::FRandRange(.8f, .95f));
+        if (AFeySpores* Fx = AFeySpores::Get(GetWorld())) Fx->Puff(CityWorld(C.C + FVector(0, 0, 4.f)), 8, 70.f, FLinearColor(.42f, .4f, .38f), 18.f, 2, 40.f);
+    };
+    // back after a death, or (each group) once he is 15 m from all of it
+    const int32 Deaths = Chuck->GetFallDeaths() + Chuck->GetRespawns();
+    const bool bDied = CrumbleDeaths >= 0 && Deaths != CrumbleDeaths;
+    CrumbleDeaths = Deaths;
+    TMap<int32, bool> Far;
+    for (const FCrumble& C : Crumbles) { bool& F = Far.FindOrAdd(C.Group, true); F = F && FVector::Dist2D(P, C.C) > 1500.f; }
+    for (int32 I = 0; I < Crumbles.Num(); ++I)
+    {
+        FCrumble& C = Crumbles[I];
+        if (C.State == 0 || !(bDied || Far[C.Group])) continue;
+        C.State = 0; C.Drop = C.Vel = FVector::ZeroVector; C.Rot = C.Spin = FRotator::ZeroRotator; Place(C);
+        C.Mesh->SetVisibility(true); C.Mesh->SetMeshSectionVisible(1, false); C.Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        ++CrumbleRearms;
+    }
+    // stood on: a lone panel cracks, to drop Delay later; a group's panels all crack, each to drop Delay after
+    for (FCrumble& C : Crumbles)
+    {
+        if (C.State != 0 || !Floor || Floor != C.Mesh) continue;
+        if (C.Group < 0) { Crack(C, Now + C.Delay); continue; }
+        for (FCrumble& O : Crumbles) if (O.Group == C.Group) { if (O.Delay < 1.2f) ++CrumbleEarly; Crack(O, Now + O.Delay); }
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CRUMBLE_GROUP group=%d at=%s"), C.Group, *P.ToCompactString());
+    }
+    for (FCrumble& C : Crumbles)
+    {
+        if (C.State == 1)
+        {
+            // a shudder growing toward the drop, sinking a little (not shaken from under him: a moving floor's velocity goes
+            // into his jump, and a shaken one flung him sideways off the lane)
+            const float K = FMath::Clamp((Now - C.At) / FMath::Max(.3f, C.Due - C.At), 0.f, 1.f), J = Floor == C.Mesh ? 0.f : 1.6f * K;
+            C.Drop = FVector(FMath::FRandRange(-J, J), FMath::FRandRange(-J, J), -6.f * K);
+            C.Rot = FRotator(FMath::FRandRange(-J, J) * .3f, 0.f, FMath::FRandRange(-J, J) * .3f);
+            Place(C);
+            if (Now >= C.Due)
+            {
+                C.State = 2; C.At = Now; ++CrumbleFalls;
+                C.Vel = FVector(0, 0, -80.f);
+                C.Spin = FRotator(FMath::FRandRange(-40.f, 40.f), FMath::FRandRange(-12.f, 12.f), FMath::FRandRange(-40.f, 40.f));
+                C.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Play(2 + FMath::RandRange(0, 3), C.C, .95f, FMath::FRandRange(.85f, 1.05f));
+                if (AFeySpores* Fx = AFeySpores::Get(GetWorld())) Fx->Puff(CityWorld(C.C), 14, 120.f, FLinearColor(.4f, .38f, .36f), 30.f, 3, 70.f);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_CRUMBLE_FALL at=%s on_it=%d"), *C.C.ToCompactString(), Floor == C.Mesh ? 1 : 0);
+            }
+        }
+        else if (C.State == 2)
+        {
+            C.Vel.Z -= 980.f * Dt; C.Drop += C.Vel * Dt; C.Rot += C.Spin * Dt;
+            Place(C);
+            if (Now - C.At > 5.f) { C.State = 3; C.Mesh->SetVisibility(false); }
+        }
+    }
+}
+
 // ---- D5 on to D6 (2026-12-18) ------------------------------------------------------------------------------------------
 // The user: "continue playable area past the broken overpass ... in a way that involves a parkour (not just jumps but full
 // parkour ...) thematically appropriate that doesn't feel like a contrived obstacle course ... a route that eventually connects
@@ -794,6 +894,7 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
 {
     auto D = [](float X, float Y, float Z) { return DayLocal(X, Y, Z); };
     FRandomStream R(1218);
+    int32 SwingArms = 0;
     const FColor Silver = DK(DMetal, .62f, .64f, .67f), Stripe = DK(DPaint, .06f, .18f, .5f), Rubber = DK(DPaint, .04f, .04f, .045f), Rail = DK(DMetal, .4f, .36f, .33f);
     const FColor Sleeper = DK(DCard, .16f, .13f, .1f), Ballast = DK(DSlab, .36f, .35f, .33f), Frame = DK(DWindow, .2f, .22f, .25f), TowerStone = DK(DStone, .74f, .72f, .68f);
     const FColor SignalLamp = DK(DGlow, .9f, .08f, .04f), CabGlass = DK(DWindow, .1f, .12f, .14f);
@@ -834,11 +935,55 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
     // ---- the expressway: the dropped span, the fallen gantry, the sagged span over the railway
     constexpr float S1X0 = 9520.f, S1X1 = 12300.f, S1Z0 = 890.f, S1Z1 = 640.f, S3X0 = 15000.f, S3X1 = 16300.f, S3Z = 780.f, TrY = -11150.f;
     auto S1Z = [&](float X) { return FMath::Lerp(S1Z0, S1Z1, (X - S1X0) / (S1X1 - S1X0)); };
-    Sloped(Ground, S1X0, S1X1, OvY0, OvY1, S1Z0, S1Z1, 62.f, DayAsphalt, HConc);
-    for (float Y = OvY0 + 220.f; Y < OvY1; Y += 450.f) DBeam(Walls, D(S1X0 + 40.f, Y, S1Z0 - 120.f), D(S1X1 - 40.f, Y, S1Z1 - 120.f), 32.f, HGirder);
-    for (float X = S1X0 + 120.f; X + 300.f < S1X1; X += 750.f) for (const float Y : {OvY0 + 600.f, OvY0 + 1200.f}) Walls.Face(D(X, Y - 7.f, S1Z(X) + .8f), D(X + 300.f, Y - 7.f, S1Z(X + 300.f) + .8f), D(X + 300.f, Y + 7.f, S1Z(X + 300.f) + .8f), D(X, Y + 7.f, S1Z(X) + .8f), FVector::UpVector, DayLine);
-    Sloped(Props, S1X0 + 10.f, S1X1 - 10.f, OvY0, OvY0 + 28.f, S1Z0 + 82.f, S1Z1 + 82.f, 82.f, HConc, HConc);   // its south parapet (the north one went with the gantry)
+    // (2026-12-19, CITY.md "The overpass's parkour") most of its deck gone into the Astral: its foot and its far end on its pier
+    // stand, and between them a lane of cracked panels on what is left of its girders
+    constexpr float FootX = 9900.f, FarX = 11520.f, LaneY0 = -11300.f, LaneY1 = -11000.f;
+    const FColor Violet = DK(DGlow, .62f, .3f, 1.f);
+    int32 PanelN = 0;
+    // a panel that crumbles: its top from Za to Zb along X (or Y), its girder's piece under it, the lines of its cracks
+    auto Panel = [&](float X0, float X1, float Y0, float Y1, float Za, float Zb, bool bAlongY, int32 Group, float Delay)
+    {
+        FMapSurf B, G;
+        Sloped(B, X0 + (bAlongY ? 0.f : 4.f), X1 - (bAlongY ? 0.f : 4.f), Y0 + (bAlongY ? 4.f : 0.f), Y1 - (bAlongY ? 4.f : 0.f), Za, Zb, 62.f, DayAsphalt, HConc, bAlongY);
+        const float Mx = (X0 + X1) * .5f, My = (Y0 + Y1) * .5f;
+        if (bAlongY) DBeam(B, D(Mx, Y0 + 8.f, Za - 90.f), D(Mx, Y1 - 8.f, Zb - 90.f), 32.f, HGirder);
+        else DBeam(B, D(X0 + 8.f, My, Za - 90.f), D(X1 - 8.f, My, Zb - 90.f), 32.f, HGirder);
+        auto TopZ = [&](float X, float Y) { return bAlongY ? FMath::Lerp(Za, Zb, (Y - Y0) / (Y1 - Y0)) : FMath::Lerp(Za, Zb, (X - X0) / (X1 - X0)); };
+        for (int32 K = 0; K < 3; ++K)   // three cracks across it, zigzag
+        {
+            float U = R.FRandRange(.15f, .85f), V = .04f;
+            for (int32 Sg = 0; Sg < 6; ++Sg)
+            {
+                const float Un = FMath::Clamp(U + R.FRandRange(-.16f, .16f), .05f, .95f), Vn = V + .92f / 6.f;
+                auto At = [&](float Uu, float Vv) { const float X = bAlongY ? FMath::Lerp(X0, X1, Uu) : FMath::Lerp(X0, X1, Vv), Y = bAlongY ? FMath::Lerp(Y0, Y1, Vv) : FMath::Lerp(Y0, Y1, Uu); return D(X, Y, TopZ(X, Y) + .9f); };
+                const FVector A = At(U, V), Bp = At(Un, Vn), Sd = FVector::CrossProduct((Bp - A).GetSafeNormal(), FVector::UpVector) * 3.f;
+                G.Face(A - Sd, Bp - Sd, Bp + Sd, A + Sd, FVector::UpVector, Violet);
+                U = Un; V = Vn;
+            }
+        }
+        AddCrumble(*FString::Printf(TEXT("CityCrumble%d"), PanelN++), B, G, D(Mx, My, TopZ(Mx, My)), FVector2D((X1 - X0) * .5f, (Y1 - Y0) * .5f), Group, Delay);
+    };
+    for (const FVector2D& Part : {FVector2D(S1X0, FootX), FVector2D(FarX, S1X1)})
+    {
+        Sloped(Ground, Part.X, Part.Y, OvY0, OvY1, S1Z(Part.X), S1Z(Part.Y), 62.f, DayAsphalt, HConc);
+        for (float Y = OvY0 + 220.f; Y < OvY1; Y += 450.f) DBeam(Walls, D(Part.X + 40.f, Y, S1Z(Part.X) - 120.f), D(Part.Y - 40.f, Y, S1Z(Part.Y) - 120.f), 32.f, HGirder);
+        for (float X = Part.X + 60.f; X + 300.f < Part.Y; X += 750.f) for (const float Y : {OvY0 + 600.f, OvY0 + 1200.f}) Walls.Face(D(X, Y - 7.f, S1Z(X) + .8f), D(X + 300.f, Y - 7.f, S1Z(X + 300.f) + .8f), D(X + 300.f, Y + 7.f, S1Z(X + 300.f) + .8f), D(X, Y + 7.f, S1Z(X) + .8f), FVector::UpVector, DayLine);
+        Sloped(Props, Part.X + 10.f, Part.Y - 10.f, OvY0, OvY0 + 28.f, S1Z(Part.X) + 82.f, S1Z(Part.Y) + 82.f, 82.f, HConc, HConc);   // its south parapet (the north one went with the gantry)
+    }
     Ragged(S1X0, -1.f, OvY0, OvY1, S1Z0, true); Ragged(S1X1, 1.f, OvY0, OvY1, S1Z1, true);
+    Ragged(FootX, 1.f, OvY0, OvY1, S1Z(FootX), true); Ragged(FarX, -1.f, OvY0, OvY1, S1Z(FarX), true);
+    // the lane: one panel alone; a piece held on a pier; a run of five that crack together as he steps on the first, each
+    // dropping a second after a runner would have left it, and the short third going at once, to be jumped
+    Panel(FootX, 10120.f, LaneY0, LaneY1, S1Z(FootX), S1Z(10120.f), false, -1, 1.4f);
+    Sloped(Ground, 10120.f, 10600.f, LaneY0 - 60.f, LaneY1 + 60.f, S1Z(10120.f), S1Z(10600.f), 62.f, DayAsphalt, HConc);
+    Ragged(10120.f, -1.f, LaneY0 - 60.f, LaneY1 + 60.f, S1Z(10120.f), true); Ragged(10600.f, 1.f, LaneY0 - 60.f, LaneY1 + 60.f, S1Z(10600.f), true);
+    Pier(10360.f, (LaneY0 + LaneY1) * .5f, 110.f, 220.f, S1Z(10360.f) - 62.f);
+    {
+        constexpr float RunX0 = 10600.f, Pace = 225.f;   // (his run, cm/s)
+        const float Cuts[] = {10600.f, 10800.f, 11000.f, 11120.f, 11320.f, FarX};
+        for (int32 K = 0; K + 1 < UE_ARRAY_COUNT(Cuts); ++K)
+            Panel(Cuts[K], Cuts[K + 1], LaneY0, LaneY1, S1Z(Cuts[K]), S1Z(Cuts[K + 1]), false, 0, K == 2 ? .9f : (Cuts[K + 1] - RunX0) / Pace + 1.f);
+    }
     Pier(12100.f, Ym, 110.f, 820.f, S1Z1 - 70.f);   // (its far end come down on its pier's cap, cracked)
     // the gantry, fallen across: its catwalk the way, rising to the next span; its truss under it, its signs hanging off
     constexpr float TrX0 = 12240.f, TrX1 = 15060.f;
@@ -858,18 +1003,37 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
     }
     Pier(13650.f, TrY - 300.f, 110.f, 500.f, TrZ(13650.f) - 160.f);   // the old pier between, still under it
     // the sagged span over the railway, ragged at both ends and along its north side
-    DBlock(Ground, D(S3X0, OvY0, S3Z - 14.f), D(S3X1, OvY1, S3Z), DayAsphalt);
-    DSlabB(Ground, D(S3X0 + 6.f, OvY0, S3Z - 62.f), D(S3X1 - 6.f, OvY1, S3Z - 14.f), HConc);
-    for (float Y = OvY0 + 220.f; Y < OvY1; Y += 450.f) DSlabB(Walls, D(S3X0 + 40.f, Y - 16.f, S3Z - 170.f), D(S3X1 - 40.f, Y + 16.f, S3Z - 62.f), HGirder);
-    DBlock(Props, D(S3X0 + 10.f, OvY0, S3Z), D(S3X1 - 10.f, OvY0 + 28.f, S3Z + 82.f), HConc);
-    Ragged(S3X0, -1.f, OvY0, OvY1, S3Z, true); Ragged(S3X1, 1.f, OvY0, OvY1, S3Z, true); Ragged(OvY1, 1.f, S3X0, S3X1, S3Z, false);
+    // (2026-12-19) its north side over the tracks fallen back to S3Y1; a hole across it, crossed on a noise wall left standing
+    // beside it (a single wall run); a piece of it hanging down beside the stopped train into the corridor to the second
+    constexpr float S3Y1 = -11000.f, HoleX0 = 15300.f, HoleX1 = 15530.f;
+    for (const FVector2D& Part : {FVector2D(S3X0, HoleX0), FVector2D(HoleX1, S3X1)})
+    {
+        DBlock(Ground, D(Part.X, OvY0, S3Z - 14.f), D(Part.Y, S3Y1, S3Z), DayAsphalt);
+        DSlabB(Ground, D(Part.X + 6.f, OvY0, S3Z - 62.f), D(Part.Y - 6.f, S3Y1, S3Z - 14.f), HConc);
+        for (float Y = OvY0 + 220.f; Y < S3Y1; Y += 450.f) DSlabB(Walls, D(Part.X + 40.f, Y - 16.f, S3Z - 170.f), D(Part.Y - 40.f, Y + 16.f, S3Z - 62.f), HGirder);
+        DBlock(Props, D(Part.X + 10.f, OvY0, S3Z), D(Part.Y - 10.f, OvY0 + 28.f, S3Z + 82.f), HConc);
+    }
+    Ragged(S3X0, -1.f, OvY0, S3Y1, S3Z, true); Ragged(S3X1, 1.f, OvY0, S3Y1, S3Z, true); Ragged(S3Y1, 1.f, S3X0, S3X1, S3Z, false);
+    Ragged(HoleX0, 1.f, OvY0, S3Y1, S3Z, true); Ragged(HoleX1, -1.f, OvY0, S3Y1, S3Z, true);
     for (const float X : {S3X0 + 80.f, S3X1 - 80.f}) Pier(X, Ym, 140.f, 820.f, S3Z - 170.f);
+    {
+        // the noise wall: grey-green panels between steel posts on a concrete footing, its run along the hole's north side
+        constexpr float NwY = -11300.f, NwX0 = 15150.f, NwX1 = 15700.f, NwH = 300.f;
+        const FColor NwPanel = DK(DPaint, .36f, .41f, .38f);
+        DBlock(Props, D(NwX0, NwY, S3Z - 40.f), D(NwX1, NwY + 20.f, S3Z + NwH), NwPanel);
+        DBlock(Walls, D(NwX0, NwY - 4.f, S3Z - 40.f), D(NwX1, NwY + 24.f, S3Z + 30.f), HConc);
+        for (float X = NwX0; X <= NwX1 + 1.f; X += 275.f) DBlock(Walls, D(X - 9.f, NwY - 8.f, S3Z - 60.f), D(X + 9.f, NwY + 28.f, S3Z + NwH + 12.f), HGalv);
+        for (float X = NwX0 + 20.f; X + 20.f < NwX1; X += 55.f) DBlock(Walls, D(X, NwY + 20.f, S3Z + 34.f), D(X + 3.f, NwY + 21.5f, S3Z + NwH - 6.f), DK(DPaint, .3f, .35f, .32f));   // its ribs
+    }
+    // the piece hanging down: from the span's broken edge to the viaduct's deck between the trains
+    Sloped(Ground, 15810.f, 15945.f, S3Y1, -10300.f, S3Z, 300.f, 40.f, HConc, HConcDark, true);
+    for (float X = 15830.f; X < 15940.f; X += 50.f) DBeam(Walls, D(X, S3Y1 + 10.f, S3Z - 30.f), D(X + R.FRandRange(-10.f, 10.f), S3Y1 - 30.f, S3Z - 20.f), 2.2f, HRebar);
     // two cars slid down the dropped span to its foot, against the parapet
     {
         FMapSurf Cars;
         struct FCar { float X, Y, Yaw; int32 Kind, Paint; };
         const float Pitch = -FMath::RadiansToDegrees(FMath::Atan2(S1Z0 - S1Z1, S1X1 - S1X0));
-        for (const FCar& C : {FCar{11650.f, -12000.f, 8.f, 0, 5}, FCar{10900.f, -11980.f, -14.f, 2, 1}})
+        for (const FCar& C : {FCar{11900.f, -12000.f, 8.f, 0, 5}})   // (2026-12-19: the other went with the deck)
         {
             FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(C.Kind), C.Paint, true);
             const FTransform X(FRotator(Pitch, C.Yaw, 0.f), D(C.X, C.Y, S1Z(C.X)));
@@ -881,9 +1045,13 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
         Emit(TEXT("CityDayParkedEast"), Cars, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityCar.M_CityCar")), true, true);
     }
 
+    // (2026-12-19) the second train's cars parted here (the corridor), and where the trial kicks first (cm along from the lip)
+    constexpr float CorridorGapY0 = -8840.f, CorridorGapY1 = -8700.f, ChainKickAlong = 200.f;
     // ---- the elevated railway: north along the downtown's east edge on its viaduct, broken under the train and once more
     constexpr float VX0 = 15350.f, VX1 = 15950.f, VXm = 15650.f, VZ = 300.f, VY0 = -12800.f, VY1 = 7000.f;
-    const FVector2D Decks[] = {{VY0, -8600.f}, {-7800.f, -1500.f}, {-500.f, VY1}};
+    // (2026-12-19) from under the sagged span's broken edge; the first break 10 m (the corridor's chained run), the second
+    // crossed by the fallen catenary, a third on before the signal gantry (the finale)
+    const FVector2D Decks[] = {{-10700.f, -8950.f}, {-7950.f, -1500.f}, {-500.f, 2900.f}, {4480.f, VY1}};
     for (const FVector2D& Dk : Decks)
     {
         DBlock(Ground, D(VX0, Dk.X, VZ - 20.f), D(VX1, Dk.Y, VZ), Ballast);
@@ -901,17 +1069,51 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
         for (float Y = Dk.X + 900.f; Y < Dk.Y - 300.f; Y += 2400.f) Pier(VXm, Y, 180.f, 140.f, VZ - 150.f);
     }
     for (const FVector2D& Dk : Decks) { Ragged(Dk.X, -1.f, VX0, VX1, VZ, false); Ragged(Dk.Y, 1.f, VX0, VX1, VZ, false); }
-    // the gap's two rails, left hanging across it on their sole plates, sagging
-    for (const float X : {VXm - 90.f, VXm + 90.f})
+    // (2026-12-19) the overhead wire, fallen across the second break: a mast on each broken end, the wire sagging between, its
+    // droppers hanging with their arms at his grip's height (swing grips: brachiation, CITY.md "The overpass's parkour")
+    auto Catenary = [&](float Ya, float Yb, TArrayView<const float> GripY, float Gz)
     {
-        constexpr int32 N = 6;
-        for (int32 K = 0; K < N; ++K)
+        const FColor Wire = DK(DMetal, .3f, .24f, .18f);
+        for (const float Y : {Ya, Yb})
         {
-            auto Zr = [&](int32 I) { const float T = float(I) / N; return VZ - 24.f * 4.f * T * (1.f - T); };
-            const float Ya = FMath::Lerp(-1520.f, -480.f, float(K) / N), Yb = FMath::Lerp(-1520.f, -480.f, float(K + 1) / N);
-            Sloped(Props, X - 22.f, X + 22.f, Ya, Yb, Zr(K), Zr(K + 1), 16.f, Rail, Rail, true);
+            DBlock(Props, D(VX0 + 16.f, Y - 14.f, VZ), D(VX0 + 44.f, Y + 14.f, VZ + 640.f), HGalv);
+            DBar(Walls, D(VX0 + 30.f, Y, VZ + 610.f), D(VXm + 20.f, Y, VZ + 610.f), 8.f, HGalv);
+            DBar(Walls, D(VX0 + 30.f, Y, VZ + 520.f), D(VXm - 60.f, Y, VZ + 600.f), 5.f, HGalv);
         }
-        for (float Y = -1400.f; Y < -560.f; Y += 140.f) DBeam(Walls, D(X - 30.f, Y, VZ - 30.f - R.FRandRange(0.f, 20.f)), D(X + R.FRandRange(-40.f, 40.f), Y + R.FRandRange(-30.f, 30.f), VZ - 120.f - R.FRandRange(0.f, 80.f)), 8.f, Sleeper);
+        auto Zw = [&](float Y) { const float T = (Y - Ya) / (Yb - Ya); return VZ + 600.f - 200.f * 4.f * T * (1.f - T); };
+        for (int32 K = 0; K < 16; ++K) { const float A = FMath::Lerp(Ya, Yb, K / 16.f), B = FMath::Lerp(Ya, Yb, (K + 1) / 16.f); DBeam(Walls, D(VXm, A, Zw(A)), D(VXm, B, Zw(B)), 2.4f, Wire); }
+        for (const float Y : GripY)
+        {
+            DBar(Walls, D(VXm, Y, Zw(Y)), D(VXm, Y, Gz + 4.f), 2.4f, Wire);   // the dropper
+            DBar(Walls, D(VXm - 30.f, Y, Gz), D(VXm + 30.f, Y, Gz), 4.5f, HGalv);   // its arm, across the line he swings along
+            DBar(Walls, D(VXm - 30.f, Y, Gz), D(VXm - 30.f, Y, Gz + 22.f), 3.f, HGalv);
+            FChuckSwingGrip Sg; Sg.Grip = CityWorld(D(VXm, Y, Gz)); Sg.Along = FVector(0, 1, 0); AddChuckSwingGrip(Sg); ++SwingArms;
+        }
+    };
+    {
+        // a low first arm over the deck's end (jumped up to), five at 140 cm, one gap of 200 (a real swing back, then forward),
+        // two more, the last over the far deck's end (step down)
+        const float Arms[] = {-1560.f, -1420.f, -1280.f, -1140.f, -940.f, -800.f, -660.f, -520.f};
+        Catenary(-1640.f, -420.f, Arms, VZ + 108.f);
+    }
+    // the finale's break: two panels that crumble as one, a relay hut fallen across beside the gap after them (a wall run),
+    // a piece of deck on a pier, two arms to swing from down onto the deck beyond
+    Panel(15525.f, 15775.f, 2900.f, 3300.f, VZ, VZ, true, 1, (3300.f - 2900.f) / 225.f + 1.f);
+    Panel(15525.f, 15775.f, 3300.f, 3700.f, VZ, VZ, true, 1, (3700.f - 2900.f) / 225.f + 1.f);
+    {
+        const FColor Hut = DK(DRender, .55f, .52f, .47f), HutRoof = DK(DMetal, .3f, .31f, .32f);
+        DBlock(Props, D(15330.f, 3540.f, VZ - 180.f), D(15520.f, 4070.f, VZ + 300.f), Hut);
+        DBlock(Walls, D(15320.f, 3530.f, VZ + 300.f), D(15530.f, 4080.f, VZ + 318.f), HutRoof);
+        DBlock(Walls, D(15521.f, 3880.f, VZ + 60.f), D(15523.f, 3990.f, VZ + 250.f), DK(DPaint, .3f, .33f, .3f));   // its door
+        for (const float Y : {3640.f, 4000.f}) Walls.Box(D(15522.f, Y, VZ + 220.f), FVector(1.f, 30.f, 22.f), 0.f, Frame);
+    }
+    DBlock(Ground, D(15420.f, 3920.f, VZ - 20.f), D(15820.f, 4170.f, VZ), Ballast);
+    DSlabB(Ground, D(15440.f, 3925.f, VZ - 150.f), D(15800.f, 4165.f, VZ - 20.f), HConc);
+    Ragged(3920.f, -1.f, 15420.f, 15820.f, VZ, false); Ragged(4170.f, 1.f, 15420.f, 15820.f, VZ, false);
+    Pier(15620.f, 4045.f, 150.f, 100.f, VZ - 150.f);
+    {
+        const float Arms[] = {4170.f, 4310.f, 4450.f};
+        Catenary(4060.f, 4560.f, Arms, VZ + 108.f);
     }
     // the train: three cars stopped over the first break, the middle one riding up on its broken ends
     struct FCarT { float Y0, Y1, Roof; bool bCabS, bCabN; };
@@ -939,13 +1141,35 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
             DBlock(Walls, D(CX0 + 30.f, Y - 1.f, Floor + 160.f), D(CX1 - 30.f, Y + 1.f, Floor + 300.f), CabGlass);
             for (const float X : {CX0 + 50.f, CX1 - 50.f}) DBlock(Walls, D(X - 14.f, Y + Sy * 1.f, Floor + 70.f), D(X + 14.f, Y + Sy * 2.f, Floor + 90.f), DK(DGlow, .9f, .85f, .7f));
         }
+        // (2026-12-19) its underframe's skirt down the corridor's side: the wall the chained run starts on is there at his height
+        // (the middle car rides up on the break's ends, its body's side from 390)
+        // (unbroken across the coupling over the break's lip, where he takes off)
+        DBlock(Props, D(CX1 - 12.f, Ci == 1 ? Cars3[0].Y1 : C.Y0 + 30.f, VZ + 20.f), D(CX1, Ci == 0 ? C.Y1 : C.Y1 - 30.f, Floor + 2.f), DK(DMetal, .22f, .23f, .24f));
+        if (Ci == 1) DBlock(Props, D(CX1 - 12.f, -8950.f, VZ - 260.f), D(CX1, -7960.f, VZ + 20.f), DK(DMetal, .2f, .21f, .22f));   // (over the break: its equipment hanging lower)
         if (Ci < 2)   // the gangway's bellows to the next (its top a step down from the roofs)
         {
             const FCarT& Nx = Cars3[Ci + 1];
             DBlock(Props, D(15540.f, C.Y1, Floor + 40.f), D(15760.f, Nx.Y0, FMath::Min(C.Roof, Nx.Roof) - 90.f), Rubber);
         }
     }
-    AddLadder(Walls, D(15820.5f, -10300.f, VZ), FVector(1, 0, 0), Cars3[0].Roof, D(15800.f, -10300.f, Cars3[0].Roof));   // (a way back up after a drop beside it)
+    // (2026-12-19: no ladder up the stopped train; its roofs are no longer the way) the second train, derailed against the
+    // viaduct's east side: 1.5 m from the first, the corridor the chained wall run crosses the first break in; its two cars
+    // parted where a kick across too soon would come
+    {
+        const FColor Silver2 = DK(DMetal, .56f, .58f, .61f), Stripe2 = DK(DPaint, .45f, .06f, .05f);
+        for (const FVector2D& C : {FVector2D(-10250.f, CorridorGapY0), FVector2D(CorridorGapY1, -6500.f)})
+        {
+            constexpr float CX0 = 15950.f, CX1 = 16250.f, Floor = 290.f, Roof = 690.f;
+            DBlock(Props, D(CX0, C.X, Floor), D(CX1, C.Y, Roof), Silver2);
+            DBlock(Props, D(CX0, C.X + 30.f, VZ - 260.f), D(CX0 + 12.f, C.Y - 30.f, Floor + 2.f), DK(DMetal, .2f, .21f, .22f));   // (its underframe's skirt, hanging off the edge)
+            DBlock(Walls, D(CX0 + 20.f, C.X + 40.f, Roof), D(CX1 - 20.f, C.Y - 40.f, Roof + 6.f), DK(DMetal, .46f, .48f, .5f));
+            DBlock(Walls, D(CX0 - 4.f, C.X + 10.f, Floor + 70.f), D(CX0 - 2.f, C.Y - 10.f, Floor + 100.f), Stripe2);
+            const int32 Bays = FMath::FloorToInt((C.Y - C.X - 200.f) / 190.f);
+            DWindows(Walls, D(CX0 - 3.f, C.Y - 100.f, 0.f), D(CX0 - 3.f, C.X + 100.f, 0.f), Floor + 150.f, Floor + 290.f, FVector(-1, 0, 0), Bays, 1, Frame);
+            for (const float Y : {C.X + 260.f, C.Y - 260.f}) DBlock(Walls, D(CX0 + 40.f, Y - 120.f, Floor - 110.f), D(CX1 - 40.f, Y + 120.f, Floor), Rubber);   // bogies, off the rails
+            for (const float Y : {C.X, C.Y}) Walls.Box(D(16100.f, Y, Floor + 200.f), FVector(110.f, 6.f, 170.f), 0.f, Rubber);   // the torn bellows
+        }
+    }
     // what he gets down by off the last car's nose: a signal cabinet, a cable drum on its side
     DBlock(Props, D(15530.f, -5880.f, VZ), D(15770.f, -5560.f, 550.f), HGrate);
     {
@@ -1028,7 +1252,7 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
     DBlock(Ground, D(19900.f, D6RoadY0 - D6Walk, -300.f), D(D6X0, D6RoadY0 - CurbW, CurbH), DaySlab);   // the sidewalk's broken-off end
     DBlock(Ground, D(19900.f, D6RoadY0 - CurbW, -300.f), D(D6X0, D6RoadY0, CurbH), DayCurb);
     Ragged(19900.f, -1.f, D6RoadY0 - D6Walk, D6RoadY0, CurbH, true);
-    CigPockets.Add(D(15650.f, -8200.f, Cars3[1].Roof));
+    CigPockets.Add(D(15880.f, -7600.f, VZ));   // (2026-12-19: past the corridor's chained run; the roof is no longer the way)
 
     // ---- two Astral blocks adrift beside the way (hazards, like the overpass')
     for (const FVector4f& Bk : {FVector4f(14300.f, -9700.f, 980.f, 120.f), FVector4f(17300.f, 4200.f, 760.f, 150.f)})
@@ -1047,15 +1271,18 @@ void ACitySetting::BuildInterchange(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& 
     // to the ballast, across a hanging rail, up the signal gantry, onto the fallen tower, over its break, down its rubble
     {
         TArray<FEscapeStep>& W = HighRoutes.AddDefaulted_GetRef();
-        W = {Go(9000.f, -11500.f, OvZ), Go(9700.f, -11300.f, S1Z(9700.f)), Go(11000.f, TrY, S1Z(11000.f)), Go(12150.f, TrY, S1Z(12150.f)), Go(12500.f, TrY, TrZ(12500.f)), Go(13700.f, TrY, TrZ(13700.f)),
-             Go(14950.f, TrY, TrZ(14950.f)), Go(15650.f, -11000.f, S3Z), Go(15650.f, -10800.f, S3Z), Leap(15650.f, -10616.f, 15650.f, -10250.f, Cars3[0].Roof),
-             Go(15650.f, -9300.f, Cars3[0].Roof), Leap(15650.f, -9016.f, 15650.f, -8750.f, Cars3[1].Roof), Go(15650.f, -7700.f, Cars3[1].Roof), Leap(15650.f, -7466.f, 15650.f, -7200.f, Cars3[2].Roof),
-             Go(15650.f, -6050.f, Cars3[2].Roof), Go(15650.f, -5100.f, VZ), Go(15600.f, -3500.f, VZ),   // (at a run over the cabinet and the drum: walked, each edge is a drop hang; legs under 14 s at a run)
-             Go(VXm - 90.f, -1800.f, VZ), Go(VXm - 90.f, -1000.f, VZ - 24.f), Go(VXm - 90.f, -200.f, VZ), Go(15650.f, 1400.f, VZ), Go(15650.f, 3000.f, VZ), Go(15720.f, 4700.f, VZ), Go(15740.f, 6360.f, VZ),   /* (west of the third rail cover, solid since 12-19) */
+        // (2026-12-19) over the crumbling lane at a run (the short panel jumped), along the noise wall over the hole (a wall
+        // run), down the hanging piece, the corridor's break on two kicks, the catenary's arms (a wide gap pumped), the finale
+        W = {Go(9000.f, -11500.f, OvZ), Go(9700.f, -11150.f, S1Z(9700.f)), Go(10400.f, -11150.f, S1Z(10400.f)), Leap(10985.f, -11150.f, 11230.f, -11150.f, S1Z(11230.f)),
+             Go(11700.f, TrY, S1Z(11700.f)), Go(12150.f, TrY, S1Z(12150.f)), Go(12500.f, TrY, TrZ(12500.f)), Go(13700.f, TrY, TrZ(13700.f)), Go(14950.f, TrY, TrZ(14950.f)),
+             Go(15150.f, -11240.f, S3Z), Leap(15285.f, -11240.f, 15650.f, -11240.f, S3Z, 2, 1e6f), Go(15878.f, -11080.f, S3Z), Go(15878.f, -10200.f, VZ), Go(15830.f, -9500.f, VZ),
+             Leap(15830.f, -8960.f, 15840.f, -7500.f, VZ, 7, ChainKickAlong), Go(15865.f, -5300.f, VZ), Go(15600.f, -3500.f, VZ), Go(15650.f, -1700.f, VZ),
+             Leap(15650.f, -1575.f, 15650.f, -380.f, VZ, 8), Go(15650.f, 1400.f, VZ), Go(15650.f, 2700.f, VZ),
+             Leap(15560.f, 3690.f, 15580.f, 4010.f, VZ, 2, 1e6f), Leap(15650.f, 4150.f, 15650.f, 4620.f, VZ, 8), Go(15720.f, 4800.f, VZ), Go(15740.f, 6360.f, VZ),
              Climb(15800.f, GY - 60.5f, VZ, FVector(0, -1, 0), GZ), Go(15800.f, GY, GZ), Go(16060.f, GY, GZ), Go(16400.f, 6700.f, Tz(16400.f)),
              Go(17500.f, 6700.f, Tz(17500.f)), Leap(17684.f, 6700.f, 18060.f, 6700.f, Tz(18060.f), 4), Go(19600.f, 6700.f, Tz(19600.f)), Go(20400.f, 6900.f, SZ),
              Go(20750.f, 7300.f, SZ), Go(20750.f, 7680.f, 470.f), Go(20780.f, 8060.f, 340.f), Go(20800.f, 8400.f, 210.f), Go(20800.f, 8660.f, 100.f), Go(21000.f, 8830.f, CurbH),
              Go(21900.f, D6RoadY0 - D6Walk * .5f, CurbH)};
     }
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_INTERCHANGE cars=%d route=%d"), 3, HighRoutes.Last().Num());
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_INTERCHANGE cars=%d route=%d crumbles=%d arms=%d"), 3, HighRoutes.Last().Num(), Crumbles.Num(), SwingArms);
 }

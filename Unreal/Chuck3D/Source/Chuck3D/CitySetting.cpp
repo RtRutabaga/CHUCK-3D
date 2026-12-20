@@ -1337,7 +1337,11 @@ const TArray<FCitySpot>& CitySpots()
         {TEXT("CityDayOverpassFar"), TEXT("City Day Overpass West"), DayAt + DayOverpassFarSpot, 180.f},   // past the sound wall, before the adrift slabs
         // (2026-12-18) the way on to D6 (CityHeights.cpp BuildInterchange)
         {TEXT("CityDayOverpassEast"), TEXT("City Day Overpass East"), DayAt + DayOverpassEastSpot, 0.f},
+        {TEXT("CityDayGantryFoot"), TEXT("City Day Fallen Gantry"), DayAt + DayGantryFootSpot, 0.f},   // (2026-12-19)
+        {TEXT("CityDaySagged"), TEXT("City Day Sagged Span"), DayAt + DaySaggedSpot, 0.f},
+        {TEXT("CityDayCorridor"), TEXT("City Day Trains"), DayAt + DayCorridorSpot, 90.f},
         {TEXT("CityDayRailway"), TEXT("City Day Railway"), DayAt + DayRailwaySpot, 90.f},
+        {TEXT("CityDayCatenary"), TEXT("City Day Catenary"), DayAt + DayCatenarySpot, 90.f},
         {TEXT("CityDayFallenTower"), TEXT("City Day Fallen Tower"), DayAt + DayTowerSpot, 90.f},
         {TEXT("CityDayTowerFoot"), TEXT("City Day Fallen Tower Foot"), DayAt + DayTowerFootSpot, 60.f},
     };
@@ -1373,7 +1377,12 @@ FVector CityRespawn(const FVector& World)
             const float Dx = static_cast<float>(L.X - DayAt.X), Dy = static_cast<float>(L.Y - DayAt.Y);
             if (Dx > 9400.f && Dx < D6X0 - 50.f && Dy > -14000.f && Dy < D6RoadY0 - D6Walk - 50.f && !(Dx < DRowX1 + 100.f && Dy > -DInnerY))
             {
-                const TCHAR* Key = Dy > 5300.f ? (Dx > DayTowerFootSpot.X - 600.f ? TEXT("CityDayTowerFoot") : TEXT("CityDayFallenTower")) : (Dx > 15100.f && Dy > -5800.f) ? TEXT("CityDayRailway") : TEXT("CityDayOverpassEast");
+                // (2026-12-19) and its new stages: past the catenary, the railway's (before it), the corridor's, the sagged span's
+                // (its hole), past the crumbling lane
+                const TCHAR* Key = Dy > 5300.f ? (Dx > DayTowerFootSpot.X - 600.f ? TEXT("CityDayTowerFoot") : TEXT("CityDayFallenTower"))
+                    : (Dx > 15100.f && Dy > -300.f) ? TEXT("CityDayCatenary") : (Dx > 15100.f && Dy > -5800.f) ? TEXT("CityDayRailway")
+                    : (Dx > 15100.f && Dy > -10800.f) ? TEXT("CityDayCorridor") : (Dx > 15060.f) ? TEXT("CityDaySagged")
+                    : (Dx > 11500.f) ? TEXT("CityDayGantryFoot") : TEXT("CityDayOverpassEast");
                 return CitySpotWorld(CitySpotOf(Key));
             }
         }
@@ -1660,6 +1669,7 @@ void ACitySetting::Tick(float DeltaSeconds)
     TickCraneLeap(FMath::Min(DeltaSeconds, .1f));
     TickDay(FMath::Min(DeltaSeconds, .1f));
     TickLifts(FMath::Min(DeltaSeconds, .1f));
+    TickCrumbles(FMath::Min(DeltaSeconds, .1f));
 }
 
 // (2026-12-09, CITY.md traffic: "they enter and leave out of sight at the street's ends") The highway runs into a tunnel at

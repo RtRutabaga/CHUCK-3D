@@ -72,7 +72,12 @@ void AChultTempleTraps::HitBack(AChuckCharacter* Chuck, const FVector& Route, in
 {
     // Knocked back along the run, toward where he came from (never off a causeway or into a pit).
     const FVector At = Chuck->GetActorLocation();
-    if (!Chuck->TakeBite(At + Route.GetSafeNormal2D() * 60.f, 1, false, true)) return;
+    const FVector From = At + Route.GetSafeNormal2D() * 60.f;
+    if (!Chuck->TakeBite(From, 1, false, true)) return;
+    // (2026-12-19, the user: the sewer's gates knock him off his feet, the temple's axes should too) the sewer gates' blow:
+    // flung back the way he came, tumbling, to crash-land and get up (only on the ground; a jump through keeps its hop).
+    // The axes only (the fire jets and saws as before).
+    if (FCString::Strcmp(What, TEXT("axe")) == 0) Chuck->Blasted(From, 320.f, 150.f);
     ++Counter;
     Play(TrapHit, At, .8f);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_TEMPLE_RUN_HIT trap=%s index=%d sanity=%d"), What, Index, Chuck->GetSanity());

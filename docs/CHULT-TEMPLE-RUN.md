@@ -199,3 +199,12 @@ User request: "find and integrate free resource for the flamethrowers in the tem
 - The gauntlet's beat is tuned for his run pace. A walking player has to read each trap instead (always possible).
 - The golden cigarette's stamina lock would make side runs longer and the pits easier; there are none in the temple.
 - The way on from the antechamber is choked: the next part (the 2D maps 6–9) follows from there.
+
+## The axes knock him down (2026-12-19)
+
+The user: "in the sewer we have a knocked back animation when Chuck is hit by the doors but we don't have that in temple for
+the swinging axes". An axe's hit (`AChultTempleTraps::HitBack`, still one Sanity and the 1 s immunity) now also throws him as
+the storm drain's sluice gates do (`AChuckCharacter::Blasted`, 320 cm/s back the way he came and 150 up): he tumbles,
+crash-lands and gets up (the Thrown / CrashLand clips). Only on the ground; a jump through an axe's swing still just costs
+the Sanity. The fire jets and saws are unchanged. `-ChuckTempleRunTest`'s `axe_hit` trial ends with him Thrown, and the
+package verification checks it.

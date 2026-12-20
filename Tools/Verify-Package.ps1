@@ -363,7 +363,8 @@ $runLog=Join-Path $evidence ('verify-temple-run-'+(Get-Date -Format 'yyyyMMdd-HH
 $runProcess=Start-Game @('-ChuckChultTest','-ChuckTempleRunTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$runLog+'"'))
 if($runProcess.ExitCode -or !(Select-String -LiteralPath $runLog -Pattern 'CHUCK_CHULT_TEMPLE_INTERIOR_CHECK failures=0 ' -Quiet) -or
    !(Select-String -LiteralPath $runLog -Pattern 'CHUCK_TEMPLE_RUN_TEST failures=0 climb=1 pit_single=1 pit_chain=1 pit_twist=1 pit_fall=1 leap_short=1 side_short=1 axes=1 axe_hit=1 fire=1 fire_strip=1 fire_hit=1 saws=1 saw_hit=1 gauntlet=1 gauntlet_flow=1' -Quiet) -or
-   !(Select-String -LiteralPath $runLog -Pattern 'CHUCK_TEMPLE_RUN_FLOW_RESULT leg=4 deaths=0 axe_hits=0 jet_hits=0 saw_hits=0 ' -Quiet)) {
+   !(Select-String -LiteralPath $runLog -Pattern 'CHUCK_TEMPLE_RUN_FLOW_RESULT leg=4 deaths=0 axe_hits=0 jet_hits=0 saw_hits=0 ' -Quiet) -or
+   !(Select-String -LiteralPath $runLog -Pattern 'CHUCK_TEMPLE_RUN_TRIAL name=axe_hit pass=1 .* gait=Thrown' -Quiet)) {
     throw "Temple trap run verification failed. Inspect $runLog"
 }
 }
@@ -713,7 +714,8 @@ $highLog=Join-Path $evidence ('verify-city-high-'+(Get-Date -Format 'yyyyMMdd-HH
 $highProcess=Start-Game @('-ChuckChultTest','-ChuckCityEscapeTest','-ChuckEscapeHigh','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$highLog+'"'))
 if($highProcess.ExitCode -or
    !(Select-String -LiteralPath $highLog -Pattern 'CHUCK_CITY_ESCAPE_TEST failures=0 tried=([5-9]) reached=\1 done=1 high=\d+ rides=[2-9]' -Quiet) -or
-   !(Test-AtLeast $highLog 'CHUCK_CITY_HEIGHTS routes=(\d+) summits=(\d+) lifts=(\d+) missing=0' @{1=5;2=9;3=2})) {
+   !(Test-AtLeast $highLog 'CHUCK_CITY_HEIGHTS routes=(\d+) summits=(\d+) lifts=(\d+) missing=0' @{1=5;2=9;3=2}) -or
+   !(Select-String -LiteralPath $highLog -Pattern 'CHUCK_CITY_INTERCHANGE cars=3 route=\d+ crumbles=8 arms=11' -Quiet)) {
     throw "City overpass and high points verification failed. Inspect $highLog"
 }
 }

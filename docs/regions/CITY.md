@@ -842,3 +842,60 @@ stills `Tools/shots/city-overpass-windows-zoom.txt`: each window wholly lit or d
 - **The tower lights** are aircraft obstruction beacons. They read orange because they were 6 m bright red boxes blooming; now
   they are smaller (2.6 m, the spire's 3.2 m) and deep red, and each fades on and off slowly about thirty times a minute, out
   of step with its neighbours (`M_CityFar` kind 3).
+
+## The overpass's parkour (2026-12-19 plan, approved: "go ahead and write the plan then implement")
+
+The user asked for real parkour on the way from the overpass's east stub to D6, picked side and chained wall runs, the plain
+brachiation swing (no flip-up onto the bar, no new swing clips) and crumbling slabs, and asked that the temple, Chult's trees,
+the Feywild's dense woods, the sewer and Phlegethos be looked at first. From that review: the chained wall run is used often
+(the temple twice, the sewer's culvert, the crane's party walls, Phlegethos), so each use here has its own twist; crumbling
+ground already exists at Phlegethos and its look is reused; every hazard shows itself before it acts (no "invisible things
+hit me", the user's words when the Phlegethos geysers were removed). Day-local cm; the way runs east, then north.
+
+1. **The dropped span crumbles** (X 9520-12300). Most of its deck is gone into the Astral. What is left is a lane of cracked
+   deck panels on the girders (Y -11300 to -11000), the stub's foot (to X 9900) and the far end on its pier (from X 11520,
+   one car still against the parapet) solid. The south parapet is broken over the gap. Each panel warns first: violet Astral
+   light in its cracks, dust, the crack's sound; then it drops with an earth rumble. Taught in order: one panel alone (it
+   cracks under him and falls 1.2 s later), a solid panel on a pier, then a run of four that crack as a wave the moment he
+   steps on the first, each falling a second after a runner would have left it (walk, and it goes from under him), and in
+   that run the twist: a short panel ahead goes early, as he reaches the run's second panel, and has to be jumped. All of it
+   comes back after a death and once he is 15 m from it.
+2. **A wall run, then a chained one between two trains.** The sagged span's deck over the tracks has fallen back to Y -11000,
+   too far to jump to the stopped train's roof. A piece of it hangs down beside the train into the corridor between it and a
+   second train, derailed against it on the viaduct's east side, 1.5 m apart. First a single wall run on a noise wall: a
+   hole across the sagged span with the noise wall along it. Then the corridor: the viaduct's first break is 10 m (Y -8950
+   to -7950) and is crossed with two kicks between the two trains' sides. The derailed train's carriages are parted where an
+   early second kick would land, so a kick too soon meets the gap. The ladder up the stopped train is removed, so its roofs
+   are no longer the way.
+3. **A swing along the fallen catenary.** Over the second break (Y -1500 to -500) the sagging rails are gone. In their place
+   the overhead wire hangs across from masts on both broken ends, with its dropper arms hanging from it: a low first arm he
+   can jump up to from the deck, the next ones at about the same height, one wide gap (over 165 cm, so a real swing back and
+   then forward), and a step down onto the deck at the end. The plain brachiation only.
+4. **A finale on one beat** before the signal gantry: a third break (Y 2900-4500) crossed by two crumbling panels, a wall run
+   along a relay hut's side over the gap after them, and two dropper arms to swing from down onto the deck beyond.
+
+Respawns: a death after the dropped span returns him to the gantry's foot on its far end; in the corridor, to the foot of
+the hanging piece; from the railway to the swing, the railway's spot (before it); past the swing, a new spot on the deck
+after it. The rest of the way (the signal gantry, the fallen tower, the rubble down to D6) stays as built. The earth rumble
+(CC0, Freesound) also replaces the Phlegethos falling sound in its parkour and in the Pit Fiend's encounter.
+
+### Built (2026-12-19/20)
+
+All in `CityHeights.cpp` (`BuildInterchange`; the panels are `ACitySetting::AddCrumble`/`TickCrumbles`, beside the lifts).
+As planned, with what the trial taught:
+
+- **The crumbling lane**: eight panels (`CHUCK_CITY_INTERCHANGE ... crumbles=8 arms=11`). A panel he stands on does not
+  shake from under him (only sinks): a moving floor's velocity goes into his jump, and the shudder flung him sideways off
+  the lane at the short panel.
+- **The noise wall** stands on the sagged span's hole's north side (grey-green painted panels, steel posts); the way is
+  along its north face at a run.
+- **The corridor** is 1.5 m wide, not 1.9: a kick only catches the far wall within 0.7 s (`WallChainOut` 230 cm/s), and
+  1.9 m took 0.9 s. The stopped train's cars have an underframe skirt down the corridor's side, unbroken across the
+  coupling over the lip (the middle car rides up, its body's side from 390 cm, above his chest), deeper over the break; the
+  derailed train has one too, off the deck's edge. Its cars are parted at Y -8840 to -8700: the trial's first kick, 2 m
+  along the first wall, catches the far wall about 2 m further on (Y -8555); a kick under 0.8 m along meets the gap.
+- **The catenary**: eight arms 108 cm over the deck (Y -1560 to -520, 140 apart, one gap of 200); the finale's three at
+  4170, 4310, 4450, the last 30 cm from the deck's end so the step down finds it.
+- Respawn spots `CityDayGantryFoot`, `CityDaySagged`, `CityDayCorridor`, `CityDayCatenary` (`CityRespawn`).
+- The high-route trial's interchange route has two new moves: 7 (a chained wall run, two kicks) and 8 (a brachiation
+  line: short gaps leapt at once, the wide one pumped as a player does, the step down on the forward swing).

@@ -69,7 +69,7 @@ namespace
         }
     };
     enum EBleedSound { SndCrack0, SndCrack1, SndFall0, SndFall1, SndRumble, SndTear, SndRiver, SndSplash0, SndSplash1, SndVanish, SndCount };
-    const TCHAR* BleedSoundNames[SndCount] = {TEXT("SFX_TempleSlabCrack_00"), TEXT("SFX_TempleSlabCrack_01"), TEXT("SFX_TempleSlabFall_00"), TEXT("SFX_TempleSlabFall_01"),
+    const TCHAR* BleedSoundNames[SndCount] = {TEXT("SFX_TempleSlabCrack_00"), TEXT("SFX_TempleSlabCrack_01"), TEXT("SFX_EarthRumble_02"), TEXT("SFX_EarthRumble_03"),
         TEXT("SFX_StormThunderNear_01"), TEXT("SFX_AstralSummon_00"), TEXT("SFX_ShipWater_00"), TEXT("SFX_StreamSplash_02"), TEXT("SFX_StreamSplash_04"), TEXT("SFX_AstralVanish_00")};
     constexpr float BleedRiverXc = (Phleg::RiverX0 + Phleg::RiverX1) * .5f;
     constexpr float BleedTearInY = Phleg::IslandY1 + 150.f, BleedTearOutY = Phleg::IslandY0 - 160.f;

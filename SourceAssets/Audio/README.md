@@ -237,3 +237,20 @@ CC0 recordings from Freesound (each page checked for the CC0 deed; the public pr
 - `SFX_DesertPour_00-03`: sand pouring off (467301 XfiXy8, 627070), for landings and the start of a slide.
 - `SFX_DesertWind_Loop`: open-desert wind (697217 dhallcomposer with 402710 KasDonatov), looping, its level and pitch
   breathing with the gusts that drive the blown sand.
+
+## The earth rumble — December 19, 2026 (Claude)
+
+The user: the Phlegethos falling sound, in its parkour and in the Pit Fiend's encounter, "sounds a little too much like rocks
+hitting rocks"; a rumbling earth sound instead, there and for the city's crumbling overpass. Two CC0 recordings from Freesound
+(each page checked for the CC0 deed; the public high-quality previews), fetched by `Tools/Fetch-RumbleSounds.ps1` into
+`SourceAssets/Audio/SFX/Rumble/Source/Freesound/` with a manifest (not committed):
+
+- 222521 "Cracking Earthquake (cracking soil, cracking stone)" by uagadugu (281,565 bytes).
+- 668067 "Earth tectonic movements" by EKVelika (1,356,259 bytes).
+
+`Tools/build_rumble_sfx.py` (Blender 4.5.14's Python) cuts the loudest stretches of each into four 3.2 s one-shots,
+`SFX_EarthRumble_00..03` (00-01 the cracking soil over the deep rumble, lowpassed; 02-03 the deep rumble with the cracking
+faint over it), listed in `SFX/rumble-sfx-manifest.json` and imported by `Tools/import_rumble_sfx.py`. Chosen by level,
+not by ear: none has been auditioned. Used for the Phlegethos stage's sinking columns and crumbling steps (00-01), the
+bleedthrough's falling slabs (02-03) and the city's crumbling deck panels (all four). The cracks before a fall are still
+`SFX_TempleSlabCrack_*`.

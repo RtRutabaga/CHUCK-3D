@@ -1402,7 +1402,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     // end; -ChuckHighOnly=N one of them; -ChuckHighStills: stills of each from outside first, and one at every step
     const bool bHighRun = FParse::Param(FCommandLine::Get(), TEXT("ChuckEscapeHigh"));
     const bool bStarted = Mode && Mode->StartFromMenu(bHighRun ? TEXT("CityDayAvenue") : bLeapRun ? TEXT("CityDaySite") : bSewerRun ? TEXT("CitySewerDrain") : bDayRoutes ? TEXT("CityDayQuarter") : TEXT("CityArrival"));
-    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0, Sub = 0, Deaths0 = 0, Chains0 = 0, Probe = 0, Sanity0 = 0, Hits0 = 0, ProbeFails = 0; double KickAt = -1.0; bool bDone = false, bOn = false, bDay = false, bSewer = false, bLeap = false, bHigh = false, bStills = false; float Angle = 0.f; int32 Still = 0; class ACameraActor* Cam = nullptr; TArray<int32> Todo; TArray<TArray<ACitySetting::FEscapeStep>> Own; };
+    struct FRun { FTimerHandle Timer; double StepAt = 0; int32 Phase = 0, Route = -1, Step = 0, Failures = 0, Tried = 0, Reached = 0, Shots = 0, Sub = 0, Deaths0 = 0, Chains0 = 0, Probe = 0, Sanity0 = 0, Hits0 = 0, ProbeFails = 0; double KickAt = -1.0, FwdSeen = -1.0, LastJump = 0.0; int32 Kicks = 0, PkGrip = -1, ChainsAt = 0; bool bSawBack = false; bool bDone = false, bOn = false, bDay = false, bSewer = false, bLeap = false, bHigh = false, bStills = false; float Angle = 0.f; int32 Still = 0; class ACameraActor* Cam = nullptr; TArray<int32> Todo; TArray<TArray<ACitySetting::FEscapeStep>> Own; };
     auto W = MakeShared<FRun>(); W->StepAt = World->GetTimeSeconds(); W->Failures = Failures + !bStarted; W->bDay = bDayRoutes || bLeapRun || bHighRun; W->bHigh = bHighRun; W->bStills = bHighRun && FParse::Param(FCommandLine::Get(), TEXT("ChuckHighStills")); W->bSewer = bSewerRun; W->bLeap = bLeapRun;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
@@ -1618,6 +1618,93 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (Feet < St.P.Z - 60.f) W->StepAt = Now - 100.0;   // (fell)
             bNext = W->Sub == 1 && bGround && PastP > -.2f && FMath::Abs(Feet - static_cast<float>(St.P.Z)) < 30.f;
         }
+        else if (St.Move == 7)
+        {
+            // (2026-12-19) a chained wall run with two kicks (the trains' corridor): along the line through Edge toward P, run
+            // held, jump at Edge; on the first wall, kick across once he is Top along; on the next wall, kick again .45 s
+            // after he has caught it; down beyond P
+            const FVector Dir = (St.P - St.Edge).GetSafeNormal2D();
+            const float Along = static_cast<float>(FVector::DotProduct(L - St.Edge, Dir));
+            const FVector Off = FVector::VectorPlaneProject(L - St.Edge - Dir * Along, FVector::UpVector);
+            const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround();
+            Chuck->SetRunHeld(true);
+            if (W->Sub == 0)
+            {
+                Chuck->SetTestHoldWorld(Dir - Off / 60.f);
+                if (bGround && Along > -16.f) { Chuck->JumpPressed(); W->Sub = 1; W->Kicks = 0; W->ChainsAt = Chuck->GetWallChains(); W->KickAt = -1.0; }
+            }
+            else
+            {
+                Chuck->SetTestHoldWorld(Dir);
+                const bool bWall = Chuck->IsWallSideRunning();
+                if (W->Kicks == 0 && bWall && Along > St.Top) { Chuck->JumpPressed(); W->Kicks = 1; W->ChainsAt = Chuck->GetWallChains(); W->KickAt = -1.0; }
+                else if (W->Kicks == 1 && bWall && Chuck->GetWallChains() > W->ChainsAt)
+                {
+                    if (W->KickAt < 0.0) W->KickAt = Now;
+                    if (Now - W->KickAt > .45) { Chuck->JumpPressed(); W->Kicks = 2; }
+                }
+            }
+            if (Chuck->GetFallDeaths() > W->Deaths0) { W->StepAt = Now - 100.0; }
+            static int32 Tick7 = 0;
+            if (++Tick7 % 6 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE_CHAIN sub=%d kicks=%d along=%.0f x=%.0f z=%.0f gait=%s chains=%d"), W->Sub, W->Kicks, Along, L.X - City::DayAt.X, Feet, Chuck->GetGaitName(), Chuck->GetWallChains() - W->Chains0);
+            bNext = W->Sub > 0 && bGround && FVector::DotProduct(L - St.P, Dir) > -60.f && FMath::Abs(Feet - static_cast<float>(St.P.Z)) < 30.f;
+        }
+        else if (St.Move == 8)
+        {
+            // (2026-12-19) a brachiation swing (the fallen catenary): up to the first grip from Edge; on each grip, a short gap
+            // leapt at once, a wide one (over SwingEasyLeap) pumped as a player does (the stick back until he has swung back,
+            // forward a moment after he turns, the jump on the way forward); at the last grip, the stick let go and Jump, to
+            // step down onto what is under it ahead; then on to P
+            const FVector Dir = (St.P - St.Edge).GetSafeNormal2D();
+            const float Along = static_cast<float>(FVector::DotProduct(L - St.Edge, Dir));
+            const FVector Off = FVector::VectorPlaneProject(L - St.Edge - Dir * Along, FVector::UpVector);
+            const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround();
+            Chuck->SetRunHeld(false);
+            const TArray<FChuckSwingGrip>& Grips = GetChuckSwingGrips();
+            const int32 G = Chuck->GetSwingGrip();
+            if (W->Sub == 0)
+            {
+                Chuck->SetTestHoldWorld(Dir - Off / 40.f);
+                if (bGround && Along > -10.f) { Chuck->JumpPressed(); W->Sub = 1; W->PkGrip = -1; W->LastJump = Now; }
+            }
+            else if (Chuck->IsSwinging() && Grips.IsValidIndex(G))
+            {
+                if (G != W->PkGrip) { W->PkGrip = G; W->KickAt = Now; W->bSawBack = false; W->FwdSeen = -1.0; }
+                // the next grip ahead along the line (none: the last)
+                float Next = 1e9f;
+                for (const FChuckSwingGrip& O : Grips)
+                {
+                    const FVector D = O.Grip - Grips[G].Grip;
+                    const float A = static_cast<float>(FVector::DotProduct(D, Dir));
+                    if (A > 30.f && A < 320.f && FVector::VectorPlaneProject(D - Dir * A, FVector::UpVector).Size() < 60.f && FMath::Abs(D.Z) < 80.f) Next = FMath::Min(Next, static_cast<float>(D.Size()));
+                }
+                const float Rate = Chuck->GetSwingRate();
+                if (Next > 1e8f)
+                {
+                    Chuck->SetTestHoldWorld(FVector::ZeroVector);
+                    if (Now - W->KickAt > .6 && Rate > .2f) { Chuck->JumpPressed(); W->Sub = 3; W->LastJump = Now; }   // (on the forward swing)
+                }
+                else if (Next <= AChuckCharacter::SwingEasyLeap)
+                {
+                    Chuck->SetTestHoldWorld(Dir);
+                    if (Now - W->KickAt > .55) { Chuck->JumpPressed(); W->LastJump = Now; W->KickAt = Now + 100.0; }
+                }
+                else if (Now - W->KickAt > .3)
+                {
+                    if (Rate < -.3f) W->bSawBack = true;
+                    if (W->bSawBack && Rate > 0.f && W->FwdSeen < 0.0) W->FwdSeen = Now;
+                    Chuck->SetTestHoldWorld(W->FwdSeen >= 0.0 && Now - W->FwdSeen >= .12 ? Dir : -Dir);
+                    if (W->FwdSeen >= 0.0 && Now - W->FwdSeen >= .22 && Rate > .3f) { Chuck->JumpPressed(); W->LastJump = Now; W->KickAt = Now + 100.0; }   // (the stick forward a moment first)
+                }
+                else Chuck->SetTestHoldWorld(FVector::ZeroVector);
+            }
+            else if (W->Sub == 3 && bGround) Chuck->SetTestHoldWorld((St.P - L).GetSafeNormal2D());
+            else if (W->Sub == 1 && bGround && Now - W->LastJump > 1.0) W->Sub = 0;   // (missed the first grip: again)
+            if (Chuck->GetFallDeaths() > W->Deaths0) { W->StepAt = Now - 100.0; }
+            static int32 Tick8 = 0;
+            if (++Tick8 % 10 == 0) UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE_SWING sub=%d grip=%d along=%.0f z=%.0f gait=%s rate=%.2f catches=%d"), W->Sub, G, Along, Feet, Chuck->GetGaitName(), Chuck->GetSwingRate(), Chuck->GetSwingCatches());
+            bNext = W->Sub == 3 && bGround && FVector::Dist2D(L, St.P) < 40.f && FMath::Abs(Feet - static_cast<float>(St.P.Z)) < 30.f;
+        }
         else if (St.Move != 0)
         {
             // (2026-12-12) a running leap, or a side wall run and a kick across (the building site's party walls): on the line
@@ -1674,7 +1761,7 @@ void ReviewCityEscapes(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             return;
         }
         if (W->bHigh && T < 100.0 && Chuck->GetFallDeaths() > W->Deaths0) { W->StepAt = Now - 200.0; return; }   // (fell: fail now)
-        if (T < (St.Move == 5 ? 75.0 : St.Move == 3 ? 40.0 : St.LadderOut.IsNearlyZero() ? 14.0 : 14.0 + FMath::Max(0.0, (St.Top - St.P.Z) / 60.0))) return;   // (long ladders: the crane's mast)
+        if (T < (St.Move == 5 ? 75.0 : St.Move == 3 || St.Move == 8 ? 40.0 : St.LadderOut.IsNearlyZero() ? 14.0 : 14.0 + FMath::Max(0.0, (St.Top - St.P.Z) / 60.0))) return;   // (long ladders: the crane's mast)
         Chuck->SetTestHoldWorld(FVector::ZeroVector); ++W->Failures;
         UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_ESCAPE route=%d reached=0 stuck_step=%d of=%d want=%s at=%s gait=%s"), W->Todo[W->Route], W->Step, Way.Num(), *St.P.ToCompactString(), *L.ToCompactString(), Chuck->GetGaitName());
         if (W->Shots < 6) { ++W->Shots; FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("CityRoofs/EscapeStuck%d.png"), W->Todo[W->Route]), true, false); }
