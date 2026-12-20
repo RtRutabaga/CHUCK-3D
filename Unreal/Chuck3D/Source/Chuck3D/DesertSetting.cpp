@@ -39,7 +39,7 @@ namespace
     constexpr int32 ChunksX = 19;   // (slice 3: out to E1's east rim; 12-17: E2's; 12-19: E3's)
     constexpr int32 ChunksY = 10;
     // the late sun: low in the west-south-west, its light travelling east-north-east
-    const FRotator SunRot(-16.f, 22.5f, 0.f);
+    const FRotator SunRot(-20.f, 22.5f, 0.f);   // (12-20: a little higher, so the open sand catches it and glows)
     constexpr float CapsuleHalf = 34.65f;
 }
 
@@ -413,7 +413,7 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
     };
     const bool bBack = M.R > 2150.f;   // (the mesas behind the faces: seen only far off and over the faces' tops, so coarser)
     // (2026-12-18, the look pass: "better looking cliffs") the faces finer, so their fins, gullies and beds read close to
-    const int32 Segs = bBack ? 28 : 60;
+    const int32 Segs = bBack ? 40 : 60;   // (12-20: 28 -> 40, the back mesas' bays and fins)
     const int32 Rows = bBack ? 14 : 36;
     // (slice 3) where the Astral tear runs in under a butte its foot goes on down into the deep
     bool bOverTear = false;
@@ -423,11 +423,16 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
     const FQuat Q(FVector::UpVector, FMath::DegreesToRadians(M.Yaw));
     for (int32 J = 0; J <= Rows; ++J) for (int32 I = 0; I <= Segs; ++I)
     {
-        const float A = UE_TWO_PI * (I % Segs) / Segs, Z = FMath::Lerp(Base, Top, float(J) / Rows), U = FMath::Max(Z, 0.f) / Top;
-        const float Ca = FMath::Cos(A), Sa = FMath::Sin(A);
+        const float A = UE_TWO_PI * (I % Segs) / Segs, Ca = FMath::Cos(A), Sa = FMath::Sin(A);
+        // (2026-12-20, "even more stunning") the rim no longer level all round: the caprock broken back here and there, so the tops
+        // read as eroded plateaus and not stacked drums (front faces only; the back mesas stand behind and over them)
+        const float Dip = M.Form == 2 ? 0.f : (bBack ? .7f : 1.f) * .06f * FMath::Pow(Desert::Noise(Ca * 2.2f + M.Seed * 1.9f, Sa * 2.2f + 4.f), 2.f) + .025f * Desert::Noise(A * 5.f + M.Seed, 9.f);
+        const float Zl = FMath::Lerp(Base, Top, float(J) / Rows), Z = Zl + ((M.Form == 2 ? 0.f : (bBack ? .7f : 1.f) * .085f) - Dip) * Top * FMath::SmoothStep(.7f, 1.f, FMath::Max(Zl, 0.f) / Top)   /* (the notches never below the old rim: the sightline audit) */, U = FMath::Max(Z, 0.f) / Top;
         float Rad = 1.f + .1f * (Desert::Fbm(Ca * 1.4f + M.Seed, Sa * 1.4f + M.Seed * .3f) - .5f) * 2.f;      // the outline's lobes
+        Rad += (bBack ? .05f : .07f) * (Desert::Fbm(Ca * 3.1f + M.Seed * 2.f, Sa * 3.1f + 1.f) - .5f) * 2.f;      // (12-20) and smaller bays and spurs, less round
         Rad -= .055f * FMath::Pow(FMath::Abs(FMath::Sin(A * 7.f + M.Seed + 2.f * Desert::Noise(A * 2.f, Z / 900.f))), 8.f);   // gullies down the faces
-        Rad += .035f * (Desert::Noise(A * 9.f + M.Seed, Z / 260.f) - .5f) * 2.f - Inset(U);
+        Rad += .035f * (Desert::Noise(A * 9.f + M.Seed, Z / 260.f) - .5f) * 2.f - Inset(U) * (FMath::Lerp(.35f, 1.55f, Desert::Noise(Ca * 1.8f + M.Seed * 3.f, Sa * 1.8f + U * 2.5f)));   // (12-20: the steps deep on one side, faint on another)
+        if (bBack) { const float Fin = 1.f - FMath::Abs(FMath::Sin(A * 7.f + M.Seed * 3.f + 1.3f * Desert::Noise(A * 2.f + M.Seed, Z / 1400.f))); Rad += .035f * (FMath::Pow(Fin, 3.f) - .25f); }   // (12-20) coarse buttresses on the back mesas too
         if (!bBack)   // (2026-12-18) fins standing out between narrow, deep-cut gullies, wandering a little as they go up; finer fluting on them
         {
             const float Fin = 1.f - FMath::Abs(FMath::Sin(A * 11.f + M.Seed * 3.f + 1.3f * Desert::Noise(A * 2.f + M.Seed, Z / 1100.f)));
@@ -573,12 +578,12 @@ void ADesertSetting::BuildLight()
     auto* Sun = NewObject<UDirectionalLightComponent>(this); Sun->SetMobility(EComponentMobility::Movable); Sun->SetAtmosphereSunLight(false); Sun->SetForwardShadingPriority(1);
     // (2026-12-18, the look pass) a stronger, warmer low sun against a cooler, weaker sky: deeper shadows, the faces glowing;
     // shadows further out, contact shadows for the fins and the ripples' small relief
-    Sun->SetIntensity(7.6f); Sun->SetLightColor(FLinearColor(1.f, .66f, .4f)); Sun->DynamicShadowDistanceMovableLight = 24000; Sun->DynamicShadowCascades = 4; Sun->CascadeDistributionExponent = 3.f; Sun->SetVolumetricScatteringIntensity(1.4f);
+    Sun->SetIntensity(8.2f); Sun->SetLightColor(FLinearColor(1.f, .7f, .43f)); Sun->DynamicShadowDistanceMovableLight = 24000; Sun->DynamicShadowCascades = 4; Sun->CascadeDistributionExponent = 3.f; Sun->SetVolumetricScatteringIntensity(1.4f);
     Sun->ContactShadowLength = .03f;
     Sun->SetEnableLightShaftBloom(true); Sun->SetBloomScale(.2f); Sun->SetBloomThreshold(.7f); Sun->SetBloomTint(FColor(255, 200, 140)); Sun->bUseInsetShadowsForMovableObjects = true;
     Attach(Sun, FVector::ZeroVector, SunRot);
     auto* Sky = NewObject<USkyLightComponent>(this); Sky->SetMobility(EComponentMobility::Movable); Sky->bRealTimeCapture = false; Sky->SourceType = ESkyLightSourceType::SLS_CapturedScene; Sky->SkyDistanceThreshold = 150000.f;
-    Sky->SetIntensity(1.15f); Sky->SetLightColor(FLinearColor(.66f, .8f, 1.f)); Sky->bLowerHemisphereIsBlack = true; Sky->SetLowerHemisphereColor(FLinearColor(.16f, .1f, .06f)); Attach(Sky); SkyFill = Sky;
+    Sky->SetIntensity(.95f); Sky->SetLightColor(FLinearColor(.74f, .82f, 1.f));   /* (12-20: the shade less lilac) */ Sky->bLowerHemisphereIsBlack = true; Sky->SetLowerHemisphereColor(FLinearColor(.16f, .1f, .06f)); Attach(Sky); SkyFill = Sky;
     auto* Fog = NewObject<UExponentialHeightFogComponent>(this);
     Fog->SetFogDensity(.0045f); Fog->SetFogHeightFalloff(.06f); Fog->SetFogMaxOpacity(.78f); Fog->SetStartDistance(2500.f); Fog->FogCutoffDistance = 3000000.f;
     Fog->SetFogInscatteringColor(FLinearColor(.42f, .36f, .3f)); Fog->SetDirectionalInscatteringExponent(6.f); Fog->SetDirectionalInscatteringStartDistance(4000.f); Fog->SetDirectionalInscatteringColor(FLinearColor(.9f, .56f, .28f));
@@ -587,8 +592,8 @@ void ADesertSetting::BuildLight()
     Look = NewObject<UPostProcessComponent>(this); Look->bUnbound = true; Look->bEnabled = false; Look->Priority = 60.f; FPostProcessSettings& P = Look->Settings;
     P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Histogram; P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = .9f; P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 1.7f; P.bOverride_AutoExposureBias = true; P.AutoExposureBias = 0.f;
     P.bOverride_BloomIntensity = true; P.BloomIntensity = .8f; P.bOverride_BloomThreshold = true; P.BloomThreshold = 1.1f; P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .36f;
-    P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(1, 1, 1, 1.1f); P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1, 1, 1, 1.1f);
-    P.bOverride_ColorGainShadows = true; P.ColorGainShadows = FVector4(.9f, .96f, 1.12f, 1.f); P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.05f, 1.f, .93f, 1.f);
+    P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(1, 1, 1, 1.16f); P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1, 1, 1, 1.1f);
+    P.bOverride_ColorGainShadows = true; P.ColorGainShadows = FVector4(.94f, .97f, 1.06f, 1.f); P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.05f, 1.f, .93f, 1.f);
     P.bOverride_AmbientOcclusionIntensity = true; P.AmbientOcclusionIntensity = .65f;
     Attach(Look); Look->SetVisibility(true);
     // the wind over the sand: (2026-12-18) a recorded open-desert wind (Freesound CC0, Tools/build_desert_sfx.py), rising and falling

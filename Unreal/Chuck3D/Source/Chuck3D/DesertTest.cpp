@@ -96,6 +96,8 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (W->Phase == 1)   // the audit
         {
             if (T < 1.) return;
+            static const bool bLooks = FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertLooks"));   // (2026-12-20) stills only, for look passes: no audit, no walks
+            if (bLooks) { Next(3); return; }
             const double T0 = FPlatformTime::Seconds(); W->Sight = AuditSightlines(World, Chuck);
             W->Failures += W->Sight.Seen > 0 || W->Sight.Samples < 1500;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SIGHT samples=%d lines=%d seen=%d seconds=%.1f"), W->Sight.Samples, W->Sight.Lines, W->Sight.Seen, FPlatformTime::Seconds() - T0);

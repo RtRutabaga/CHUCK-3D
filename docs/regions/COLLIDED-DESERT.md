@@ -315,6 +315,10 @@ wind on the sand, realistic sand going down the dunes, free resources welcome.
 - Test: `DesertTest.cpp` logs `sand_fx` (steps, prints, landings, slide sprays, drift) and the still `15_SandWalk`; Verify's
   desert step needs it.
 
+**Look pass 2 (2026-12-20):** warmer ochre sand with iron-red drifts and lee/windward tone; a higher, warmer sun and a less
+blue shade; notched rims (never below the old rim), steps varying round each butte, bays and spurs, buttressed back mesas,
+rain-cut runnels in the rock.
+
 Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug
 teleports.

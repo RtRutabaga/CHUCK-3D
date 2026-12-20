@@ -2,6 +2,25 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 20 (evening) — the desert's sand and cliffs, a further look pass (Claude)
+
+- **Asked:** make the desert, in particular the sand and cliffs, look even more stunning and immersive.
+- **Source:** on b6b55665. **Contract:** no rig, scale, clip or control change.
+- **Done:**
+  - Sand (`Tools/create_desert_assets.py` M_DesertSand): the stills showed a pale lilac-grey sand; now ochre to apricot, drifts
+    of deeper iron-red sand, lee faces deeper and windward backs paler.
+  - Light (`DesertSetting.cpp`): sun 16 -> 20 degrees, 8.2 and a touch warmer; sky light .95 and less blue; shadow gain less
+    blue; saturation 1.16.
+  - Cliffs (`BuildMesa`): rims broken by notches (and raised between them, never below the old rim, for the sightline audit);
+    the steps' depth varies round each butte; smaller bays and spurs; back mesas 40 segments with coarse buttresses.
+    M_DesertRock: rain-cut runnels down steep faces (shade and normal).
+  - `DesertTest.cpp`/`Local/run-desert.ps1 looks <tag>`: `-ChuckDesertLooks` takes the stills only (about 2 minutes).
+- **Validation (editor):** `Local/desert-test-look4.log` failures=0, samples=6001 seen=0, sand_fx=1, e1/e2/e3 crossings and
+  falls pass (look3 had seen=43 over a notched rim: fixed as above). Stills `Saved/Screenshots/WindowsEditor/Desert/`;
+  before/after sheets sent. Triangles 2.34 M (was 2.28 M). Not packaged: the launcher (OverpassParkour) has the old look.
+- **Flaws:** a dune by the orc camp has a dead-straight crest and a flat shaded face; small orange blotches on a few cliff
+  faces; runnels are faint far off; the sky is a pale grey-blue near the horizon.
+
 ## December 20 — overpass parkour, the earth rumble, the axes knock him down (Claude)
 
 - **Asked:** (1) write the plan for the approved overpass parkour (required wall runs, plain existing brachiation, crumbling

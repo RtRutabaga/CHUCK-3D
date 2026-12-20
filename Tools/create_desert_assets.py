@@ -106,9 +106,14 @@ Fn F;
 SAND = NOISE + r"""
 float3 n0=normalize(Vn);float2 p=P.xy;float dist=length(P-Cam);
 float mac=F.B(p/2600.),mid=F.B(p/340.+5.),fine=F.N(p/23.);
-float3 c=lerp(float3(.6,.4,.23),float3(.7,.5,.3),mac);c*=lerp(.95,1.04,mid)*lerp(.98,1.02,fine);
+// (2026-12-20, "even more stunning") warmer and richer: the stills showed a pale, lilac-grey sand; now ochre to apricot, with
+// drifts of deeper iron-red sand in the hollows and paler, sun-bleached windward backs
+float3 c=lerp(float3(.66,.4,.19),float3(.78,.52,.27),mac);c*=lerp(.95,1.04,mid)*lerp(.98,1.02,fine);
+float iron=smoothstep(.45,.8,F.B(p/1100.+9.))*.55;c=lerp(c,c*float3(.92,.72,.58),iron);
 float steep=saturate((1.-n0.z)/.22);           // 0 on the flat and the windward backs, 1 on a slipface
 float2 w=normalize(float2(.97,-.24));float2 wa=float2(-w.y,w.x);   // the wind, and along the crests
+float lee=dot(n0.xy,w);                          // + the lee (downwind) faces, - the windward backs
+c*=lerp(1.,lerp(1.05,.9,saturate(lee*4.+.5)),saturate(length(n0.xy)*6.));c=lerp(c,c*float3(1.04,.96,.9),saturate(lee*5.));
 float2 q=float2(dot(p,wa),dot(p,w));
 float2 warp=float2(F.N(p/700.),F.N(p/700.+3.7))*90.+float2(F.N(p/160.+1.),F.N(p/160.+8.))*14.;
 float2 u1=(q+warp)/330.,u2=(float2(q.x*.94+q.y*.34,q.y*.94-q.x*.34)+warp*1.6)/560.+float2(.37,.61);
@@ -180,6 +185,12 @@ if(VA>.5)
     float vr=dot(Texture2DSample(VD,VDSampler,float2(dot(P.xy,tg)/700.,zz/2600.)).rgb,float3(.3,.55,.15));
     float v=F.N(float2(dot(P.xy,tg)/55.,zz/700.))*.6+F.N(float2(dot(P.xy,tg)/14.,zz/240.))*.25+(.35-vr)*.6;
     c*=lerp(1.,.45,smoothstep(.5,.78,v)*smoothstep(.55,.9,up)*(1.-smoothstep(.0,.25,fb)));
+    // (2026-12-20) runnels: rain-cut grooves down the steep faces, a few metres apart, wandering; shadowed in their hollows and
+    // bending the light across the face, so even the far, coarse mesas read as worn stone rather than smooth loaves
+    float ru=dot(P.xy,tg)/(65.+40.*F.N(P.xy/3000.));float rw=ru+1.6*F.N(float2(ru*.2,zz/900.));
+    float run=pow(abs(sin(rw*3.1416)),3.)*smoothstep(.55,.9,up)*(.55+.45*F.N(float2(ru*.3,zz/400.)));
+    c*=lerp(1.,.74,run*(1.-smoothstep(.0,.15,fb)*.5));
+    g+=float3(tg*cos(rw*3.1416)*sign(sin(rw*3.1416))*run*.55,0);
     // pale sand-blasted lower faces, and sand lying on what is flat enough to hold it
     float lie=smoothstep(.62,.86,n0.z+(F.N(P.xy/60.)-.5)*.25);
     c=lerp(c,float3(.62,.42,.24)*lerp(.95,1.05,F.N(P.xy/30.)),lie);g*=1.-lie*.8;rough=lerp(.86,.92,lie);
