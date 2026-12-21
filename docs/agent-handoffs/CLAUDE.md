@@ -17,7 +17,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   - `DesertTest.cpp`/`Local/run-desert.ps1 looks <tag>`: `-ChuckDesertLooks` takes the stills only (about 2 minutes).
 - **Validation (editor):** `Local/desert-test-look4.log` failures=0, samples=6001 seen=0, sand_fx=1, e1/e2/e3 crossings and
   falls pass (look3 had seen=43 over a notched rim: fixed as above). Stills `Saved/Screenshots/WindowsEditor/Desert/`;
-  before/after sheets sent. Triangles 2.34 M (was 2.28 M). Not packaged: the launcher (OverpassParkour) has the old look.
+  before/after sheets sent. Triangles 2.34 M (was 2.28 M). Package verified (72 steps, feyLife on its retry, a known flake; `Local/verify-package-20261220-133005.log`) and promoted as
+  **DesertLook2** (receipt 2357afb), CalamityOasis pruned, OverpassParkour kept, candidate removed; the launcher runs it.
 - **Flaws:** a dune by the orc camp has a dead-straight crest and a flat shaded face; small orange blotches on a few cliff
   faces; runnels are faint far off; the sky is a pale grey-blue near the horizon.
 
