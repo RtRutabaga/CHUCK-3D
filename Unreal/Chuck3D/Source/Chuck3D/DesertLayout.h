@@ -220,7 +220,17 @@ namespace Desert
         const float Field = FMath::Lerp(.18f, 1.f, FMath::SmoothStep(.05f, .75f, Edge)) * (1.f - .8f * FMath::Clamp((In - 1500.f) / 2000.f, 0.f, 1.f) * FMath::SmoothStep(.45f, .9f, Hub));
         // (2026-12-16: summed, their slipfaces stacked to 54 deg) the small dunes and the big ones meet rather than stack, and they ride half a
         // draa's swell: the steepest sand anywhere in the opening area is about 40 deg (Python port of this function, 300 cm grid)
-        float Z = FMath::Max(DuneTrain(X, Y, 5600.f, 780.f, 0.f) * Field, DuneTrain(X, Y, 2300.f, 160.f, 4.3f) * (.5f + .5f * Field)) + .5f * DuneTrain(X * .8f + 900.f, Y, 11000.f, 1300.f, 9.1f, true) * Field * FMath::Clamp(1.f - In / 6000.f, 0.f, 1.f);
+        // Bow successive brinks across the wind. Fade the displacement out at the arrival slide,
+        // the cove and the eastern slot. Smaller dunes curl past the ends of the larger ones.
+        const float Across = X * .24f + Y * .97f;
+        const float Bend = Field * (1.f - FMath::SmoothStep(9500.f, 15000.f, X))
+            * FMath::SmoothStep(-13500.f, -10500.f, X)
+            * FMath::SmoothStep(3600.f, 6000.f, float(FVector2D(X + 6400.f, Y - 2600.f).Size()));
+        const float Bow = Bend * (310.f * FMath::Sin(Across / 1700.f + X / 4300.f)
+            + 95.f * FMath::Sin(Across / 710.f));
+        const float High = DuneTrain(X + Bow, Y, 5600.f, 780.f, 0.f) * Field;
+        const float Low = DuneTrain(X - .6f * Bow, Y, 2300.f, 160.f, 4.3f) * (.5f + .5f * Field);
+        float Z = FMath::Max(High, Low) + .5f * DuneTrain(X * .8f + 900.f, Y, 11000.f, 1300.f, 9.1f, true) * Field * FMath::Clamp(1.f - In / 6000.f, 0.f, 1.f);
         // the arrival dune: a big barchan on the hub's west side, its slipface toward the hub (he comes down it when he arrives).
         // (2026-12-16: the first one's face reached 50 deg where its height fell off toward the horns) the brink's height falls
         // toward the horns, the back rises to it, and the face falls from it at the repose slope measured along the steepest way

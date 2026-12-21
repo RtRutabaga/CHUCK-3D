@@ -452,8 +452,26 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
             if (Z < 0.f) Rad *= 1.f + Flare;
             if (M.Form == 1) { const float Bench = .52f + .14f * Desert::Noise(M.Seed, 5.f); Rad *= FMath::Lerp(1.f, .6f + .1f * FMath::Sin(A * 2.f + M.Seed), FMath::SmoothStep(Bench, Bench + .03f, U)); }
         }
-        const FVector L(Ca * M.R * Rad, Sa * M.R * M.Squash * Rad, Z);
-        P[J * (Segs + 1) + I] = FVector(M.C.X, M.C.Y, 0.f) + Q.RotateVector(FVector(L.X, L.Y, 0.f)) + FVector(0, 0, Z);
+        // Leave the original wall behind the fractures, so the slots between fins
+        // cannot open a new view through to the collided worlds.
+        float Crown = 0.f;
+        if (M.Form != 2 && M.R > 650.f)
+        {
+            const float Joint = A * (3 + Index % 4) + M.Seed + .85f * FMath::Sin(A * 2.f + M.Seed) + .55f * U;
+            const float Spine = FMath::SmoothStep(-.95f, .45f, FMath::Cos(Joint));
+            const float Exposure = Desert::Noise(Ca * 1.6f + M.Seed, Sa * 1.6f + 7.f);
+            const float Strength = FMath::SmoothStep(.08f, .34f, U) * (.38f + .62f * Exposure);
+            // The harder bed projects abruptly above a recessed face, then wears back gradually.
+            const float Bed = U - (.32f + .33f * Desert::Noise(M.Seed, 17.f) + .045f * Ca);
+            const float Shelf = FMath::SmoothStep(-.045f, .015f, Bed) * (1.f - FMath::SmoothStep(.04f, .25f, Bed));
+            const float Lip = FMath::SmoothStep(.83f, .91f, U) * (1.f - .35f * FMath::SmoothStep(.94f, 1.f, U));
+            Rad += Strength * (.15f * Spine + (.045f + .12f * Spine) * Shelf + .085f * Lip);
+            // On tall, narrow buttes limit relief by the width of the crown.
+            Crown = FMath::Min(Top * .11f, M.R * .17f) * Exposure
+                * (.45f + .55f * Spine) * FMath::SmoothStep(.72f, 1.f, U);
+        }
+        const FVector L(Ca * M.R * Rad, Sa * M.R * M.Squash * Rad, Z + Crown);
+        P[J * (Segs + 1) + I] = FVector(M.C.X, M.C.Y, 0.f) + Q.RotateVector(L);
     }
     const FColor Tint(uint8(200 + 55 * R.FRand()), uint8(200 + 55 * R.FRand()), uint8(200 + 55 * R.FRand()), 255);
     for (int32 J = 0; J <= Rows; ++J) for (int32 I = 0; I <= Segs; ++I)
@@ -470,23 +488,44 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
         const FVector Out = (S.V[A] - FVector(M.C.X, M.C.Y, S.V[A].Z)).GetSafeNormal();
         S.TriFacing(A, B, C, Out); S.TriFacing(A, C, D, Out);
     }
-    // (2026-12-18) boulders fallen from the faces, lying round the foot outside the walkable ground (never in his way)
+    // Rockfall can spread into the outer eight metres of the broad basins.
+    // Keep the connecting passages, eastern crossings and their approaches clear.
     if (!bBack && M.Form != 2 && M.R > 500.f && Base > -1000.f)
     {
-        const int32 Count = FMath::Clamp(int32(M.R / 140.f), 3, 16);
+        // Sample exposed apron edges. A large tilted slab sheds smaller fragments downhill.
+        const int32 Count = FMath::Clamp(int32(M.R / 120.f), 5, 18);
         for (int32 K = 0; K < Count; ++K)
         {
-            const float A = R.FRandRange(0.f, UE_TWO_PI), Rr = M.R * R.FRandRange(1.14f, 1.36f), Size = R.FRandRange(35.f, 120.f) * FMath::Clamp(M.R / 1400.f, .6f, 1.4f);
-            const FVector2D Loc = FVector2D(M.C.X, M.C.Y) + FVector2D(Q.RotateVector(FVector(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr * M.Squash, 0.f)));
-            if (FMath::Max(Desert::Walk(Loc.X, Loc.Y), Desert::EastWalk(Loc.X, Loc.Y)) > -250.f - Size) continue;
-            const FVector2D Prof[] = {{0.f, Size * .82f}, {Size * .5f, Size * .74f}, {Size * .9f, Size * .42f}, {Size * 1.f, Size * .12f}, {Size * .8f, -Size * .15f}, {Size * .3f, -Size * .3f}};
-            const float Seg = float(R.RandRange(6, 8));
-            const FVector At(Loc.X, Loc.Y, Desert::SandZ(Loc.X, Loc.Y) - Size * .28f);
-            const int32 B0 = S.V.Num();
-            S.Lathe(At, Prof, int32(Seg), Tint, R.FRandRange(.6f, .95f));
-            const FQuat Turn(FRotator(R.FRandRange(-14.f, 14.f), R.FRandRange(0.f, 360.f), R.FRandRange(-14.f, 14.f)));
-            for (int32 Vi = B0; Vi < S.V.Num(); ++Vi) { S.V[Vi] = At + Turn.RotateVector(S.V[Vi] - At); S.N[Vi] = Turn.RotateVector(S.N[Vi]); }
-            ++Boulders;
+            const float A = UE_TWO_PI * (K + R.FRand()) / Count;
+            const FVector2D Arm(Q.RotateVector(FVector(FMath::Cos(A), FMath::Sin(A) * M.Squash, 0.f)));
+            const FVector2D Out = Arm.GetSafeNormal(), Side(-Out.Y, Out.X);
+            const float Radius = R.FRandRange(.1f, .22f) * M.R;
+            const FVector2D Foot = M.C + Arm * (1.14f * M.R) + Out * (.6f * Radius);
+            if (Desert::RockOut(Foot.X, Foot.Y) < -.4f * Radius) continue;
+            for (int32 Chip = 0; Chip < 5; ++Chip)
+            {
+                const float Size = Chip ? Radius * R.FRandRange(.13f, .48f) : Radius;
+                const FVector2D Loc = Chip ? Foot + Radius * (Out * R.FRandRange(.2f, 1.8f) + Side * R.FRandRange(-1.3f, 1.3f)) : Foot;
+                const float Reach = 1.25f * Size;
+                if (Desert::EastWalk(Loc.X, Loc.Y) > -80.f - Reach) continue;
+                const float Depth = Desert::Walk(Loc.X, Loc.Y);
+                if (Depth > -80.f - Reach)
+                {
+                    if (Depth + Reach > 800.f || Loc.X > 9500.f) continue;
+                    bool bPassage = false;
+                    for (const auto& Passage : Desert::Capsules())
+                        if (Desert::CapsuleIn(Passage, Loc) > -Reach) { bPassage = true; break; }
+                    if (bPassage) continue;
+                }
+                const FVector2D Prof[] = {{0, Size * .72f}, {Size * .74f, Size * .68f}, {Size, Size * .45f}, {Size * .92f, -Size * .52f}, {0, -Size * .64f}};
+                const FVector At(Loc.X, Loc.Y, Desert::SandZ(Loc.X, Loc.Y) - Size * .12f);
+                const int32 B0 = S.V.Num();
+                const int32 Seg = R.RandRange(5, 7);
+                S.Lathe(At, Prof, Seg, Tint, R.FRandRange(.5f, .87f));
+                const FQuat Turn(FRotator(R.FRandRange(-33.f, 33.f), R.FRandRange(0.f, 360.f), R.FRandRange(-24.f, 24.f)));
+                for (int32 Vi = B0; Vi < S.V.Num(); ++Vi) { S.V[Vi] = At + Turn.RotateVector(S.V[Vi] - At); S.N[Vi] = Turn.RotateVector(S.N[Vi]); }
+                ++Boulders;
+            }
         }
     }
     // the cap: a little domed, weathered flat
