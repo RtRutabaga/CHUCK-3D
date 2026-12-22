@@ -343,7 +343,7 @@ void ADesertSetting::Build()
         {
             FMapSurf S; for (int32 I = First; I < FMath::Min(First + Per, N); ++I) { BuildMesa(I, S); MesaCount += Desert::Mesas()[I].Form >= 0; }
             if (!S.V.Num()) return;
-            Emit(*FString::Printf(TEXT("DesertRock%03d"), First / Per), S, TEXT("M_DesertRock"), true, true);
+            Emit(*FString::Printf(TEXT("DesertRock%03d"), First / Per), S, TEXT("M_DesertWeatheredRock"), true, true);
         });
     Steps.Add([this]() { BuildFar(); });
     Steps.Add([this]() { BuildRuins(); });
@@ -386,7 +386,7 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
         S.TriFacing(A, B, C, FVector::UpVector); S.TriFacing(A, C, D, FVector::UpVector);
     }
     if (!S.T.Num()) return;
-    UProceduralMeshComponent* M = Emit(*FString::Printf(TEXT("DesertSand_%d_%d"), Cx, Cy), S, TEXT("M_DesertSand"), true, true);
+    UProceduralMeshComponent* M = Emit(*FString::Printf(TEXT("DesertSand_%d_%d"), Cx, Cy), S, TEXT("M_DesertWindSand"), true, true);
     M->ComponentTags.Add(TEXT("Sand"));
 }
 
@@ -563,7 +563,7 @@ void ADesertSetting::BuildFar()
         const int32 A = Grid[J * (Segs + 1) + I], B = Grid[J * (Segs + 1) + I + 1], C = Grid[(J + 1) * (Segs + 1) + I + 1], D = Grid[(J + 1) * (Segs + 1) + I];
         S.TriFacing(A, B, C, FVector::UpVector); S.TriFacing(A, C, D, FVector::UpVector);
     }
-    UProceduralMeshComponent* M = Emit(TEXT("DesertFar"), S, TEXT("M_DesertSand"), false, false); M->SetBoundsScale(3.f);
+    UProceduralMeshComponent* M = Emit(TEXT("DesertFar"), S, TEXT("M_DesertWindSand"), false, false); M->SetBoundsScale(3.f);
 }
 
 // ---------------------------------------------------------------- the hub's ruins (the 2D game's scattered columns and spilled blocks)
@@ -624,7 +624,7 @@ void ADesertSetting::BuildLight()
     auto* Sky = NewObject<USkyLightComponent>(this); Sky->SetMobility(EComponentMobility::Movable); Sky->bRealTimeCapture = false; Sky->SourceType = ESkyLightSourceType::SLS_CapturedScene; Sky->SkyDistanceThreshold = 150000.f;
     Sky->SetIntensity(.95f); Sky->SetLightColor(FLinearColor(.74f, .82f, 1.f));   /* (12-20: the shade less lilac) */ Sky->bLowerHemisphereIsBlack = true; Sky->SetLowerHemisphereColor(FLinearColor(.16f, .1f, .06f)); Attach(Sky); SkyFill = Sky;
     auto* Fog = NewObject<UExponentialHeightFogComponent>(this);
-    Fog->SetFogDensity(.0045f); Fog->SetFogHeightFalloff(.06f); Fog->SetFogMaxOpacity(.78f); Fog->SetStartDistance(2500.f); Fog->FogCutoffDistance = 3000000.f;
+    Fog->SetFogDensity(.008f); Fog->SetFogHeightFalloff(.11f); Fog->SetFogMaxOpacity(.72f); Fog->SetStartDistance(3200.f); Fog->FogCutoffDistance = 3000000.f;
     Fog->SetFogInscatteringColor(FLinearColor(.42f, .36f, .3f)); Fog->SetDirectionalInscatteringExponent(6.f); Fog->SetDirectionalInscatteringStartDistance(4000.f); Fog->SetDirectionalInscatteringColor(FLinearColor(.9f, .56f, .28f));
     Fog->SetVolumetricFog(true); Fog->SetVolumetricFogScatteringDistribution(.6f); Fog->SetVolumetricFogExtinctionScale(.25f); Fog->SetVolumetricFogDistance(6000.f); Fog->SetVolumetricFogAlbedo(FColor(255, 226, 190));
     Attach(Fog, FVector(0, 0, -200.f)); SandHaze = Fog;
@@ -692,10 +692,17 @@ void ADesertSetting::TickSlide(float Dt)
 
 void ADesertSetting::SetWindGust(float Gust)
 {
-    if (!WindLoop) return;
-    WindLoop->SetVolumeMultiplier(FMath::Lerp(.1f, .3f, Gust)); WindLoop->SetPitchMultiplier(FMath::Lerp(.94f, 1.04f, Gust));
+    if (WindLoop)
+    {
+        WindLoop->SetVolumeMultiplier(FMath::Lerp(.1f, .3f, Gust));
+        WindLoop->SetPitchMultiplier(FMath::Lerp(.94f, 1.04f, Gust));
+    }
     // (2026-12-19) sand carried in the air: the haze thickens a little and warms with each gust
-    if (SandHaze) { SandHaze->SetFogDensity(FMath::Lerp(.0042f, .0054f, Gust * Gust)); SandHaze->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.42f, .36f, .3f), FLinearColor(.5f, .4f, .3f), Gust * Gust)); }
+    if (SandHaze)
+    {
+        SandHaze->SetFogDensity(FMath::Lerp(.007f, .011f, Gust * Gust));
+        SandHaze->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.42f, .36f, .3f), FLinearColor(.5f, .4f, .3f), Gust * Gust));
+    }
 }
 
 // (2026-12-17, slice 3)

@@ -7,7 +7,8 @@ sand's wind ripples), worn_rock_natural_01 (the cliffs' weathered sandstone), ro
 Chult's cliff_side set (/Game/Art/ChultGorge) for its larger fractures. The sand's dust, grains, blown sheets and paw prints
 (M_DesertDust, M_DesertGrain, M_DesertDrift, M_DesertPrint) are drawn by ADesertSandFx (DesertSand.cpp).
 
-  M_DesertSand   the dunes. Wind ripples across the windward faces (crests across the wind, from the west a little north),
+  M_DesertWindSand and M_DesertWeatheredRock are the surface pass variants for dune and mesa meshes.
+  M_DesertSand   the original dunes. Wind ripples across the windward faces (crests across the wind, from the west a little north),
                  avalanche streaks down the slipfaces, heavier grains in the ripples' troughs; normals in world space.
   M_DesertRock   layered sandstone: its strata by height in the desert's own frame (so every butte's bands line up), desert varnish
                  streaking down the faces, sand lying on anything flat. Vertex alpha 0 is dressed stone (the ruins); RGB tints.
@@ -116,6 +117,11 @@ float lee=dot(n0.xy,w);                          // + the lee (downwind) faces, 
 c*=lerp(1.,lerp(1.05,.9,saturate(lee*4.+.5)),saturate(length(n0.xy)*6.));c=lerp(c,c*float3(1.04,.96,.9),saturate(lee*5.));
 float2 q=float2(dot(p,wa),dot(p,w));
 float2 warp=float2(F.N(p/700.),F.N(p/700.+3.7))*90.+float2(F.N(p/160.+1.),F.N(p/160.+8.))*14.;
+#if CHUCK_WIND_SAND
+// Wind combs shallow, curving ribbons through smoother patches of compact sand.
+float swale=F.N(float2(q.x/920.,q.y/450.)+mid*.45);
+warp.y+=55.*sin(q.x/270.+swale*2.)+65.*(swale-.5);
+#endif
 float2 u1=(q+warp)/330.,u2=(float2(q.x*.94+q.y*.34,q.y*.94-q.x*.34)+warp*1.6)/560.+float2(.37,.61);
 float3 t1=Texture2DSample(RN,RNSampler,u1).rgb,t2=Texture2DSample(RN,RNSampler,u2).rgb;
 float2 r1=t1.rg*2-1,r2=t2.rg*2-1;r1.y=-r1.y;r2.y=-r2.y;   // (DirectX normals)
@@ -123,6 +129,14 @@ float patch=smoothstep(.2,.75,F.N(p/520.+2.));             // the ripples come a
 float near=1.-smoothstep(900.,3500.,dist);
 float amp=lerp(.35,1.,patch)*near*(1.-smoothstep(.35,.85,steep));
 float2 rg=lerp(r1,r2,.42)*amp*.85;
+#if CHUCK_WIND_SAND
+float comb=smoothstep(.23,.7,swale*.62+patch*.38-.14*lee);
+amp*=(.33+.67*comb);
+// Rotate the second sample's relief back out of its texture frame.
+float2 wide=float2(.94*r2.x-.34*r2.y,.34*r2.x+.94*r2.y);
+rg=lerp(r1,wide,smoothstep(.23,.78,mid))*.88*amp;
+c*=lerp(float3(.91,.84,.78),float3(1.04,1.035,1.02),smoothstep(.18,.76,swale));
+#endif
 float3 g=float3(wa*rg.x+w*rg.y,0);
 float d1=dot(Texture2DSample(RD,RDSampler,u1).rgb,float3(.3,.55,.15));
 c*=lerp(1.,lerp(.9,1.08,saturate((d1-.35)*2.5+.5)),amp*.7);
@@ -141,9 +155,10 @@ return c;
 """
 
 
-def sand(m):
+def sand(m, wind=False):
     m.set_editor_property('tangent_space_normal', False)
-    c = custom(m, SAND, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m),
+    code = f'#define CHUCK_WIND_SAND {int(wind)}\n' + SAND + '\n#undef CHUCK_WIND_SAND\n'
+    c = custom(m, code, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m),
                          'RN': tobj(m, f'{TEXDIR}/T_aerial_beach_01_nor_dx', ST.SAMPLERTYPE_NORMAL), 'RD': tobj(m, f'{TEXDIR}/T_aerial_beach_01_diff')},
                extra=[('Rough', F1), ('WN', F3)])
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .35), P.MP_SPECULAR)
@@ -170,13 +185,21 @@ if(VA>.5)
 {
     // strata: by height in the desert's frame, wobbling a little across the land
     float zz=P.z+70.*(F.N(P.xy/1700.)-.5)+22.*(F.N(P.xy/260.)-.5);
+#if CHUCK_WEATHERED_ROCK
+    // Long tilted beds shared by neighbouring faces, with finer undulation in soft layers.
+    zz+=180.*(F.N(P.xy/3100.+4.)-.5)+42.*sin(P.x/520.+P.y/830.+P.z/700.);
+#endif
     // formations ~9 m thick, each its own sandstone, a neighbour's colour bleeding across its contacts; within each, beds of uneven
     // thickness that only shift its tone, a dark recessed parting under each
     float zu=zz/880.;float unit=floor(zu);float hb=F.H(float2(unit,3.7)),hn=F.H(float2(unit+1.,3.7));
     float3 P0=float3(.6,.34,.19),P1=float3(.52,.27,.15),P2=float3(.72,.53,.35),P3=float3(.45,.24,.14);
     float3 pal=hb<.32?P0:hb<.55?P1:hb<.78?P2:P3;float3 nxt=hn<.32?P0:hn<.55?P1:hn<.78?P2:P3;
     pal=lerp(pal,nxt,smoothstep(.72,1.,frac(zu))*.5);
-    float bz2=zz/150.+.8*F.N(float2(zz/600.,P.x/2000.));float band=floor(bz2);float fb=frac(bz2);
+    float bz2=zz/150.+.8*F.N(float2(zz/600.,P.x/2000.));
+#if CHUCK_WEATHERED_ROCK
+    bz2+=.62*F.N(float2(zz/260.,(P.x+P.y)/1350.));
+#endif
+    float band=floor(bz2);float fb=frac(bz2);
     pal*=lerp(.88,1.08,F.H(float2(band,9.1)))*lerp(1.,.72,smoothstep(.88,1.,fb));
     pal*=lerp(.94,1.05,F.N(float2(zz/13.,P.x/900.)));
     c=pal*lerp(.5,1.3,saturate((l-.2)/.42));
@@ -192,7 +215,18 @@ if(VA>.5)
     c*=lerp(1.,.74,run*(1.-smoothstep(.0,.15,fb)*.5));
     g+=float3(tg*cos(rw*3.1416)*sign(sin(rw*3.1416))*run*.55,0);
     // pale sand-blasted lower faces, and sand lying on what is flat enough to hold it
+#if CHUCK_WEATHERED_ROCK
+    // Patchy mineral seams and weathering that follows the exposed bedding.
+    float wear=F.N(P.xy/480.+zz/760.);
+    float chalk=smoothstep(.56,.82,wear)*(1.-smoothstep(.018,.075,abs(fb-.8)));
+    c=lerp(c,float3(.82,.63,.43),.32*chalk);
+    float cavity=smoothstep(.52,.79,up)*smoothstep(.34,.76,wear)*(1.-smoothstep(.14,.38,fb));
+    c*=1.-.29*cavity;
+    g.z+=.32*cavity;
+    float lie=smoothstep(.64,.98,n0.z+(F.N(P.xy/60.)-.5)*.22)*(.34+.56*wear);
+#else
     float lie=smoothstep(.62,.86,n0.z+(F.N(P.xy/60.)-.5)*.25);
+#endif
     c=lerp(c,float3(.62,.42,.24)*lerp(.95,1.05,F.N(P.xy/30.)),lie);g*=1.-lie*.8;rough=lerp(.86,.92,lie);
     c*=VC.rgb;
 }
@@ -208,10 +242,11 @@ return c;
 """
 
 
-def rock(m):
+def rock(m, weathered=False):
     m.set_editor_property('tangent_space_normal', False)
     v = vc(m)
-    c = custom(m, ROCK, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m), 'VC': v, 'VA': (v, 'A'),
+    code = f'#define CHUCK_WEATHERED_ROCK {int(weathered)}\n' + ROCK + '\n#undef CHUCK_WEATHERED_ROCK\n'
+    c = custom(m, code, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m), 'VC': v, 'VA': (v, 'A'),
                          'TD': tobj(m, f'{TEXDIR}/T_worn_rock_natural_01_diff'), 'TN': tobj(m, f'{TEXDIR}/T_worn_rock_natural_01_nor_dx', ST.SAMPLERTYPE_NORMAL),
                          'CN': tobj(m, f'{GORGE}/T_cliff_side_nor_dx_2k', ST.SAMPLERTYPE_NORMAL), 'VD': tobj(m, f'{TEXDIR}/T_rock_face_diff')},
                extra=[('Rough', F1), ('WN', F3)])
@@ -392,4 +427,6 @@ for name in ('aerial_beach_01', 'worn_rock_natural_01', 'rock_face'):
     for role in ('diff', 'nor_dx', 'rough'): photo(name, role)
 for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky), ('M_DesertPaint', paint), ('M_DesertTurf', turf), ('M_DesertWater', water),
                  ('M_DesertDust', dust), ('M_DesertGrain', grain), ('M_DesertDrift', drift), ('M_DesertPrint', footprint)): material(name, fn)
+material('M_DesertWindSand', lambda m: sand(m, wind=True))
+material('M_DesertWeatheredRock', lambda m: rock(m, weathered=True))
 unreal.log('CHUCK_DESERT_ASSETS done')

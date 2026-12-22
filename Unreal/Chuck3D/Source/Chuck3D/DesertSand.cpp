@@ -245,6 +245,16 @@ void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
     UWorld* World = GetWorld();
     const FVector W = WindDir();
     FCollisionQueryParams Query(SCENE_QUERY_STAT(DesertDrift), false);
+    // A gust front moves downwind at 6 m/s. Both kinds of airborne sand respond
+    // to the same passing front, with a slight stagger across the dune.
+    const auto Front = [&](const FVector& Position)
+    {
+        const FVector Local = DesertLocal(Position);
+        const float Along = FVector::DotProduct(Local, W);
+        const float Across = Local.Y * W.X - Local.X * W.Y;
+        const float Phase = (Along - Clock * 600.f) / 950.f + .65f * FMath::Sin(Across / 1300.f);
+        return FMath::SmoothStep(.15f, .96f, FMath::Cos(Phase));
+    };
     auto Ground = [&](const FVector& At, FHitResult& Hit) { return World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 2500.f), At - FVector(0, 0, 4000.f), ECC_Visibility, Query) && OnSand(Hit.GetComponent()); };
     // sheets of sand skimming the dunes round him, along the wind, with the gusts
     DriftCarry += Dt * (3.f + 9.f * Gust);
@@ -262,6 +272,9 @@ void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
         D.V = W * Rand.FRandRange(160.f, 300.f) * (.6f + .7f * Gust) + FVector(0, 0, Rand.FRandRange(0.f, 6.f) + 18.f * Crest);
         D.Life = Rand.FRandRange(2.2f, 4.5f); D.Size0 = Rand.FRandRange(150.f, 360.f); D.Size1 = Rand.FRandRange(14.f, 30.f) * (1.f + .6f * Crest);   // (length, height)
         D.Frame = Rand.FRand() * 100.f; D.Rate = Rand.FRandRange(.6f, 1.2f); D.Peak = Rand.FRandRange(.05f, .1f) * (1.f + 1.2f * Crest) * (.5f + Gust);
+        const float Lift = Front(D.P);
+        D.Peak *= .78f + 1.15f * Lift;
+        D.Size0 *= 1.f + .45f * Lift;
         if (bFar) { D.Size0 *= 2.4f; D.Size1 *= 1.7f; D.Life *= 1.3f; D.Peak *= .85f; }
         Drift.Add(D);
         // spindrift: torn off a crest's lip in a gust
@@ -307,6 +320,10 @@ void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
         D.V = W * Rand.FRandRange(300.f, 520.f) * (.55f + .6f * Gust) + FVector(0, 0, Rand.FRandRange(12.f, 46.f));
         D.Life = Rand.FRandRange(2.8f, 5.5f); D.Size0 = Rand.FRandRange(260.f, 520.f); D.Size1 = Rand.FRandRange(45.f, 100.f);
         D.Frame = Rand.FRand() * 100.f; D.Rate = Rand.FRandRange(.5f, 1.f); D.Peak = Rand.FRandRange(.06f, .14f) * (.35f + .9f * Gust) * (.6f + .4f * C.Drop);
+        const float Lift = Front(C.P);
+        D.Peak *= .8f + 1.25f * Lift;
+        D.V += W * (95.f * Lift);
+        D.Size1 *= 1.f + .35f * Lift;
         Plume.Add(D); ++PlumesMade;
     }
     for (int32 I = Plume.Num() - 1; I >= 0; --I)

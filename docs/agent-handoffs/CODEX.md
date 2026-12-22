@@ -2,6 +2,31 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries are in [../archive/agent-handoffs/CODEX-PROTOTYPE.md](../archive/agent-handoffs/CODEX-PROTOTYPE.md).
 
+## December 21, 2026 — Desert surface pass, pickup for Claude
+
+- User requested the next visual pass and frequent handoff updates in case of weekly limits. Base main ba936ee4.
+  Preserve the previous terrain and routes. Scope is varied sand ripples, rock weathering, atmospheric depth and wind.
+  Existing dirty Common/Materials and untracked SourceAssets predate this work. Leave those alone.
+- Checkpoint 2. Source edited in Tools/create_desert_assets.py (wind-combed ripples and variable bedding),
+  DesertSetting.cpp (material bindings, distant dust) and DesertSand.cpp (travelling gusts). Generated only two new
+  Art/Desert assets via ./Local/run-desert.ps1 assets 'M_DesertWindSand,M_DesertWeatheredRock' on UE 5.7.4.
+  Both CHUCK_DESERT_MATERIAL lines and done in Local/desert-surface-assets.log. Original materials preserved.
+  Before images in Local/desert-surface-before. Next build, check shaders and review stills, then run full test.
+  Launcher remains DesertErosion. Before resuming check git status, running Unreal processes
+  and the latest Local/desert-surface* logs. Never start a second Unreal job. Use Local/run-desert.ps1 for editor checks.
+  Compare 03_Arrived, 20_HubNorth, 23_DuneTop, 26_SlotInside, 40_Camp and 43_Oasis in
+  Unreal/Chuck3D/Saved/Screenshots/WindowsEditor/Desert. Record actual results here at each stage.
+- Checkpoint 3. Editor build succeeded. Stills-only surface1 loaded without missing assets or shader errors.
+  Compared shots 03, 20, 23, 26, 27, 40, 43 and 49. Raised minimum ripple strength and softened pale seams in
+  generator after review. Both regenerated (Local/desert-surface-assets2.log). Git LFS 3.7.1 tracks both, combined
+  49,468 bytes on GitHub LFS before deduplication. Remote quota unknown.
+- Checkpoint 4. ./Local/run-desert.ps1 test surface2 complete. Local/desert-test-surface2.log reports failures=0,
+  reached=4, missing=0 and seen=0 (463,296 lines). Final comparisons 03, 26, 27 and 40 show better texture breakup.
+  Haze remains subtle. Stills and automated tests only, gust timing has not been reviewed in motion by hand.
+- Next run Tools/Build-Game.ps1 -SkipBaseAssets -Package -ArchiveDirectory
+  ./Builds/DesertSurfaceCandidate and capture output to Local/desert-surface-package.log. Expect about 3.5 hours.
+  Only promote via Tools/Promote-Build.ps1 with the candidate's successful verification log. Update both handoffs.
+
 ## December 21, 2026 — Collided Desert terrain
 
 - 5f88728b on main. UE 5.7.4, MSVC 14.44.35229, Windows SDK 10.0.26100.0. No asset regeneration.
