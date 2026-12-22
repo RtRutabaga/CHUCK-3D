@@ -4514,7 +4514,8 @@ void AChuckCharacter::Tick(float DeltaSeconds)
     // Into the Astral rupture over the companion hatch in the ship's storm (2026-11-04): Astral, back on deck.
     else if (ShipRuptureSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
     // Into Phlegethos's molten lake (2026-11-14): Astral, back at the start of the stretch.
-    else if (PhlegethosLavaSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
+    else if (PhlegethosLavaSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))
+          || DesertLavaSwallows(GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))) FallToDeath();
 }
 
 // ------------------------------------------------------------------ riding the great hare (2026-11-25; FeyHare.h)

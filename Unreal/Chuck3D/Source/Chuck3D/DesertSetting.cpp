@@ -208,6 +208,10 @@ namespace Desert
                 M.Add({FVector2D(Jx, Jy), Rad, Ht, Yaw, Sq, Sd});
             }
             UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_MESAS_E3 e2_gone_for_e3=%d e3_faces=%d e3_fill=%d"), Gone3, E3Faces, M.Num() - E3Start - E3Faces);
+            // Keep indices stable when opening E3's east wall. The gate walls
+            // are built separately so the large back mesas cannot seal the exit.
+            for (int32 I = E3Start; I < M.Num(); ++I)
+                if (Desert::E4Gate(M[I].C.X, M[I].C.Y) > -M[I].R * 1.38f) M[I].Form = -1;
             return M;
         }();
         return All;
@@ -356,6 +360,7 @@ void ADesertSetting::Build()
     Steps.Add([this]() { BuildEast1(); });   // (2026-12-17, slice 3: DesertEast.cpp) E1, the first tear
     Steps.Add([this]() { BuildEast2(); });   // (2026-12-17) E2, the jungle wedge
     Steps.Add([this]() { BuildEast3(); });   // (2026-12-19) E3, the Feywild mass
+    Steps.Add([this]() { BuildEast4(); });
     Steps.Add([this]() { BuildLight(); });
 }
 
@@ -614,6 +619,7 @@ void ADesertSetting::BuildFar()
         for (const FPlat& P : Plats) { const float D = FVector2D::Distance(P.C, FVector2D(X, Y)) / P.R; if (D < 1.25f) Z = FMath::Max(Z, P.H * (1.f - FMath::SmoothStep(.86f, 1.f, D + .05f * Desert::Noise(X / 4000.f, Y / 4000.f))) + Z * .2f); }
         // (slice 3) sunk deep under E1 and its rim (its own sand is there, and the tear looks down past it into the Astral)
         if (X > 15000.f && X < 86000.f) { const float E = Desert::EastWalk(X, Y); if (E > -9000.f) Z = FMath::Lerp(Z, -4500.f, FMath::SmoothStep(-6500.f, -4500.f, E)); }
+        if (X > 77000.f && X < 109000.f && FMath::Abs(Y - Desert::E4Lane) < 13500.f) Z = -4800.f;
         return Z;
     };
     FMapSurf S; TArray<int32> Grid;
@@ -729,6 +735,7 @@ void ADesertSetting::Tick(float Dt)
     TickSlide(Dt);
     TickEastRain(Dt);
     TickEast3(Dt);
+    TickEast4();
     TickOasis(Dt);
 }
 

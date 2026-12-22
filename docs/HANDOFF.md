@@ -4,6 +4,10 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 22, Codex, E4 editor passed.** Phlegethos crossing after E3. Launcher still DesertCamp 893c16b5.
+  Full desert test passed in 848s including three lava crossings, devils and lava reset. Package verification pending.
+  See [pickup notes](agent-handoffs/CODEX.md) before building.
+
 - **December 22, Codex, DesertCamp.** Eased the north camp dune, rounded large fallen slabs and aligned low gusts
   with the ground. Editor and packaged desert tests passed. All 72 steps passed after citySewerRun retried.
   Promoted 893c16b5 and checked launcher. See [review and pickup notes](agent-handoffs/CODEX.md).

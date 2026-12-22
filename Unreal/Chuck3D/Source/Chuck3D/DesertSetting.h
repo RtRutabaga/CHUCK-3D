@@ -34,6 +34,7 @@ public:
 
     int32 GetTriangles() const { return Triangles; }
     int32 GetMissing() const { return Missing; }
+    int32 GetE4Devils() const { return E4Devils; }
     int32 GetMesas() const { return MesaCount; }
     int32 GetBoulders() const { return Boulders; }
     bool IsBuilt() const { return !Steps.Num(); }
@@ -131,6 +132,11 @@ private:
     void BuildEast1();
     void BuildEast2();
     void BuildEast3();
+    void BuildEast4();
+    void WakeEast4();
+    void TickEast4();
+    UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> E4Embers;
+    int32 E4Devils = 0;
     void TickEast3(float Dt);
     void BuildTorn(float X0, float X1, float Y0, float Y1, const TCHAR* Name, float Reach = 1e9f);   // (12-17) torn edges and the Astral under a stretch of the road east
     void TickEastRain(float Dt);
@@ -164,6 +170,7 @@ private:
 };
 
 FVector DesertOrigin();
+bool DesertLavaSwallows(const FVector& Feet);
 FVector DesertWorld(const FVector& Local);
 FVector DesertLocal(const FVector& World);
 bool InDesert(const FVector& World);

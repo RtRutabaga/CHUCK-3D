@@ -1,5 +1,6 @@
 // Phlegethos's creatures (Claude, 2026-11-16). See PhlegethosCreatures.h and docs/regions/PHLEGETHOS.md#creatures.
 #include "PhlegethosCreatures.h"
+#include "DesertSetting.h"
 #include "TempleSanctumBattle.h"
 #include "PhlegethosSetting.h"
 #include "ChuckCharacter.h"
@@ -531,14 +532,16 @@ void APhlegSpinedDevil::Tick(float DeltaSeconds)
     UWorld* World = GetWorld();
     auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
     const APhlegethosSetting* Stage = APhlegethosSetting::Get(World);
-    const bool bFar = !Chuck || !Stage || Stage->IsHidden() || FVector::Dist(Chuck->GetActorLocation(), Perch.Seat) > 7000.f;
+    const ADesertSetting* DesertStage = Cast<ADesertSetting>(GetOwner());
+    const bool bStageHidden = DesertStage ? DesertStage->IsHidden() : (!Stage || Stage->IsHidden());
+    const bool bFar = !Chuck || bStageHidden || FVector::Dist(Chuck->GetActorLocation(), Perch.Seat) > 7000.f;
     if (bFar != bAsleep) { bAsleep = bFar; SetActorHiddenInGame(bFar); }
     if (bFar) return;
     Clock += Dt;
     const FVector C = Chuck->GetActorLocation();
 
     // The beat: the tail winds back for a moment, then whips over its shoulder, and the spine goes at the whip.
-    const bool bThrowing = !APhlegFlameskull::bCalm && Stage->IsLive() && FVector::Dist(C, Perch.Seat) < 4500.f && (FlickT >= 0 || HasTarget(Chuck));   // (only at him)
+    const bool bThrowing = !APhlegFlameskull::bCalm && (DesertStage || Stage->IsLive()) && FVector::Dist(C, Perch.Seat) < 4500.f && (FlickT >= 0 || HasTarget(Chuck));   // (only at him)
     if (bThrowing && FlickT < 0 && Clock >= NextThrow - .5f) { FlickT = 0; bReleased = false; TakeAim(Chuck); }
     float TailPitch = 4.f * FMath::Sin(Clock * 1.3f + Perch.Delay), TailYaw = 6.f * FMath::Sin(Clock * .8f + Perch.Delay * 2.f);
     if (FlickT >= 0)

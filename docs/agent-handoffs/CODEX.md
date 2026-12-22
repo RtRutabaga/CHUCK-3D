@@ -2,6 +2,30 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries are in [../archive/agent-handoffs/CODEX-PROTOTYPE.md](../archive/agent-handoffs/CODEX-PROTOTYPE.md).
 
+## December 22 — E4 Phlegethos, pickup for Claude
+
+- Base main 0b112dac, launcher DesertCamp. User requested the next part after E3. Implementing E4 from approved
+  COLLIDED-DESERT.md, PHASE-13.md, desert_east_4.txt and tilemap.py (read-only 2D). Four devils, three lava
+  channels, basalt jumps, wall run, shimmy by the lava fall into the Astral. E5 and its knights still follow.
+  Existing Common materials and untracked SourceAssets predate this. Only one Unreal process at once.
+- Initial source in DesertEast4.cpp, DesertLayout.h, DesertSetting.cpp/.h, PhlegethosCreatures.cpp (devil owner)
+  and ChuckCharacter.cpp (existing fall death on lava). Gate from E3 east (77300,1800) to DesertE4
+  (85200,1800, top 900). Basalt hops from 88400, wall run at 91600 on face Y1778, jump south to lip Y1700
+  near X94200 then shimmy east to 94800 and pull up. Four devils east of last ford. Fixed missing prism height
+  and hidden-name collision. Editor compile succeeded (Local/e4-build-ford.log).
+- DesertTest.cpp phase 9 follows E3. For a quick run use UnrealEditor.exe with the same arguments as
+  Local/run-desert.ps1 test but add -ChuckDesertE4. Tools/Verify-Package.ps1 now requires all E4 results.
+- Local/e4-ford.log passed gate, 4 hops and wall, failed step 6 (lip too high). Lowered to 984 and moved test jump
+  nearer. Local/e4-lip.log tested only final section from X93300, passed shimmy, devil throw, exit and lava recovery.
+  Restored E3 start X77300. First 11 shots via Tools/Take-Shots.ps1 Tools/shots/desert-e4.txt showed dark ledge.
+- Added mineral bands, fractured banks, embers, spatial forge loops and river lights. Devils now in SpawnLife
+  (DesertAreas.cpp). Local/e4-build-route.log succeeded. Local/e4-route.log passed from E3 east in 133s
+  with four jumps, wall, shimmy, devils, exit and lava reset. Reviewed 11 shots in Local/shots/desert-e4.
+  The handhold reads clearly in Lip.png. Check timing and camera by hand, especially the south-facing grab.
+- UE 5.7.4, MSVC 14.44.35229, SDK 10.0.26100.0. Local/desert-test-e4final.log full editor run passed in 848s,
+  samples 5743, lines 487852, seen 0, reached 4, missing 0. Both package regexes matched. No manual play.
+  Next check Local/desert-e4-package.log for DesertE4Candidate verification before promotion. E5 remains closed.
+
 ## December 22 — DesertCamp complete, pickup for Claude
 
 - Verified launcher 893c16b5. No pending build. Started from 48660e17, previous launcher DesertSurface cd2eace1.

@@ -6,6 +6,7 @@
 #include "TempleSkeleton.h"
 #include "DesertSand.h"
 #include "DesertLayout.h"
+#include "PhlegethosCreatures.h"
 #include "ChuckCharacter.h"
 #include "DockGameMode.h"
 #include "DesertSack.h"
@@ -101,7 +102,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             const double T0 = FPlatformTime::Seconds(); W->Sight = AuditSightlines(World, Chuck);
             W->Failures += W->Sight.Seen > 0 || W->Sight.Samples < 1500;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SIGHT samples=%d lines=%d seen=%d seconds=%.1f"), W->Sight.Samples, W->Sight.Lines, W->Sight.Seen, FPlatformTime::Seconds() - T0);
-            Next(2); return;
+            Next(FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE4")) ? 9 : 2); return;
         }
         if (W->Phase == 2)   // from the hub out each way, on his own feet
         {
@@ -412,7 +413,113 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (T < 9.) return;
                 const bool bBack = bGround && L.Z > 0.f && Desert::EastWalk(L.X, L.Y) > 0.f && FVector2D::Distance(FVector2D(L), FVector2D(73300.f, 1800.f)) < 1500.f;
                 W->Failures += !bBack; W->Areas += FString::Printf(TEXT(" rift_fall=%d"), bBack); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E3 rift_fall=%d at=%s"), bBack, *L.ToCompactString());
-                Next(3); return;
+                Next(9); return;
+            }
+            return;
+        }
+        if (W->Phase == 9)
+        {
+            const bool bOnly = FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE4"));
+            auto Stop = [&]() {
+                Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetTestStickWorld(FVector::ZeroVector);
+                Chuck->SetRunHeld(false); Chuck->SetTestJumpHeld(false);
+            };
+            auto Finish = [&](bool Pass) {
+                Stop(); W->Failures += !Pass;
+                W->Areas += FString::Printf(TEXT(" e4_ok=%d"), Pass);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E4 pass=%d step=%d at=%s gait=%s"),Pass,W->Step,*L.ToCompactString(),Chuck->GetGaitName());
+                if (bOnly) Quit(W->Areas); else Next(3);
+            };
+            auto Step = [&](int32 S) { W->Step=S; W->At=Now; W->bShot=false; };
+            auto Run = [&](float Y) {
+                Chuck->SetRunHeld(true);
+                Chuck->SetTestHoldWorld(FVector(1,FMath::Clamp((Y-L.Y)/65.,-1.,1.),0));
+            };
+            const bool Ground=Chuck->GetCharacterMovement()->IsMovingOnGround();
+            if (!D || D->GetE4Devils()!=4 || D->GetMissing() || T>65. || (W->Step>0 && W->Step<10 && Chuck->IsAstral()))
+            { Finish(false); return; }
+            if (Now-W->Stuck>.5)
+            {
+                W->Stuck=Now;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E4 step=%d t=%.1f at=%s gait=%s"),W->Step,T,*L.ToCompactString(),Chuck->GetGaitName());
+            }
+            switch (W->Step)
+            {
+            case 0:
+                Stop(); Stand({77300,1800},0,-7); W->Leg=0; Step(1); break;
+            case 1:
+                if (T<.6) break;
+                Run(1800);
+                if (L.X>85000 && !W->bShot) { Shot(TEXT("90_E4Gate")); W->bShot=true; }
+                if (L.X>88000) { Shot(TEXT("91_E4Ford")); Stop(); Step(2); }
+                break;
+            case 2:
+            {
+                if (T<.45) break;
+                const float Goal=W->Leg<4 ? 88600+275*W->Leg : 89750;
+                Run(1800);
+                if (!W->bShot && Ground && L.X>Goal-215) { Chuck->JumpPressed(); W->bShot=true; }
+                if (Ground && W->bShot && L.X>Goal-75)
+                {
+                    Stop(); ++W->Leg;
+                    if (W->Leg==5) { W->Areas+=TEXT(" e4_hops=4"); Step(3); }
+                    else Step(2);
+                }
+                else if (T>5) Finish(false);
+                break;
+            }
+            case 3:
+                Run(1800);
+                if (Ground && L.X>91578) { Chuck->JumpPressed(); Step(4); }
+                break;
+            case 4:
+                Run(1800);
+                if (Chuck->IsWallSideRunning() && !W->bShot) { W->bShot=true; Shot(TEXT("92_E4Wall")); }
+                if (Ground && L.X>91850)
+                {
+                    if (!W->bShot) { Finish(false); return; }
+                    W->Areas+=TEXT(" e4_wall=1"); Step(5);
+                }
+                break;
+            case 5:
+                Run(1810);
+                if (L.X>93700 && !W->bShot) { Shot(TEXT("93_E4Fall")); W->bShot=true; }
+                if (L.X>94150) { Stop(); Step(6); }
+                break;
+            case 6:
+                if (T<.5) break;
+                Chuck->SetTestHoldWorld({0,-1,0});
+                if (Ground && !W->bShot && L.Y<1738) { Chuck->JumpPressed(); W->bShot=true; }
+                if (Chuck->IsHanging()) { Stop(); Step(7); }
+                else if (T>5) Finish(false);
+                break;
+            case 7:
+                if (T<.45) break;
+                if (!Chuck->IsHanging()) { Finish(false); return; }
+                Chuck->SetTestHoldWorld({1,0,0});
+                if (L.X>94430 && !W->bShot) { Shot(TEXT("94_E4Shimmy")); W->bShot=true; }
+                if (L.X>94800) { Stop(); Chuck->JumpPressed(); Step(8); }
+                break;
+            case 8:
+                if (T<1.2) break;
+                if (Ground && L.Z>1010) { W->Areas+=TEXT(" e4_shimmy=1"); W->Leg=APhlegSpinedDevil::Thrown; Step(9); }
+                else if (T>4) Finish(false);
+                break;
+            case 9:
+                Run(L.X<95450 ? 1570 : 1800);
+                if (L.X>96600 && !W->bShot) { Shot(TEXT("95_E4Devils")); W->bShot=true; }
+                if (Ground && L.X>98900 && APhlegSpinedDevil::Thrown>W->Leg)
+                {
+                    Stop(); W->Areas+=TEXT(" e4_devils=4 e4_cross=1"); W->Leg=Chuck->GetFallDeaths();
+                    Chuck->ResetAtLocation(DesertWorld({88900,2400,1100})); Step(10);
+                }
+                break;
+            case 10:
+                if (T<9.) break;
+                if (Ground && Chuck->GetFallDeaths()>W->Leg && FVector2D::Distance(FVector2D(L),{85200,1800})<100 && L.Z>900)
+                { W->Areas+=TEXT(" e4_lava=1"); Finish(true); }
+                else Finish(false);
+                break;
             }
             return;
         }

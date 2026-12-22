@@ -170,7 +170,14 @@ namespace Desert
         static const FCapsule Gate{FVector2D(57300.f, 1800.f), FVector2D(63300.f, 1800.f), 560.f};
         return FMath::Max(E3In(X, Y), CapsuleIn(Gate, FVector2D(X, Y)));
     }
-    /** How far (cm) a point is inside the road east's walkable ground (the bend, E1, E2, E3); below 0, outside. */
+    // E4 has its own floor beyond the end of the sand grid at 84000.
+    constexpr float E4Top = 900.f, E4Lava = 735.f, E4Lane = 1800.f;
+    inline float E4Gate(float X, float Y)
+    {
+        static const FCapsule Gate{FVector2D(78000, E4Lane), FVector2D(84600, E4Lane), 650.f};
+        return CapsuleIn(Gate, FVector2D(X,Y));
+    }
+    /** How far (cm) a point is inside the road east's sandy ground, through E3. */
     inline float EastWalk(float X, float Y) { return X < 19000.f ? -1e9f : FMath::Max(EastWalkE2(X, Y), E3Walk(X, Y)); }
     /** (E3) the rift torn through the Feywild mass from rim to rim, crossed by sod islands and a butte (DesertEast.cpp): its middle
      * line's X at a Y, and its half width (cm); at the crossing (Y 1800) both are fixed, so the hops are what they were built for. */
@@ -271,6 +278,9 @@ namespace Desert
         }
         // (slice 3) the tear: the sand breaks off and drops away into the Astral
         if (X > 26000.f && X < 82000.f) { const float T = Tear(X, Y); if (T > .3f) { const float Lip = (X > 72500.f && X < 77000.f) ? FMath::Lerp(.12f, 1.f, RiftCalm(Y)) : 1.f; /* (12-19: at E3's crossing the banks' brinks are crisp, to jump from) */ Z -= 120.f * Lip * FMath::SmoothStep(.35f, .6f, T) + 2000.f * FMath::SmoothStep(.6f, .8f, T); } }   // (the brink rounded; past .6 no sand is built)
+        if (X > 79000.f)
+            Z = FMath::Lerp(Z, E4Top, FMath::SmoothStep(79000.f, 83200.f, X)
+                * (1.f - FMath::SmoothStep(1800.f, 3500.f, FMath::Abs(Y - E4Lane))));
         return Z;
     }
 
@@ -291,6 +301,8 @@ namespace Desert
             M.Add({FVector(23900.f, 1850.f, 500.f), false});       // E1's way in, past the bend
             M.Add({FVector(40000.f, 0.f, 6000.f), false});         // the big floating pieces over the middle of it
             M.Add({FVector(70000.f, 4000.f, 9000.f), false});
+            M.Add({FVector(94500, 4400, 4600), false}); // E4 lava fall
+            M.Add({FVector(89000, E4Lane, E4Top), false});
             M.Add({FVector(-15500.f, -5200.f, 0.f), true});        // the oasis's southern Astral edge
             M.Add({FVector(-7400.f, -15500.f, 0.f), true});        // the ruins' western and southern edges
             M.Add({FVector(0.f, -21000.f, 0.f), true});
@@ -315,6 +327,7 @@ namespace Desert
             {TEXT("DesertE3"), TEXT("Desert Feywild Mass"), FVector2D(63200.f, 1800.f), 0.f},   // (2026-12-19, E3)
             {TEXT("DesertE3Rift"), TEXT("Desert Feywild Rift"), FVector2D(73300.f, 1800.f), 0.f},   // (E3: the rift's west bank)
             {TEXT("DesertE3East"), TEXT("Desert Feywild East"), FVector2D(77300.f, 1800.f), 0.f},   // (E3: past the rift; far enough east that a fall from the cap or the butte comes back west of it)
+            {TEXT("DesertE4"), TEXT("Desert Phlegethos"), FVector2D(85200, E4Lane), 0.f},
         };
         return All;
     }

@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **approved by the user 2026-12-16, with late-afternoon light.** Slice 1 (look) built 2026-12-16 (see below); slice 2 next.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E4. E5 is next.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
@@ -152,6 +152,9 @@ starfield beneath.
   into the Astral, spined devils]
   - Basalt column stepping-stones across lava.
   - A wall run along a basalt cliff, and a ledge shimmy past the lava fall.
+  *Built 12-22.* Enter from E3 east at Y 1800. The Desert Phlegethos checkpoint is before the first channel.
+  Cross four basalt columns, run the second channel's south wall, then face south and jump to the pale lip.
+  Shimmy east and pull up onto the far shelf. Four devils guard the last bank (`DesertEast4.cpp`).
 - **E5 — a medieval courtyard (never visited)** [flagstones, ashlar walls,
   armoured knights; NE an Astral tear with lava running in; a length of
   ship deck]

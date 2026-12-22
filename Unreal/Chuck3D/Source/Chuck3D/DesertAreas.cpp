@@ -462,6 +462,7 @@ void ADesertSetting::SpawnLife()
     UWorld* World = GetWorld(); if (!World) return;
     for (AActor* A : Life) if (IsValid(A)) A->Destroy();
     Life.Reset(); FRandomStream R(71216);
+    WakeEast4();
     auto Feet = [&](float X, float Y) { return DesertWorld(FVector(X, Y, Ground(X, Y))); };
     // the orcs: kept to the canyon; the three nearest a fire asleep on the sand, the rest standing
     {
