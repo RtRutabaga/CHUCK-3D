@@ -6,6 +6,10 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 - **Scope:** [PROJECT-BRIEF.md](PROJECT-BRIEF.md). Waterdeep is done ([regions/WATERDEEP.md](regions/WATERDEEP.md)). The user authorized Chult's landing, canopy grove, adjacent parkour ruins and October 14 northeast forest/stream and October 15 far-bank river extensions; later encounter/region milestones remain proposed ([regions/CHULT.md](regions/CHULT.md)). Partial western/southern boundary cliffs are built ([CHULT-CLIFFS.md](CHULT-CLIFFS.md)); the northeast canyon is verified ([CHULT-CANYON.md](CHULT-CANYON.md)) and its broken rope bridge is crossed by brachiation ([CHULT-BRIDGE.md](CHULT-BRIDGE.md)).
 - **Playing and building:** [PLAYING.md](PLAYING.md). The launcher is `Launch-Chuck.cmd`.
+- **Desert terrain (December 21, Codex):** 5f88728b gives the mesas projecting shelves and broken crowns, groups tilted slabs
+  and chips around the basin edges and curves the dune crests. Editor desert test passed all four routes and E1–E3 with
+  zero sightline leaks. All 72 Windows checks passed without retries. Promoted as DesertErosion and launcher checked.
+  No manual playthrough. See agent-handoffs/CODEX.md.
 - **Desert look pass 2 (December 20, Claude):** warm ochre sand with iron-red drifts and lee/windward shading, a higher warmer
   sun, notched cliff rims, varied steps, bays and buttresses on the mesas, rain-cut runnels on the rock; a stills-only desert test
   mode. Editor desert test 0 failures, audit seen=0; package verified (72 steps, feyLife on its retry) and promoted as DesertLook2

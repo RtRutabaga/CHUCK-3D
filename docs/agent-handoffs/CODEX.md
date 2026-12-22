@@ -2,6 +2,21 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries are in [../archive/agent-handoffs/CODEX-PROTOTYPE.md](../archive/agent-handoffs/CODEX-PROTOTYPE.md).
 
+## December 21, 2026 — Collided Desert terrain
+
+- 5f88728b on main. UE 5.7.4, MSVC 14.44.35229, Windows SDK 10.0.26100.0. No asset regeneration.
+- DesertSetting.cpp adds hard projecting beds, fins and irregular rims over the existing wall. Clusters of partially buried
+  rock can reach the outer eight metres of broad basins, keeping the passage corridors clear. DesertLayout.h bends the two
+  smaller dune trains in opposite directions and fades the bend out near the arrival, cove and slot.
+- Stopped the first editor run after the arrival review. Reduced the pointed crowns and moved rockfall out from behind the
+  walls. Full second editor run Local/desert-test-erosion2.log passed with 0 failures, 5,723 samples, 463,296 lines, seen=0,
+  reached=4, sand_fx=1, E1–E3 crossings and fall checks passed. 2,415,357 triangles and 4,073 rocks. Reviewed editor stills
+  including 03_Arrived, 23_DuneTop, 26_SlotInside and 40_Camp. Some slabs are angular. Ripples remain fairly uniform.
+  No manual playthrough. No changes to materials, effects, rig or controls.
+- Windows package built with -SkipBaseAssets. Local/verify-desert-20261221-153144.log matched the editor sightline and route
+  results. All 72 steps passed without retries (Local/verify-package-20261221-130319.log). Promoted as DesertErosion.
+  Launch-Chuck.cmd target checked at 5f88728b. Two backups retained, OverpassParkour pruned.
+
 ## October 18 — far-bank fog and milling
 
 - **Runtime 1808d9a:** 16 additional low fog pools on both banks, lighter over the road; 24 close/shoulder zombies get small collision-checked milling loops (usually 90 cm, hard ambient bound 115 cm), 35% shamble speed, slow turns and 2.5–5 s staggered pauses. `DockNPC` opt-in API leaves all other zombies unchanged. Detection interrupts idle milling; normal pursuit/combat, fixed home leash and post-pursuit return are retained. No character/rig/controls, imported asset, material or terrain changes.
