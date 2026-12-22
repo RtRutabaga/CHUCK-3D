@@ -4,6 +4,9 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 22, Codex, in progress.** North camp dune, fallen slabs and gust motion passed editor test campbank2.
+  Launcher still DesertSurface. Check [resume notes](agent-handoffs/CODEX.md) before starting Unreal.
+
 - **Desert surface pass (December 21–22, Codex).** New sand and rock materials, travelling gusts and haze.
   Editor and packaged desert passed. All 72 Windows steps passed after one smoke retry. Promoted DesertSurface
   (cd2eace1) and checked launcher. See [pickup notes for Claude](agent-handoffs/CODEX.md) for logs and remaining review.

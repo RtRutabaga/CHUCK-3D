@@ -2,6 +2,30 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries are in [../archive/agent-handoffs/CODEX-PROTOTYPE.md](../archive/agent-handoffs/CODEX-PROTOTYPE.md).
 
+## December 22 — Camp dune and rockfall, pickup for Claude
+
+- Starting from 48660e17, launcher DesertSurface cd2eace1. Following the open visual issues from the previous pass.
+  No campaign extension. Preserve the pre-existing Common material and SourceAssets changes. One Unreal process at a time.
+- Stage 1. Baseline shots via Tools/Take-Shots.ps1 Tools/shots/desert-camp-wind.txt. Compare with editor desert
+  shots 27, 40 and 41. Local/desert-camp-before holds the baseline, Wind/ has all 24 review shots. Full 10 s sequence
+  at half-second intervals. Ridge shows faceted shadow edges, Slabs shows large flat caps.
+- Stage 2. DesertLayout.h adds a wind-shaped shoulder before camp. DesertSetting.cpp locally subdivides the bank
+  and adds irregular bevels on large fallen rocks. DesertSand.cpp tilts low sheets and velocity to follow the ground.
+  Build via Local/run-desert.ps1 build, then Tools/Take-Shots.ps1 Tools/shots/desert-camp-wind.txt. Check
+  Local/desert-camp-build.log and Local/desert-camp-wind.log. First rebuild succeeded after renaming a shadowed variable.
+  24 shots rendered. Slab tops improved, lower bank shadow still jagged and wind subtle.
+- Stage 3. Matched normal sampling across the bank, increased gust lift and faded sheets at their distance limit.
+  Build and 24 shots passed. Local/desert-test-campfinal.log failures=0 reached=4 seen=0. Reviewed shots 23/27/40/41
+  and timed frames. Jagged shadow remains in 27, large slab tops visibly rounder. Gusts visible, subtle.
+- Stage 4. DesertLayout.h blends in a gentler toe at the camp entry. Local/desert-camp-build2.log succeeded.
+  Local/desert-test-campbank.log (stills only) and Local/desert-camp-recheck.log (24 shots) show the hard shadow gone
+  in 27, 40 and Ridge. Gusts subtle in sampled frames. No manual playthrough. Final editor run on UE 5.7.4,
+  Local/desert-test-campbank2.log, failures=0 reached=4 seen=0 (464,880 lines), sand_fx=1, E1–E3 crossings and falls
+  passed. 2,500,581 triangles, 4,073 boulders. No binary assets changed. Launcher still DesertSurface.
+- Next run Tools/Build-Game.ps1 -SkipBaseAssets -Package -ArchiveDirectory ./Builds/DesertCampCandidate and capture
+  output to Local/desert-camp-package.log. Check for an active verification first. Promote with label DesertCamp
+  only after CHUCK_CANDIDATE_VERIFIED. Record the verification log, retries and launcher receipt here.
+
 ## December 21–22, 2026 — DesertSurface complete, pickup for Claude
 
 - Launcher verified at cd2eace1. No pending build or promotion. Next useful review is gust timing in motion,

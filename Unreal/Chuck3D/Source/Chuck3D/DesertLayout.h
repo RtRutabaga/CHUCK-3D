@@ -257,6 +257,18 @@ namespace Desert
         if (X > 19000.f) { const float E = EastWalk(X, Y); if (E > -3000.f) Z = FMath::Lerp(Z, EastZ(X, Y), FMath::SmoothStep(-3000.f, -200.f, E)); }
         // talus: sand banked against the foot of the rock, highest at the face
         const float Out = RockOut(X, Y); if (Out < 2400.f) Z += 300.f * FMath::Square(1.f - FMath::Max(Out, 0.f) / 2400.f) * (1.f - Slot(X, Y) * .8f);
+        // The camp approach crosses the toe of a dune. Ease the steep slipface
+        // into a curved apron between the north checkpoint and the tent floor.
+        if (X > -2100.f && X < 2350.f && Y > 9200.f && Y < 12700.f)
+        {
+            const float BlendX = FMath::SmoothStep(-2100.f, -600.f, X) * (1.f - FMath::SmoothStep(1400.f, 2350.f, X));
+            const float BlendY = FMath::SmoothStep(9200.f, 10400.f, Y) * (1.f - FMath::SmoothStep(11700.f, 12700.f, Y));
+            const float T = (Y - 10800.f) / 1500.f;
+            const float Toe = X + 380.f * T + 460.f * T * T;
+            const float Floor = 312.f - 185.f * FMath::SmoothStep(10000.f, 12300.f, Y);
+            const float Shoulder = 310.f * (1.f - FMath::SmoothStep(-950.f, 1500.f, Toe));
+            Z = FMath::Lerp(Z, Floor + Shoulder, BlendX * BlendY);
+        }
         // (slice 3) the tear: the sand breaks off and drops away into the Astral
         if (X > 26000.f && X < 82000.f) { const float T = Tear(X, Y); if (T > .3f) { const float Lip = (X > 72500.f && X < 77000.f) ? FMath::Lerp(.12f, 1.f, RiftCalm(Y)) : 1.f; /* (12-19: at E3's crossing the banks' brinks are crisp, to jump from) */ Z -= 120.f * Lip * FMath::SmoothStep(.35f, .6f, T) + 2000.f * FMath::SmoothStep(.6f, .8f, T); } }   // (the brink rounded; past .6 no sand is built)
         return Z;

@@ -379,10 +379,48 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
     // (slice 3) no sand over the Astral tear: a cell with any corner past its edge is left out (the torn crust's ledge covers the gap)
     TArray<uint8> Torn; Torn.SetNumZeroed(Np * Np);
     if ((X0 + Span > 26000.f && X0 < 36000.f) || (X0 + Span > 61000.f && X0 < 81000.f)) for (int32 J = 0; J < Np; ++J)   /* (12-19: and E3's rift and scars) */ for (int32 I = 0; I < Np; ++I) Torn[J * Np + I] = Desert::Tear(X0 + I * Cell, Y0 + J * Cell) > .6f;
+    // The 1.5 m grid made the shadow on the camp bank break into large triangles.
+    // Subdivide only here, sharing edge midpoints across cells. Keep the outer
+    // edge coarse so it joins the original grid without cracks.
+    const auto OnBank = [](float X, float Y)
+    {
+        return X >= -2400.f && X <= 2400.f && Y >= 8500.f && Y <= 12700.f;
+    };
+    TMap<FIntPoint, int32> BankVertices;
+    auto BankVert = [&](int32 I, int32 J)
+    {
+        const FIntPoint Key(I, J);
+        if (const int32* Existing = BankVertices.Find(Key)) return *Existing;
+        const float H = Cell * .5f, X = X0 + I * H, Y = Y0 + J * H;
+        // Match the derivative width used by the parent vertices to avoid a
+        // checkerboard of alternating hard and soft normals at grazing angles.
+        const FVector N(Desert::SandZ(X-Cell,Y) - Desert::SandZ(X+Cell,Y),
+                        Desert::SandZ(X,Y-Cell) - Desert::SandZ(X,Y+Cell), 2.f * Cell);
+        const int32 Id = S.Vert(FVector(X,Y,Desert::SandZ(X,Y)), N.GetSafeNormal(), FVector2D(X,Y) / 100.f, FColor::White);
+        BankVertices.Add(Key, Id);
+        return Id;
+    };
     for (int32 J = 0; J < ChunkCells; ++J) for (int32 I = 0; I < ChunkCells; ++I)
     {
         const int32 A = J * Np + I, B = A + 1, C = A + Np + 1, D = A + Np;
         if (Torn[A] | Torn[B] | Torn[C] | Torn[D]) continue;
+        const float X = X0 + (I + .5f) * Cell, Y = Y0 + (J + .5f) * Cell;
+        if (OnBank(X,Y))
+        {
+            const int32 U = I * 2 + 1, V = J * 2 + 1, Center = BankVert(U,V);
+            auto Edge = [&](int32 From, int32 To, int32 Dx, int32 Dy)
+            {
+                if (OnBank(X + Dx * Cell, Y + Dy * Cell))
+                {
+                    const int32 Mid = BankVert(U + Dx, V + Dy);
+                    S.TriFacing(From, Mid, Center, FVector::UpVector);
+                    S.TriFacing(Mid, To, Center, FVector::UpVector);
+                }
+                else S.TriFacing(From, To, Center, FVector::UpVector);
+            };
+            Edge(A,B,0,-1); Edge(B,C,1,0); Edge(C,D,0,1); Edge(D,A,-1,0);
+            continue;
+        }
         S.TriFacing(A, B, C, FVector::UpVector); S.TriFacing(A, C, D, FVector::UpVector);
     }
     if (!S.T.Num()) return;
@@ -517,13 +555,41 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
                         if (Desert::CapsuleIn(Passage, Loc) > -Reach) { bPassage = true; break; }
                     if (bPassage) continue;
                 }
-                const FVector2D Prof[] = {{0, Size * .72f}, {Size * .74f, Size * .68f}, {Size, Size * .45f}, {Size * .92f, -Size * .52f}, {0, -Size * .64f}};
                 const FVector At(Loc.X, Loc.Y, Desert::SandZ(Loc.X, Loc.Y) - Size * .12f);
                 const int32 B0 = S.V.Num();
                 const int32 Seg = R.RandRange(5, 7);
-                S.Lathe(At, Prof, Seg, Tint, R.FRandRange(.5f, .87f));
+                const float Aspect = R.FRandRange(.5f, .87f);
+                // Extra worn shoulders only on large slabs. Preserve the placement
+                // stream so small chips and neighbouring falls stay where they were.
+                const bool bSlab = Size > 145.f;
+                if (bSlab)
+                {
+                    const FVector2D Profile[] = {{0, Size*.72f}, {Size*.46f, Size*.68f}, {Size*.72f, Size*.58f},
+                        {Size*.9f, Size*.43f}, {Size, Size*.22f}, {Size*.92f, -Size*.52f}, {0, -Size*.64f}};
+                    S.Lathe(At, Profile, Seg + 4, Tint, Aspect);
+                }
+                else
+                {
+                    const FVector2D Profile[] = {{0, Size*.72f}, {Size*.74f, Size*.68f}, {Size, Size*.45f},
+                        {Size*.92f, -Size*.52f}, {0, -Size*.64f}};
+                    S.Lathe(At, Profile, Seg, Tint, Aspect);
+                }
                 const FQuat Turn(FRotator(R.FRandRange(-33.f, 33.f), R.FRandRange(0.f, 360.f), R.FRandRange(-24.f, 24.f)));
-                for (int32 Vi = B0; Vi < S.V.Num(); ++Vi) { S.V[Vi] = At + Turn.RotateVector(S.V[Vi] - At); S.N[Vi] = Turn.RotateVector(S.N[Vi]); }
+                for (int32 Vi = B0; Vi < S.V.Num(); ++Vi)
+                {
+                    FVector Offset = S.V[Vi] - At, N = S.N[Vi];
+                    if (bSlab)
+                    {
+                        const float Wear = Desert::Noise(Offset.X / Size * 1.7f + K, Offset.Y / Size * 2.f + M.Seed);
+                        Offset *= .84f + .16f * Wear;
+                        const FVector Rounded(Offset.X, Offset.Y / (Aspect * Aspect), Offset.Z * 1.8);
+                        N = FMath::Lerp(N, Rounded.GetSafeNormal(), .65).GetSafeNormal();
+                    }
+                    S.V[Vi] = At + Turn.RotateVector(Offset);
+                    S.N[Vi] = Turn.RotateVector(N);
+                    S.Tan[Vi] = FProcMeshTangent(Turn.RotateVector(FVector::CrossProduct(
+                        FMath::Abs(N.Z) > .95 ? FVector::RightVector : FVector::UpVector, N).GetSafeNormal()), false);
+                }
                 ++Boulders;
             }
         }

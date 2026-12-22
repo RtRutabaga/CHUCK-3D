@@ -257,24 +257,32 @@ void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
     };
     auto Ground = [&](const FVector& At, FHitResult& Hit) { return World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 2500.f), At - FVector(0, 0, 4000.f), ECC_Visibility, Query) && OnSand(Hit.GetComponent()); };
     // sheets of sand skimming the dunes round him, along the wind, with the gusts
-    DriftCarry += Dt * (3.f + 9.f * Gust);
+    auto FollowSlope = [](FDust& Sheet, const FVector& Normal)
+    {
+        // Keep horizontal wind speed, project onto the terrain's tangent plane.
+        const double Rise = -(Sheet.V.X * Normal.X + Sheet.V.Y * Normal.Y) / FMath::Max(Normal.Z, .55);
+        Sheet.V.Z = FMath::Clamp(Rise, -220., 220.);
+    };
+    DriftCarry += Dt * (4.f + 14.f * Gust);
     while (DriftCarry >= 1.f && Drift.Num() < MaxDrift)
     {
         DriftCarry -= 1.f;
-        const bool bFar = Rand.FRand() < .35f;   // (2026-12-19) a third of the sheets further out, bigger (out to 60 m)
-        const float A = Rand.FRandRange(0.f, 2.f * PI), R = bFar ? Rand.FRandRange(2800.f, 6000.f) : FMath::Lerp(250.f, 2800.f, FMath::Sqrt(Rand.FRand()));
+        const bool bFar = Rand.FRand() < .35f;
+        const float A = Rand.FRandRange(0.f, 2.f * PI), R = bFar ? Rand.FRandRange(2800.f, Near - 300.f) : FMath::Lerp(250.f, 2800.f, FMath::Sqrt(Rand.FRand()));
         const FVector Try = FVector(Eye.X + FMath::Cos(A) * R, Eye.Y + FMath::Sin(A) * R, Eye.Z) - W * 300.f;
         FHitResult Hit; if (!Ground(Try, Hit) || Hit.ImpactNormal.Z < .55f) continue;
         // a crest (higher than the sand a little upwind and downwind) throws more, and higher
         FHitResult Up, Dn; const bool bU = Ground(Hit.ImpactPoint - W * 140.f, Up), bD = Ground(Hit.ImpactPoint + W * 140.f, Dn);
         const float Crest = (bU && bD) ? FMath::Clamp(float(FMath::Min(Hit.ImpactPoint.Z - Up.ImpactPoint.Z, Hit.ImpactPoint.Z - Dn.ImpactPoint.Z)) / 25.f, 0.f, 1.f) : 0.f;
         FDust D; D.P = Hit.ImpactPoint + FVector(0, 0, Rand.FRandRange(4.f, 12.f) + 10.f * Crest);
-        D.V = W * Rand.FRandRange(160.f, 300.f) * (.6f + .7f * Gust) + FVector(0, 0, Rand.FRandRange(0.f, 6.f) + 18.f * Crest);
+        D.V = W * Rand.FRandRange(160.f, 300.f) * (.6f + .7f * Gust);
+        FollowSlope(D, Hit.ImpactNormal);
         D.Life = Rand.FRandRange(2.2f, 4.5f); D.Size0 = Rand.FRandRange(150.f, 360.f); D.Size1 = Rand.FRandRange(14.f, 30.f) * (1.f + .6f * Crest);   // (length, height)
         D.Frame = Rand.FRand() * 100.f; D.Rate = Rand.FRandRange(.6f, 1.2f); D.Peak = Rand.FRandRange(.05f, .1f) * (1.f + 1.2f * Crest) * (.5f + Gust);
         const float Lift = Front(D.P);
-        D.Peak *= .78f + 1.15f * Lift;
+        D.Peak = FMath::Min(.38f, D.Peak * (1.f + 2.f * Lift));
         D.Size0 *= 1.f + .45f * Lift;
+        D.Size1 *= 1.15f + .85f * Lift;
         if (bFar) { D.Size0 *= 2.4f; D.Size1 *= 1.7f; D.Life *= 1.3f; D.Peak *= .85f; }
         Drift.Add(D);
         // spindrift: torn off a crest's lip in a gust
@@ -289,9 +297,15 @@ void ADesertSandFx::TickWind(float Dt, const FVector& Eye)
         if (D.Age >= D.Life || FVector::Dist2D(Eye, D.P) > Near) { Drift.RemoveAtSwap(I); continue; }
         D.P += D.V * Dt; D.Frame += D.Rate * Dt;
         // keep to the sand under it (a sheet over a dip sinks into it, over a rise climbs it)
-        if (FMath::Fmod(D.Age + D.Frame, .25f) < Dt)
+        if (FMath::Fmod(D.Age, .16f) < Dt)
         {
-            FHitResult Hit; if (Ground(D.P, Hit)) D.P.Z = FMath::Lerp(D.P.Z, Hit.ImpactPoint.Z + 10.f, .5f); else D.Life = FMath::Min(D.Life, D.Age + .4f);
+            FHitResult Hit;
+            if (Ground(D.P, Hit) && Hit.ImpactNormal.Z >= .55)
+            {
+                D.P.Z = FMath::Lerp(D.P.Z, Hit.ImpactPoint.Z + 12.f, .65);
+                FollowSlope(D, Hit.ImpactNormal);
+            }
+            else D.Life = FMath::Min(D.Life, D.Age + .4f);
         }
     }
     // (2026-12-19) plumes off the brinks in view out to 140 m: more and longer in the gusts; each a long veil streaming downwind,
@@ -413,8 +427,10 @@ void ADesertSandFx::Tick(float DeltaSeconds)
     {
         if (ND >= DX.Num()) break;
         const float A = D.Age / D.Life; const int32 Index = ND++;
-        DX[Index] = Streak(D.P, Eye, W, D.Size0, D.Size1);
-        const float Data[6] = {D.Frame, 0.f, D.Peak * Smooth01(A / .25f) * (1.f - Smooth01((A - .6f) / .4f)) * Smooth01((float(FVector::Dist(Eye, D.P)) - 120.f) / 300.f), DriftLit.R, DriftLit.G, DriftLit.B};
+        DX[Index] = Streak(D.P, Eye, D.V.GetSafeNormal(), D.Size0, D.Size1);
+        const float Fade = Smooth01((float(FVector::Dist(Eye, D.P)) - 120.f) / 300.f)
+            * Smooth01((Near - float(FVector::Dist2D(Eye, D.P))) / 600.f);
+        const float Data[6] = {D.Frame, 0.f, D.Peak * Smooth01(A / .25f) * (1.f - Smooth01((A - .6f) / .4f)) * Fade, DriftLit.R, DriftLit.G, DriftLit.B};
         DriftFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
     }
     for (const FDust& D : Plume)
