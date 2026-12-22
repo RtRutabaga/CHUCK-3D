@@ -2,9 +2,9 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries are in [../archive/agent-handoffs/CODEX-PROTOTYPE.md](../archive/agent-handoffs/CODEX-PROTOTYPE.md).
 
-## December 22 — Camp dune and rockfall, pickup for Claude
+## December 22 — DesertCamp complete, pickup for Claude
 
-- Starting from 48660e17, launcher DesertSurface cd2eace1. Following the open visual issues from the previous pass.
+- Verified launcher 893c16b5. No pending build. Started from 48660e17, previous launcher DesertSurface cd2eace1.
   No campaign extension. Preserve the pre-existing Common material and SourceAssets changes. One Unreal process at a time.
 - Stage 1. Baseline shots via Tools/Take-Shots.ps1 Tools/shots/desert-camp-wind.txt. Compare with editor desert
   shots 27, 40 and 41. Local/desert-camp-before holds the baseline, Wind/ has all 24 review shots. Full 10 s sequence
@@ -21,10 +21,16 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   Local/desert-test-campbank.log (stills only) and Local/desert-camp-recheck.log (24 shots) show the hard shadow gone
   in 27, 40 and Ridge. Gusts subtle in sampled frames. No manual playthrough. Final editor run on UE 5.7.4,
   Local/desert-test-campbank2.log, failures=0 reached=4 seen=0 (464,880 lines), sand_fx=1, E1–E3 crossings and falls
-  passed. 2,500,581 triangles, 4,073 boulders. No binary assets changed. Launcher still DesertSurface.
-- Next run Tools/Build-Game.ps1 -SkipBaseAssets -Package -ArchiveDirectory ./Builds/DesertCampCandidate and capture
-  output to Local/desert-camp-package.log. Check for an active verification first. Promote with label DesertCamp
-  only after CHUCK_CANDIDATE_VERIFIED. Record the verification log, retries and launcher receipt here.
+  passed. 2,500,581 triangles, 4,073 boulders. No binary assets changed.
+- Stage 5. Pushed 893c16b5. Started Tools/Build-Game.ps1 -SkipBaseAssets -Package -ArchiveDirectory ./Builds/DesertCampCandidate
+  at 00:46 local, December 22. Completed at 04:20. See Local/desert-camp-package.log.
+- Packaged desert passed first try (Local/verify-desert-20261222-031646.log), seen=0 reached=4, 477 plumes,
+  1,644 prints, sand_missing=0. First citySewerRun reached=0, probes_failed=0
+  (Local/verify-city-sewer-run-20261222-032916.log), passed on automatic retry. No sewer edits.
+- Final Local/verify-package-20261222-004815.log verified all 72 steps. Promoted as DesertCamp, launcher target
+  confirmed in Local/desert-camp-promotion.log. Two backups retained, previous game in Windows-Previous-20261222-DesertCamp.
+  For future review, compare the ten-second Gust00–20 sequence at half-second intervals with live play.
+  Some chips remain faceted by design. No E4 work in this pass.
 
 ## December 21–22, 2026 — DesertSurface complete, pickup for Claude
 
