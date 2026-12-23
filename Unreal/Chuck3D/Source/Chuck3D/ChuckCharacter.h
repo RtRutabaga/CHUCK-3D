@@ -481,6 +481,9 @@ public:
     /** (2026-11-26) Tests: hold the stick along a world direction every frame from his own tick, as a player's held stick is
      *  (a test's own input can miss a frame, which ends a sprint); zero lets go. */
     void SetTestHoldWorld(const FVector& Direction) { TestHold = Direction.GetSafeNormal2D(); }
+    /** (2026-12-23) Tests: how deep his paws sit in the desert's sand now, and the most this run (cm). */
+    float GetSandSink() const { return SandSink; }
+    float GetMaxSandSink() const { return MaxSandSink; }
     FVector TestHold = FVector::ZeroVector;
     /** The test stick pushed along a world direction, whichever way the camera now looks. */
     void SetTestStickWorld(const FVector& Direction)
@@ -652,6 +655,7 @@ private:
     float TurnStartYaw = 0;
     float TurnDelta = 0;
     float MeshDrop = 0;
+    float SandSink = 0, MaxSandSink = 0;   // (2026-12-23) how deep his paws sit in the desert's loose sand (cm), and the most this run
     // Dodges (roll / side jump) and the raw stick that chooses between them.
     float InputForward = 0;
     float InputRight = 0;

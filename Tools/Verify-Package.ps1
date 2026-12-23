@@ -740,6 +740,11 @@ $desertProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-windowed','-R
 if (!(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* e4_hops=4 e4_wall=1 e4_shimmy=1 e4_devils=4 e4_cross=1 e4_lava=1 e4_ok=1' -Quiet)) {
     throw "Desert Phlegethos crossing or lava recovery failed. Inspect $desertLog"
 }
+# (2026-12-22) E5: the courtyard built, the knights walk their rounds, one comes for him, a scratch skids off; in at the gate, up the
+# banner, the walls and a tower, along the ship's yard over the tear, the deck, down the sail; a fall off the yard back on the battlements.
+if (!(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* e5_knights=5 .* e5_climbs=2 e5_patrol=[45] e5_notice=1 e5_scratch_immune=1 e5_banner=1 e5_walls=1 e5_spar=1 e5_sail=1 e5_down=1 e5_cross=1 e5_spar_fall=1 e5_ok=1' -Quiet)) {
+    throw "Desert courtyard (E5) crossing failed. Inspect $desertLog"
+}
 if($desertProcess.ExitCode -or
    !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* plumes=1 crests=\d+ plumes_made=\d+ motes_made=\d+ sand_fx=1 sand_steps=\d+ prints=\d+ sand_landings=[1-9]\d* slide_sprays=[1-9]\d* drift=[1-9]\d* .* sand_missing=0 .* tents=3 fires=4 palms=(2[4-9]|3\d) .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1 .* e1_built=1 .* e1_cross=1 .* rain_on=1 rain_shown=\d+ rain_out=0 rain_heard=1 rain_away=0 tear_fall=1 .*e2_built=1 .*snakes=8 .*e2_cross=1 .*scar_fall=1 .*e3_built=1 .*islands=4 redcaps=6 .*e3_hops=4 .*e3_bounce=[1-9]\d* e3_butte=1 .*e3_cross=1 redcaps_ground=6/6 rift_fall=1' -Quiet)) {
     throw "Desert verification failed. Inspect $desertLog"

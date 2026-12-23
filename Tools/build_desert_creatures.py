@@ -178,15 +178,139 @@ def orc_look(body, ops, V, N):
     return col, alpha
 
 
-if __name__ == '__main__':
-    rig = P.rig_build()
-    body = orc_body()
-    ob, V = P.field_object('SK_Orc', body, .55, .3, orc_look)
+def knight_body():
+    """(2026-12-22, E5 the courtyard) a knight in full plate over a short crimson tabard, a longsword drawn in the right fist.
+    The whole body is armour: no skin shows (the visor is down). Plates are separate shells joined with small blends so their
+    edges read as edges; the lames at the waist and the shoulder's stacked cops keep a hairline crease between them."""
+    B = Body(tag_reach=.5)
+    S_ = 'steel'
+    # The cuirass: breastplate and backplate (the surcoat hides most of it).
+    B.ells('spine_03', [ell((7, 0, 134), (15.5, 21, 15))], tag=S_, k=1.)
+    B.ells('spine_03', [ell((-2, 0, 136), (7.5, 19, 13))], tag=S_, k=1.)
+    B.ells('spine_02', [ell((6, 0, 121), (14.5, 19.5, 9))], tag=S_, k=1.2)
+    # Gorget round the neck, a little flared.
+    B.tube('neck_01', [V3(0, 0, 145), V3(3, 0, 151), V3(5, 0, 155)], [11, 9.6, 9.2], tag=S_, k=.8)
+    # The helm: a rounded bascinet with a pointed visor down; a dark slit across the eyes; breaths on the right cheek; a plume.
+    B.ells('head', [ell((4.5, 0, 168.5), (12.8, 11.6, 14.2))], tag=S_, k=1.)
+    B.ells('head', [ell((12.5, 0, 163.5), (8.5, 9.6, 9.5))], tag=S_, k=1.6)
+    B.ells('head', [ell((18.5, 0, 163.0), (4.5, 3.4, 6.5))], tag=S_, k=1.6)                  # the visor's snout
+    B.sub(Ellipsoids('sub', .5, [ell((19.2, 0, 169.4), (5.5, 9.8, .8))]))
+    B.ells('head', [ell((14.6, 0, 169.4), (3.0, 9.4, .7))], tag='slit', k=.2)
+    for j in range(3):
+        for i in range(3):
+            B.sub(Balls('sub', .3, [V3(18.4 - j * 1.4, -4.2 - i * 1.6, 161.5 - j * 1.8)], [.55]))
+    B.ells('head', [ell((-1, 0, 181), (2.2, 1.4, 2.5))], tag=S_, k=.6)                        # the plume's socket
+    plume = P.catmull([V3(-1, 0, 182), V3(-6, 0, 188), V3(-15, 0, 187), V3(-24, 0, 178), V3(-28, 0, 166)], 20)
+    B.tube('head', plume, 4.8 * np.sin(np.linspace(.25, 2.9, 20)) ** .8 + .6, tag='plume', k=1.5)
+    # Shoulders: three stacked cops falling outward, the upper arm's cannon, the couter's wing at the elbow, the gauntlets.
+    for s, S in ((1, 'l'), (-1, 'r')):
+        c0 = H(f'upperarm_{S}')
+        for i, (r, dz, dy) in enumerate(((12.5, 3.5, 0.), (11., -2.5, 2.2), (9.6, -8., 3.6))):
+            B.ells(f'clavicle_{S}' if i == 0 else f'upperarm_{S}', [ell(c0 + V3(0, s * dy, dz), (r * 1.05, r, r * .72))], tag=S_, k=.35)
+        P.limb(B, f'upperarm_{S}', 7.8, 6.9, tag=S_, k=.8, ext0=-4)
+        e = T(f'upperarm_{S}')
+        B.balls(f'lowerarm_{S}', [e], [6.8], tag=S_, k=.6)
+        B.ells(f'lowerarm_{S}', [ell(e + V3(-2.5, s * 3, 0), (2.2, 6.0, 6.5))], tag=S_, k=.5)
+        P.limb(B, f'lowerarm_{S}', 6.6, 5.4, tag=S_, k=.8, ext0=-5)
+        B.tube(f'hand_{S}', [H(f'hand_{S}') - dirn(f'hand_{S}') * 5, H(f'hand_{S}') + dirn(f'hand_{S}') * .5], [5.4, 6.9], tag=S_, k=.4)   # the cuff
+        P.limb(B, f'hand_{S}', 4.6, 4.2, tag=S_)
+        B.ells(f'hand_{S}', [ell(along(f'hand_{S}', .6), (3.4, 5.2, 5.6), dirn(f'hand_{S}'))], tag=S_, k=1.5)
+        for f in ('thumb', 'index', 'middle', 'ring', 'pinky'):
+            for j, r0, r1 in ((1, 2.0, 1.8), (2, 1.8, 1.6), (3, 1.6, 1.2)):
+                b = f'{f}_0{j}_{S}'
+                B.tube(b, [H(b), T(b)], [r0, r1], tag=S_, k=.5)
+    # A crimson surcoat over the cuirass (a short skirt the thighs swing under), the belt, a gold cross on the breast.
+    B.ells('spine_03', [ell((7, 0, 133), (16.8, 22.0, 15.8))], tag='tabard', k=3.)            # the surcoat over the cuirass, one garment
+    B.ells('spine_02', [ell((5.5, 0, 120), (15.8, 20.8, 10.5))], tag='tabard', k=3.)
+    B.ells('spine_01', [ell((4, 0, 110), (16.2, 21.0, 7))], tag='tabard', k=3.)
+    B.ells('pelvis', [ell((2, 0, 95), (18.8, 22.8, 11))], tag='tabard', k=3.)                 # its short skirt
+    B.ells('pelvis', [ell((2, 0, 105), (20.2, 24.2, 2.4))], tag='belt', k=.5)
+    B.ells('pelvis', [ell((22.0, 0, 105), (1.4, 3.4, 2.8))], tag='gold', k=.3)
+    B.ells('spine_03', [ell((23.5, 0, 131), (.9, 2.2, 10))], tag='gold', k=.4)                 # a gold cross on the breast
+    B.ells('spine_03', [ell((23.4, 0, 135.5), (.9, 7.5, 2.0))], tag='gold', k=.4)
+    # Legs: cuisses, the poleyns' cops and fans, greaves, the sabatons' lames.
+    for s, S in ((1, 'l'), (-1, 'r')):
+        P.limb(B, f'thigh_{S}', 10.6, 8.4, tag=S_, k=.9, ext0=1)
+        kn = T(f'thigh_{S}')
+        B.balls(f'calf_{S}', [kn + V3(2.5, 0, 0)], [6.9], tag=S_, k=.5)
+        B.ells(f'calf_{S}', [ell(kn + V3(1.5, s * 4.2, 0), (5.5, 2.2, 6.2))], tag=S_, k=.5)
+        P.limb(B, f'calf_{S}', 7.2, 5.8, tag=S_, k=.8, ext0=-5)
+        B.ells(f'calf_{S}', [ell(along(f'calf_{S}', .32) + V3(2.4, 0, 0), (5.0, 6.4, 11), dirn(f'calf_{S}'))], tag=S_, k=1.5)
+        f0, f1 = H(f'foot_{S}'), along(f'foot_{S}', .8)
+        for i in range(4):
+            t = i / 3
+            p = f0 + (f1 - f0) * t + V3(0, 0, -2.2 - .4 * i)
+            B.ells(f'foot_{S}' if i < 3 else f'ball_{S}', [ell(p, (5.0, 5.3 - .3 * i, 4.4 - .5 * i))], tag=S_, k=.3)
+        B.tube(f'ball_{S}', [H(f'ball_{S}') + V3(0, 0, -.8), T(f'ball_{S}') + V3(2.5, 0, -.6)], [4.0, 2.4], tag=S_, k=.6)
+    # The scabbard on the left hip, empty; the longsword drawn in the right fist.
+    sc = [V3(-2, 21, 104), V3(-9, 23, 84), V3(-17, 24, 62)]
+    B.tube('pelvis', sc, [2.6, 2.4, 2.0], tag='belt', k=.5)
+    B.balls('pelvis', [V3(-17.5, 24, 60.5)], [2.3], tag='gold', k=.3)
+    g = along('hand_r', .6)
+    d = norm(np.cross(dirn('hand_r'), V3(0, 0, 1)) * -1 + V3(0, 0, -.25))
+    side = norm(np.cross(d, V3(0, 0, 1)))
+    B.tube('hand_r', [g - d * 9, g + d * 6], [1.5, 1.5], tag='grip', k=.3)
+    B.balls('hand_r', [g - d * 10.5], [2.4], tag='gold', k=.3)                                 # pommel
+    B.tube('hand_r', [g + d * 6.5 - side * 11, g + d * 6.5 + side * 11], [1.3, 1.3], tag='gold', k=.4)   # cross guard
+    for i in range(12):
+        t0, t1 = i / 12, (i + 1) / 12
+        w = 2.6 * (1 - .55 * t1 ** 2)
+        B.tube('hand_r', [g + d * (8 + 86 * t0), g + d * (8 + 86 * t1)], [w * .9 if i else 2.4, w * .9], tag='blade', k=.3)
+    B.disp(lambda Q: .06 * fbm(Q / 2.5, 2, 91))
+    return B
+
+
+def knight_look(body, ops, V, N):
+    tags = body.tag_mask(V)
+    convex = np.clip(P.laplacian(ops, V, 2.) * 3., -1, 1)
+    n1 = fbm(V / 7., 2, 15) * .5 + .5; n2 = fbm(V / 1.6, 2, 19) * .5 + .5
+    col = lin(168, 170, 172)[None] * (.86 + .22 * n1[:, None])                  # steel, unevenly polished
+    alpha = np.ones(len(V))                                                      # A: metal (the knight's material reads it)
+    def put(tag, c, metal):
+        nonlocal col, alpha
+        m = tags.get(tag, np.zeros(len(V)))
+        col = col * (1 - m[:, None]) + c * m[:, None]; alpha = alpha * (1 - m) + metal * m
+    put('blade', lin(196, 198, 200)[None] * (.95 + .08 * n2[:, None]), 1.)
+    put('tabard', lin(122, 18, 24)[None] * (.75 + .35 * n2[:, None]), 0.)
+    put('plume', lin(150, 26, 30)[None] * (.7 + .4 * n2[:, None]), 0.)
+    put('belt', lin(54, 36, 24)[None] * (.75 + .4 * n2[:, None]), 0.)
+    put('grip', lin(40, 28, 20)[None], 0.)
+    put('gold', lin(214, 160, 60)[None] * (.85 + .2 * n1[:, None]), .95)
+    put('slit', lin(6, 6, 8)[None], 0.)
+    # The desert's dust settles low on the sabatons and greaves; edges brighter, folds darker.
+    dust = smooth(40, 4, V[:, 2])[:, None]
+    col = col * (1 - .35 * dust) + lin(170, 140, 100)[None] * (.35 * dust)
+    alpha = alpha * (1 - .5 * dust[:, 0])
+    hi = smooth(.05, .6, convex)[:, None]; lo = smooth(-.05, -.6, convex)[:, None]
+    col = col * (1 - .2 * hi) + col * 1.35 * (.2 * hi)
+    col = col * (1 - .35 * lo) + lin(30, 28, 26)[None] * (.35 * lo)
+    ao = P.sdf_ao(V, N, ops)
+    col = col * (.55 + .45 * ao)[:, None]
+    return col, alpha
+
+
+def build(name, body_fn, look_fn, rig):
+    body = body_fn()
+    ob, V = P.field_object(name, body, .55, .3, look_fn)
     P.add_weights(ob, body.weights(V))
-    MANIFEST['SK_Orc'] = {'uv_cm': round(P.unwrap(ob), 2)}
+    MANIFEST[name] = {'uv_cm': round(P.unwrap(ob), 2)}
     P.add_material(ob, 'Skin')
-    if REVIEW: P.review(ob, 'SK_Orc')
-    P.export_skinned(rig, ob, 'SK_Orc')
+    if REVIEW: P.review(ob, name)
+    P.export_skinned(rig, ob, name)
+    return ob
+
+
+if __name__ == '__main__':
+    # --only orc|knight (2026-12-22): rebuild just one, so the other's FBX stays byte for byte as it was
+    ONLY = arg('--only')
+    rig = P.rig_build()
+    if ONLY in (None, 'orc'): build('SK_Orc', orc_body, orc_look, rig)
+    if ONLY in (None, 'knight'):
+        if ONLY is None:
+            import bpy
+            for o in list(bpy.data.objects):
+                if o.name.startswith('SK_Orc'): bpy.data.objects.remove(o, do_unlink=True)
+        build('SK_Knight', knight_body, knight_look, rig)
     P.OUT.mkdir(parents=True, exist_ok=True)
     old = json.loads((P.OUT / 'creatures.json').read_text()) if (P.OUT / 'creatures.json').exists() else {}
     old.update(MANIFEST)

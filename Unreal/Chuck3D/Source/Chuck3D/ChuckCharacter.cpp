@@ -4042,7 +4042,11 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     const float CapsuleBottom = Location.Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
     const bool bOffGround = bAirborne || IsInGrip() || Gait == EGait::Thrown || Gait == EGait::WallRun || Gait == EGait::WallSide || Gait == EGait::Ladder || Gait == EGait::Vault || Gait == EGait::Hang || Gait == EGait::Climb || Gait == EGait::Swing || Gait == EGait::SwingLeap;
     const float Ground = bOffGround ? CapsuleBottom : FindGround(Location, CapsuleBottom);
-    MeshDrop = FMath::FInterpTo(MeshDrop, FMath::Clamp(CapsuleBottom - Ground, 0.f, 4.f), DeltaSeconds, 20.f);
+    // (2026-12-23) on the desert's loose sand the paws sink in: the whole body lowered by it, the paws kept that far under the
+    // traced sand below (DesertSandSink: shallow on the wind-packed backs, deepest on the lee)
+    SandSink = FMath::FInterpTo(SandSink, bOffGround || !P.bFootIK ? 0.f : DesertSandSink(GetCharacterMovement()->CurrentFloor.HitResult), DeltaSeconds, 6.f);
+    MaxSandSink = FMath::Max(MaxSandSink, SandSink);
+    MeshDrop = FMath::FInterpTo(MeshDrop, FMath::Clamp(CapsuleBottom - Ground, 0.f, 4.f) + SandSink, DeltaSeconds, 20.f);
     GetMesh()->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - MeshDrop));   // (shorter on all fours)
     // On a side wall run his body leans out from the wall, paws toward it.
     WallSideTilt = FMath::FInterpTo(WallSideTilt, Gait == EGait::WallSide ? 1.f : 0.f, DeltaSeconds, Gait == EGait::WallSide ? 14.f : 8.f);
@@ -4091,7 +4095,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     for (int32 I = 0; I < 2; ++I)
     {
         const FVector Near = Last.Evaluations ? Last.BallWorld[I] : Location;
-        P.GroundOffset[I] = bOffGround ? 0.f : FMath::Clamp(FindGround(Near, MeshZ) - MeshZ, -6.f, 6.f);
+        P.GroundOffset[I] = bOffGround ? 0.f : FMath::Clamp(FindGround(Near, MeshZ) - MeshZ - SandSink, -6.f, 6.f);
         Lowest = FMath::Min(Lowest, P.GroundOffset[I]);
     }
     P.PelvisOffset = FMath::Max(Lowest, -4.f);

@@ -2,6 +2,54 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 22-23 — Picked up from Codex: Collided Desert E5, the courtyard and its knights; sand ideas and the first set built (Claude)
+
+- **Asked:** "codex has done some work on the desert, pick up from codex, and also brainstorm additional way to make the desert
+  look stunning and immersive, in particular how the sand looks and feels for the player walking through it".
+- **Source:** on 0923a365 (Codex's DesertE4, cfd698ae, and its notes: "E5 courtyard is next. Open the rock barrier east of the
+  devil perches"). **Contract:** no rig, scale, clip or control change. `ATempleSkeleton` Kind 7 (knight); `FSpot` gains `Z`
+  (a floor above the sand); spots DesertE5, DesertE5Wall, DesertE5Deck.
+- **Done:**
+  - Sand ideas: `docs/regions/DESERT-SAND-IDEAS.md` (21 ideas in five groups; a recommended first set).
+  - Then asked: "go ahead and start on your recommended first set of the sand ideas". Built, see that doc's "Built
+    2026-12-23": paws sink 1.2-3.8 cm (`DesertSandSink`, `AChuckCharacter` mesh drop + foot IK), a lasting trail in `RT_DesertTrail`/
+    `MPC_DesertSand` read by both sand materials (groove, darker unrippled floor, paler lip, slow fill-in faster in gusts),
+    quartz sparkle as real specular, ripple self-shadow, crest sloughing with a scar. `create_desert_assets.py` makes the two
+    new assets (`CHUCK_DESERT_ONLY='M_DesertSand,M_DesertWindSand'`: quote it in PowerShell, or the list arrives space-joined
+    and nothing matches). Test `-ChuckDesertSand` (phase 11, stills 90-92).
+  - E4 (`DesertEast4.cpp`): the 18 sandstone prisms closing its east end are gone (their random draws kept, so nothing
+    else in E4 moved).
+  - E5 (`DesertEast5.cpp` new; `DesertLayout.h` constants, marks, spots; `DesertSetting` steps, respawn, far sink):
+    see `docs/regions/COLLIDED-DESERT.md` E5 "Built 12-22". Courtyard, walls, towers, gates, banners, stair, yard props,
+    the Hell slab and lava fall, the ship's yard over the tear, the deck, the sail, the east rim, the castle island.
+  - Knights: `Tools/build_desert_creatures.py --only knight` (plate, crimson surcoat, bascinet with plume, longsword;
+    49k verts) -> `SourceAssets/Enemies/Desert/SK_Knight.fbx`; `Tools/import_desert_creatures.py -ChuckDesertOnly=SK_Knight`
+    -> `SK_Knight`, `M_DesertKnight` (metal by vertex alpha), `MI_Knight`. `TempleSkeleton.*`: Kind 7 patrols rounds
+    (`HasRound`), slower than the orcs, sees 8.2 m, scratches skid off (`CHUCK_DESERT_KNIGHT_SCRATCHED`), armour sounds;
+    knights keep walking up to 120 m from Chuck (other desert enemies freeze past 40 m).
+  - `Tools/create_desert_assets.py`: `M_DesertCourt` (procedural ashlar on castle_brick photo grain, flagstones on
+    grey_stone_path, deck on weathered_brown_planks; textures already in the project).
+  - Test: `DesertTest.cpp` phase 10 (`-ChuckDesertE5` alone; chained after E4 in the full run), stills 96-99d.
+    `Tools/Verify-Package.ps1` desert step requires the E5 results.
+- **Validation (editor):** E5 alone `Local/desert-test-e5f.log` failures=0 seen=0: knights=5 patrol=5 notice=1
+  scratch_immune=1 banner=1 walls=1 spar=1 sail=1 down=1 cross=1 spar_fall=1. Runs e5a-e5e failed and were fixed: the sail's
+  take-hold shows gait Climb; the sand under the sail was above its foot so he hung there; knights froze past 40 m.
+  Full desert test `Local/desert-test-sandfull2.log` failures=0 seen=0 e3_cross=1 e4_ok=1 e5_ok=1, sand: trail_stamps=27212
+  sloughs=16 max_sink=3.8; `Local/desert-test-sand.log` sand_look=1 stamps=549 sloughs=7 trail_r=1.000.
+  The E3 cap test flaked in packages (first bounce short, fell back onto the cap and bounced higher until the 8 s limit, still
+  over the butte): the test now backs up to a fixed spot on the last island before walking on, and allows 14 s. Steering on
+  at the butte on the way up was tried and put him in the gap (`desert-test-sandfull.log`).
+- **Package:** the first DesertE5 candidate (no sand) failed only the desert step, on the E3 cap, twice; fixed in the test as
+  above and rebuilt with the sand set: `Builds/DesertSandCandidate` verified all 72 steps with no retries
+  (`Local/verify-package-20261223-030439.log`, VERIFIED_ALL) and promoted as **DesertSand** (receipt 0923a365 plus these
+  uncommitted changes, now committed). Launcher target checked; previous kept, DesertCamp pruned; candidate removed.
+- **Not tested, and known flaws:** nothing played by hand. A death inside the yard (the knights cannot kill) was not
+  tested. The knight was seen only small in the stills; its walk and sword are the temple skeleton's mocap. The east rim is
+  rounded lumps; the castle and towers are plain blocks; the spar is walked by the trial's steering on a 40 cm top, untried by
+  a player.
+  Sand: nothing played by hand. The slough scar down a face is not seen in a still. Only Chuck leaves a trail. The trail is
+  seen only when he turns or walks across; it is read from a 61 m window round him, so a long way back it is gone.
+
 ## December 20 (evening) — the desert's sand and cliffs, a further look pass (Claude)
 
 - **Asked:** make the desert, in particular the sand and cliffs, look even more stunning and immersive.

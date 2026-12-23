@@ -161,12 +161,19 @@ public:
     // (2026-12-16, the Collided Desert: DesertAreas.cpp) Kind 4 an orc (its own body), Kind 5 a skeleton of the desert's ruins (the
     // temple's own body, in the desert's light and frame).
     bool IsOrc() const { return Post.Kind == 4; }
-    bool IsDesert() const { return Post.Kind == 4 || Post.Kind == 5 || Post.Kind == 6; }
+    // (2026-12-22, E5 the courtyard: DesertEast5.cpp) Kind 7 a knight in full plate (SK_Knight): it walks a round of the
+    // courtyard (Post.Route), notices him in front of it, goes after him a little faster than his walk, and a scratch on its
+    // plate is nothing to it: it is to be avoided, not fought (COLLIDED-DESERT.md: "They patrol; avoid them").
+    bool IsKnight() const { return Post.Kind == 7; }
+    bool IsDesert() const { return Post.Kind == 4 || Post.Kind == 5 || Post.Kind == 6 || Post.Kind == 7; }
+    bool HasRound() const { return (IsFiend() || IsKnight()) && Post.Route.Num() > 1; }
     float KindScale() const { return IsFiend() ? FiendScale : IsLemure() ? LemureScale : IsRedcap() ? RedcapScale : IsOrc() ? OrcScale : 1.f; }
     float HalfHeightNow() const { return HalfHeight * KindScale(); }
     float RadiusNow() const { return Radius * KindScale(); }
     int32 GetMaxHealth() const { return IsLemure() ? LemureHealth : IsRedcap() ? RedcapHealth : IsOrc() ? OrcHealth : Health; }
     int32 GetNotices() const { return Notices; }
+    int32 GetKnightScratches() const { return KnightScratches; }
+    int32 GetRouteAt() const { return RouteAt; }
     float GetMelt() const { return MeltT; }
     /** The Pit Fiend's mace head, world (zero for the others). */
     FVector GetMaceHead() const;
@@ -227,6 +234,10 @@ public:
     static constexpr float OrcSpeed = 92.f;
     static constexpr float OrcNotice = 850.f;
     static constexpr int32 OrcHealth = 13;
+    static constexpr float KnightPatrol = 68.f;      // a steady walk round the yard
+    static constexpr float KnightSpeed = 104.f;      // after him: over his walk (72), well under his run (225)
+    static constexpr float KnightNotice = 820.f;
+    static constexpr float KnightClose = 230.f;
     static constexpr float LemureSpeed = 50.f;       // (2D: 15 to the skeleton's 25)
     static constexpr float FiendPatrol = 95.f;
     static constexpr float FiendChase = 170.f;
@@ -286,10 +297,11 @@ private:
     void FiendImpact(const FVector& At, float Strength, bool bEmbers, float BlastRadius, float Shake);
     FVector FrameOf(const FVector& World) const;
     FVector WorldOf(const FVector& Frame) const;
-    float ChaseSpeedNow() const { return IsFiend() ? FiendChase : IsLemure() ? LemureSpeed : IsRedcap() ? RedcapSpeed : IsOrc() ? OrcSpeed : ChaseSpeed; }
-    float ReturnSpeedNow() const { return IsFiend() ? FiendPatrol * 1.2f : IsLemure() ? LemureSpeed * .9f : ReturnSpeed; }
-    float NoticeNow() const { return IsFiend() ? FiendNotice : IsRedcap() ? RedcapNotice : IsOrc() ? OrcNotice : NoticeRange; }
-    float CloseNow() const { return IsFiend() ? FiendClose : CloseNotice; }
+    float ChaseSpeedNow() const { return IsKnight() ? KnightSpeed : IsFiend() ? FiendChase : IsLemure() ? LemureSpeed : IsRedcap() ? RedcapSpeed : IsOrc() ? OrcSpeed : ChaseSpeed; }
+    float PatrolNow() const { return IsKnight() ? KnightPatrol : FiendPatrol; }
+    float ReturnSpeedNow() const { return IsKnight() ? KnightPatrol * 1.15f : IsFiend() ? FiendPatrol * 1.2f : IsLemure() ? LemureSpeed * .9f : ReturnSpeed; }
+    float NoticeNow() const { return IsKnight() ? KnightNotice : IsFiend() ? FiendNotice : IsRedcap() ? RedcapNotice : IsOrc() ? OrcNotice : NoticeRange; }
+    float CloseNow() const { return IsFiend() ? FiendClose : IsKnight() ? KnightClose : CloseNotice; }
     FTempleSkeletonPost Post;
     FSkeletonAnimator Animator;
     FVector BodyForward = FVector::ForwardVector;   // the mesh's facing in component space
@@ -297,7 +309,7 @@ private:
     EAttack Attack = EAttack::None, Forced = EAttack::None, LastAttack = EAttack::None;
     float AttackReadyAt = 0;   // world time it may strike again (a pause after each attack)
     float StateTime = 0, Lost = 0, OutOfReach = 0, StepDistance = 0, TopSpeed = 0, WorstLeash = 0, LastStrikeGap = 1e9f, StuckTime = 0;
-    int32 HitsTaken = 0, Strikes = 0, Rises = 0, Settles = 0, SoundsPlayed = 0;
+    int32 HitsTaken = 0, Strikes = 0, Rises = 0, Settles = 0, SoundsPlayed = 0, KnightScratches = 0;
     int32 Attacks[9] = {}, Landed[9] = {};
     TWeakObjectPtr<ATempleSanctumBattle> Battle;
     TWeakObjectPtr<ATempleHero> Foe;

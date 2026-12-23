@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E4. E5 is next.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E5 (12-22). E6 is next.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
@@ -162,6 +162,20 @@ starfield beneath.
     battlements: crenellations, banners as rope, and a ship's spar bridging
     the tear.
   - **Knights (new):** human kit in plate. They patrol; avoid them.
+  *Built 12-22* (`DesertEast5.cpp`). E4's east wall of sandstone is open (its random draws kept). A walled courtyard
+  (X 102200-107000, Y -600-4200) on a patch of sand over the Astral: ashlar walls 2.4 m thick with a wall-walk at 7.5 m and
+  merlons on the outer edge, a square tower at each corner (a room at the walk's height with a door to each walk, roof
+  merlons, a pennant), gates on all four sides with only the west one open (its portcullis drawn up), crimson banners with a
+  gold cross, a well, a trough, carts, hay, barrels, a weapon rack and a quintain, and two low inner walls for cover.
+  Five knights (`ATempleSkeleton` Kind 7, `SK_Knight`, plate with a crimson surcoat, `Tools/build_desert_creatures.py
+  --only knight`) walk rounds of the yard; one that sees him chases; a scratch skids off the plate (they cannot be hurt).
+  The way: up the long banner down the north wall's inside (a climbable), or the stone stair up the south wall past a
+  knight's round; along the walk and through the north-east tower to the east wall's broken embrasure; along the ship's
+  fallen yard (a spar 40 cm wide) over the tear and the lava pouring into its north end off a slab of Hell; a length of
+  ship's deck on the far bank; down the torn sail hung over its east end. Checkpoints Desert Courtyard (outside the west
+  gate), Desert Battlements (on the north walk, by the NE tower) and Desert Ship Deck. A fall into the tear returns him to
+  the battlements; a death inside the yard never puts him on the walls. A castle stands on its own island across the
+  Astral to the south (no way to it). Material `M_DesertCourt` (ashlar / flagstones / deck planks by vertex alpha).
 - **E6 — a frozen world** [snow and ice, a blue dragon breathing lightning
   along a frozen pool; a long safe way round the south]
   - **Blue dragon (new):** built like the beholder (SDF-sculpted). It

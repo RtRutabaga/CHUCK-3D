@@ -4,6 +4,13 @@
 #include "DesertLayout.h"
 #include "DesertSetting.h"
 #include "Camera/PlayerCameraManager.h"
+#include "CanvasItem.h"
+#include "Engine/Canvas.h"
+#include "Engine/Texture2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Kismet/KismetRenderingLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/DecalComponent.h"
@@ -47,6 +54,14 @@ namespace
     UStaticMesh* GSandQuad = nullptr;
     FVector WindDir() { const FVector2D W = Desert::Wind(); return FVector(W.X, W.Y, 0.f).GetSafeNormal(); }
     bool OnSand(const UPrimitiveComponent* C) { return C && C->ComponentHasTag(TEXT("Sand")) && Cast<ADesertSetting>(C->GetOwner()); }
+    // (2026-12-23) the trail's render target: TrailN texels square over TrailS cm of the desert (3 cm a texel), wrapped
+    constexpr int32 TrailN = 2048; constexpr float TrailS = 6144.f, TrailTexel = TrailS / TrailN;
+    bool Loose(const FVector& World) { const FVector L = DesertLocal(World); return Desert::Fey(L.X, L.Y) <= .5f && Desert::Jungle(L.X, L.Y) <= .5f; }
+    bool SandBelow(UWorld* World, const FVector& At, FHitResult& Hit, float Up = 120.f, float Down = 600.f)
+    {
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(DesertSlough), false);
+        return World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, Up), At - FVector(0, 0, Down), ECC_Visibility, Q) && OnSand(Hit.GetComponent());
+    }
 }
 
 ADesertSandFx::ADesertSandFx()
@@ -74,6 +89,24 @@ ADesertSandFx* ADesertSandFx::Get(UWorld* World, bool bCreate)
     A->Missing += PrintMat == nullptr;
     A->PrintMat = PrintMat;
     for (int32 I = 0; I < PrintPool; ++I) A->Prints.Add(A->NewPrint());
+    // (2026-12-23) the trail: the render target and collection the sand's material reads (Tools/create_desert_assets.py), and a
+    // soft round brush to press with
+    A->TrailRT = LoadObject<UTextureRenderTarget2D>(nullptr, TEXT("/Game/Art/Desert/RT_DesertTrail.RT_DesertTrail"));
+    A->SandMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Art/Desert/MPC_DesertSand.MPC_DesertSand"));
+    A->Missing += A->TrailRT == nullptr || A->SandMPC == nullptr;
+    if (UTexture2D* B = UTexture2D::CreateTransient(64, 64, PF_B8G8R8A8))
+    {
+        B->SRGB = false; B->Filter = TF_Bilinear; B->AddressX = B->AddressY = TA_Clamp;
+        FTexture2DMipMap& Mip = B->GetPlatformData()->Mips[0];
+        FColor* Px = static_cast<FColor*>(Mip.BulkData.Lock(LOCK_READ_WRITE));
+        for (int32 Y = 0; Y < 64; ++Y) for (int32 X = 0; X < 64; ++X)
+        {
+            const float R = FVector2D((X + .5f) / 32.f - 1.f, (Y + .5f) / 32.f - 1.f).Size();
+            const uint8 V = static_cast<uint8>(255.f * (1.f - Smooth01((R - .45f) / .55f)));
+            Px[Y * 64 + X] = FColor(V, V, V, V);
+        }
+        Mip.BulkData.Unlock(); B->UpdateResource(); A->Brush = B;
+    }
     auto Load = [A](TArray<TObjectPtr<USoundBase>>& Set, const TCHAR* Stem, int32 Count)
     {
         for (int32 I = 0; I < Count; ++I)
@@ -147,8 +180,14 @@ void ADesertSandFx::Step(const FVector& Paw, const FVector& Facing, float Speed)
     const float Run = FMath::Clamp((Speed - 80.f) / 200.f, 0.f, 1.f);
     const FVector Back = -Facing.GetSafeNormal2D();
     Puff(Paw, 3 + int32(7 * Run), 40.f + 70.f * Run, 1 + int32(Run > .4f), 22.f + 26.f * Run, Back * (30.f + 90.f * Run));
-    // the print: pressed in where the paw came down, along his heading
-    if (Prints.Num())
+    // the print: pressed in where the paw came down, along his heading. (2026-12-23) Into the trail, where it lasts; the decal only
+    // if the trail's assets are missing
+    if (HasTrail())
+    {
+        Stamp(Paw, FVector2D(7.5f + 2.f * Run, 5.f), static_cast<float>(Facing.Rotation().Yaw), FLinearColor(.6f, 0.f, 0.f, 1.f)); ++PrintsMade;
+        TrySlough(Paw);
+    }
+    else if (Prints.Num())
     {
         // (a decal given a fade destroys itself when the fade ends: its slot is made again)
         if (!IsValid(Prints[NextPrint])) Prints[NextPrint] = NewPrint();
@@ -158,6 +197,164 @@ void ADesertSandFx::Step(const FVector& Paw, const FVector& Facing, float Speed)
     }
     if (StepSounds.Num())
         UGameplayStatics::PlaySound2D(this, StepSounds[Rand.RandRange(0, StepSounds.Num() - 1)], FMath::Lerp(.26f, .4f, Run), Rand.FRandRange(.94f, 1.08f));
+}
+
+void ADesertSandFx::Stamp(const FVector& World, FVector2D Size, float Yaw, const FLinearColor& Col)
+{
+    if (!bTrailLive || Stamps.Num() > 600) return;
+    const FVector L = DesertLocal(World);
+    Stamps.Add({FVector2D(L.X, L.Y), Size, Yaw, Col}); ++TrailStamps;
+}
+
+// (2026-12-23) a step along a slipface's brink: the lip gives, and a sheet of sand runs down the face below, slowing as it goes
+void ADesertSandFx::TrySlough(const FVector& Paw)
+{
+    if (Slides.Num() >= 4 || Rand.FRand() > .75f) return;
+    UWorld* World = GetWorld(); const FVector W = WindDir();
+    FHitResult Lip, Far;
+    if (!SandBelow(World, Paw + W * 60.f, Lip) || !SandBelow(World, Paw + W * 220.f, Far, 120.f, 900.f)) return;
+    if (Lip.ImpactPoint.Z < Paw.Z - 30.f || Paw.Z - Far.ImpactPoint.Z < 70.f) return;   // (on a brink: level a little way on, then the face falls away)
+    FSlough S; S.P = Lip.ImpactPoint + W * 30.f; S.Down = W; S.Painted = FVector2D(S.P);
+    S.Speed = Rand.FRandRange(140.f, 210.f); S.Life = Rand.FRandRange(1.6f, 2.6f); S.Width = Rand.FRandRange(16.f, 28.f);
+    Slides.Add(S); ++Sloughs;
+    Puff(S.P, 10, 50.f, 1, 45.f, W * 120.f);
+    if (PourSounds.Num() && Clock - LastPour > .9f) { LastPour = Clock; UGameplayStatics::PlaySound2D(this, PourSounds[Rand.RandRange(0, PourSounds.Num() - 1)], .11f, Rand.FRandRange(1.05f, 1.2f)); }
+}
+
+void ADesertSandFx::TickSloughs(float Dt)
+{
+    UWorld* World = GetWorld();
+    for (int32 I = Slides.Num() - 1; I >= 0; --I)
+    {
+        FSlough& S = Slides[I]; S.Age += Dt;
+        const float K = 1.f - S.Age / S.Life; if (K <= 0.f) { Slides.RemoveAtSwap(I); continue; }
+        const float Sp = S.Speed * (.25f + .75f * K);
+        S.P += S.Down * Sp * Dt; S.Width += Dt * 14.f;
+        FHitResult Hit; if (!SandBelow(World, S.P, Hit)) { Slides.RemoveAtSwap(I); continue; }
+        S.P = Hit.ImpactPoint;
+        const FVector N = Hit.ImpactNormal, Along = (S.Down - N * FVector::DotProduct(S.Down, N)).GetSafeNormal(), Side(-S.Down.Y, S.Down.X, 0.f);
+        // the sheet: grains running down the face hugging it, a little dust rolling off its head
+        S.Carry += Dt * 75.f * K;
+        while (S.Carry >= 1.f && Grains.Num() < MaxGrains)
+        {
+            S.Carry -= 1.f;
+            FGrain G; G.bHug = true; G.P = S.P + Side * Rand.FRandRange(-.5f, .5f) * S.Width - Along * Rand.FRandRange(0.f, 25.f) + N * 1.2f;
+            G.V = Along * Sp * Rand.FRandRange(.6f, 1.25f); G.Life = Rand.FRandRange(.35f, .8f); G.Size = Rand.FRandRange(.6f, 1.2f); G.Shade = Rand.FRandRange(.75f, 1.05f);
+            Grains.Add(G);
+        }
+        if (Rand.FRand() < Dt * 4.f * K) Puff(S.P, 0, 20.f, 1, 35.f + 40.f * K, Along * Sp * .3f);
+        // the scar it leaves: darker sand down the face
+        if (FVector2D::Distance(FVector2D(S.P), S.Painted) > 6.f)
+        {
+            S.Painted = FVector2D(S.P);
+            Stamp(S.P, FVector2D(S.Width * 1.1f, S.Width), static_cast<float>(S.Down.Rotation().Yaw), FLinearColor(0.f, .1f + .3f * K, 0.f, 1.f));
+        }
+    }
+}
+
+// (2026-12-23) the trail: his steps' prints and his body's furrow pressed into the render target under the window round him; the
+// window moves with him (a strip cleared as it does), and everything in it fills in slowly, faster in the gusts
+void ADesertSandFx::TickTrail(float Dt, AChuckCharacter* Chuck)
+{
+    if (!HasTrail() || !Chuck) return;
+    const FVector L = DesertLocal(Chuck->GetActorLocation());
+    auto Snap = [](const FVector2D& P) { return FVector2D(FMath::RoundToFloat(P.X / TrailTexel) * TrailTexel, FMath::RoundToFloat(P.Y / TrailTexel) * TrailTexel); };
+    struct FRect { float U, V, W, H; };   // texels, opaque black
+    TArray<FRect> Clears; float Fade = 0.f;
+    if (!bTrailLive)
+    {
+        UKismetRenderingLibrary::ClearRenderTarget2D(this, TrailRT, FLinearColor::Black);
+        TrailC = Snap(FVector2D(L)); bTrailLive = true; bFurrow = false; Stamps.Reset();
+    }
+    else
+    {
+        const FVector2D D = FVector2D(L) - TrailC;
+        if (FMath::Abs(D.X) > TrailS * .25f || FMath::Abs(D.Y) > TrailS * .25f)
+        {
+            const FVector2D C1 = Snap(FVector2D(L)), M = C1 - TrailC; ++TrailRecentres;
+            auto Tex = [](float P) { return FMath::Frac(P / TrailS) * TrailN; };
+            if (FMath::Abs(M.X) >= TrailS || FMath::Abs(M.Y) >= TrailS) Clears.Add({0.f, 0.f, float(TrailN), float(TrailN)});
+            else
+            {
+                if (M.X > 0.f) Clears.Add({Tex(TrailC.X + TrailS * .5f), 0.f, float(M.X / TrailTexel), float(TrailN)});
+                if (M.X < 0.f) Clears.Add({Tex(C1.X - TrailS * .5f), 0.f, float(-M.X / TrailTexel), float(TrailN)});
+                if (M.Y > 0.f) Clears.Add({0.f, Tex(TrailC.Y + TrailS * .5f), float(TrailN), float(M.Y / TrailTexel)});
+                if (M.Y < 0.f) Clears.Add({0.f, Tex(C1.Y - TrailS * .5f), float(TrailN), float(-M.Y / TrailTexel)});
+            }
+            TrailC = C1;
+        }
+    }
+    UKismetMaterialLibrary::SetVectorParameterValue(this, SandMPC, TEXT("Trail"), FLinearColor(TrailC.X, TrailC.Y, TrailS, 1.f));
+    // his body's furrow: a shallow continuous line where he goes on the sand (wider and deeper down a slide)
+    const UCharacterMovementComponent* Move = Chuck->GetCharacterMovement();
+    const FVector Feet = Chuck->GetActorLocation() - FVector(0, 0, Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    const bool bOn = Move->IsMovingOnGround() && OnSand(Move->CurrentFloor.HitResult.GetComponent()) && Loose(Feet);
+    if (!bOn) bFurrow = false;
+    else
+    {
+        const FVector2D Now2(Feet.X, Feet.Y);
+        if (!bFurrow) { LastFurrow = Now2; bFurrow = true; }
+        const float Len = FVector2D::Distance(Now2, LastFurrow);
+        if (Len > 4.f && Len < 400.f)
+        {
+            const ADesertSetting* Setting = ADesertSetting::Get(GetWorld()); const bool bSlide = Setting && Setting->IsSliding();
+            const float Yaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Now2.Y - LastFurrow.Y, Now2.X - LastFurrow.X)));
+            const int32 N = FMath::Min(40, FMath::CeilToInt(Len / 3.f));
+            for (int32 I = 1; I <= N; ++I)
+            {
+                const FVector2D P = FMath::Lerp(LastFurrow, Now2, float(I) / N);
+                Stamp(FVector(P.X, P.Y, Feet.Z), bSlide ? FVector2D(10.f, 18.f) : FVector2D(8.f, 9.f), Yaw, FLinearColor(.2f, 0.f, 0.f, 1.f));
+            }
+            LastFurrow = Now2;
+        }
+        else if (Len >= 400.f) LastFurrow = Now2;   // (moved, not walked)
+    }
+    FadeCarry += Dt;
+    if (FadeCarry >= .5f) { Fade = .0006f + .0034f * Gust * Gust; FadeCarry = 0.f; }   // (half gone in ~10 min in a calm, ~1.5 min in strong gusts)
+    if (!Clears.Num() && !Stamps.Num() && Fade <= 0.f) return;
+    UCanvas* Canvas = nullptr; FVector2D Size; FDrawToRenderTargetContext Ctx;
+    UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, TrailRT, Canvas, Size, Ctx);
+    if (!Canvas) return;
+    auto Draw = [Canvas](float U, float V, float W, float H, float Yaw, const FLinearColor& Col, const FTexture* Tex, ESimpleElementBlendMode Blend, bool bCentred)
+    {
+        // (wrapped: drawn again across each edge it crosses)
+        const float X0 = bCentred ? U - W * .5f : U, Y0 = bCentred ? V - H * .5f : V, Reach = bCentred ? FMath::Max(W, H) * .75f : 0.f;
+        for (int32 I = -1; I <= 1; ++I) for (int32 J = -1; J <= 1; ++J)
+        {
+            const float X = X0 + I * TrailN, Y = Y0 + J * TrailN;
+            if (X + W + Reach < 0.f || Y + H + Reach < 0.f || X - Reach > TrailN || Y - Reach > TrailN) continue;
+            FCanvasTileItem Item(FVector2D(X, Y), Tex, FVector2D(W, H), Col); Item.BlendMode = Blend;
+            if (bCentred) { Item.Rotation = FRotator(0.f, Yaw, 0.f); Item.PivotPoint = FVector2D(.5f, .5f); }
+            Canvas->DrawItem(Item);
+        }
+    };
+    for (const FRect& R : Clears) Draw(R.U, R.V, R.W, R.H, 0.f, FLinearColor::Black, GWhiteTexture, SE_BLEND_Opaque, false);
+    if (Fade > 0.f)
+    {
+        FCanvasTileItem Fill(FVector2D(0.f, 0.f), GWhiteTexture, FVector2D(TrailN, TrailN), FLinearColor(0.f, 0.f, 0.f, Fade)); Fill.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(Fill);
+    }
+    for (const FStamp& S : Stamps)
+    {
+        const float U = FMath::Frac(S.P.X / TrailS) * TrailN, V = FMath::Frac(S.P.Y / TrailS) * TrailN;
+        Draw(U, V, S.Size.X / TrailTexel, S.Size.Y / TrailTexel, S.Yaw, S.Col, Brush->GetResource(), SE_BLEND_Additive, true);
+    }
+    Stamps.Reset();
+    UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, Ctx);
+}
+
+FLinearColor ADesertSandFx::TrailAt(const FVector2D& Local) const
+{
+    if (!TrailRT) return FLinearColor::Transparent;
+    auto Wrap = [](double P) { const double F = P / TrailS; return static_cast<float>(F - FMath::FloorToDouble(F)); };
+    return UKismetRenderingLibrary::ReadRenderTargetRawUV(const_cast<ADesertSandFx*>(this), TrailRT, Wrap(Local.X), Wrap(Local.Y));
+}
+
+bool ADesertSandFx::NearestCrest(const FVector& WorldFrom, FVector& OutWorld) const
+{
+    float Best = 1e12f;
+    for (const FCrest& C : Crests) { if (C.Sand == 0) continue; const float D = static_cast<float>(FVector::DistSquared2D(C.P, WorldFrom)); if (D < Best) { Best = D; OutWorld = C.P; } }
+    return Best < 1e12f;
 }
 
 void ADesertSandFx::Land(const FVector& At, float Fall)
@@ -377,6 +574,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
     {
         if (Grains.Num() || Dust.Num() || Drift.Num() || Plume.Num()) { Grains.Reset(); Dust.Reset(); Drift.Reset(); Plume.Reset(); }
         if (SlideSound && SlideSound->IsPlaying()) SlideSound->Stop();
+        if (bTrailLive) { bTrailLive = false; Slides.Reset(); Stamps.Reset(); if (SandMPC) UKismetMaterialLibrary::SetVectorParameterValue(this, SandMPC, TEXT("Trail"), FLinearColor(0.f, 0.f, TrailS, 0.f)); }
     }
     else
     {
@@ -384,6 +582,8 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         if (ADesertSetting* S = ADesertSetting::Get(World)) S->SetWindGust(Gust);
         TickSlide(Dt, Chuck);
         TickWind(Dt, Eye);
+        TickSloughs(Dt);
+        TickTrail(Dt, Chuck);
     }
     // grains fly and fall (the hugging ones run down the face), dust swells and drifts downwind
     const FVector Wd = WindDir() * (40.f + 60.f * Gust);
@@ -465,4 +665,13 @@ void DesertSandLand(AActor* Who, const FVector& Feet, float Fall)
     FHitResult Hit; FCollisionQueryParams Query(SCENE_QUERY_STAT(DesertLand), false, Who);
     if (!Who->GetWorld()->LineTraceSingleByChannel(Hit, Feet + FVector(0, 0, 20.f), Feet - FVector(0, 0, 40.f), ECC_Visibility, Query) || !OnSand(Hit.GetComponent())) return;
     if (ADesertSandFx* Fx = ADesertSandFx::Get(Who->GetWorld())) Fx->Land(Hit.ImpactPoint, Fall);
+}
+
+float DesertSandSink(const FHitResult& Floor)
+{
+    if (!Floor.bBlockingHit || !OnSand(Floor.GetComponent()) || !Loose(Floor.ImpactPoint)) return 0.f;
+    const FVector N = Floor.ImpactNormal; const FVector2D W = Desert::Wind();
+    const float Lee = static_cast<float>(N.X * W.X + N.Y * W.Y), Slope = FMath::Clamp(static_cast<float>(FVector2D(N.X, N.Y).Size()) * 6.f, 0.f, 1.f);
+    const float Steep = FMath::Clamp((1.f - static_cast<float>(N.Z)) / .22f, 0.f, 1.f);
+    return FMath::Clamp(2.4f + Lee * Slope * 4.f + Steep * .8f, 1.2f, 3.8f);
 }

@@ -167,8 +167,9 @@ void ADesertSetting::BuildEast4()
             }
         }
     }
-    for (int32 I=0; I<18; ++I)
-        Prism(Sandstone,100350+R.FRandRange(0,340),South+I*375,R.FRandRange(3600,6800),850,9500,Rust,10);
+    // (2026-12-22, Claude) E4's east wall is gone: E5's courtyard lies past it (DesertEast5.cpp). The draws are kept so every
+    // later piece of E4 stays where it was.
+    for (int32 I=0; I<18; ++I) { R.FRandRange(0,340); R.FRandRange(3600,6800); }
 
     // Each stride leaves 60–75 cm of open lava between the bevels.
     for (int32 I=0; I<4; ++I)

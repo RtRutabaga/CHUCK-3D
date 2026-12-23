@@ -177,6 +177,17 @@ namespace Desert
         static const FCapsule Gate{FVector2D(78000, E4Lane), FVector2D(84600, E4Lane), 650.f};
         return CapsuleIn(Gate, FVector2D(X,Y));
     }
+    // (2026-12-22, E5: DesertEast5.cpp) the courtyard of a world he never visited, past E4's last bank. Its ground is E4's
+    // height; the courtyard's walls 7.5 m to the wall-walk, square towers at its corners; east of it the tear (lava pours into
+    // its north end), crossed only on a ship's fallen yard from the east wall-walk to a length of ship's deck on the far bank.
+    constexpr float E5G = 900.f;                                       // the ground, both banks
+    constexpr float CourtX0 = 102200.f, CourtX1 = 107000.f, CourtY0 = -600.f, CourtY1 = 4200.f;   // the walls' outer faces
+    constexpr float CourtWall = 240.f, CourtWalk = 1650.f, CourtTower = 380.f, CourtTowerTop = 2350.f;
+    constexpr float E5TearX0 = 107200.f, E5TearX1 = 110800.f;        // the west patch ends, the east patch's ground begins
+    constexpr float E5DeckX0 = 109000.f, E5DeckX1 = 112600.f, E5DeckY0 = 900.f, E5DeckY1 = 2700.f, E5DeckTop = 1400.f;
+    constexpr float E5SparX0 = 106780.f, E5SparX1 = 109500.f, E5SparZ0 = 1652.f, E5SparZ1 = 1424.f, E5SparHalf = 20.f;
+    constexpr float E5EastX1 = 117000.f;                               // the east patch's end (E6 follows)
+    inline bool InCourt(float X, float Y) { return X > CourtX0 && X < CourtX1 && Y > CourtY0 && Y < CourtY1; }
     /** How far (cm) a point is inside the road east's sandy ground, through E3. */
     inline float EastWalk(float X, float Y) { return X < 19000.f ? -1e9f : FMath::Max(EastWalkE2(X, Y), E3Walk(X, Y)); }
     /** (E3) the rift torn through the Feywild mass from rim to rim, crossed by sod islands and a butte (DesertEast.cpp): its middle
@@ -303,6 +314,8 @@ namespace Desert
             M.Add({FVector(70000.f, 4000.f, 9000.f), false});
             M.Add({FVector(94500, 4400, 4600), false}); // E4 lava fall
             M.Add({FVector(89000, E4Lane, E4Top), false});
+            M.Add({FVector(CourtX1, CourtY1, CourtTowerTop + 110.f), false});   // (E5) the courtyard's NE tower and the castle across the Astral
+            M.Add({FVector(111500.f, -9500.f, 3600.f), false});
             M.Add({FVector(-15500.f, -5200.f, 0.f), true});        // the oasis's southern Astral edge
             M.Add({FVector(-7400.f, -15500.f, 0.f), true});        // the ruins' western and southern edges
             M.Add({FVector(0.f, -21000.f, 0.f), true});
@@ -312,7 +325,7 @@ namespace Desert
     }
 
     /** Where he comes and goes (the menu's spots and respawns). At on the sand (Z filled by SandZ), Yaw the engine's. */
-    struct FSpot { const TCHAR* Key; const TCHAR* Label; FVector2D At; float Yaw; };
+    struct FSpot { const TCHAR* Key; const TCHAR* Label; FVector2D At; float Yaw; float Z = -1e9f; };   // (12-22) Z: a floor above the sand's (E5's wall-walk, the ship's deck)
     inline const TArray<FSpot>& Spots()
     {
         static const TArray<FSpot> All = {
@@ -328,6 +341,9 @@ namespace Desert
             {TEXT("DesertE3Rift"), TEXT("Desert Feywild Rift"), FVector2D(73300.f, 1800.f), 0.f},   // (E3: the rift's west bank)
             {TEXT("DesertE3East"), TEXT("Desert Feywild East"), FVector2D(77300.f, 1800.f), 0.f},   // (E3: past the rift; far enough east that a fall from the cap or the butte comes back west of it)
             {TEXT("DesertE4"), TEXT("Desert Phlegethos"), FVector2D(85200, E4Lane), 0.f},
+            {TEXT("DesertE5"), TEXT("Desert Courtyard"), FVector2D(100900.f, E4Lane), 0.f},   // (2026-12-22, E5) before the west gate
+            {TEXT("DesertE5Wall"), TEXT("Desert Battlements"), FVector2D(106100.f, CourtY1 - CourtWall * .5f), 0.f, CourtWalk},   // on the north wall-walk by the NE tower
+            {TEXT("DesertE5Deck"), TEXT("Desert Ship Deck"), FVector2D(110400.f, E4Lane), 0.f, E5DeckTop},   // past the yard, on the deck
         };
         return All;
     }

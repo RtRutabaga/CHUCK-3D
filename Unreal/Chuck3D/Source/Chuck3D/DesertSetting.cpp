@@ -52,7 +52,7 @@ int32 DesertSpotOf(const FString& Key) { return Desert::Spots().IndexOfByPredica
 FVector DesertSpotWorld(int32 I)
 {
     const auto& A = Desert::Spots(); const Desert::FSpot& S = A.IsValidIndex(I) ? A[I] : A[1];
-    return DesertWorld(FVector(S.At.X, S.At.Y, Desert::SandZ(S.At.X, S.At.Y) + CapsuleHalf + 4.f));
+    return DesertWorld(FVector(S.At.X, S.At.Y, (S.Z > -1e8f ? S.Z : Desert::SandZ(S.At.X, S.At.Y)) + CapsuleHalf + 4.f));
 }
 float DesertSpotYaw(int32 I) { const auto& A = Desert::Spots(); return A.IsValidIndex(I) ? A[I].Yaw : 0.f; }
 FVector DesertRespawn(const FVector& World)
@@ -62,7 +62,9 @@ FVector DesertRespawn(const FVector& World)
     if (L.X > 19000.f)
     {
         float Most = -1e9f;
-        for (int32 I = 1; I < Desert::Spots().Num(); ++I) { const float X = Desert::Spots()[I].At.X; if (X > 19000.f && X <= L.X + 300.f && X > Most) { Most = X; Near = I; } }
+        // (12-22) a death in E5's courtyard (a knight) is not put back up on the battlements over it
+        const bool bYard = Desert::InCourt(L.X, L.Y);
+        for (int32 I = 1; I < Desert::Spots().Num(); ++I) { const float X = Desert::Spots()[I].At.X; if (bYard && Desert::Spots()[I].Z > -1e8f) continue; if (X > 19000.f && X <= L.X + 300.f && X > Most) { Most = X; Near = I; } }
         if (Most > -1e9f) return DesertSpotWorld(Near);
     }
     for (int32 I = 1; I < Desert::Spots().Num(); ++I) { const double D = FVector2D::DistSquared(Desert::Spots()[I].At, FVector2D(L)); if (D < Best) { Best = D; Near = I; } }
@@ -361,6 +363,7 @@ void ADesertSetting::Build()
     Steps.Add([this]() { BuildEast2(); });   // (2026-12-17) E2, the jungle wedge
     Steps.Add([this]() { BuildEast3(); });   // (2026-12-19) E3, the Feywild mass
     Steps.Add([this]() { BuildEast4(); });
+    Steps.Add([this]() { BuildEast5(); });   // (2026-12-22) E5, the courtyard
     Steps.Add([this]() { BuildLight(); });
 }
 
@@ -619,7 +622,7 @@ void ADesertSetting::BuildFar()
         for (const FPlat& P : Plats) { const float D = FVector2D::Distance(P.C, FVector2D(X, Y)) / P.R; if (D < 1.25f) Z = FMath::Max(Z, P.H * (1.f - FMath::SmoothStep(.86f, 1.f, D + .05f * Desert::Noise(X / 4000.f, Y / 4000.f))) + Z * .2f); }
         // (slice 3) sunk deep under E1 and its rim (its own sand is there, and the tear looks down past it into the Astral)
         if (X > 15000.f && X < 86000.f) { const float E = Desert::EastWalk(X, Y); if (E > -9000.f) Z = FMath::Lerp(Z, -4500.f, FMath::SmoothStep(-6500.f, -4500.f, E)); }
-        if (X > 77000.f && X < 109000.f && FMath::Abs(Y - Desert::E4Lane) < 13500.f) Z = -4800.f;
+        if (X > 77000.f && X < 124000.f && FMath::Abs(Y - Desert::E4Lane) < 15500.f) Z = -4800.f;   // (12-22: and E5)
         return Z;
     };
     FMapSurf S; TArray<int32> Grid;
@@ -736,6 +739,7 @@ void ADesertSetting::Tick(float Dt)
     TickEastRain(Dt);
     TickEast3(Dt);
     TickEast4();
+    TickEast5();
     TickOasis(Dt);
 }
 

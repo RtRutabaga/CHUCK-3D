@@ -144,7 +144,7 @@ void ATempleSkeleton::BeginPlay()
     {
         // (2026-11-16) A lemure or the Pit Fiend: its own body on this rig (Tools/build_phleg_creatures.py), its own size,
         // lit by Phlegethos's light (channel 1 is the temple's torches).
-        const TCHAR* Path = IsFiend() ? TEXT("/Game/Art/Phlegethos/Creatures/SK_PitFiend.SK_PitFiend") : IsRedcap() ? TEXT("/Game/Art/Feywild/Creatures/SK_Redcap.SK_Redcap") : IsOrc() ? TEXT("/Game/Art/Desert/Creatures/SK_Orc.SK_Orc") : Post.Kind == 5 ? nullptr : TEXT("/Game/Art/Phlegethos/Creatures/SK_Lemure.SK_Lemure");
+        const TCHAR* Path = IsFiend() ? TEXT("/Game/Art/Phlegethos/Creatures/SK_PitFiend.SK_PitFiend") : IsRedcap() ? TEXT("/Game/Art/Feywild/Creatures/SK_Redcap.SK_Redcap") : IsOrc() ? TEXT("/Game/Art/Desert/Creatures/SK_Orc.SK_Orc") : IsKnight() ? TEXT("/Game/Art/Desert/Creatures/SK_Knight.SK_Knight") : Post.Kind == 5 ? nullptr : TEXT("/Game/Art/Phlegethos/Creatures/SK_Lemure.SK_Lemure");
         if (USkeletalMesh* Body = Path ? LoadObject<USkeletalMesh>(nullptr, Path) : nullptr) GetMesh()->SetSkinnedAssetAndUpdate(Body);
         GetMesh()->SetLightingChannels(true, false, false);
         SetActorScale3D(FVector(KindScale()));
@@ -233,6 +233,12 @@ void ATempleSkeleton::BeginPlay()
         // (2026-12-16) a growl when it sees him (the beholder's, pitched up to a man's chest), a club's swing, a grunt as it falls
         Load(StepSounds, TEXT("SFX_SkeletonStep"), 4); Load(RattleSounds, TEXT("SFX_BeholderGrowl"), 3); Load(SwingSounds, TEXT("SFX_ZombieSwing"), 2);
         Load(HitSounds, TEXT("SFX_ZombieClawHit"), 3); Load(CollapseSounds, TEXT("SFX_ZombieDeath"), 1); Load(RiseSounds, TEXT("SFX_BeholderGrowl"), 3); PitchScale = 1.3f;
+    }
+    else if (IsKnight())
+    {
+        // (2026-12-22) plate heard at every step, a blade's whoosh, a scratch skidding off steel; it never falls
+        Load(StepSounds, TEXT("SFX_HeroArmourStep"), 4); Load(RattleSounds, TEXT("SFX_HeroShieldBlock"), 3); Load(SwingSounds, TEXT("SFX_HeroSwordWhoosh"), 2);
+        Load(HitSounds, TEXT("SFX_HeroArmourHit"), 3); Load(CollapseSounds, TEXT("SFX_HeroArmourHit"), 1); Load(RiseSounds, TEXT("SFX_HeroArmourStep"), 2); PitchScale = .92f;
     }
     else if (IsRedcap())
     {
@@ -446,6 +452,13 @@ void ATempleSkeleton::TakeSlash(const FVector& Swing)
     if (State == EState::Dead) return;
     // (The Pit Fiend: a scratch at its shin is nothing to it.)
     if (IsFiend()) { Sound(HitSounds, .35f); UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_FIEND_SCRATCHED state=%s"), GetStateName()); return; }
+    // (2026-12-22) a knight: claws skid off its plate; it turns on him all the same
+    if (IsKnight())
+    {
+        ++KnightScratches; Sound(HitSounds, .55f); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_KNIGHT_SCRATCHED state=%s"), GetStateName());
+        if (State == EState::Guard || State == EState::Return) SetState(EState::Chase);
+        return;
+    }
     ++HitsTaken;
     Sound(HitSounds, .9f);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_TEMPLE_SKELETON_HIT hits=%d of=%d state=%s kind=%d"), HitsTaken, GetMaxHealth(), GetStateName(), Post.Kind);
@@ -577,7 +590,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     const FVector ToChuck = ChuckAt - Here;
     const float Dist = static_cast<float>(ToChuck.Size2D());
     // Far off (another hall): nothing to do but keep its pose.
-    if (Dist > (IsFiend() ? 12000.f : 4000.f) && (State == EState::Dormant || State == EState::Guard)) return;
+    if (Dist > (IsFiend() || IsKnight() ? 12000.f : 4000.f) && (State == EState::Dormant || State == EState::Guard)) return;   // (12-22: the knights walk their rounds as he comes up to the gate)
     const bool bReach = CanReach(Chuck);
     const bool bInSpace = Chuck && !Chuck->IsAstral() && InLeash(ChuckAt, 120.f);
 
@@ -630,12 +643,12 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     {
         const bool bView = FVector::DotProduct(ToChuck.GetSafeNormal2D(), GetActorForwardVector()) > .25f;
         const bool bNotice = bInSpace && ((Dist < NoticeNow() && bView) || Dist < CloseNow()) && Sees(Chuck);
-        if (IsFiend() && Post.Route.Num() > 1)
+        if (HasRound())
         {
-            // Its round through the wastes, slow and heavy.
+            // Its round through the wastes, slow and heavy (or a knight's round of the courtyard).
             if (bNotice) { SetState(EState::Chase); break; }
             if (FVector::Dist2D(Here, Post.Route[RouteAt]) < 110.f) RouteAt = (RouteAt + 1) % Post.Route.Num();
-            Walk(Post.Route[RouteAt], FiendPatrol, 45.f);
+            Walk(Post.Route[RouteAt], PatrolNow(), 45.f);
             break;
         }
         Move->MaxWalkSpeed = 0;
@@ -788,7 +801,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
         break;
     case EState::Return:
         if (bInSpace && bReach && Dist < NoticeNow() * .6f && StateTime > 1.f && Sees(Chuck)) { SetState(EState::Chase); break; }
-        if (IsFiend() && Post.Route.Num() > 1)
+        if (HasRound())
         {
             // Back to the nearest point of its round, then on round it.
             if (StateTime < .1f)

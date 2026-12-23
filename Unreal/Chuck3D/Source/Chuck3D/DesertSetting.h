@@ -35,6 +35,12 @@ public:
     int32 GetTriangles() const { return Triangles; }
     int32 GetMissing() const { return Missing; }
     int32 GetE4Devils() const { return E4Devils; }
+    // (2026-12-22, E5) the courtyard
+    int32 GetE5Knights() const { return E5Knights; }
+    int32 GetE5Banners() const { return E5Banners; }
+    int32 GetE5Merlons() const { return E5Merlons; }
+    int32 GetE5Props() const { return E5Props; }
+    int32 GetE5Climbs() const { return E5Climbs; }
     int32 GetMesas() const { return MesaCount; }
     int32 GetBoulders() const { return Boulders; }
     bool IsBuilt() const { return !Steps.Num(); }
@@ -135,6 +141,11 @@ private:
     void BuildEast4();
     void WakeEast4();
     void TickEast4();
+    void BuildEast5();   // (2026-12-22, DesertEast5.cpp) the courtyard, its knights, the tear, the yard and the deck
+    void WakeEast5();
+    void TickEast5();
+    UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> E5Embers;
+    int32 E5Knights = 0, E5Banners = 0, E5Merlons = 0, E5Props = 0, E5Climbs = 0;
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> E4Embers;
     int32 E4Devils = 0;
     void TickEast3(float Dt);

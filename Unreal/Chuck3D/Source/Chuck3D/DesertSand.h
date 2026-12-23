@@ -22,6 +22,9 @@ class USoundBase;
 //  - (2026-12-19, the user: "sand coming off the top of dunes in the wind ... consistent with real deserts") plumes streaming off
 //    the dunes' brinks downwind out to ~140 m (the crests found once from Desert::SandZ: high ground with the lee face falling
 //    away downwind), long sheets out to 60 m, and fine grains streaming past low over the sand in the gusts.
+//  - (2026-12-23, the first of docs/regions/DESERT-SAND-IDEAS.md) a trail that lasts: his paws and his body's furrow pressed into a
+//    render target under him that the sand's material reads (a groove with a lighter rim, a darker disturbed floor), filling in
+//    slowly with the gusts; steps along a slipface's brink send a sheet of sand running down the face below, leaving a darker scar.
 // Only near the camera, and only while he is in the desert.
 UCLASS()
 class CHUCK3D_API ADesertSandFx : public AActor
@@ -50,7 +53,34 @@ public:
     float GetSlideVolume() const { return SlideVol; }
     float GetGust() const { return Gust; }
     int32 GetSlideSprays() const { return SlideSprays; }
+    /** (2026-12-23, the sand set) the trail painted under him (stamps drawn, render target and collection found) and the sloughs
+     *  his steps sent down slipfaces. */
+    int32 GetTrailStamps() const { return TrailStamps; }
+    bool HasTrail() const { return TrailRT != nullptr && SandMPC != nullptr && Brush != nullptr; }
+    FLinearColor TrailAt(const FVector2D& Local) const;   // (tests: the trail target read back at a desert-local spot; slow, a GPU read)
+    int32 GetSloughs() const { return Sloughs; }
+    int32 GetTrailRecentres() const { return TrailRecentres; }
+    /** The brink nearest a world point (desert-local), false if none found yet. */
+    bool NearestCrest(const FVector& WorldFrom, FVector& OutWorld) const;
 private:
+    // the trail: a render target over a window of the desert (desert-local, wrapped), R pressed in (prints, his furrow), G the scars
+    // of sloughed sand; the sand material reads it through MPC_DesertSand's Trail (centre x, y, window size, on)
+    struct FStamp { FVector2D P; FVector2D Size; float Yaw; FLinearColor Col; };
+    TArray<FStamp> Stamps;
+    UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> TrailRT;
+    UPROPERTY() TObjectPtr<class UMaterialParameterCollection> SandMPC;
+    UPROPERTY() TObjectPtr<class UTexture2D> Brush;
+    FVector2D TrailC = FVector2D::ZeroVector, LastFurrow = FVector2D::ZeroVector;
+    bool bTrailLive = false, bFurrow = false;
+    float FadeCarry = 0.f, LastPour = -10.f;
+    int32 TrailStamps = 0, Sloughs = 0, TrailRecentres = 0;
+    void TickTrail(float Dt, class AChuckCharacter* Chuck);
+    void Stamp(const FVector& World, FVector2D Size, float Yaw, const FLinearColor& Col);
+    // sand set running down a slipface from its brink by a step along it
+    struct FSlough { FVector P, Down; float Age = 0, Life = 2, Speed = 150, Carry = 0, Width = 20; FVector2D Painted; };
+    TArray<FSlough> Slides;
+    void TrySlough(const FVector& Paw);
+    void TickSloughs(float Dt);
     struct FGrain { FVector P, V; float Age = 0, Life = 1, Size = 1.5f, Shade = 1; bool bHug = false, bAir = false; };
     struct FCrest { FVector P; float Drop = 0.f; int8 Sand = -1; };   // a dune's brink (world), how sharply its lee falls away (0..1), on sand (-1 not yet traced)
     TArray<int32> NearCrests;
@@ -84,3 +114,6 @@ private:
 bool DesertSandStep(AActor* Who, const FVector& Paw, const FVector& Facing, float Speed, const class UPrimitiveComponent* Floor);
 /** From his landing: dust if it was on the desert's sand. */
 void DesertSandLand(AActor* Who, const FVector& Feet, float Fall);
+/** (2026-12-23) How deep his paws sink into the sand he stands on (cm): 0 off the desert's sand; shallow on the wind-packed
+ *  windward backs, deepest on the loose lee and slipfaces. */
+float DesertSandSink(const struct FHitResult& Floor);

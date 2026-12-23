@@ -4,6 +4,10 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 23, Claude, DesertSand promoted.** Collided Desert E5 (the courtyard: walls, knights on rounds, banners, the Hell
+  slab, the ship's spar and sail over the tear) and the first set of sand ideas (paws sink, a lasting trail that fills in, quartz
+  sparkle, ripple shadows, slipface sloughing). Editor desert test 0 failures; package verified all 72 steps without retries.
+  See agent-handoffs/CLAUDE.md and regions/DESERT-SAND-IDEAS.md.
 - **December 22, Codex, DesertE4 promoted.** Launcher checked at cfd698ae. Three lava crossings, four devils
   and checkpoint recovery passed in editor and package. All 72 checks passed without retries. E5 courtyard next.
   See [pickup notes](agent-handoffs/CODEX.md) before building.
