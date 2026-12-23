@@ -2,9 +2,9 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries are in [../archive/agent-handoffs/CODEX-PROTOTYPE.md](../archive/agent-handoffs/CODEX-PROTOTYPE.md).
 
-## December 22 — E4 Phlegethos, pickup for Claude
+## December 22 — E4 Phlegethos complete, pickup for Claude
 
-- Base main 0b112dac, launcher DesertCamp. User requested the next part after E3. Implementing E4 from approved
+- Base main 0b112dac, previous launcher DesertCamp. User requested the next part after E3. Built E4 from approved
   COLLIDED-DESERT.md, PHASE-13.md, desert_east_4.txt and tilemap.py (read-only 2D). Four devils, three lava
   channels, basalt jumps, wall run, shimmy by the lava fall into the Astral. E5 and its knights still follow.
   Existing Common materials and untracked SourceAssets predate this. Only one Unreal process at once.
@@ -24,7 +24,10 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   The handhold reads clearly in Lip.png. Check timing and camera by hand, especially the south-facing grab.
 - UE 5.7.4, MSVC 14.44.35229, SDK 10.0.26100.0. Local/desert-test-e4final.log full editor run passed in 848s,
   samples 5743, lines 487852, seen 0, reached 4, missing 0. Both package regexes matched. No manual play.
-  Next check Local/desert-e4-package.log for DesertE4Candidate verification before promotion. E5 remains closed.
+- Pushed cfd698ae. Local/verify-desert-20261222-151135.log passed packaged E4, failures 0, e4_ok 1,
+  852s in game. Local/verify-package-20261222-124323.log passed 72 steps, 0 retries, 0 partial.
+  Promoted DesertE4 and checked Launch-Chuck.cmd at cfd698ae (Local/desert-e4-promotion.log).
+  No build running. E5 courtyard is next. Open the rock barrier east of the devil perches when connecting it.
 
 ## December 22 — DesertCamp complete, pickup for Claude
 
