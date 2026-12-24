@@ -217,7 +217,8 @@ void ADesertSandFx::Step(const FVector& Paw, const FVector& Facing, float Speed)
     if (SandBelow(GetWorld(), Paw, Hit, 20.f, 40.f))
     {
         const float In = L.X < 15000.f ? Desert::Walk(L.X, L.Y) : 1e6f, Deep = DesertSandSink(Hit);
-        if (In < 380.f + 160.f * FMath::PerlinNoise2D(FVector2D(L.X, L.Y) / 300.f)) Kind = Gravel;
+        if (Hit.GetComponent()->ComponentHasTag(TEXT("Snow"))) Kind = Crust;   // (E6: the pan's crisp crust under the paw, for snow)
+        else if (In < 380.f + 160.f * FMath::PerlinNoise2D(FVector2D(L.X, L.Y) / 300.f)) Kind = Gravel;
         else if (Hit.ImpactNormal.Z > .994f && FMath::PerlinNoise2D(FVector2D(L.X, L.Y) / 1100.f + FVector2D(4.3f, 1.1f)) > .12f) Kind = Crust;
         else if (Deep < 2.15f) Kind = Packed;
     }
@@ -670,7 +671,9 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         C.V *= FMath::Exp(-1.4f * Dt); C.V += Wd * 1.5f * Dt;
         C.P += C.V * Dt; C.Frame += C.Rate * Dt; C.Spin += C.SpinRate * Dt;
     }
-    // draw
+    // draw (12-23, E6: over the frozen world what flies is snow)
+    const FVector EyeL = DesertLocal(Eye); const float Sno = Desert::E6Snow(EyeL.X, EyeL.Y); const FLinearColor White(.86f, .9f, .97f);
+    const FLinearColor DustC = FMath::Lerp(DustLit, White, Sno), GrainC = FMath::Lerp(GrainLit, White, Sno), DriftC = FMath::Lerp(DriftLit, White, Sno), PlumeC = FMath::Lerp(PlumeLit, White, Sno);
     const FTransform Hidden(FQuat::Identity, Eye, FVector::ZeroVector);
     TArray<FTransform> GX, CX, DX, PX; GX.Init(Hidden, GrainFx->GetInstanceCount()); CX.Init(Hidden, DustFx->GetInstanceCount()); DX.Init(Hidden, DriftFx->GetInstanceCount()); PX.Init(Hidden, PlumeFx->GetInstanceCount());
     int32 NG = 0, NC = 0, ND = 0, NP = 0, NM = 0;
@@ -679,7 +682,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         if (NG >= GX.Num()) break;
         const float A = G.Age / G.Life; const int32 Index = NG++; NM += G.bAir;
         GX[Index] = Billboard(G.P, Eye, 0.f, G.Size);
-        const float Data[6] = {0.f, 0.f, Smooth01(G.Age / .05f) * (1.f - Smooth01((A - .7f) / .3f)), GrainLit.R * G.Shade, GrainLit.G * G.Shade, GrainLit.B * G.Shade};
+        const float Data[6] = {0.f, 0.f, Smooth01(G.Age / .05f) * (1.f - Smooth01((A - .7f) / .3f)), GrainC.R * G.Shade, GrainC.G * G.Shade, GrainC.B * G.Shade};
         GrainFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
     }
     for (const FDust& C : Dust)
@@ -687,7 +690,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         if (NC >= CX.Num()) break;
         const float A = C.Age / C.Life; const int32 Index = NC++;
         CX[Index] = Billboard(C.P, Eye, C.Spin, FMath::Lerp(C.Size0, C.Size1, Smooth01(A * 1.2f)));
-        const float Data[6] = {C.Frame, 0.f, C.Peak * Smooth01(A / .1f) * (1.f - Smooth01((A - .25f) / .75f)), DustLit.R, DustLit.G, DustLit.B};
+        const float Data[6] = {C.Frame, 0.f, C.Peak * Smooth01(A / .1f) * (1.f - Smooth01((A - .25f) / .75f)), DustC.R, DustC.G, DustC.B};
         DustFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
     }
     const FVector W = WindDir();
@@ -698,7 +701,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         DX[Index] = Streak(D.P, Eye, D.V.GetSafeNormal(), D.Size0, D.Size1);
         const float Fade = Smooth01((float(FVector::Dist(Eye, D.P)) - 120.f) / 300.f)
             * Smooth01((Near - float(FVector::Dist2D(Eye, D.P))) / 600.f);
-        const float Data[6] = {D.Frame, 0.f, D.Peak * Smooth01(A / .25f) * (1.f - Smooth01((A - .6f) / .4f)) * Fade, DriftLit.R, DriftLit.G, DriftLit.B};
+        const float Data[6] = {D.Frame, 0.f, D.Peak * Smooth01(A / .25f) * (1.f - Smooth01((A - .6f) / .4f)) * Fade, DriftC.R, DriftC.G, DriftC.B};
         DriftFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
     }
     for (const FDust& D : Plume)
@@ -707,7 +710,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         const float A = D.Age / D.Life; const int32 Index = NP++;
         PX[Index] = Streak(D.P, Eye, W, D.Size0, D.Size1);
         const float Dist = static_cast<float>(FVector::Dist(Eye, D.P));
-        const float Data[6] = {D.Frame, 0.f, D.Peak * Smooth01(A / .2f) * (1.f - Smooth01((A - .55f) / .45f)) * Smooth01((Dist - 250.f) / 500.f) * (1.f - Smooth01((Dist - PlumeReach * .85f) / (PlumeReach * .15f))), PlumeLit.R, PlumeLit.G, PlumeLit.B};
+        const float Data[6] = {D.Frame, 0.f, D.Peak * Smooth01(A / .2f) * (1.f - Smooth01((A - .55f) / .45f)) * Smooth01((Dist - 250.f) / 500.f) * (1.f - Smooth01((Dist - PlumeReach * .85f) / (PlumeReach * .15f))), PlumeC.R, PlumeC.G, PlumeC.B};
         PlumeFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
     }
     PlumeFx->BatchUpdateInstancesTransforms(0, PX, true, false, true); PlumeFx->MarkRenderStateDirty();
@@ -744,6 +747,7 @@ void DesertSandLand(AActor* Who, const FVector& Feet, float Fall)
 float DesertSandSink(const FHitResult& Floor)
 {
     if (!Floor.bBlockingHit || !OnSand(Floor.GetComponent()) || !Loose(Floor.ImpactPoint)) return 0.f;
+    if (Floor.GetComponent()->ComponentHasTag(TEXT("Snow"))) return 5.f;   // (E6)
     const FVector N = Floor.ImpactNormal; const FVector2D W = Desert::Wind();
     const float Lee = static_cast<float>(N.X * W.X + N.Y * W.Y), Slope = FMath::Clamp(static_cast<float>(FVector2D(N.X, N.Y).Size()) * 6.f, 0.f, 1.f);
     const float Steep = FMath::Clamp((1.f - static_cast<float>(N.Z)) / .22f, 0.f, 1.f);

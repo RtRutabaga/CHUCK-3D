@@ -2,6 +2,26 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 23 (night) — Collided Desert: knights walk, the ship as a wreck, E6's frozen world slice 1 (Claude)
+
+- **Asked:** "the knights currently glide instead of walk unless their agro, then when their agro they have the ridgid
+  skeleton/redcap walk, i want them to walk like normal humans. also download and implement better sound for them, and fix their
+  feet rn they point up in a weird way. Then, make the ship look more naturally like a real ship of this style that fell from the
+  sky and partially broke here, then begin on E6"
+- **Source:** on 7508611d. **Contract:** no rig, scale, clip or control change. `AChuckCharacter::SetOnIce` is new (E6 only).
+- **Knights:** the leg phase was frozen on patrol, and the walk clip was not cooked into the package (skeleton folder: only hard
+  references cook). Both fixed; the walk is used in the chase too; `SkeletonAnim` SetShod levels toe and foot.
+  Sounds: `Tools/Fetch-KnightSounds.ps1` (all CC0; Freesound 770065, 770066, 770068 by Vrymaa; OpenGameArt "20 Sword Sound Effects" by
+  StarNinjas), `build_knight_sfx.py`, 23 wavs. Downloads untracked, the cut wavs committed.
+- **Ship:** `DesertWreck.cpp`, `M_DesertWreck`; described in `docs/regions/COLLIDED-DESERT.md`, E5.
+- **E6 slice 1:** `DesertEast6.cpp`, `M_DesertSnow`, `M_DesertFrost`; same doc, E6. `-ChuckDesertE6` = test phase 12 alone.
+- **Lessons:** `S.Vert(S.V[i], ...)` asserts when the array grows (copy first). A crashed editor's CrashReportClientEditor holds the
+  DLL (LNK1104): match its -MONITOR id to your own run before stopping it. Iso-lines of smooth noise make loops, not ice cracks:
+  use cell borders. Separate cones never read as a range: one ridged heightfield does. A planted paw must be let go while sliding.
+- **Validation:** editor full desert test failures=0, seen=0, E1-E6 crossed (`e5_strides=5 e5_chase_legs=53 e6_slide=1 e6_quick=1 e6_long=1`). Package: see HANDOFF.
+- **Remaining flaws:** nobody has listened to the knights' sounds; no sound of its own for ice or the slide; the draped sail is
+  still rather white; the E3 cap-bounce flake in the package's desert step is not fixed; no dragon yet.
+
 ## December 23 (day) — Collided Desert: the knights' woodland castle, oil slick at every other world, wind on Chuck, sound by surface (Claude)
 
 - **Asked:** "go ahead with the next items for desert improvement ... wherever there is otherworld in desert add our oilslick effect

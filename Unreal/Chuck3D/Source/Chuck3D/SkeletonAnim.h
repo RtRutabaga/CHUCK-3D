@@ -57,6 +57,11 @@ struct FSkeletonAnimParams
     float Jaw = 0.f;                      // deg open
     float Flinch = 0.f;                   // deg the chest is thrown back
     float Twist = 0.f;                    // deg the chest is turned by a blow (+ to its left)
+    // (2026-12-23, the knights: "fix their feet rn they point up in a weird way") The clips' toes, bent up as far as 70 deg, are
+    // nothing on bare bones but wrong in a steel shoe: 1 keeps each toe in line with its foot, bending only as the heel lifts.
+    float Shod = 0.f;
+    FQuat ToeRest[2] = {FQuat::Identity, FQuat::Identity};   // the toe in its foot's space, at rest (left, right)
+    float FootRest[2] = {0.f, 0.f};       // the foot's pitch at rest (deg, ankle to ball)
     float HeadScale = 1.f;                // < 1: the skull (and jaw) gone (struck off: TempleSanctumBattle)
     FVector Forward = FVector::ForwardVector, Up = FVector::UpVector;   // the body's facing in component space
 };
@@ -98,6 +103,8 @@ public:
     void Flinch(float Degrees) { FlinchKick = FMath::Max(FlinchKick, Degrees); }
     /** A blow's push on the chest: thrown back by Degrees and turned by TwistDegrees (+ to its left). */
     void Flinch(float Degrees, float TwistDegrees) { Flinch(Degrees); TwistKick += TwistDegrees; }
+    /** Shoes: the toes kept in line with the feet, whatever the clip does with them. */
+    void SetShod(const FQuat (&ToeRest)[2], const float (&FootRest)[2]) { bShod = true; for (int32 I = 0; I < 2; ++I) { Toe[I] = ToeRest[I]; Sole[I] = FootRest[I]; } }
     void SetHeadScale(float S) { HeadScale = S; }
     /** Hit-stop: the clips' time runs at this rate (1 normal, near 0 frozen on a blow). */
     void SetTimeScale(float S) { TimeScale = S; }
@@ -112,6 +119,7 @@ public:
     bool IsWalking() const { return Cur.bLoco; }
     FFiendPose Fiend;
 private:
+    bool bShod = false; FQuat Toe[2] = {FQuat::Identity, FQuat::Identity}; float Sole[2] = {0.f, 0.f};
     struct FTrack { FName Clip; bool bLoco = false, bLoop = false; float Time = 0.f, Rate = 1.f; };
     TWeakObjectPtr<USkeletalMeshComponent> Mesh;
     TMap<FName, UAnimSequence*> Clips;

@@ -104,6 +104,9 @@ ATempleSkeleton::ATempleSkeleton()
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Collapse(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_Collapse.AS_Skeleton_Collapse"));
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Strike(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_Strike.AS_Skeleton_Strike"));
     Clips.Add(TEXT("Strike"), Strike.Object);
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkK(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_WalkKnight.AS_Skeleton_WalkKnight"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> IdleK(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_IdleKnight.AS_Skeleton_IdleKnight"));
+    KnightWalk = WalkK.Object; KnightIdle = IdleK.Object;
     static ConstructorHelpers::FObjectFinder<UAnimSequence> ThrowClip(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_Throw.AS_Skeleton_Throw"));
     Clips.Add(TEXT("Throw"), ThrowClip.Object);
     Clips.Add(TEXT("Idle"), Idle.Object); Clips.Add(TEXT("Walk"), Walk.Object); Clips.Add(TEXT("Kick"), Kick.Object);
@@ -210,9 +213,23 @@ void ATempleSkeleton::BeginPlay()
             GetMesh()->SetRelativeRotation(FRotator(0, -BodyForward.Rotation().Yaw, 0));
         }
     }
-    if (IsKnight())   // (2026-12-23) the city people's walk (CMU 16_15), not the skeletons' stiff one
-        if (UAnimSequence* KnightWalk = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_WalkKnight.AS_Skeleton_WalkKnight"))) { Clips.Add(TEXT("Walk"), KnightWalk); WalkStride = SkeletonClipData::WalkKnightSpeed * SkeletonClipData::WalkKnightLength; }
-    if (IsKnight()) if (UAnimSequence* Stand = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_IdleKnight.AS_Skeleton_IdleKnight"))) Clips.Add(TEXT("Idle"), Stand);
+    if (IsKnight())   // (2026-12-23) the city people's walk (CMU 16_15) and stand, not the skeletons' stiff ones
+    {
+        if (KnightWalk) { Clips.Add(TEXT("Walk"), KnightWalk); WalkStride = SkeletonClipData::WalkKnightSpeed * SkeletonClipData::WalkKnightLength; }
+        if (KnightIdle) Clips.Add(TEXT("Idle"), KnightIdle);
+        if (const USkeletalMesh* M = Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()))
+        {
+            const FReferenceSkeleton& Ref = M->GetRefSkeleton(); FQuat Toe[2]; float Sole[2] = {0.f, 0.f}; bool bAll = true;
+            for (int32 I = 0; I < 2; ++I)
+            {
+                const int32 F = Ref.FindBoneIndex(I ? TEXT("foot_r") : TEXT("foot_l")), B = Ref.FindBoneIndex(I ? TEXT("ball_r") : TEXT("ball_l"));
+                if (F == INDEX_NONE || B == INDEX_NONE) { bAll = false; break; }
+                const FTransform TF = RefComponentSpace(Ref, F), TB = RefComponentSpace(Ref, B); const FVector D = TB.GetLocation() - TF.GetLocation();
+                Toe[I] = TF.GetRotation().Inverse() * TB.GetRotation(); Sole[I] = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(D.Z, D.Size2D())));
+            }
+            if (bAll) Animator.SetShod(Toe, Sole);
+        }
+    }
     Animator.Init(GetMesh(), Clips, WalkStride * KindScale(), BodyForward);
     auto Load = [](TArray<USoundBase*>& Set, const TCHAR* Stem, int32 Count)
     {
@@ -239,9 +256,10 @@ void ATempleSkeleton::BeginPlay()
     }
     else if (IsKnight())
     {
-        // (2026-12-22) plate heard at every step, a blade's whoosh, a scratch skidding off steel; it never falls
-        Load(StepSounds, TEXT("SFX_HeroArmourStep"), 4); Load(RattleSounds, TEXT("SFX_HeroShieldBlock"), 3); Load(SwingSounds, TEXT("SFX_HeroSwordWhoosh"), 2);
-        Load(HitSounds, TEXT("SFX_HeroArmourHit"), 3); Load(CollapseSounds, TEXT("SFX_HeroArmourHit"), 1); Load(RiseSounds, TEXT("SFX_HeroArmourStep"), 2); PitchScale = .92f;
+        // (2026-12-23, the user: "better sound for them") recorded boots and harness, steel drawn as he comes, a blade's swing, a
+        // scratch skidding off plate (Tools/build_knight_sfx.py, CC0); it never falls
+        Load(StepSounds, TEXT("SFX_KnightStep"), 10); Load(RattleSounds, TEXT("SFX_KnightAlert"), 3); Load(SwingSounds, TEXT("SFX_KnightSwing"), 5);
+        Load(HitSounds, TEXT("SFX_KnightSkid"), 5); Load(CollapseSounds, TEXT("SFX_KnightAlert"), 1); Load(RiseSounds, TEXT("SFX_KnightAlert"), 1);
     }
     else if (IsRedcap())
     {
@@ -551,7 +569,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     const float LocoSpeed = static_cast<float>(GetVelocity().Size2D()) + TurnStep / FMath::Max(DeltaSeconds, 1e-3f);
     if (IsFiend()) TickFiend(DeltaSeconds, static_cast<float>(GetVelocity().Size2D()));
     Animator.SetTimeScale(GetWorld()->GetTimeSeconds() < HitStopUntil ? .03f : 1.f);
-    const bool bLocoState = State == EState::Chase || State == EState::Return || (IsFiend() && (State == EState::Guard || State == EState::Recover));
+    const bool bLocoState = State == EState::Chase || State == EState::Return || ((IsFiend() || IsKnight()) && (State == EState::Guard || State == EState::Recover));   // (12-23: a knight's round was left out: its legs stood still as it went)
     Animator.Tick(DeltaSeconds, bLocoState ? Travelled + TurnStep : 0.f);
     if (MaceBone != INDEX_NONE) TickMace();
     if (IsFortressFiend())
@@ -586,7 +604,13 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     // Footfalls: one each half cycle of the walk.
     StepDistance += Speed * DeltaSeconds;
     // (The Pit Fiend's are its feet coming down: FiendPlant.)
-    if (!IsFiend() && Speed > 15.f && StepDistance > WalkStride * (IsKnight() ? .25f : .5f) * KindScale()) { StepDistance = 0; Sound(StepSounds, .55f); }
+    if (IsKnight())
+    {
+        const int32 Quarter = FMath::FloorToInt(Animator.GetPhase() * 4.f);   // (its two strides' four heel strikes)
+        if (Quarter != StepQuarter && Speed > 15.f && Animator.IsWalking()) Sound(StepSounds, State == EState::Chase ? .75f : .6f);
+        StepQuarter = Quarter;
+    }
+    else if (!IsFiend() && Speed > 15.f && StepDistance > WalkStride * .5f * KindScale()) { StepDistance = 0; Sound(StepSounds, .55f); }
 
     auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
     const FVector ChuckAt = Chuck ? Chuck->GetActorLocation() : Here + FVector(1e6, 0, 0);

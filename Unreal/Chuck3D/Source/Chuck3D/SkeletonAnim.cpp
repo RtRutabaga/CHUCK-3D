@@ -195,7 +195,7 @@ bool FSkeletonAnimProxy::Evaluate(FPoseContext& Output)
     ++Evaluations;
 
     const bool bLook = !FMath::IsNearlyZero(Params.LookYaw, .05f) || !FMath::IsNearlyZero(Params.LookPitch, .05f);
-    if (!bLook && Params.Jaw < .05f && Params.Flinch < .05f && FMath::Abs(Params.Twist) < .05f && Params.HeadScale > .999f && !Params.Fiend.bOn) return true;
+    if (!bLook && Params.Jaw < .05f && Params.Flinch < .05f && FMath::Abs(Params.Twist) < .05f && Params.HeadScale > .999f && !Params.Fiend.bOn && Params.Shod <= 0.f) return true;
     // The layers, about the body's own axes: Up, and Side (its left), so that a
     // turn of + about Side tips the facing down.
     const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
@@ -203,6 +203,20 @@ bool FSkeletonAnimProxy::Evaluate(FPoseContext& Output)
     CS.Pose.InitPose(Output.Pose);
     const FVector Up = Params.Up.GetSafeNormal(), Side = FVector::CrossProduct(Params.Up, Params.Forward).GetSafeNormal();
     if (Params.Fiend.bOn) FiendLayers(CS.Pose, Bones, Params);
+    if (Params.Shod > 0.f)
+    {
+        static const TCHAR* Feet[2][2] = {{TEXT("foot_l"), TEXT("ball_l")}, {TEXT("foot_r"), TEXT("ball_r")}};
+        for (int32 I = 0; I < 2; ++I)
+        {
+            const FCompactPoseBoneIndex F = Find(Bones, Feet[I][0]), B = Find(Bones, Feet[I][1]);
+            if (F == INDEX_NONE || B == INDEX_NONE) continue;
+            const FTransform TF = CS.Pose.GetComponentSpaceTransform(F); FTransform TB = CS.Pose.GetComponentSpaceTransform(B);
+            TB.SetRotation(TF.GetRotation() * Params.ToeRest[I]); SetCS(CS.Pose, B, TB);
+            const FVector D = TB.GetLocation() - TF.GetLocation(); const double Rise = FVector::DotProduct(D, Up);
+            const float Lifted = Params.FootRest[I] - static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Rise, (D - Up * Rise).Size())));
+            Turn(CS.Pose, B, Side, -FMath::Clamp(Lifted, 0.f, 60.f) * .7f);   // (the heel up: the toes stay by the ground)
+        }
+    }
     if (Params.Flinch > .05f)
     {
         // Thrown back at the chest, the head snapping on a little further.
@@ -329,5 +343,6 @@ void FSkeletonAnimator::Tick(float DeltaSeconds, float Travelled)
         P.Twist = TwistNow; P.HeadScale = HeadScale;
         P.Forward = Forward; P.Up = FVector::UpVector;
         P.Fiend = Fiend;
+        P.Shod = bShod ? 1.f : 0.f; for (int32 I = 0; I < 2; ++I) { P.ToeRest[I] = Toe[I]; P.FootRest[I] = Sole[I]; }
     }
 }

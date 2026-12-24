@@ -144,6 +144,11 @@ c*=lerp(float3(.91,.84,.78),float3(1.04,1.035,1.02),smoothstep(.18,.76,swale));
 float3 g=float3(wa*rg.x+w*rg.y,0);
 float d1=dot(Texture2DSample(RD,RDSampler,u1).rgb,float3(.3,.55,.15));
 c*=lerp(1.,lerp(.9,1.08,saturate((d1-.35)*2.5+.5)),amp*.7);
+#if CHUCK_SNOW
+// (2026-12-23, E6) snow: the same wind's relief, softer; white, blue in its hollows, a crust polished here and there
+c=lerp(float3(.66,.74,.86),float3(.8,.83,.88),saturate(.35+.5*mac+.35*(mid-.5)));c*=lerp(.97,1.02,fine);
+g*=.32;amp*=.32;
+#endif
 // far off, the wind's broad sheets and the dunes' streaky colour (the ripples' place)
 float sheet=F.N(float2(q.x/1400.,q.y/240.));c*=lerp(1.,lerp(.95,1.04,sheet),smoothstep(1500.,5000.,dist));
 // slipface: avalanche tongues down the face, finer and paler
@@ -172,7 +177,12 @@ if(inb>.001)
     float d=saturate(s0.r)*inb,scar=saturate(s0.g)*inb,rim=saturate(wide-saturate(s0.r))*inb;
     g*=1.-saturate(d*1.6+scar*.8);
     g+=float3(-(hx1-hx0),-(hy1-hy0),0)*(3./(2.*off))*inb;   // (the groove 3 cm deep at full press)
-    c*=lerp(1.,.7,d)*(1.+.16*rim)*lerp(1.,.84,scar);   // (first pass .8/.09 hardly read at his camera's distance)
+#if CHUCK_SNOW
+    c*=lerp(float3(1,1,1),float3(.6,.7,.84),d)*(1.+.06*rim);
+#else
+    c*=lerp(1.,.7,d)*(1.+.16*rim)*lerp(1.,.84,scar);
+#endif
+      // (first pass .8/.09 hardly read at his camera's distance)
     rough0=lerp(rough0,.95,d);
     rsh=lerp(rsh,1.,saturate(d*1.6+scar));   // (no ripples in the trodden floor: the first pass's trail was lost among their shadows)
 }
@@ -182,6 +192,9 @@ c*=rsh;
 float cs=.22*exp2(floor(log2(max(1.,dist/260.))));float2 cell=floor(p/cs);
 float3 Vv=normalize(Cam-P);float3 hv=normalize(Ls+Vv);
 float pick=F.H(cell+floor(Vv.xy*14.)*7.31);
+#if CHUCK_SNOW
+cs*=.5;cell=floor(p/cs);pick=F.H(cell+floor(Vv.xy*14.)*7.31);
+#endif
 float sp=step(.985,pick)*(1.-smoothstep(400.,2600.,dist))*saturate(lit0*5.)*saturate(dot(n0,hv)*2.);
 float3 fn=normalize(hv+float3(F.H(cell+3.1)-.5,F.H(cell+9.7)-.5,0)*.08);
 Rough=lerp(rough0,.12,sp);
@@ -212,9 +225,9 @@ def trail_target():
     ASSETS.save_loaded_asset(rt, only_if_is_dirty=False); return rt
 
 
-def sand(m, wind=False):
+def sand(m, wind=False, snow=False):
     m.set_editor_property('tangent_space_normal', False)
-    code = f'#define CHUCK_WIND_SAND {int(wind)}\n' + SAND + '\n#undef CHUCK_WIND_SAND\n'
+    code = f'#define CHUCK_WIND_SAND {int(wind)}\n#define CHUCK_SNOW {int(snow)}\n' + SAND + '\n#undef CHUCK_WIND_SAND\n#undef CHUCK_SNOW\n'
     c = custom(m, code, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m),
                          'RN': tobj(m, f'{TEXDIR}/T_aerial_beach_01_nor_dx', ST.SAMPLERTYPE_NORMAL), 'RD': tobj(m, f'{TEXDIR}/T_aerial_beach_01_diff'),
                          'TR': node(m, unreal.MaterialExpressionTextureObject, texture=trail_target(), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR),
@@ -660,16 +673,100 @@ def wood(m):
     out(c, P.MP_BASE_COLOR); out(const(m, .93), P.MP_ROUGHNESS); out(c, P.MP_NORMAL, 'WN'); out(const(m, .25), P.MP_SPECULAR)
 
 
+# (2026-12-23, E6) ice (vertex alpha 1: glacier and pool ice, cracked, clouded, clear blue where it is deep) and the frozen world's dark
+# rock (alpha 0), snow lying on whatever is flat enough. The Chult cliff's relief on the rock.
+FROST = NOISE + r"""
+float3 n0=normalize(Vn);float3 a=pow(abs(n0),4.);a/=a.x+a.y+a.z;float dist=length(P-Cam);float near=1.-smoothstep(2500.,9000.,dist);
+float3 Vv=normalize(Cam-P);float2 q=a.z>.5?P.xy:(a.x>a.y?P.yz:P.xz);
+float big=F.B(q/420.+3.),mid=F.N(q/95.),fine=F.N(q/9.);
+float3 c;float3 g=0;
+if(VA>.5)
+{
+    // the cracks: straight-sided plates (the borders between the nearest and next cells), big ones at the surface, others deeper
+    struct K_{float C(float2 x,float w){float2 i=floor(x),f=x-i;float2 b=0;float m=9.,e=9.;float2 o[9];int n=0;[loop]for(int yy=-1;yy<=1;yy++)[loop]for(int xx=-1;xx<=1;xx++){float2 c0=i+float2(xx,yy);float2 h=frac(sin(float2(dot(c0,float2(127.1,311.7)),dot(c0,float2(269.5,183.3))))*43758.5453);o[n]=float2(xx,yy)+h-f;float d=dot(o[n],o[n]);if(d<m){m=d;b=o[n];}n++;}
+        [loop]for(int j=0;j<9;j++){float2 r=o[j]-b;if(dot(r,r)>1e-5)e=min(e,dot(.5*(o[j]+b),normalize(r)));}return 1.-smoothstep(0.,w,e);}}K;
+    // cracks at two depths, the lower ones shifted by the eye as they lie under the surface
+    float2 dv=(a.z>.5?Vv.xy:(a.x>a.y?Vv.yz:Vv.xz))/max(.35,abs(dot(Vv,n0)));
+    float2 q1=q+9.*float2(F.N(q/23.),F.N(q/23.+7.)),q2=q-dv*26.+12.*float2(F.N(q/40.+4.),F.N(q/40.+9.));
+    float some=smoothstep(.38,.62,F.N(q/170.+13.));                                              // (a crack runs, thins out, stops)
+    float k1=K.C(q1/float2(330.,240.),.011)*lerp(.25,1.,some),k2=K.C(q2/150.+5.,.05)*.8,k3=K.C(q1/82.+2.,.022)*(1.-some);
+    float deep=smoothstep(.3,.72,F.B((q-dv*40.)/330.+8.));
+    c=lerp(float3(.42,.57,.68),float3(.1,.22,.34),deep);
+    c=lerp(c,float3(.5,.66,.76),k2*.35);c=lerp(c,float3(.78,.86,.92),max(k1*.75,k3*.4)*near);
+    float cloud=smoothstep(.56,.8,F.B(q/140.+11.));c=lerp(c,float3(.62,.74,.81),cloud*.45);
+    c*=VC.rgb;Rough=lerp(.09,.32,max(cloud,k1*.6))+.1*fine;
+    g=float3(F.N(P.yz/38.)-.5,F.N(P.xz/38.+3.)-.5,F.N(P.xy/38.+6.)-.5)*.16*near+float3(F.N(P.yz/210.)-.5,F.N(P.xz/210.+3.)-.5,0)*.3*(1.-a.z);
+    float dust=max(smoothstep(.5,.78,n0.z)*smoothstep(.5,.72,big*.8+mid*.25),1.-smoothstep(.56,.8,VA+(mid-.5)*.2+(fine-.5)*.05));                       // snow blown across it, in sheets
+    c=lerp(c,float3(.76,.81,.88),dust*.85);Rough=lerp(Rough,.85,dust);
+}
+else
+{
+    float3 tex=Texture2DSample(TD,TDSampler,P.yz/360.).rgb*a.x+Texture2DSample(TD,TDSampler,P.xz/360.).rgb*a.y+Texture2DSample(TD,TDSampler,P.xy/360.).rgb*a.z;
+    float l=dot(tex,float3(.3,.55,.15));
+    float2 mx=Texture2DSample(CN,CNSampler,P.yz/950.).rg*2-1,my=Texture2DSample(CN,CNSampler,P.xz/950.).rg*2-1;
+    g=float3(0,mx.x,-mx.y)*a.x*sign(n0.x)+float3(my.x,0,-my.y)*a.y*sign(n0.y);
+    c=lerp(float3(.1,.115,.14),float3(.23,.245,.275),saturate((l-.2)/.42))*lerp(.8,1.12,big)*VC.rgb;
+    float rime=smoothstep(.5,.8,F.N(float2((P.x+P.y)/70.,P.z/420.))*.7+mid*.35);c=lerp(c,float3(.5,.6,.68),rime*.5);   // ice run down its faces
+    float lie=smoothstep(.5,.7,n0.z+(mid-.5)*.34+(fine-.5)*.1+(l-.4)*.5);c=lerp(c,float3(.78,.82,.88),lie);g*=1.-.8*lie;Rough=lerp(lerp(.75,.35,rime),.88,lie);
+}
+WN=normalize(n0+g*.8);
+return c;
+"""
+
+
+def frost(m):
+    m.set_editor_property('tangent_space_normal', False); v = vc(m)
+    c = custom(m, FROST, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m), 'VC': v, 'VA': (v, 'A'),
+                          'TD': tobj(m, f'{TEXDIR}/T_worn_rock_natural_01_diff'), 'CN': tobj(m, f'{GORGE}/T_cliff_side_nor_dx_2k', ST.SAMPLERTYPE_NORMAL)}, extra=[('Rough', F1), ('WN', F3)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .5), P.MP_SPECULAR)
+
+
+# (2026-12-23) the fallen ship's timber: one weathered grain (rough_wood) cut into planks by the mesh's own UVs (x cm along the grain,
+# y planks across), each its own piece of the photo and its own shade, caulked seams, butt joints, blown sand on what lies flat.
+# Colour a tint; alpha a plank's width / 100.
+WRECK = NOISE + r"""
+float w=max(VA*100.,6.);float id=floor(UV.y+1e-4),f=saturate(UV.y-id);
+float h=frac(sin(id*12.9898+4.1)*43758.5453);float a=UV.x+h*977.,L=430.+190.*h,s=floor(a/L),fr=frac(a/L);
+float h2=frac(sin(id*78.233+s*37.719)*43758.5453);
+float2 uv=float2((f-.5)*w/190.+h2*5.3,a/190.);
+float2 gx=float2(ddx(UV.y)*w,ddx(UV.x))/190.,gy=float2(ddy(UV.y)*w,ddy(UV.x))/190.;
+gx=clamp(gx,-.3,.3);gy=clamp(gy,-.3,.3);
+float3 d=D.SampleGrad(DSampler,uv,gx,gy).rgb;float3 nm=float3(NM.SampleGrad(NMSampler,uv,gx,gy).rg*2-1,0);
+float px=max(fwidth(UV.x),fwidth(UV.y)*w);                                      // (cm a pixel: seams fade out rather than shimmer)
+float e=min(f,1.-f)*w,seam=(1.-smoothstep(.3,1.5+px*.5,e))*saturate(2.2/max(px,1.));
+float jt=(1.-smoothstep(.3,1.2+px*.5,min(fr,1.-fr)*L))*saturate(2./max(px,1.));
+float3 c=d*VC*2.15*lerp(.74,1.18,h2);
+float3 n0=normalize(Vn);float big=F.B(P.xy/300.),fine=F.N(P.xy/7.);
+c*=lerp(.8,1.08,F.N(float2(UV.x/60.,P.z/26.)));
+c*=1.-.78*max(seam,jt);
+float sand=smoothstep(.8,.97,n0.z)*smoothstep(.6,.86,big*.85+fine*.14+.22*seam);
+c=lerp(c,float3(.56,.36,.2)*lerp(.88,1.06,fine),sand*.72);
+float ed=(f<.5?1.:-1.)*seam*.7;
+TN=normalize(float3(nm.y*.9*(1.-sand),(nm.x*.9+ed)*(1.-sand),1.));
+return c;
+"""
+
+
+def wreck(m):
+    v = vc(m); T = '/Game/Art/Textures/WeatheredTimber/T_rough_wood'
+    c = custom(m, WRECK, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate, coordinate_index=0), 'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'VC': v, 'VA': (v, 'A'),
+                          'D': tobj(m, f'{T}_diff_2k'), 'NM': tobj(m, f'{T}_nor_dx_2k', ST.SAMPLERTYPE_NORMAL)}, extra=[('TN', F3)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_NORMAL, 'TN'); out(const(m, .86), P.MP_ROUGHNESS); out(const(m, .25), P.MP_SPECULAR)
+
+
 for name in ('aerial_beach_01', 'worn_rock_natural_01', 'rock_face'):
     for role in ('diff', 'nor_dx', 'rough'): photo(name, role)
 for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky), ('M_DesertPaint', paint), ('M_DesertTurf', turf), ('M_DesertWater', water),
                  ('M_DesertDust', dust), ('M_DesertGrain', grain), ('M_DesertDrift', drift), ('M_DesertPrint', footprint)): material(name, fn)
 material('M_DesertWindSand', lambda m: sand(m, wind=True))
+material('M_DesertSnow', lambda m: sand(m, wind=True, snow=True))
+material('M_DesertFrost', frost)
 material('M_DesertWeatheredRock', lambda m: rock(m, weathered=True))
 for name in ('stone_wall_04', 'medieval_blocks_03', 'mossy_cobblestone', 'forrest_ground_01', 'grey_roof_tiles_02'):
     for role in ('diff', 'nor_dx'): photo(name, role, CASTLE)
 material('M_DesertCourt', court)
 material('M_DesertWood', wood)
 material('M_DesertBark', woodbark)
+material('M_DesertWreck', wreck)
 material('M_DesertBanner', banner)
 unreal.log('CHUCK_DESERT_ASSETS done')

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 ASSETS = unreal.EditorAssetLibrary
 DEST = '/Game/Art/Audio/SFX'
-SOUNDS = json.loads((ROOT / 'SourceAssets/Audio/SFX/desert-sfx-manifest.json').read_text())['sounds']
+SOUNDS = json.loads((ROOT / 'SourceAssets/Audio/SFX' / os.environ.get('CHUCK_SFX_MANIFEST', 'desert-sfx-manifest.json')).read_text())['sounds']
 ONLY = [x for x in os.environ.get('CHUCK_DESERT_SFX_ONLY', '').split(',') if x]   # (2026-12-23) name prefixes: just these
 for name, info in sorted(SOUNDS.items()):
     if ONLY and not name.startswith(tuple(ONLY)): continue

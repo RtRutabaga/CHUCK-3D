@@ -125,6 +125,9 @@ public:
     /** Leaps that arrived a little high and scrambled straight onto the top. */
     int32 GetLedgeScrambles() const { return LedgeScrambles; }
     int32 GetSlides() const { return Slides; }
+    /** (2026-12-23, the desert's E6) on ice: it holds him little; sliding fast he rides it low on his feet. */
+    void SetOnIce(bool bOn, bool bSlide) { bOnIce = bOn; bIceSlide = bSlide; }
+    float GetIceSlide() const { return IceSlideBlend; }
     int32 GetMantles() const { return Mantles; }
     /** Pull-ups onto a top too narrow to stand back from the edge (a rail, a wall's coping): he stands balanced on it. */
     int32 GetPerchClimbs() const { return PerchClimbs; }
@@ -741,6 +744,7 @@ private:
     void HoldSlideCamera();
     void RestoreSlideCamera();
     float SlideS = 0, SlideSpeed = 0;
+    bool bOnIce = false, bIceSlide = false; float IceSlideBlend = 0.f;
     FVector SlideFrom = FVector::ZeroVector, SlideCameraAt = FVector::ZeroVector, SavedCameraRelative = FVector::ZeroVector;
     FRotator SavedCameraRotation = FRotator::ZeroRotator;
     FVector ExitNormal = FVector::ZeroVector, ExitEdge = FVector::ZeroVector;

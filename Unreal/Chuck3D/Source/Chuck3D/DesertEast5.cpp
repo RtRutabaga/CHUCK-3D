@@ -1,13 +1,13 @@
 // Collided Desert E5 (Claude, 2026-12-22; docs/regions/COLLIDED-DESERT.md, the 2D game's desert_east_5.txt): a kept courtyard of
 // a world Chuck has never been to, set down in the desert past E4's last bank. Flagstones, ashlar walls with a wall-walk and
 // crenellations, a square tower at each corner, a gate on each side (only the west one open), armoured knights walking rounds of
-// the yard. East of it the desert is torn open into the Astral, Hell's lava pouring into the tear's north end; across it lies a
-// length of a ship's deck, and the ship's yard has come down across the gap from the deck to the east wall-walk.
+// the yard. East of it the desert is torn open into the Astral, Hell's lava pouring into the tear's north end; across it lies
+// the wreck of a ship (DesertWreck.cpp), her mainmast come down across the gap onto the east wall-walk.
 //
 // The way: in at the west gate; past the knights (they are not to be fought: a scratch skids off their plate); up onto the
 // wall-walk by the banner hung down the north wall (or the stone stair on the south wall, a knight's round at its foot); along
-// the walls and through the towers to the east wall's broken embrasure; along the yard over the tear and the lava fall; onto
-// the deck; down the torn sail hung over the deck's far end; east toward E6.
+// the walls and through the towers to the east wall's broken embrasure; along the mast over the tear and the lava fall; onto
+// her deck; down the sail dragged over her south side; east toward E6.
 #include "DesertSetting.h"
 #include "DesertLayout.h"
 #include "FeyMesh.h"
@@ -32,7 +32,6 @@ namespace
     constexpr float NSGateX = 103560.f;                    // the north and south gates' middles (shut)
     constexpr float BannerX = 105400.f;                    // the banner he climbs, down the north wall's inner face
     constexpr float StairX0 = 104300.f, StairX1 = 106100.f, StairY0 = CourtY0 + CourtWall, StairY1 = CourtY0 + CourtWall + 160.f;
-    constexpr float SailY = 1800.f;                        // the torn sail down the deck's east end
     // vertex colours: alpha picks the court material's surface (DesertSetting's M_DesertCourt)
     // (2026-12-23: grey rubble walls 0, large dressed blocks 64, mossy cobbles 128, slates 190, planks 232)
     const FColor Ashlar(255, 255, 255, 0), AshlarDark(255, 255, 255, 64), Flag(255, 255, 255, 128), Roofing(255, 255, 255, 190), Deck(255, 255, 255, 232), DeckDark(170, 160, 150, 232), Oaken(168, 146, 122, 232);
@@ -99,7 +98,7 @@ namespace
 void ADesertSetting::BuildEast5()
 {
     FRandomStream R(130005);
-    FMapSurf Stone, Floor, Sand, Crust, Hidden, Cloths, Banners, Iron_, Props, Lava, Sea, Basalt, Castle, Isle, DeckS, SparV, Gate, Forest, Earth, Timber;
+    FMapSurf Stone, Floor, Sand, Crust, Hidden, Cloths, Banners, Iron_, Props, Lava, Sea, Basalt, Castle, Isle, Gate, Forest, Earth, Timber;
     E5Banners = E5Merlons = E5Props = E5Climbs = 0;
     const FVector Up = FVector::UpVector;
 
@@ -123,7 +122,8 @@ void ADesertSetting::BuildEast5()
                 H += 28.f * FMath::SmoothStep(400.f, 0.f, Out);
             }
             if (FMath::Abs(Y - E4Lane) < 260.f && X < CourtX0 + T + 160.f) H *= .6f * FMath::SmoothStep(120.f, 260.f, FMath::Abs(Y - E4Lane));   // the road in, level through the gate
-            { const float Ds = FVector2D::Distance(FVector2D(X, Y), FVector2D(E5DeckX1 + 20.f, SailY)); H *= FMath::SmoothStep(120.f, 280.f, Ds); }   // level under the sail's foot (its climb ends at G)
+            { const float Ds = FVector2D::Distance(FVector2D(X, Y), FVector2D(WreckSail().X, WreckSail().Y - 40.f)); H *= FMath::SmoothStep(120.f, 280.f, Ds); }   // level under the sail's foot (its climb ends at G)
+            if (!bWood) H += WreckBerm(X, Y);
             return G + H - 6.f;
         };
         TArray<int32> Grid, Leaf; Grid.SetNum((Nx + 1) * (Ny + 1)); Leaf.Init(-1, Grid.Num());
@@ -452,7 +452,7 @@ void ADesertSetting::BuildEast5()
             Basalt.Lathe(FVector(X, Y, Top), Prof, 6, FColor(38, 135, 95));
         };
         for (int32 K = 0; K < 26; ++K) Column(R.FRandRange(107500.f, 110300.f), R.FRandRange(4750.f, 6600.f), R.FRandRange(1900.f, 2700.f), R.FRandRange(150.f, 320.f));
-        for (int32 K = 0; K < 10; ++K) Column(R.FRandRange(107400.f, 110500.f), R.FRandRange(-2600.f, -900.f), R.FRandRange(-600.f, 500.f), R.FRandRange(150.f, 260.f));   // and drifting low at the south end
+        for (int32 K = 0; K < 10; ++K) Column(R.FRandRange(107400.f, 110500.f), R.FRandRange(-5600.f, -3700.f), R.FRandRange(-600.f, 500.f), R.FRandRange(150.f, 260.f));   // and drifting low at the south end
         // the channel on top, then the fall: three braided curtains from its lip down past the deck into the depth
         Sheet(Lava, {108300, 6600, 2420}, {108900, 6600, 2420}, {108950, 4620, 2330}, {108250, 4620, 2330}, Up, FColor(0, 65, 0), 400.f);
         Block(Basalt, 108150.f, 4560.f, 1500.f, 108250.f, 6600.f, 2470.f, FColor(154, 86, 20)); Block(Basalt, 108950.f, 4560.f, 1500.f, 109050.f, 6600.f, 2470.f, FColor(154, 86, 20));
@@ -463,100 +463,17 @@ void ADesertSetting::BuildEast5()
         }
     }
 
-    // ---- the ship's yard across the tear: a round spar, tapered, footropes hanging from it, a strip of sail; walked on its flat top
-    {
-        const FVector A(E5SparX0, E4Lane, E5SparZ0), B(E5SparX1, E4Lane, E5SparZ1);
-        const FVector Dir = (B - A).GetSafeNormal(), Side = FVector::CrossProduct(Up, Dir).GetSafeNormal(), Lift = FVector::CrossProduct(Dir, Side).GetSafeNormal();
-        constexpr int32 Segs = 24, Around = 12;
-        const int32 Base = SparV.V.Num();
-        for (int32 I = 0; I <= Segs; ++I)
-        {
-            const float T0 = float(I) / Segs, Rad = 24.f - 7.f * FMath::Square(2.f * T0 - 1.f);
-            const FVector C = FMath::Lerp(A, B, double(T0)) - Lift * 24.f;   // its top along the line he walks
-            for (int32 J = 0; J <= Around; ++J)
-            {
-                const float Ang = 2.f * PI * J / Around; const FVector N = Side * FMath::Cos(Ang) + Lift * FMath::Sin(Ang);
-                SparV.Vert(C + N * Rad, N, FVector2D(J / float(Around), T0 * 12.f), Deck);
-            }
-        }
-        for (int32 I = 0; I < Segs; ++I) for (int32 J = 0; J < Around; ++J)
-        {
-            const int32 P0 = Base + I * (Around + 1) + J, P1 = P0 + Around + 1;
-            const FVector Out = (SparV.V[P0] - FMath::Lerp(A, B, double(I) / Segs)).GetSafeNormal();
-            SparV.TriFacing(P0, P1, P1 + 1, Out); SparV.TriFacing(P0, P1 + 1, P0 + 1, Out);
-        }
-        // iron bands, the stirrups and footropes sagging below, a torn strip of furled sail lashed under it
-        for (int32 I = 1; I < 9; ++I) { const FVector C = FMath::Lerp(A, B, I / 9.) - Lift * 24.f; Iron_.Box(C, FVector(4, 26, 26), Dir.Rotation().Yaw, Iron); }
-        for (int32 K = 0; K < 14; ++K)
-        {
-            const float T0 = (K + .5f) / 14.f; const FVector C = FMath::Lerp(A, B, double(T0)) - Lift * 48.f;
-            const float Sag = 60.f + 30.f * FMath::Sin(T0 * PI);
-            Iron_.Box(C - Up * Sag * .5f + Side * 26.f, FVector(1.5f, 1.5f, Sag * .5f), 0.f, FColor(120, 100, 70, 0));
-        }
-        Cloth(Cloths, FMath::Lerp(A, B, .35) - Lift * 40.f - Side * 10.f, Dir, Side, 900.f, 140.f, Canvas, Canvas, 2.7f, true);
-        // the flat walking top (hidden), 40 cm across, a hand's depth under its round top
-        const FVector Ha(A - Side * E5SparHalf), Hb(B - Side * E5SparHalf), Hc(B + Side * E5SparHalf), Hd(A + Side * E5SparHalf);
-        Hidden.Face(Ha, Hb, Hc, Hd, Lift, FColor::White);
-        Hidden.Face(Ha - Up * 30.f, Hb - Up * 30.f, Hb, Ha, -Side, FColor::White);
-        Hidden.Face(Hd, Hc, Hc - Up * 30.f, Hd - Up * 30.f, Side, FColor::White);
-    }
+    BuildWreck();   // (2026-12-23, DesertWreck.cpp) the ship: her mast across the tear, her hull on the far bank, her stern in the Astral
 
-    // ---- the length of ship's deck on the far bank: planks, bulwarks with a rail, a hatch grating, the mast's stump, a cannon
-    {
-        const float X0 = E5DeckX0, X1 = E5DeckX1, Y0 = E5DeckY0, Y1 = E5DeckY1, Z = E5DeckTop;
-        Block(DeckS, X0, Y0, Z - 40.f, X1, Y1, Z, Deck);
-        // the hull under it: planked sides falling to a ragged, broken keel over the tear, resting on the bank to the east
-        for (const float Yh : {Y0, Y1})
-        {
-            const float S = Yh == Y0 ? -1.f : 1.f;
-            for (int32 K = 0; K < 18; ++K)
-            {
-                const float Xa = X0 + (X1 - X0) * K / 18.f, Xb = X0 + (X1 - X0) * (K + 1) / 18.f;
-                const float Drop = Xa < E5TearX1 ? 700.f + 900.f * Noise(Xa / 300.f, S) : Z - G + 30.f;
-                Block(DeckS, Xa, Yh - (S < 0 ? 20.f : 0.f), Z - Drop, Xb + 1.f, Yh + (S > 0 ? 20.f : 0.f), Z, DeckDark);
-            }
-        }
-        // its broken west end: splintered planks sticking out over the tear
-        for (int32 K = 0; K < 11; ++K) { const float Y = Y0 + 80.f + K * 160.f, L = R.FRandRange(30.f, 160.f); DeckS.Box(FVector(X0 - L * .5f, Y, Z - 6.f), FVector(L * .5f, 9.f, 5.f), R.FRandRange(-6.f, 6.f), DeckDark); }
-        // bulwarks and their rail along both sides (not across the broken end, nor the east end where the sail hangs)
-        for (const float Yb : {Y0 + 10.f, Y1 - 10.f})
-        {
-            Block(DeckS, X0 + 200.f, Yb - 10.f, Z, X1 - 120.f, Yb + 10.f, Z + 75.f, DeckDark);
-            Block(DeckS, X0 + 200.f, Yb - 16.f, Z + 75.f, X1 - 120.f, Yb + 16.f, Z + 88.f, Deck);
-            for (float X = X0 + 260.f; X < X1 - 140.f; X += 180.f) Block(DeckS, X - 7.f, Yb - 14.f, Z, X + 7.f, Yb + 14.f, Z + 80.f, DeckDark);
-        }
-        // the hatch's grating, the mast stump with its iron hoops, a cannon on its carriage, coiled rope, a barrel
-        Block(Props, 110900.f, 1450.f, Z, 111500.f, 2150.f, Z + 2.f, DeckDark);   // (flush: a hatch he walks over)
-        for (float X = 110930.f; X < 111480.f; X += 46.f) Block(Props, X, 1460.f, Z + 2.f, X + 10.f, 2140.f, Z + 3.f, FColor(40, 30, 22, 0));
-        const FVector2D Mast[] = {{0, 0}, {30, -8}, {36, -60}, {38, -200}, {40, -(Z - G)}, {0, -(Z - G)}};
-        Timber.Lathe(FVector(111900.f, E4Lane, Z + 200.f), Mast, 14, Oaken);
-        for (const float Zh : {Z + 40.f, Z + 120.f}) { const FVector2D Hoop[] = {{40, 0}, {40, -8}}; Iron_.Lathe(FVector(111900.f, E4Lane, Zh), Hoop, 14, Iron); }
-        for (const float Yc : {Y0 + 140.f, Y1 - 140.f})
-        {
-            const float S = Yc < E4Lane ? -1.f : 1.f;
-            Timber.Box(FVector(110300.f, Yc, Z + 22.f), FVector(55, 40, 22), 0.f, Oaken);
-            const FVector2D Barrel_[] = {{0, 0}, {11, 0}, {14, -40}, {18, -150}, {0, -150}};
-            Iron_.Lathe(FVector(110300.f, Yc + S * 40.f, Z + 58.f), Barrel_, 10, Iron);
-        }
-        const FVector2D Coil[] = {{0, 0}, {30, 0}, {32, -14}, {30, -16}, {0, -16}};
-        Props.Lathe(FVector(112200.f, 2350.f, Z + 16.f), Coil, 14, FColor(160, 130, 90, 0));
-        Barrel(FVector(112300.f, 1250.f, Z), 1.f);
-        // the torn sail over the east end, down to the sand: he climbs down it (or drops)
-        Cloth(Cloths, FVector(X1 + 4.f, SailY, Z + 10.f), FVector::RightVector, FVector::ForwardVector, 150.f, Z - G + 10.f, Canvas, Canvas, 4.1f, true);
-        Iron_.Box(FVector(X1 + 6.f, SailY, Z + 8.f), FVector(4.f, 100.f, 4.f), 0.f, FColor(120, 100, 70, 0));
-        FChuckClimbable C;
-        C.Foot = DesertWorld(FVector(X1 + 20.5f, SailY, G)); C.TopZ = DesertWorld(FVector(0, 0, Z)).Z; C.Out = FVector::ForwardVector; C.HalfWidth = 55.f;
-        C.Lip = DesertWorld(FVector(X1, SailY, Z));
-        AddChuckClimbable(C); ++E5Climbs;
-    }
     // the east patch: a few stones, scrub and blown sand, then the rock that closes it (E6 lies past it)
     // two broken rows of weathered rock: a low front row over the patch's end, a taller one behind it (not one sheer wall)
-    for (int32 Row = 0; Row < 2; ++Row)
-        for (int32 I = 0; I < (Row ? 9 : 13); ++I)
+    // (12-23: E6 lies through the gap in the front row; the back row stood where its ground is now)
+    for (int32 Row = 0; Row < 1; ++Row)
+        for (int32 I = 0; I < 13; ++I)
         {
             const float Rad = Row ? R.FRandRange(900.f, 1300.f) : R.FRandRange(420.f, 760.f);
             const float X = E5EastX1 + (Row ? 2600.f : Rad * .45f) + R.FRandRange(-250.f, 250.f), Y = (Row ? -2600.f : -1400.f) + I * (Row ? 1100.f : 470.f) + R.FRandRange(-120.f, 120.f);
-            const float Top = G + (Row ? R.FRandRange(2600.f, 4400.f) : R.FRandRange(900.f, 2300.f));
+            const float Top = G + (Row ? R.FRandRange(2600.f, 4400.f) : R.FRandRange(900.f, 2300.f)); if (FMath::Abs(Y - E4Lane) < Rad * 1.35f + 520.f) continue;
             // (12-23: they were smooth lathed domes, seen over the castle's wall) a crag: buttresses and gullies round it, ledges
             // up it where harder beds stand out, a broken flat top
             const float Squash = R.FRandRange(.65f, 1.f), Seed = R.FRandRange(0.f, 90.f), Hgt = Top - G + 2400.f; constexpr int32 Na = 44, Nz = 34; TArray<FVector> Pp; Pp.SetNum((Nz + 1) * Na);
@@ -597,16 +514,13 @@ void ADesertSetting::BuildEast5()
         }
     }
 
-    // the slick round the ship's length of deck and round the slab of Hell over the tear's north end
-    VeilLine(5, {{E5DeckX0 - 30.f, E5DeckY0 - 34.f, E5DeckTop - 50.f}, {E5DeckX1 + 24.f, E5DeckY0 - 34.f, E5DeckTop - 50.f}, {E5DeckX1 + 24.f, E5DeckY1 + 34.f, E5DeckTop - 50.f}, {E5DeckX0 - 30.f, E5DeckY1 + 34.f, E5DeckTop - 50.f}}, 190.f, true);
+    // the slick round the slab of Hell over the tear's north end
     { TArray<FVector> L; for (int32 K = 0; K < 28; ++K) { const float A = UE_TWO_PI * K / 28.f; L.Add(FVector(108900.f + 1800.f * FMath::Cos(A), 5700.f + 1330.f * FMath::Sin(A), 1250.f)); } VeilLine(5, L, 280.f, true); }
 
     Emit(TEXT("E5Sand"), Sand, TEXT("M_DesertWindSand"), true, true)->ComponentTags.Add(TEXT("Sand"));
     Emit(TEXT("E5Crust"), Crust, TEXT("M_DesertWeatheredRock"), false, true);
     Emit(TEXT("E5Walls"), Stone, TEXT("M_DesertCourt"), true, true);
     Emit(TEXT("E5Yard"), Floor, TEXT("M_DesertCourt"), true, true);
-    Emit(TEXT("E5Deck"), DeckS, TEXT("M_DesertCourt"), true, true);
-    Emit(TEXT("E5Spar"), SparV, TEXT("M_DesertCourt"), false, true);
     Emit(TEXT("E5Gates"), Gate, TEXT("M_DesertPaint"), true, true);
     Emit(TEXT("E5Iron"), Iron_, TEXT("M_DesertPaint"), false, true);
     Emit(TEXT("E5Banners"), Banners, TEXT("M_DesertBanner"), false, true);

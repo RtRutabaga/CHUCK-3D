@@ -174,6 +174,9 @@ public:
     int32 GetNotices() const { return Notices; }
     int32 GetKnightScratches() const { return KnightScratches; }
     int32 GetRouteAt() const { return RouteAt; }
+    /** Tests: the walk's phase, and whether it walks the townspeople's clip. */
+    float GetWalkPhase() const { return Animator.GetPhase(); }
+    bool IsOnHumanWalk() const { return KnightWalk && Clips.FindRef(TEXT("Walk")) == KnightWalk && Animator.IsWalking(); }
     float GetMelt() const { return MeltT; }
     /** The Pit Fiend's mace head, world (zero for the others). */
     FVector GetMaceHead() const;
@@ -254,6 +257,8 @@ protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 private:
+    UPROPERTY() UAnimSequence* KnightWalk = nullptr;   // (hard references too: loaded by path in BeginPlay they were left out of the package)
+    UPROPERTY() UAnimSequence* KnightIdle = nullptr;
     UPROPERTY() TMap<FName, UAnimSequence*> Clips;   // hard references, so the cooker packages them
     UPROPERTY() USoundAttenuation* Attenuation = nullptr;
     UPROPERTY() TArray<USoundBase*> StepSounds;
@@ -298,6 +303,7 @@ private:
     FVector FrameOf(const FVector& World) const;
     FVector WorldOf(const FVector& Frame) const;
     float ChaseSpeedNow() const { return IsKnight() ? KnightSpeed : IsFiend() ? FiendChase : IsLemure() ? LemureSpeed : IsRedcap() ? RedcapSpeed : IsOrc() ? OrcSpeed : ChaseSpeed; }
+    int32 StepQuarter = 0;             // (the knights' footfalls: the walk's four, by its phase)
     float WalkStride = 87.3f * 2.8f;   // cm the walk clip covers in its length (BeginPlay: the knights' own)
     float PatrolNow() const { return IsKnight() ? KnightPatrol : FiendPatrol; }
     float ReturnSpeedNow() const { return IsKnight() ? KnightPatrol * 1.15f : IsFiend() ? FiendPatrol * 1.2f : IsLemure() ? LemureSpeed * .9f : ReturnSpeed; }

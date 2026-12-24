@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E5 (12-22). E6 is next.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E6's first slice (12-23). E6's blue dragon is next.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
@@ -184,7 +184,19 @@ starfield beneath.
   roofs, ivy, a round gate arch, firewood for the hay (five CC0 Poly Haven sets, `Tools/Fetch-CastleTextures.ps1`). The
   banners carry the symbol of a sword, dyed flat into the cloth (`SwordBanner`, `M_DesertBanner`), not a cross. The knights walk with the city people's walk (CMU 16_15, `AS_Skeleton_WalkKnight`) at
   92 cm/s and stand upright (77_02). The rock closing the east is crags, not domes. Same route and checkpoints.
-  **Oil slick:** every other world's edge in the desert has it (`DesertVeil.cpp`, `VeilLine`/`VeilField`, E1-E5).
+  **Oil slick:** every other world's edge in the desert has it (`DesertVeil.cpp`, `VeilLine`/`VeilField`, E1-E6).
+  **Knights and ship, 12-23 night (user):** the knights walk as people do, on their rounds and coming for him (the leg phase now
+  advances with the ground covered; the two clips are hard-referenced, since the skeleton folder is not always cooked), with
+  their soles down, and have recorded CC0 armour and sword sounds. The ship is a wreck (`DesertWreck.cpp`): the pirate ship's own
+  hull lines at 1.5x, fallen bow-down and heeled south, broken across the tear. Fore part on the east bank with bare frames,
+  splintered strakes, an open tween deck and a stove-in side; stern half hanging in the Astral; mainmast fallen onto the castle
+  wall (still the way over); foremast through the bulwark; the fore course over the side (still the climb down); sand banked up it.
+- **E6, slice 1 built 12-23** (`DesertEast6.cpp`; X 116850-133200, Y -6800-8200). Snow (`M_DesertSnow`, keeps his trail), snowfall
+  over it only, a glacier (`M_DesertFrost`) with a frozen fall he climbs at Y 1950, an ice channel that slides him down its back
+  (`TickEast6`; `AChuckCharacter::SetOnIce`: a held crouch, paws not planted), a frozen pool with five ridges of upheaved ice to
+  shelter behind, a mountain range north and east. The long safe way winds south on the sand round two walls of rock. Bot
+  times: quick 68 s, long 97 s. Checkpoints DesertE6 and DesertE6Ice. **Slice 2:** the blue dragon on the rise at the pool's head
+  (129500, 3900), its lightning along the pool. The east is shut at X 133200 until E7.
 - **E6 — a frozen world** [snow and ice, a blue dragon breathing lightning
   along a frozen pool; a long safe way round the south]
   - **Blue dragon (new):** built like the beholder (SDF-sculpted). It

@@ -3883,6 +3883,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
         : (!IsSprinting() && Gait == EGait::Loop && Speed > RunSpeed * 1.02f) ? RunBrake
         : bStopPending ? (Speed > WalkSpeed * 1.05f ? RunBrake : 0.f)
         : (Gait == EGait::Land ? (bHardLanding ? RunLandDeceleration : LandDeceleration) : StopDeceleration);
+    if (bOnIce && Movement->IsMovingOnGround()) Movement->BrakingDecelerationWalking = FMath::Min(Movement->BrakingDecelerationWalking, bIceSlide ? 25.f : 130.f);   // (2026-12-23)
     // The run layer follows the speed in the stride and is held while the
     // stride fades out under the next clip.
     if (Gait == EGait::Loop) RunWeight = FMath::FInterpTo(RunWeight, RunBlendAt(Speed), DeltaSeconds, 10.f);
@@ -3920,6 +3921,14 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     P.ClipUpper[1] = LayerTime >= 0 ? Clips[static_cast<int32>(LayerClip)] : nullptr;
     P.TimeUpper[1] = LayerTime;
     P.WeightUpper[1] = LayerTime >= 0 ? LayerWeightAt(LayerTime, Clips[static_cast<int32>(LayerClip)]->GetPlayLength()) : 0.f;
+    // (2026-12-23) riding the ice: low on his feet (a landing's crouch, held, his balance shifting), whatever his legs were doing fading under it
+    IceSlideBlend = FMath::FInterpTo(IceSlideBlend, bOnIce && bIceSlide && (Gait == EGait::Loop || Gait == EGait::Start || Gait == EGait::Stop || Gait == EGait::Idle || Gait == EGait::Land || Gait == EGait::Turn) ? 1.f : 0.f, DeltaSeconds, 9.f);
+    if (IceSlideBlend < .01f) IceSlideBlend = 0.f;
+    if (IceSlideBlend > 0.f)
+    {
+        if (P.WeightB < .5f || !P.ClipB) { P.ClipB = P.ClipA; P.TimeB = P.TimeA; P.PeriodB = P.PeriodA; P.bMirrorB = P.bMirrorA; P.bRunOnB = P.bRunOnA; P.bSnapshotB = false; }
+        P.ClipA = Clips[static_cast<int32>(EClip::JumpLand)]; { const double S = GetWorld()->GetTimeSeconds(); P.TimeA = static_cast<float>(.095 + .015 * FMath::Sin(S * 3.1) + .012 * FMath::Sin(S * 7.3)); } P.PeriodA = Period(EClip::JumpLand); P.bMirrorA = P.bRunOnA = false; P.WeightB = 1.f - IceSlideBlend;
+    }
     P.bFootIK = !bAirborne && AstralPhase != EAstral::SlideDown && AstralPhase != EAstral::Carried;   // nothing to plant on the way down the slide (or in the river)
     // In a zombie's grip: the struggle, the bite's jolt, limp after it.
     P.HeldWeight = IsInGrip() && !bMouthHeld ? FMath::Min(1.f, (bHeldVanish ? 1.f : HeldClock / .15f)) : 0.f;
@@ -3971,7 +3980,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
                                                                  : (WalkPhase > .52f && WalkPhase < .5f + RunStanceFraction - .02f);
         else if (bLoopDominant) bStance = I == 0 ? (WalkPhase > .02f && WalkPhase < StanceFraction - .02f)
                                                : (WalkPhase > .52f || WalkPhase < StanceFraction - .52f);
-        P.bStance[I] = bStance;
+        P.bStance[I] = bStance && IceSlideBlend < .3f;   // (12-23: sliding, no paw is held to a spot of the ice, nor steps)
     }
     // Footsteps: a paw planting (stance begins) on the ground gaits.
     {

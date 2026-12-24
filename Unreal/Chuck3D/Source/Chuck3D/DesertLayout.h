@@ -184,8 +184,20 @@ namespace Desert
     constexpr float CourtX0 = 102200.f, CourtX1 = 107000.f, CourtY0 = -600.f, CourtY1 = 4200.f;   // the walls' outer faces
     constexpr float CourtWall = 240.f, CourtWalk = 1650.f, CourtTower = 380.f, CourtTowerTop = 2350.f;
     constexpr float E5TearX0 = 107200.f, E5TearX1 = 110800.f;        // the west patch ends, the east patch's ground begins
-    constexpr float E5DeckX0 = 109000.f, E5DeckX1 = 112600.f, E5DeckY0 = 900.f, E5DeckY1 = 2700.f, E5DeckTop = 1400.f;
-    constexpr float E5SparX0 = 106780.f, E5SparX1 = 109500.f, E5SparZ0 = 1652.f, E5SparZ1 = 1424.f, E5SparHalf = 20.f;
+    constexpr float E5DeckTop = 1400.f;                                // the wreck's deck at the checkpoint (110400, 1800); it slopes
+    constexpr float E5SparX0 = 106780.f, E5SparX1 = 109640.f, E5SparZ0 = 1652.f, E5SparZ1 = 1475.f, E5SparHalf = 20.f;
+    // (2026-12-23, DesertWreck.cpp) a point of the ship (ShipSetting.h's frame) where she lies; the deck's edge over the sail he
+    // climbs down; the sand thrown up round her
+    FVector Wreck(float X, float Y, float Z);
+    FVector WreckSail();
+    float WreckBerm(float X, float Y);
+    // (2026-12-23, DesertEast6.cpp) E6, the frozen world: its ground from E5's east patch on; the glacier's top at its west face, the
+    // frozen fall he climbs there, the pool's ice; how much snow is at a point, its ground's height, the ice channel's middle
+    constexpr float E6X0 = 116850.f, E6X1 = 133200.f, E6Y0 = -6800.f, E6Y1 = 8200.f, E6Top = 1520.f, E6PoolZ = 880.f, E6FallY = 1950.f;
+    float E6Snow(float X, float Y);
+    float E6Z(float X, float Y);
+    float E6Ground(float X, float Y);
+    float E6ChuteY(float X);
     constexpr float E5EastX1 = 117000.f;                               // the east patch's end (E6 follows)
     // (2026-12-23, DesertCastle.cpp) the woodland the court came with: how much of it is at a point (0 the desert's sand .. 1), the
     // raggedness of its torn edges, and the castle's island over the Astral
@@ -323,6 +335,7 @@ namespace Desert
             M.Add({FVector(CourtX1, CourtY1, CourtTowerTop + 110.f), false});   // (E5) the courtyard's NE tower and the castle across the Astral
             M.Add({FVector(CourtX1, CourtY1, CourtTowerTop + E5RoofRise), false});   // (12-23) its slate roof
             M.Add({FVector(111500.f, -9500.f, 3600.f), false});
+            M.Add({FVector(126000.f, 9700.f, 4600.f), false}); M.Add({FVector(135200.f, 5000.f, 4600.f), false});       // (E6) the frozen world's peaks
             M.Add({FVector(-15500.f, -5200.f, 0.f), true});        // the oasis's southern Astral edge
             M.Add({FVector(-7400.f, -15500.f, 0.f), true});        // the ruins' western and southern edges
             M.Add({FVector(0.f, -21000.f, 0.f), true});
@@ -351,6 +364,8 @@ namespace Desert
             {TEXT("DesertE5"), TEXT("Desert Courtyard"), FVector2D(100900.f, E4Lane), 0.f},   // (2026-12-22, E5) before the west gate
             {TEXT("DesertE5Wall"), TEXT("Desert Battlements"), FVector2D(106100.f, CourtY1 - CourtWall * .5f), 0.f, CourtWalk},   // on the north wall-walk by the NE tower
             {TEXT("DesertE5Deck"), TEXT("Desert Ship Deck"), FVector2D(110400.f, E4Lane), 0.f, E5DeckTop},   // past the yard, on the deck
+            {TEXT("DesertE6"), TEXT("Desert Frozen World"), FVector2D(117700.f, E4Lane), 0.f, E5G},   // (2026-12-23, E6)
+            {TEXT("DesertE6Ice"), TEXT("Desert Glacier"), FVector2D(120650.f, 2300.f), 30.f, E6Top + 8.f},   // on the glacier, before the ice channel
         };
         return All;
     }

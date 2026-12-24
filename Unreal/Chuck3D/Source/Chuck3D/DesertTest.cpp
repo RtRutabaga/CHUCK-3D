@@ -104,7 +104,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             const double T0 = FPlatformTime::Seconds(); W->Sight = AuditSightlines(World, Chuck);
             W->Failures += W->Sight.Seen > 0 || W->Sight.Samples < 1500;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SIGHT samples=%d lines=%d seen=%d seconds=%.1f"), W->Sight.Samples, W->Sight.Lines, W->Sight.Seen, FPlatformTime::Seconds() - T0);
-            Next(FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE5")) ? 10 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE4")) ? 9 : 2); return;
+            Next(FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE6")) ? 12 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE5")) ? 10 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE4")) ? 9 : 2); return;
         }
         if (W->Phase == 11)   // (2026-12-23) the sand set: along a brink and back, then look back down his trail
         {
@@ -598,13 +598,13 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (W->Phase == 10)   // (2026-12-22) E5, the courtyard: the knights' rounds, notice and plate; in at the gate, up the banner, the walls, the yard over the tear, the deck, down the sail
         {
             static const bool bOnly = FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE5"));
-            constexpr float G5 = Desert::E5G; static TArray<FVector> Starts;
+            constexpr float G5 = Desert::E5G; static TArray<FVector> Starts; static TArray<float> Phases;
             auto Stop = [&]() { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); Chuck->SetTestJumpHeld(false); };
             auto Finish = [&](bool Pass, const TCHAR* Why) {
                 Stop(); W->Failures += !Pass; W->Areas += FString::Printf(TEXT(" e5_ok=%d"), Pass);
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E5 pass=%d step=%d why=%s at=%s gait=%s"), Pass, W->Step, Why, *L.ToCompactString(), Chuck->GetGaitName());
                 ATempleSkeleton::bDesertCalm = true;
-                if (bOnly) Quit(W->Areas); else Next(3);
+                if (bOnly) Quit(W->Areas); else Next(12);
             };
             auto Step = [&](int32 S) { W->Step = S; W->At = Now; W->bShot = false; W->Leg = 0; };
             auto Put = [&](const FVector& At, float Yaw) { Chuck->ResetAtLocation(DesertWorld(At + FVector(0, 0, 40.f))); Chuck->SetActorRotation(FRotator(0.f, Yaw, 0.f)); if (PC) PC->SetControlRotation(FRotator(-8.f, Yaw, 0.f)); Chuck->Recenter(); };
@@ -630,7 +630,9 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     {TEXT("95a_E5FromSand"), {100200.f, 1700.f, G5}, 4.f, 2.f}, {TEXT("95b_E5Gate"), {101150.f, 2050.f, G5}, -8.f, 8.f}, {TEXT("95c_E5Edge"), {100900.f, 3300.f, G5}, 215.f, -12.f},
                     {TEXT("95d_E5WoodS"), {101500.f, -900.f, G5}, 35.f, 2.f}, {TEXT("95e_E5YardIn"), {102700.f, 1800.f, G5}, 25.f, 3.f}, {TEXT("95f_E5YardNE"), {104900.f, 1500.f, G5}, 60.f, 4.f},
                     {TEXT("95g_E5YardBack"), {105900.f, 2200.f, G5}, 200.f, 5.f}, {TEXT("95h_E5Banner"), {105900.f, 2300.f, G5}, 100.f, 14.f}, {TEXT("95h2_E5BannerS"), {105500.f, 1500.f, G5}, -100.f, 14.f}, {TEXT("95h3_E5BannerW"), {100950.f, 2300.f, G5}, 0.f, 14.f}, {TEXT("95i_E5WalkOut"), {104300.f, 4080.f, Desert::CourtWalk}, 200.f, -8.f},
-                    {TEXT("95j_E5WalkIn"), {104300.f, 4080.f, Desert::CourtWalk}, -60.f, -14.f}, {TEXT("95k_E5WoodN"), {104000.f, 5000.f, G5}, 60.f, 0.f}};
+                    {TEXT("95j_E5WalkIn"), {104300.f, 4080.f, Desert::CourtWalk}, -60.f, -14.f}, {TEXT("95k_E5WoodN"), {104000.f, 5000.f, G5}, 60.f, 0.f},
+                    {TEXT("95n_E5WreckSE"), {113300.f, 150.f, G5}, 140.f, 2.f}, {TEXT("95o_E5WreckNE"), {112300.f, 3500.f, G5}, -130.f, 2.f}, {TEXT("95p_E5WreckWall"), {106880.f, 700.f, Desert::CourtWalk}, 18.f, -4.f},
+                    {TEXT("95q_E5Stern"), {106880.f, 900.f, Desert::CourtWalk}, -42.f, -14.f}, {TEXT("95r_E5Tween"), {110950.f, 1850.f, 1005.f}, 180.f, 2.f}, {TEXT("95s_E5Bow"), {114300.f, 2300.f, G5}, 190.f, 2.f}};
                 const int32 I = W->Leg / 2; if (I >= UE_ARRAY_COUNT(Views)) { Step(0); break; }
                 if (W->Leg % 2 == 0) { ATempleSkeleton::bDesertCalm = true; Stop(); Put(Views[I].At, Views[I].Yaw); Look(Views[I].Yaw, Views[I].Pitch); ++W->Leg; W->At = Now; }
                 else if (T > 2.4) { Shot(Views[I].Name); ++W->Leg; W->At = Now; }
@@ -642,13 +644,13 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {
                     const int32 Regions = D->GetVeilRegions();
                     W->Areas += FString::Printf(TEXT(" veils=%d veil_regions=%d e5_swords=%d e5_trees=%d e5_ivy=%d"), D->GetVeils(), Regions, D->GetE5Swords(), D->GetE5Trees(), D->GetE5Ivy());
-                    if (Regions != 5 || D->GetE5Swords() < 10 || D->GetE5Trees() < 80 || D->GetE5Ivy() < 3000) { Finish(false, TEXT("woodland")); return; }
+                    if (Regions != 6 || D->GetE5Swords() < 10 || D->GetE5Trees() < 80 || D->GetE5Ivy() < 3000) { Finish(false, TEXT("woodland")); return; }
                 }
                 W->Areas += FString::Printf(TEXT(" e5_knights=%d e5_banners=%d e5_merlons=%d e5_props=%d e5_climbs=%d"), Knights.Num(), D->GetE5Banners(), D->GetE5Merlons(), D->GetE5Props(), D->GetE5Climbs());
                 if (Knights.Num() != 5 || D->GetE5Climbs() != 2 || D->GetE5Merlons() < 100) { Finish(false, TEXT("built")); return; }
                 Stop(); Put({101400.f, 1800.f, G5}, 0.f);
                 ATempleSkeleton::bDesertCalm = false; for (ATempleSkeleton* K : Knights) K->ResetToPost();
-                Starts.Reset(); for (ATempleSkeleton* K : Knights) Starts.Add(K->GetActorLocation());
+                Starts.Reset(); Phases.Reset(); for (ATempleSkeleton* K : Knights) { Starts.Add(K->GetActorLocation()); Phases.Add(K->GetWalkPhase()); }
                 Step(1); W->Best = 0.f; break;
             }
             case 1:   // their rounds: each walks on from where he stood
@@ -661,7 +663,8 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 }
                 if (T < 5.) break;
                 int32 Moved = 0; for (int32 I = 0; I < Knights.Num() && I < Starts.Num(); ++I) Moved += FVector::Dist2D(Knights[I]->GetActorLocation(), Starts[I]) > 150.f;
-                W->Areas += FString::Printf(TEXT(" e5_patrol=%d"), Moved); W->Failures += Moved < 4;
+                int32 Strode = 0; for (int32 I = 0; I < Knights.Num() && I < Phases.Num(); ++I) Strode += Knights[I]->IsOnHumanWalk() && FMath::Abs(Knights[I]->GetWalkPhase() - Phases[I]) > .02f;   // (their legs going, on the townspeople's walk: in the package too)
+                W->Areas += FString::Printf(TEXT(" e5_patrol=%d e5_strides=%d"), Moved, Strode); W->Failures += Moved < 4 || Strode < 4;
                 // in front of the first, 5 m off, in his way
                 ATempleSkeleton* K = Knights[0]; const FVector Kq = DesertLocal(K->GetActorLocation()); FVector Fw = K->GetActorForwardVector(); Fw.Z = 0; Fw.Normalize();
                 FVector At = Kq + Fw * 500.f; At.X = FMath::Clamp(At.X, Desert::CourtX0 + 400.f, Desert::CourtX1 - 400.f); At.Y = FMath::Clamp(At.Y, Desert::CourtY0 + 400.f, Desert::CourtY1 - 400.f); At.Z = G5;
@@ -670,10 +673,17 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             case 2:   // notice: a knight comes for him
             {
                 ATempleSkeleton* Chaser = nullptr; for (ATempleSkeleton* K : Knights) if (K->GetState() == ATempleSkeleton::EState::Chase || K->GetState() == ATempleSkeleton::EState::Attack) Chaser = K;
-                if (Chaser && !W->bShot) { Look((Chaser->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw, -4.f); Shot(TEXT("96_E5Knight")); W->bShot = true; W->At = Now; break; }
-                if (W->bShot && T < .4) break;   // (the still taken before he is moved)
+                static float ChasePhase = 0.f; static int32 ChaseLegs = 0;   // (12-23, the user: "when their agro they have the ridgid skeleton/redcap walk") his legs as he comes, watched for a second
+                if (Chaser && !W->bShot) { ChasePhase = Chaser->GetWalkPhase(); ChaseLegs = 0; W->bShot = true; W->At = Now; W->Leg = 0; break; }
+                if (W->bShot && Chaser && T < 1.3)
+                {
+                    Look((Chaser->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw, -4.f);
+                    if (Chaser->IsOnHumanWalk() && FMath::Abs(Chaser->GetWalkPhase() - ChasePhase) > .002f) ++ChaseLegs; ChasePhase = Chaser->GetWalkPhase();
+                    if (T > .45 + .4 * W->Leg && W->Leg < 2) { Shot(FString::Printf(TEXT("96%s_E5Knight"), W->Leg ? TEXT("b") : TEXT(""))); ++W->Leg; }
+                    break;
+                }
                 if (!Chaser && T < 6.) break;
-                W->Areas += FString::Printf(TEXT(" e5_notice=%d"), Chaser != nullptr); W->Failures += !Chaser;
+                W->Areas += FString::Printf(TEXT(" e5_notice=%d e5_chase_legs=%d"), Chaser != nullptr, ChaseLegs); W->Failures += !Chaser || ChaseLegs < 8;
                 // the plate: a scratch skids off
                 ATempleSkeleton* K = Chaser ? Chaser : Knights[0]; for (int32 N = 0; N < 6; ++N) K->TakeSlash(FVector(0, 1, 0));
                 const bool bImmune = !K->IsDead() && K->GetKnightScratches() >= 6;
@@ -722,7 +732,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             case 7:   // across the deck round the mast to the sail over its east end; down it
             {
                 if (T < .4) break;
-                static const FVector2D Way[] = {{110300.f, 1800.f}, {111400.f, 2100.f}, {112250.f, 2100.f}, {112450.f, 1800.f}, {112640.f, 1800.f}};
+                static const FVector2D Way[] = {{109950.f, 1960.f}, {110450.f, 1980.f}, {111250.f, 1800.f}, {111300.f, 1450.f}, {111300.f, 1150.f}};
                 if (L.X > 110200.f && !W->bShot) { Look(-150.f, -4.f); Shot(TEXT("99c_E5Deck")); W->bShot = true; }
                 if (Chuck->IsOnLadder() || FCString::Strcmp(Chuck->GetGaitName(), TEXT("Climb")) == 0) { W->Areas += TEXT(" e5_sail=1"); Stop(); Step(8); }
                 else if (Follow(Way, 40.f) && T > 12.) Finish(false, TEXT("sail_hold"));
@@ -731,7 +741,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             case 8:
             {
-                Chuck->SetTestHoldWorld({1, 0, 0});
+                Chuck->SetTestHoldWorld({0, -1, 0});
                 if (T > 3. && !W->bShot) { Look(180.f, 5.f); Shot(TEXT("99d_E5Sail")); W->bShot = true; }
                 if (!Chuck->IsOnLadder() && FCString::Strcmp(Chuck->GetGaitName(), TEXT("Climb")) != 0 && Ground && L.Z < G5 + 80.f && L.X > Desert::E5TearX1) { W->Areas += TEXT(" e5_down=1 e5_cross=1"); Stop(); Put({108300.f, 2200.f, 1650.f}, 0.f); Step(9); W->Best = Chuck->GetFallDeaths(); }
                 else if (T > 25.) Finish(false, TEXT("sail_down"));
@@ -743,6 +753,88 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 const bool bBack = Ground && Chuck->GetFallDeaths() > W->Best && FVector2D::Distance(FVector2D(L), FVector2D(106100.f, Desert::CourtY1 - Desert::CourtWall * .5f)) < 200.f && L.Z > Desert::CourtWalk - 20.f;
                 W->Areas += FString::Printf(TEXT(" e5_spar_fall=%d"), bBack);
                 Finish(bBack, TEXT("done"));
+                break;
+            }
+            }
+            return;
+        }
+        if (W->Phase == 12)   // (2026-12-23) E6, the frozen world: up the frozen fall, down the ice channel, over the pool, east; then the long way round
+        {
+            static const bool bOnly = FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE6")); constexpr float G6 = Desert::E5G; static float Quick = 0.f, Long = 0.f, Top0 = 0.f;
+            auto Stop = [&]() { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); };
+            auto Finish = [&](bool Pass, const TCHAR* Why) {
+                Stop(); W->Failures += !Pass; W->Areas += FString::Printf(TEXT(" e6_ok=%d"), Pass);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E6 pass=%d step=%d why=%s at=%s gait=%s"), Pass, W->Step, Why, *L.ToCompactString(), Chuck->GetGaitName());
+                if (bOnly) Quit(W->Areas); else Next(3);
+            };
+            auto Step = [&](int32 S) { W->Step = S; W->At = Now; W->bShot = false; W->Leg = 0; };
+            auto Put = [&](const FVector2D& At, float Yaw) { Chuck->ResetAtLocation(DesertWorld(FVector(At.X, At.Y, Desert::E6Ground(At.X, At.Y) + 42.f))); Chuck->SetActorRotation(FRotator(0.f, Yaw, 0.f)); if (PC) PC->SetControlRotation(FRotator(-8.f, Yaw, 0.f)); Chuck->Recenter(); };
+            auto Look = [&](float Yaw, float Pitch) { if (PC) PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f)); };
+            auto Follow = [&](TArrayView<const FVector2D> Way, float Near = 90.f) {
+                if (W->Leg >= Way.Num()) return true;
+                const FVector2D To = Way[W->Leg] - FVector2D(L); if (To.Size() < Near) { ++W->Leg; return W->Leg >= Way.Num(); }
+                Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(FVector(To.GetSafeNormal(), 0.f)); if (To.Size() > 250.f) Look(static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))), -9.f); return false;
+            };
+            const bool Ground = Chuck->GetCharacterMovement()->IsMovingOnGround();
+            if (!D || D->GetMissing() || T > 130.) { Finish(false, TEXT("timeout")); return; }
+            if (Now - W->Stuck > .5) { W->Stuck = Now; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E6 step=%d t=%.1f at=%s v=%.0f gait=%s slide=%d"), W->Step, T, *L.ToCompactString(), Chuck->GetVelocity().Size2D(), Chuck->GetGaitName(), D->IsIceSliding()); }
+            switch (W->Step)
+            {
+            case 0:   // what was built; alone, a round of stills
+            {
+                struct FView { const TCHAR* Name; FVector2D At; float Yaw, Pitch; };
+                static const FView Views[] = {{TEXT("a0_E6Gap"), {116300.f, 1800.f}, 2.f, 2.f}, {TEXT("a1_E6Face"), {118900.f, 1900.f}, 5.f, 10.f}, {TEXT("a2_E6FaceN"), {118800.f, 3300.f}, 40.f, 8.f}, {TEXT("a3_E6Top"), {120600.f, 2300.f}, 20.f, -10.f},
+                    {TEXT("a4_E6Chute"), {121250.f, 2880.f}, -12.f, -14.f}, {TEXT("a5_E6Pool"), {124500.f, 3150.f}, 14.f, -4.f}, {TEXT("a6_E6PoolBack"), {128700.f, 3700.f}, 180.f, -6.f}, {TEXT("a7_E6East"), {130300.f, 1500.f}, 100.f, 0.f},
+                    {TEXT("a8_E6South"), {119300.f, -900.f}, -20.f, 0.f}, {TEXT("a9_E6Border"), {118500.f, -500.f}, 60.f, -10.f}, {TEXT("aa_E6Crag"), {124500.f, -3500.f}, 20.f, 2.f}, {TEXT("ab_E6Slab"), {125350.f, 3250.f}, 140.f, -8.f}};
+                const int32 I = W->Leg / 2;
+                if (!bOnly || I >= UE_ARRAY_COUNT(Views))
+                {
+                    const bool bBuilt = D->GetE6Climbs() == 1 && D->GetE6Ridges() == 5 && D->GetE6Seracs() >= 8; W->Areas += FString::Printf(TEXT(" e6_built=%d e6_seracs=%d"), bBuilt, D->GetE6Seracs()); if (!bBuilt) { Finish(false, TEXT("built")); return; }
+                    Put({117700.f, Desert::E4Lane}, 0.f); Quick = Now; Step(1); break;
+                }
+                if (W->Leg % 2 == 0) { Stop(); Put(Views[I].At, Views[I].Yaw); Look(Views[I].Yaw, Views[I].Pitch); ++W->Leg; W->At = Now; } else if (T > 2.4) { Shot(Views[I].Name); ++W->Leg; W->At = Now; }
+                break;
+            }
+            case 1:   // over the snow to the frozen fall, and hold of it
+            {
+                static const FVector2D Way[] = {{119000.f, 1850.f}, {119700.f, Desert::E6FallY}, {119990.f, Desert::E6FallY}};
+                if (Chuck->IsOnLadder()) { W->Areas += FString::Printf(TEXT(" e6_snowfall=%d"), D->GetFlakesShown() > 100); W->Failures += D->GetFlakesShown() <= 100; Step(2); break; }
+                if (L.X > 118900.f && !W->bShot) { Shot(TEXT("b0_E6Snow")); W->bShot = true; }
+                if (Follow(Way) && T > 20.) Finish(false, TEXT("fall_hold")); else if (T > 30.) Finish(false, TEXT("fall_way"));
+                break;
+            }
+            case 2:   // up it, onto the glacier
+            {
+                Chuck->SetTestHoldWorld({1, 0, 0}); if (T > 3. && !W->bShot) { Look(20.f, 14.f); Shot(TEXT("b1_E6Climb")); W->bShot = true; }
+                if (!Chuck->IsOnLadder() && Ground && L.Z > Desert::E6Top - 20.f) { W->Areas += TEXT(" e6_climb=1"); Stop(); Top0 = D->GetIceSeconds(); Step(3); } else if (T > 40.) Finish(false, TEXT("climb"));
+                break;
+            }
+            case 3:   // into the channel; it carries him down onto the pool, no hand on him past its mouth
+            {
+                static const FVector2D Way[] = {{120650.f, 2350.f}, {121200.f, 2860.f}, {121700.f, 2700.f}};
+                if (L.X < 121700.f && W->Leg < 3) { Follow(Way, 120.f); if (T > 25.) Finish(false, TEXT("channel_way")); break; }
+                Chuck->SetRunHeld(false); { const FVector V = Chuck->GetVelocity(); if (V.Size2D() > 60.f) Look(V.Rotation().Yaw, -10.f); Chuck->SetTestHoldWorld(V.Size2D() < 120.f && L.X < 124000.f ? FVector(1, 0, 0) : FVector::ZeroVector); }
+                if (L.X > 122500.f && !W->bShot) { Shot(TEXT("b2_E6Slide")); W->bShot = true; } if (L.X > 123600.f && W->Leg < 9) { W->Leg = 9; Shot(TEXT("b3_E6SlideOut")); }
+                if (L.X > 124600.f || (L.X > 124000.f && Chuck->GetVelocity().Size2D() < 60.f))
+                {
+                    const float Sec = D->GetIceSeconds() - Top0; const bool bOk = Sec > 2.f && D->GetIceTop() > 500.f && L.Z < Desert::E6PoolZ + 80.f; W->Areas += FString::Printf(TEXT(" e6_slide=%d ice_s=%.1f ice_top=%.0f"), bOk, Sec, D->GetIceTop());
+                    if (!bOk) { Finish(false, TEXT("slide")); return; } Step(4);
+                }
+                else if (T > 45.) Finish(false, TEXT("slide_stuck"));
+                break;
+            }
+            case 4:   // from ridge to ridge across the pool, up its bank, east over the snow
+            {
+                static const FVector2D Way[] = {{124880.f, 3700.f}, {125560.f, 3850.f}, {126250.f, 3620.f}, {126980.f, 3700.f}, {127600.f, 3000.f}, {128700.f, 2600.f}, {130600.f, 1900.f}, {131900.f, 1800.f}};
+                if (L.X > 126300.f && !W->bShot) { Shot(TEXT("b4_E6Pool")); W->bShot = true; }
+                if (Follow(Way, 160.f)) { Quick = Now - Quick; W->Areas += FString::Printf(TEXT(" e6_quick=1 quick_s=%.0f"), Quick); Stop(); Put({117700.f, Desert::E4Lane}, -30.f); Long = Now; Step(5); } else if (T > 60.) Finish(false, TEXT("pool"));
+                break;
+            }
+            case 5:   // the long way: south over the sand, round the two walls of rock
+            {
+                static const FVector2D Way[] = {{118600.f, 200.f}, {119800.f, -1500.f}, {121500.f, -4300.f}, {122700.f, -5700.f}, {124300.f, -4600.f}, {125300.f, -2300.f}, {126400.f, -1650.f}, {128500.f, -1900.f}, {130600.f, -900.f}, {131600.f, 700.f}, {131900.f, 1700.f}};
+                if (L.X > 124000.f && !W->bShot) { Shot(TEXT("b5_E6Long")); W->bShot = true; }
+                if (Follow(Way, 160.f)) { Long = Now - Long; const bool bLonger = Long > Quick; W->Areas += FString::Printf(TEXT(" e6_long=1 long_s=%.0f longer=%d"), Long, bLonger); Finish(bLonger, TEXT("done")); } else if (T > 125.) Finish(false, TEXT("long"));
                 break;
             }
             }

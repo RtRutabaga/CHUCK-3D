@@ -1,0 +1,120 @@
+{
+ "license": "CC0 1.0: Vrymaa (Freesound), StarNinjas (OpenGameArt); Tools/Fetch-KnightSounds.ps1",
+ "sounds": {
+  "SFX_KnightStep_00": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770068 at 18.51 s + Freesound 770065 at 15.81 s"
+  },
+  "SFX_KnightStep_01": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770068 at 41.70 s + Freesound 770065 at 10.47 s"
+  },
+  "SFX_KnightStep_02": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770068 at 14.13 s + Freesound 770065 at 5.91 s"
+  },
+  "SFX_KnightStep_03": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770068 at 25.25 s + Freesound 770065 at 5.22 s"
+  },
+  "SFX_KnightStep_04": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770068 at 31.37 s + Freesound 770065 at 11.25 s"
+  },
+  "SFX_KnightStep_05": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770068 at 5.96 s + Freesound 770065 at 0.51 s"
+  },
+  "SFX_KnightStep_06": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770066 at 22.92 s + Freesound 770065 at 15.81 s"
+  },
+  "SFX_KnightStep_07": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770066 at 37.62 s + Freesound 770065 at 10.47 s"
+  },
+  "SFX_KnightStep_08": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770066 at 25.39 s + Freesound 770065 at 5.91 s"
+  },
+  "SFX_KnightStep_09": {
+   "loop": false,
+   "seconds": 0.632,
+   "source": "Freesound 770066 at 27.96 s + Freesound 770065 at 5.22 s"
+  },
+  "SFX_KnightAlert_00": {
+   "loop": false,
+   "seconds": 1.35,
+   "source": "Freesound 770065 at 1.95 s + sword_clash"
+  },
+  "SFX_KnightAlert_01": {
+   "loop": false,
+   "seconds": 1.35,
+   "source": "Freesound 770065 at 7.35 s + sword_clash"
+  },
+  "SFX_KnightAlert_02": {
+   "loop": false,
+   "seconds": 1.35,
+   "source": "Freesound 770065 at 12.7 s + sword_clash"
+  },
+  "SFX_KnightSwing_00": {
+   "loop": false,
+   "seconds": 0.967,
+   "source": "StarNinjas sword.1"
+  },
+  "SFX_KnightSwing_01": {
+   "loop": false,
+   "seconds": 1.078,
+   "source": "StarNinjas sword.2"
+  },
+  "SFX_KnightSwing_02": {
+   "loop": false,
+   "seconds": 1.065,
+   "source": "StarNinjas sword.5"
+  },
+  "SFX_KnightSwing_03": {
+   "loop": false,
+   "seconds": 0.765,
+   "source": "StarNinjas sword.7"
+  },
+  "SFX_KnightSwing_04": {
+   "loop": false,
+   "seconds": 0.964,
+   "source": "StarNinjas sword.8"
+  },
+  "SFX_KnightSkid_00": {
+   "loop": false,
+   "seconds": 0.7,
+   "source": "StarNinjas sword_clash.1"
+  },
+  "SFX_KnightSkid_01": {
+   "loop": false,
+   "seconds": 0.7,
+   "source": "StarNinjas sword_clash.3"
+  },
+  "SFX_KnightSkid_02": {
+   "loop": false,
+   "seconds": 0.7,
+   "source": "StarNinjas sword_clash.4"
+  },
+  "SFX_KnightSkid_03": {
+   "loop": false,
+   "seconds": 0.7,
+   "source": "StarNinjas sword_clash.8"
+  },
+  "SFX_KnightSkid_04": {
+   "loop": false,
+   "seconds": 0.7,
+   "source": "StarNinjas sword_clash.10"
+  }
+ }
+}

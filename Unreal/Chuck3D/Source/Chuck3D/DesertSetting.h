@@ -37,7 +37,7 @@ public:
     int32 GetE4Devils() const { return E4Devils; }
     // (2026-12-22, E5) the courtyard
     int32 GetVeils() const { return Veils; }
-    int32 GetVeilRegions() const { return VeilRegions; }   // E1-E5, those with any
+    int32 GetVeilRegions() const { return VeilRegions; }   // E1-E6, those with any
     int32 GetE5Knights() const { return E5Knights; }
     int32 GetE5Banners() const { return E5Banners; }
     int32 GetE5Merlons() const { return E5Merlons; }
@@ -47,6 +47,14 @@ public:
     int32 GetE5Props() const { return E5Props; }
     int32 GetE5Climbs() const { return E5Climbs; }
     int32 GetMesas() const { return MesaCount; }
+    // (2026-12-23, E6)
+    int32 GetE6Ridges() const { return E6Ridges; }
+    int32 GetE6Seracs() const { return E6Seracs; }
+    int32 GetE6Climbs() const { return E6Climbs; }
+    int32 GetFlakesShown() const { return FlakesShown; }
+    bool IsIceSliding() const { return bIceSliding; }
+    float GetIceSeconds() const { return IceSeconds; }
+    float GetIceTop() const { return IceTop; }
     int32 GetBoulders() const { return Boulders; }
     bool IsBuilt() const { return !Steps.Num(); }
     /** Seconds he has spent sliding on a slipface since the region woke. */
@@ -153,7 +161,14 @@ private:
     void VeilField(int32 Region, TFunctionRef<float(float, float)> Field, float Level, float X0, float X1, float Y0, float Y1, float Height, TFunctionRef<float(float, float)> Ground, TFunctionRef<bool(float, float)> Keep);
     void BuildVeils();
     void BuildEast5();   // (2026-12-22, DesertEast5.cpp) the courtyard, its knights, the tear, the yard and the deck
+    void BuildWreck();   // (2026-12-23, DesertWreck.cpp)
     void BuildCastleWoods();   // (2026-12-23, DesertCastle.cpp)
+    // (2026-12-23, DesertEast6.cpp) E6, the frozen world: snow, ice underfoot, the channel that slides him, the snowfall
+    void BuildEast6();
+    void TickEast6(float Dt);
+    UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Snowfall;
+    TArray<FVector> Flakes; int32 FlakesShown = 0, E6Ridges = 0, E6Seracs = 0, E6Climbs = 0;
+    bool bIceSaved = false, bIceSliding = false; float IceFriction = 8.f, IceSeconds = 0.f, IceTop = 0.f;
     int32 E5Trees = 0, E5Plants = 0, E5Tufts = 0, E5Ivy = 0;
     void WakeEast5();
     void TickEast5();
