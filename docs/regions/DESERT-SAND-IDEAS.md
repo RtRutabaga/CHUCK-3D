@@ -34,8 +34,7 @@ to the sand, and the ground keeps no lasting mark of him.
 
 ## 2. Chuck in the desert
 
-7. **Sand on Chuck.** Dust gathers on his fur and the jacket's hem: a tint mask that rises after slides, landings and
-   wading, and falls away when he shakes off or reaches the oasis water.
+7. *Dropped by the user, 2026-12-24 (sand gathering on Chuck). Do not build.*
 8. **The jacket and fur in the wind.** The oversized jacket's hem and his fur ruffle with each gust (`Gust` is already
    known), and his ears flatten in strong gusts. A small, always-present sign of the wind.
 9. **He squints and leans.** In strong gusts he lowers his head into the wind, and walking upwind is a touch slower.
@@ -55,12 +54,9 @@ to the sand, and the ground keeps no lasting mark of him.
 
 ## 4. Air and life
 
-15. **Heat shimmer and mirage.** A refraction band low over the flat pans in the distance, and a pale "water" mirage on
-    the far flats that recedes as he approaches.
-16. **Dust devils.** One or two slow whirls crossing the far pans. Very occasionally one passes near and spins him a
-    little, with no damage.
-17. **Life tracks.** A beetle's dotted line, a sidewinder's J marks, a lizard's tail drag, and bird prints by the oasis,
-    already in the sand as he walks into a fresh area. A scarab or two that he scatters. Small things at rat height.
+15. *Dropped by the user, 2026-12-24 (heat shimmer and mirage). Do not build.*
+16. *Dropped by the user, 2026-12-24 (dust devils). Do not build.*
+17. *Dropped by the user, 2026-12-24 (animal tracks and scarabs). Do not build.*
 18. **Tumbleweed and scrub.** Dry scrub balls that roll with the gusts and catch on rocks.
 19. **Light shafts and a low sun.** God rays through blown sand at strong gusts, and long dune shadows that cool the colour
     in them.
