@@ -36,9 +36,14 @@ public:
     int32 GetMissing() const { return Missing; }
     int32 GetE4Devils() const { return E4Devils; }
     // (2026-12-22, E5) the courtyard
+    int32 GetVeils() const { return Veils; }
+    int32 GetVeilRegions() const { return VeilRegions; }   // E1-E5, those with any
     int32 GetE5Knights() const { return E5Knights; }
     int32 GetE5Banners() const { return E5Banners; }
     int32 GetE5Merlons() const { return E5Merlons; }
+    int32 GetE5Swords() const { return E5Swords; }
+    int32 GetE5Trees() const { return E5Trees; }
+    int32 GetE5Ivy() const { return E5Ivy; }
     int32 GetE5Props() const { return E5Props; }
     int32 GetE5Climbs() const { return E5Climbs; }
     int32 GetMesas() const { return MesaCount; }
@@ -141,11 +146,19 @@ private:
     void BuildEast4();
     void WakeEast4();
     void TickEast4();
+    // (2026-12-23, DesertVeil.cpp) the oil slick round every piece of another world: lines gathered as the east is built, hung at its end
+    struct FVeilLine { TArray<FVector> P; float H = 140.f; bool bClosed = false; int32 Region = 1; };
+    TArray<FVeilLine> VeilLines; int32 Veils = 0, VeilRegions = 0;
+    void VeilLine(int32 Region, const TArray<FVector>& P, float Height, bool bClosed);   // Height < 0: hanging
+    void VeilField(int32 Region, TFunctionRef<float(float, float)> Field, float Level, float X0, float X1, float Y0, float Y1, float Height, TFunctionRef<float(float, float)> Ground, TFunctionRef<bool(float, float)> Keep);
+    void BuildVeils();
     void BuildEast5();   // (2026-12-22, DesertEast5.cpp) the courtyard, its knights, the tear, the yard and the deck
+    void BuildCastleWoods();   // (2026-12-23, DesertCastle.cpp)
+    int32 E5Trees = 0, E5Plants = 0, E5Tufts = 0, E5Ivy = 0;
     void WakeEast5();
     void TickEast5();
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> E5Embers;
-    int32 E5Knights = 0, E5Banners = 0, E5Merlons = 0, E5Props = 0, E5Climbs = 0;
+    int32 E5Knights = 0, E5Banners = 0, E5Merlons = 0, E5Props = 0, E5Climbs = 0, E5Swords = 0;
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> E4Embers;
     int32 E4Devils = 0;
     void TickEast3(float Dt);

@@ -15,6 +15,8 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Sound/SoundAttenuation.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -56,7 +58,7 @@ namespace
     bool OnSand(const UPrimitiveComponent* C) { return C && C->ComponentHasTag(TEXT("Sand")) && Cast<ADesertSetting>(C->GetOwner()); }
     // (2026-12-23) the trail's render target: TrailN texels square over TrailS cm of the desert (3 cm a texel), wrapped
     constexpr int32 TrailN = 2048; constexpr float TrailS = 6144.f, TrailTexel = TrailS / TrailN;
-    bool Loose(const FVector& World) { const FVector L = DesertLocal(World); return Desert::Fey(L.X, L.Y) <= .5f && Desert::Jungle(L.X, L.Y) <= .5f; }
+    bool Loose(const FVector& World) { const FVector L = DesertLocal(World); return Desert::Fey(L.X, L.Y) <= .5f && Desert::Jungle(L.X, L.Y) <= .5f && Desert::Wood(L.X, L.Y) <= .5f; }
     bool SandBelow(UWorld* World, const FVector& At, FHitResult& Hit, float Up = 120.f, float Down = 600.f)
     {
         FCollisionQueryParams Q(SCENE_QUERY_STAT(DesertSlough), false);
@@ -115,6 +117,20 @@ ADesertSandFx* ADesertSandFx::Get(UWorld* World, bool bCreate)
     };
     Load(A->StepSounds, TEXT("SFX_DesertStep"), 12);
     Load(A->PourSounds, TEXT("SFX_DesertPour"), 4);
+    Load(A->PackedSounds, TEXT("SFX_DesertPacked"), 6); Load(A->CrustSounds, TEXT("SFX_DesertCrust"), 6);
+    Load(A->GravelSounds, TEXT("SFX_DesertGravel"), 6); Load(A->TurfSounds, TEXT("SFX_DesertTurf"), 5);
+    A->PawSound = NewObject<USoundAttenuation>(A);
+    A->PawSound->Attenuation.bSpatialize = true; A->PawSound->Attenuation.bAttenuate = true;
+    A->PawSound->Attenuation.AttenuationShapeExtents = FVector(700.f); A->PawSound->Attenuation.FalloffDistance = 2600.f;   // (full at his camera's distance: only the side it comes from changes)
+    if (auto* W = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_DesertBoom_Loop.SFX_DesertBoom_Loop")))
+    {
+        W->bLooping = true; auto* C = NewObject<UAudioComponent>(A); C->SetupAttachment(A->RootComponent); C->bAutoActivate = false; C->bAutoDestroy = false;
+        C->bAllowSpatialization = false; C->SetSound(W); C->SetVolumeMultiplier(0.f); C->RegisterComponent(); A->BoomSound = C;
+    }
+    else ++A->Missing;
+    A->ChuckWind = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Art/Desert/MPC_ChuckWind.MPC_ChuckWind"));
+    A->JacketMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Desert/M_ChuckJacketWind.M_ChuckJacketWind"));
+    A->Missing += !A->ChuckWind; A->Missing += !A->JacketMat;
     if (auto* W = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_DesertSlide_Loop.SFX_DesertSlide_Loop")))
     {
         W->bLooping = true; auto* C = NewObject<UAudioComponent>(A); C->SetupAttachment(A->RootComponent); C->bAutoActivate = false; C->bAutoDestroy = false;
@@ -176,7 +192,7 @@ void ADesertSandFx::Step(const FVector& Paw, const FVector& Facing, float Speed)
 {
     ++Steps;
     // (2026-12-19) on the Feywild's turf or Chult's jungle floor (E2, E3) a step raises no sand and leaves no print
-    { const FVector L = DesertLocal(Paw); if (Desert::Fey(L.X, L.Y) > .5f || Desert::Jungle(L.X, L.Y) > .5f) { ++TurfSteps; return; } }
+    { const FVector L = DesertLocal(Paw); if (Desert::Fey(L.X, L.Y) > .5f || Desert::Jungle(L.X, L.Y) > .5f || Desert::Wood(L.X, L.Y) > .5f) { ++TurfSteps; Footfall(Turf, Paw, FMath::Clamp((Speed - 80.f) / 200.f, 0.f, 1.f)); return; } }
     const float Run = FMath::Clamp((Speed - 80.f) / 200.f, 0.f, 1.f);
     const FVector Back = -Facing.GetSafeNormal2D();
     Puff(Paw, 3 + int32(7 * Run), 40.f + 70.f * Run, 1 + int32(Run > .4f), 22.f + 26.f * Run, Back * (30.f + 90.f * Run));
@@ -195,8 +211,48 @@ void ADesertSandFx::Step(const FVector& Paw, const FVector& Facing, float Speed)
         D->SetWorldLocationAndRotation(Paw + FVector(0, 0, 2.f), FRotator(-90.f, Facing.Rotation().Yaw, 0.f));
         D->SetVisibility(true); D->SetFadeOut(24.f, 10.f, false); D->MarkRenderStateDirty(); ++PrintsMade;
     }
-    if (StepSounds.Num())
-        UGameplayStatics::PlaySound2D(this, StepSounds[Rand.RandRange(0, StepSounds.Num() - 1)], FMath::Lerp(.26f, .4f, Run), Rand.FRandRange(.94f, 1.08f));
+    // (2026-12-23) what lies under the paw: grit along the foot of the opening area's rock, the pan's crust on its flats in patches,
+    // sand packed on the windward backs, loose sand everywhere else
+    const FVector L = DesertLocal(Paw); int32 Kind = Soft; FHitResult Hit;
+    if (SandBelow(GetWorld(), Paw, Hit, 20.f, 40.f))
+    {
+        const float In = L.X < 15000.f ? Desert::Walk(L.X, L.Y) : 1e6f, Deep = DesertSandSink(Hit);
+        if (In < 380.f + 160.f * FMath::PerlinNoise2D(FVector2D(L.X, L.Y) / 300.f)) Kind = Gravel;
+        else if (Hit.ImpactNormal.Z > .994f && FMath::PerlinNoise2D(FVector2D(L.X, L.Y) / 1100.f + FVector2D(4.3f, 1.1f)) > .12f) Kind = Crust;
+        else if (Deep < 2.15f) Kind = Packed;
+    }
+    Footfall(Kind, Paw, Run);
+}
+
+void ADesertSandFx::Footfall(int32 Kind, const FVector& Paw, float Run)
+{
+    ++GroundSteps[Kind];
+    const TArray<TObjectPtr<USoundBase>>* Sets[] = {&StepSounds, &PackedSounds, &CrustSounds, &GravelSounds, &TurfSounds};
+    static const float Loud[] = {1.f, .85f, .9f, .85f, .8f};
+    const TArray<TObjectPtr<USoundBase>>& Set = Sets[Kind]->Num() ? *Sets[Kind] : StepSounds; if (!Set.Num()) return;
+    UGameplayStatics::PlaySoundAtLocation(this, Set[Rand.RandRange(0, Set.Num() - 1)], Paw, FRotator::ZeroRotator, FMath::Lerp(.26f, .4f, Run) * Loud[Kind], Rand.FRandRange(.94f, 1.08f), 0.f, PawSound);
+}
+
+// (2026-12-23, idea 8) the gust that reaches him: a rock, a wall or a dune close upwind shelters him. The jacket's hem and the fur
+// take it from MPC_ChuckWind, the ears through his pose (ChuckAnimInstance.cpp)
+void ADesertSandFx::TickWindOn(float Dt, AChuckCharacter* Chuck, bool bHere)
+{
+    const FVector W = WindDir();
+    if (bHere && Chuck && (ShelterCarry -= Dt) <= 0.f)
+    {
+        ShelterCarry = .15f; const FVector At = Chuck->GetActorLocation(); FHitResult Hit; FCollisionQueryParams Q(SCENE_QUERY_STAT(DesertShelter), false, Chuck);
+        Exposed = GetWorld()->LineTraceSingleByChannel(Hit, At, At - W * 700.f + FVector(0, 0, 60.f), ECC_Visibility, Q) ? FMath::Lerp(.12f, .8f, FMath::Clamp(float(Hit.Distance) / 700.f, 0.f, 1.f)) : 1.f;
+    }
+    WindOn = FMath::FInterpTo(WindOn, bHere && Chuck ? Gust * Exposed : 0.f, Dt, bHere ? 3.f : 12.f); if (!bHere && WindOn < .01f) WindOn = 0.f;
+    if (ChuckWind) UKismetMaterialLibrary::SetVectorParameterValue(this, ChuckWind, TEXT("Wind"), FLinearColor(W.X, W.Y, WindOn, 0.f));
+    if (!Chuck || !JacketMat) return;
+    USkeletalMeshComponent* M = Chuck->GetMesh();
+    if (bHere && !JacketWas.Num())
+    {
+        const TArray<FName> Slots = M->GetMaterialSlotNames();
+        for (int32 I = 0; I < Slots.Num(); ++I) if (Slots[I].ToString().StartsWith(TEXT("Jacket")) || Slots[I].ToString().StartsWith(TEXT("Seam"))) { JacketWas.Add(I, M->GetMaterial(I)); M->SetMaterial(I, JacketMat); }
+    }
+    else if (!bHere && JacketWas.Num() && WindOn <= 0.f) { for (const auto& J : JacketWas) M->SetMaterial(J.Key, J.Value); JacketWas.Reset(); }
 }
 
 void ADesertSandFx::Stamp(const FVector& World, FVector2D Size, float Yaw, const FLinearColor& Col)
@@ -408,6 +464,16 @@ void ADesertSandFx::TickSlide(float Dt, AChuckCharacter* Chuck)
         Want = FMath::Lerp(.18f, .5f, K);
     }
     bWasSliding = bSlide;
+    // (idea 6) a long run of sand down a big face hums: it comes in only once the slide has lasted and is fast, and dies with it
+    SlideClock = bSlide ? SlideClock + Dt : 0.f;
+    const float Sing = bSlide ? Smooth01((SlideClock - .5f) / 1.6f) * Smooth01((float(Chuck->GetVelocity().Size()) - 220.f) / 260.f) * .55f : 0.f;
+    BoomVol = FMath::FInterpTo(BoomVol, Sing, Dt, Sing > BoomVol ? 1.8f : 1.2f); BoomPeak = FMath::Max(BoomPeak, BoomVol);
+    if (BoomSound)
+    {
+        if (BoomVol > .01f && !BoomSound->IsPlaying()) BoomSound->Play(Rand.FRandRange(0.f, 6.f));
+        BoomSound->SetVolumeMultiplier(BoomVol); BoomSound->SetPitchMultiplier(.94f + .12f * FMath::Clamp(BoomVol * 2.f, 0.f, 1.f));
+        if (BoomVol <= .01f && BoomSound->IsPlaying()) BoomSound->Stop();
+    }
     SlideVol = FMath::FInterpTo(SlideVol, Want, Dt, Want > SlideVol ? 8.f : 3.f);
     if (SlideSound)
     {
@@ -574,6 +640,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
     {
         if (Grains.Num() || Dust.Num() || Drift.Num() || Plume.Num()) { Grains.Reset(); Dust.Reset(); Drift.Reset(); Plume.Reset(); }
         if (SlideSound && SlideSound->IsPlaying()) SlideSound->Stop();
+        if (BoomSound && BoomSound->IsPlaying()) BoomSound->Stop();
         if (bTrailLive) { bTrailLive = false; Slides.Reset(); Stamps.Reset(); if (SandMPC) UKismetMaterialLibrary::SetVectorParameterValue(this, SandMPC, TEXT("Trail"), FLinearColor(0.f, 0.f, TrailS, 0.f)); }
     }
     else
@@ -585,6 +652,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         TickSloughs(Dt);
         TickTrail(Dt, Chuck);
     }
+    TickWindOn(Dt, Chuck, bHere);
     // grains fly and fall (the hugging ones run down the face), dust swells and drifts downwind
     const FVector Wd = WindDir() * (40.f + 60.f * Gust);
     for (int32 I = Grains.Num() - 1; I >= 0; --I)
@@ -648,6 +716,12 @@ void ADesertSandFx::Tick(float DeltaSeconds)
     DriftFx->BatchUpdateInstancesTransforms(0, DX, true, false, true);
     GrainFx->MarkRenderStateDirty(); DustFx->MarkRenderStateDirty(); DriftFx->MarkRenderStateDirty();
     GrainsDrawn = NG; DustDrawn = NC; DriftDrawn = ND; PlumeDrawn = NP; MotesDrawn = NM;
+}
+
+float DesertWindOn(UWorld* World, FVector& OutDir)
+{
+    OutDir = WindDir(); const ADesertSandFx* Fx = ADesertSandFx::Get(World, false);
+    return Fx ? Fx->GetWindOn() : 0.f;
 }
 
 bool DesertSandStep(AActor* Who, const FVector& Paw, const FVector& Facing, float Speed, const UPrimitiveComponent* Floor)

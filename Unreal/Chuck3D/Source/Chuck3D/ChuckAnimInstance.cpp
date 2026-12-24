@@ -260,6 +260,28 @@ bool FChuckAnimProxy::Evaluate(FPoseContext& Output)
         Turn(TEXT("ear_R"), -62.f);
         FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Duck.Pose), Output.Pose);
     }
+    if (Params.WindWeight > .02f)
+    {
+        // (2026-12-23) The desert's gusts: each ear bends over the way the wind blows, shivering, and in the strongest is laid
+        // back along his head as a rat lays them.
+        FComponentSpacePoseContext Blown(this);
+        Blown.Pose.InitPose(Output.Pose);
+        const float W = Params.WindWeight, Strong = FMath::SmoothStep(.5f, .9f, W);
+        const FVector Axis = FVector::CrossProduct(FVector::UpVector, Params.WindDir).GetSafeNormal();
+        int32 Ear = 0;
+        for (const TCHAR* Name : {TEXT("ear_L"), TEXT("ear_R")})
+        {
+            const float Ph = 1.9f * Ear++, T = Params.WindTime;
+            const FCompactPoseBoneIndex I = Find(Bones, Name);
+            if (I == INDEX_NONE) continue;
+            const float Shiver = W * (3.5f * FMath::Sin(T * 23.f + Ph) + 2.5f * FMath::Sin(T * 37.f + Ph * 2.3f)), Bend = 26.f * W * (.8f + .2f * FMath::Sin(T * 2.7f + Ph)) + Shiver;
+            FTransform X = Blown.Pose.GetComponentSpaceTransform(I);
+            X.SetRotation(FQuat(Axis, FMath::DegreesToRadians(Bend)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(-30.f * Strong * (1.f - Params.DuckWeight))) * X.GetRotation());
+            const FBoneTransform Moved[] = {FBoneTransform(I, X)};
+            Blown.Pose.LocalBlendCSBoneTransforms(Moved, 1.f);
+        }
+        FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Blown.Pose), Output.Pose);
+    }
     static const TCHAR* Thigh[] = {TEXT("thigh_L"), TEXT("thigh_R")};
     static const TCHAR* Calf[] = {TEXT("calf_L"), TEXT("calf_R")};
     static const TCHAR* Foot[] = {TEXT("foot_L"), TEXT("foot_R")};

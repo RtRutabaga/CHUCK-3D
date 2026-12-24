@@ -364,6 +364,7 @@ void ADesertSetting::Build()
     Steps.Add([this]() { BuildEast3(); });   // (2026-12-19) E3, the Feywild mass
     Steps.Add([this]() { BuildEast4(); });
     Steps.Add([this]() { BuildEast5(); });   // (2026-12-22) E5, the courtyard
+    Steps.Add([this]() { BuildVeils(); });   // (2026-12-23) the oil slick round all the other worlds' pieces
     Steps.Add([this]() { BuildLight(); });
 }
 

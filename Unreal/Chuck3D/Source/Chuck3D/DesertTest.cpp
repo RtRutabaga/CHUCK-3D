@@ -176,6 +176,11 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 const bool bPlumes = Fx && Fx->GetCrests() >= 60 && Fx->GetPlumesMade() >= 50 && Fx->GetMotesMade() >= 20;
                 W->Failures += !bSand || !bPlumes;
                 W->Areas += FString::Printf(TEXT(" plumes=%d crests=%d plumes_made=%d motes_made=%d"), bPlumes, Fx ? Fx->GetCrests() : 0, Fx ? Fx->GetPlumesMade() : 0, Fx ? Fx->GetMotesMade() : 0);
+                {   // (2026-12-23) the grounds his steps have met, and the wind on him
+                    int32 Kinds = 0; if (Fx) for (int32 K = 0; K < ADesertSandFx::GroundKinds; ++K) Kinds += Fx->GetGroundSteps(K) > 0;
+                    const bool bWind = Fx && Fx->IsJacketBlown() && Fx->GetWindOn() > 0.f; W->Failures += !bWind || Kinds < 2;
+                    W->Areas += FString::Printf(TEXT(" wind_on=%d wind=%.2f grounds=%d soft=%d packed=%d crust=%d gravel=%d turf=%d boom=%.2f"), bWind, Fx ? Fx->GetWindOn() : 0.f, Kinds, Fx ? Fx->GetGroundSteps(0) : 0, Fx ? Fx->GetGroundSteps(1) : 0, Fx ? Fx->GetGroundSteps(2) : 0, Fx ? Fx->GetGroundSteps(3) : 0, Fx ? Fx->GetGroundSteps(4) : 0, Fx ? Fx->GetBoomPeak() : 0.f);
+                }
                 W->Areas += FString::Printf(TEXT(" sand_fx=%d sand_steps=%d prints=%d sand_landings=%d slide_sprays=%d drift=%d dust=%d grains=%d gust=%.2f sand_missing=%d boulders=%d"), bSand,
                     Fx ? Fx->GetSteps() : 0, Fx ? Fx->GetPrints() : 0, Fx ? Fx->GetLandings() : 0, Fx ? Fx->GetSlideSprays() : 0, Fx ? Fx->GetDriftDrawn() : 0, Fx ? Fx->GetDustDrawn() : 0, Fx ? Fx->GetGrainsDrawn() : 0,
                     Fx ? Fx->GetGust() : 0.f, Fx ? Fx->GetMissing() : -1, D ? D->GetBoulders() : 0);
@@ -618,8 +623,27 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (Now - W->Stuck > .5) { W->Stuck = Now; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E5 step=%d t=%.1f at=%s gait=%s"), W->Step, T, *L.ToCompactString(), Chuck->GetGaitName()); }
             switch (W->Step)
             {
+            case 20:   // (2026-12-23, alone only) a round of stills: the castle and its wood
+            {
+                struct FView { const TCHAR* Name; FVector At; float Yaw, Pitch; };
+                static const FView Views[] = {
+                    {TEXT("95a_E5FromSand"), {100200.f, 1700.f, G5}, 4.f, 2.f}, {TEXT("95b_E5Gate"), {101150.f, 2050.f, G5}, -8.f, 8.f}, {TEXT("95c_E5Edge"), {100900.f, 3300.f, G5}, 215.f, -12.f},
+                    {TEXT("95d_E5WoodS"), {101500.f, -900.f, G5}, 35.f, 2.f}, {TEXT("95e_E5YardIn"), {102700.f, 1800.f, G5}, 25.f, 3.f}, {TEXT("95f_E5YardNE"), {104900.f, 1500.f, G5}, 60.f, 4.f},
+                    {TEXT("95g_E5YardBack"), {105900.f, 2200.f, G5}, 200.f, 5.f}, {TEXT("95h_E5Banner"), {105900.f, 2300.f, G5}, 100.f, 14.f}, {TEXT("95h2_E5BannerS"), {105500.f, 1500.f, G5}, -100.f, 14.f}, {TEXT("95h3_E5BannerW"), {100950.f, 2300.f, G5}, 0.f, 14.f}, {TEXT("95i_E5WalkOut"), {104300.f, 4080.f, Desert::CourtWalk}, 200.f, -8.f},
+                    {TEXT("95j_E5WalkIn"), {104300.f, 4080.f, Desert::CourtWalk}, -60.f, -14.f}, {TEXT("95k_E5WoodN"), {104000.f, 5000.f, G5}, 60.f, 0.f}};
+                const int32 I = W->Leg / 2; if (I >= UE_ARRAY_COUNT(Views)) { Step(0); break; }
+                if (W->Leg % 2 == 0) { ATempleSkeleton::bDesertCalm = true; Stop(); Put(Views[I].At, Views[I].Yaw); Look(Views[I].Yaw, Views[I].Pitch); ++W->Leg; W->At = Now; }
+                else if (T > 2.4) { Shot(Views[I].Name); ++W->Leg; W->At = Now; }
+                break;
+            }
             case 0:   // what was built; the knights let go to walk their rounds, Chuck outside the gate
             {
+                { static bool bToured = false; if (bOnly && !bToured) { bToured = true; Step(20); break; } }
+                {
+                    const int32 Regions = D->GetVeilRegions();
+                    W->Areas += FString::Printf(TEXT(" veils=%d veil_regions=%d e5_swords=%d e5_trees=%d e5_ivy=%d"), D->GetVeils(), Regions, D->GetE5Swords(), D->GetE5Trees(), D->GetE5Ivy());
+                    if (Regions != 5 || D->GetE5Swords() < 10 || D->GetE5Trees() < 80 || D->GetE5Ivy() < 3000) { Finish(false, TEXT("woodland")); return; }
+                }
                 W->Areas += FString::Printf(TEXT(" e5_knights=%d e5_banners=%d e5_merlons=%d e5_props=%d e5_climbs=%d"), Knights.Num(), D->GetE5Banners(), D->GetE5Merlons(), D->GetE5Props(), D->GetE5Climbs());
                 if (Knights.Num() != 5 || D->GetE5Climbs() != 2 || D->GetE5Merlons() < 100) { Finish(false, TEXT("built")); return; }
                 Stop(); Put({101400.f, 1800.f, G5}, 0.f);
@@ -629,6 +653,12 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             case 1:   // their rounds: each walks on from where he stood
             {
+                if (bOnly && T > 1.5 && W->Leg < 3 && T > 1.5 + W->Leg * 1.1)   // (12-23) stills of a knight on his round, from beside his way, out of his notice
+                {
+                    ATempleSkeleton* K = Knights[0]; const FVector Kq = DesertLocal(K->GetActorLocation()); FVector Fw = K->GetVelocity().GetSafeNormal2D(); if (Fw.IsNearlyZero()) Fw = K->GetActorForwardVector();
+                    if (!W->bShot) { FVector At = Kq + FVector(-Fw.Y, Fw.X, 0) * 870.f; if (At.X < Desert::CourtX0 + 250.f || At.X > Desert::CourtX1 - 250.f || At.Y < Desert::CourtY0 + 250.f || At.Y > Desert::CourtY1 - 250.f) At = Kq - FVector(-Fw.Y, Fw.X, 0) * 870.f; At.Z = G5; Put(At, (Kq - At).Rotation().Yaw + 9.f); W->bShot = true; }
+                    else if (T > 2.2 + W->Leg * 1.1) { Shot(FString::Printf(TEXT("95m%d_E5KnightWalk"), W->Leg)); ++W->Leg; W->bShot = false; }
+                }
                 if (T < 5.) break;
                 int32 Moved = 0; for (int32 I = 0; I < Knights.Num() && I < Starts.Num(); ++I) Moved += FVector::Dist2D(Knights[I]->GetActorLocation(), Starts[I]) > 150.f;
                 W->Areas += FString::Printf(TEXT(" e5_patrol=%d"), Moved); W->Failures += Moved < 4;
@@ -737,7 +767,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 {TEXT("69b_E1Ruins"), FVector2D(24300.f, 3300.f), 40.f, -4.f}, {TEXT("69c_E1South"), FVector2D(29300.f, -1800.f), 20.f, -8.f},
                 // (2026-12-17) E2
                 {TEXT("71_E2Jungle"), FVector2D(48525.f, 4500.f), 60.f, -2.f}, {TEXT("72_E2Stream"), FVector2D(49825.f, 3000.f), 70.f, -6.f}, {TEXT("73_E2Road"), FVector2D(47525.f, -1100.f), 180.f, -4.f},
-                {TEXT("74_E2Scar"), FVector2D(53225.f, -600.f), 0.f, -12.f}, {TEXT("75_E2Ruins"), FVector2D(51225.f, -2300.f), 0.f, -2.f}, {TEXT("76_E2Back"), FVector2D(57525.f, 1800.f), 180.f, -2.f},
+                {TEXT("74_E2Scar"), FVector2D(53225.f, -600.f), 0.f, -12.f}, {TEXT("74b_E2ScarNear"), FVector2D(54100.f, -600.f), 0.f, -14.f}, {TEXT("74c_E2JungleEdge"), FVector2D(46900.f, 1500.f), 40.f, -8.f}, {TEXT("75_E2Ruins"), FVector2D(51225.f, -2300.f), 0.f, -2.f}, {TEXT("76_E2Back"), FVector2D(57525.f, 1800.f), 180.f, -2.f},
                 {TEXT("77_E2Into"), FVector2D(42325.f, 1800.f), 15.f, 0.f},
                 // (2026-12-19) E3
                 {TEXT("85_E3Into"), FVector2D(62900.f, 1800.f), 10.f, -2.f}, {TEXT("86_E3Grove"), FVector2D(66500.f, 3900.f), 20.f, -4.f}, {TEXT("87_E3Pool"), FVector2D(69600.f, 2500.f), 40.f, -10.f},

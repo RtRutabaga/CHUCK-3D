@@ -34,9 +34,10 @@ namespace
     constexpr float StairX0 = 104300.f, StairX1 = 106100.f, StairY0 = CourtY0 + CourtWall, StairY1 = CourtY0 + CourtWall + 160.f;
     constexpr float SailY = 1800.f;                        // the torn sail down the deck's east end
     // vertex colours: alpha picks the court material's surface (DesertSetting's M_DesertCourt)
-    const FColor Ashlar(255, 255, 255, 0), AshlarDark(214, 206, 196, 0), Flag(255, 255, 255, 128), Deck(255, 255, 255, 232), DeckDark(170, 160, 150, 232);
+    // (2026-12-23: grey rubble walls 0, large dressed blocks 64, mossy cobbles 128, slates 190, planks 232)
+    const FColor Ashlar(255, 255, 255, 0), AshlarDark(255, 255, 255, 64), Flag(255, 255, 255, 128), Roofing(255, 255, 255, 190), Deck(255, 255, 255, 232), DeckDark(170, 160, 150, 232), Oaken(168, 146, 122, 232);
     // M_DesertPaint: sRGB albedo, alpha 1 for cloth
-    const FColor Crimson(140, 20, 26, 255), Gold(196, 150, 56, 255), Iron(46, 46, 50, 0), Slate(70, 74, 86, 0), Wood(96, 70, 46, 0), Hay(196, 166, 92, 255), Canvas(206, 196, 170, 255);
+    const FColor Crimson(140, 20, 26, 255), Gold(196, 150, 56, 255), Iron(46, 46, 50, 0), Straw(150, 130, 84, 255), Canvas(206, 196, 170, 255);
 
     void Sheet(FMapSurf& S, FVector A, FVector B, FVector C, FVector D, FVector N, FColor Color, float Scale)
     {
@@ -71,24 +72,47 @@ namespace
             S.TriFacing(A, A + 1, A + NU + 2, Out); S.TriFacing(A, A + NU + 2, A + NU + 1, Out);
         }
     }
+    // A banner with the sword's symbol in its cloth (12-23, the user: "banners with the symbol of a sword on them", not swords hung on
+    // banners). One sheet, hung and folded as Cloth is but finer and shaded by its folds; the emblem and the gold border are dyed into
+    // it by M_DesertBanner, so they bend with it and cast nothing. UV: cm from the guard's middle (across, up), over the emblem's
+    // scale; colour, raw bytes: width in cm, drop / 4, the guard's place below the top / 4, the scale x 100.
+    void SwordBanner(FMapSurf& S, const FVector& Top, const FVector& Side, const FVector& Out, float Width, float Drop, float Seed, float Scale)
+    {
+        constexpr int32 NU = 28; const int32 NV = FMath::CeilToInt(Drop / 12.f), Base = S.V.Num();
+        const int32 Guard = FMath::RoundToInt((FMath::Min(Drop * .45f, 235.f) + 49.f * Scale) / 4.f);
+        const FColor Data(uint8(Width), uint8(FMath::RoundToInt(Drop / 4.f)), uint8(Guard), uint8(FMath::RoundToInt(Scale * 100.f)));
+        for (int32 J = 0; J <= NV; ++J) for (int32 I = 0; I <= NU; ++I)
+        {
+            const float U = float(I) / NU - .5f, V = float(J) / NV, Amp = 3.5f + 4.5f * V;   // (shallow: deep folds went black in the raking sun and hid the border)
+            const float Fold = FMath::Max(Amp * FMath::Sin(U * 9.f + Seed) + 3.f * FMath::Sin(V * 5.f + Seed * 2.f), -12.f);   // (the wall is 16 behind: deeper folds went into it)
+            const float Du = Amp * 9.f * FMath::Cos(U * 9.f + Seed) / Width, Dv = (9.f * FMath::Sin(U * 9.f + Seed) + 15.f * FMath::Cos(V * 5.f + Seed * 2.f)) / Drop;
+            S.Vert(Top + Side * (U * Width) - FVector::UpVector * (V * Drop) + Out * Fold, (Out - Side * Du + FVector::UpVector * Dv).GetSafeNormal(), FVector2D(U * Width, Guard * 4.f - V * Drop) / Scale, Data);
+        }
+        for (int32 J = 0; J < NV; ++J) for (int32 I = 0; I < NU; ++I)
+        {
+            const int32 A = Base + J * (NU + 1) + I;
+            S.TriFacing(A, A + 1, A + NU + 2, Out); S.TriFacing(A, A + NU + 2, A + NU + 1, Out);
+        }
+    }
 }
 
 void ADesertSetting::BuildEast5()
 {
     FRandomStream R(130005);
-    FMapSurf Stone, Floor, Sand, Crust, Hidden, Cloths, Iron_, Props, Lava, Sea, Veil, Basalt, Castle, CastleRoof, Isle, DeckS, SparV, Gate;
+    FMapSurf Stone, Floor, Sand, Crust, Hidden, Cloths, Banners, Iron_, Props, Lava, Sea, Basalt, Castle, Isle, DeckS, SparV, Gate, Forest, Earth, Timber;
     E5Banners = E5Merlons = E5Props = E5Climbs = 0;
     const FVector Up = FVector::UpVector;
 
     // ---- the ground: two patches of desert sand and stone over the Astral, the west one under the courtyard
     struct FPatch { float X0, X1, Y0, Y1; };
-    const FPatch West{100000.f, E5TearX0, -2200.f, 5800.f}, East{E5TearX1, E5EastX1, -200.f, 3800.f};
+    const FPatch West{100000.f, E5TearX0, E5WoodY0, E5WoodY1}, East{E5TearX1, E5EastX1, -200.f, 3800.f};
     for (const FPatch& P : {West, East})
     {
         constexpr float Cell = 150.f;
         const int32 Nx = FMath::CeilToInt((P.X1 - P.X0) / Cell), Ny = FMath::CeilToInt((P.Y1 - P.Y0) / Cell);
         // ragged edges: each edge row pushed in by noise, so the patch tears off rather than ending on a ruler line
-        auto Edge = [&](float X, float Y) { return 140.f * (Noise(X / 700.f + 3.f, Y / 700.f) - .5f); };
+        auto Edge = [](float X, float Y) { return WoodEdge(X, Y); };
+        const bool bWood = P.X0 < 100500.f;   // (12-23) the west patch is the castle's own ground, the desert's sand under it and along its west side
         auto Z = [&](float X, float Y) {
             const float D = FMath::Min(FMath::Min(X - P.X0, P.X1 - X), FMath::Min(Y - P.Y0, P.Y1 - Y));
             // a little sand heaped against the walls and drifted on the open ground (never inside the yard)
@@ -102,7 +126,7 @@ void ADesertSetting::BuildEast5()
             { const float Ds = FVector2D::Distance(FVector2D(X, Y), FVector2D(E5DeckX1 + 20.f, SailY)); H *= FMath::SmoothStep(120.f, 280.f, Ds); }   // level under the sail's foot (its climb ends at G)
             return G + H - 6.f;
         };
-        TArray<int32> Grid; Grid.SetNum((Nx + 1) * (Ny + 1));
+        TArray<int32> Grid, Leaf; Grid.SetNum((Nx + 1) * (Ny + 1)); Leaf.Init(-1, Grid.Num());
         for (int32 J = 0; J <= Ny; ++J) for (int32 I = 0; I <= Nx; ++I)
         {
             float X = P.X0 + I * Cell, Y = P.Y0 + J * Cell;
@@ -112,6 +136,8 @@ void ADesertSetting::BuildEast5()
             const float E = 40.f;
             const FVector N = FVector(Z(X - E, Y) - Z(X + E, Y), Z(X, Y - E) - Z(X, Y + E), 2.f * E).GetSafeNormal();
             Grid[J * (Nx + 1) + I] = Sand.Vert(FVector(X, Y, Z(X, Y)), N, FVector2D(X, Y) / 100.f, FColor::White);
+            if (const float Wd = bWood ? Wood(FMath::Max(X, 100000.f), Y) : 0.f; bWood)   // (everywhere, sunk under the sand outside it, so its edge is where the two surfaces cross)
+                Leaf[J * (Nx + 1) + I] = Forest.Vert(FVector(X, Y, Z(X, Y) + FMath::Lerp(-14.f, 3.f, FMath::SmoothStep(.02f, .22f, Wd))), N, FVector2D(X, Y) / 200.f, FColor(255, 255, 255, uint8(255.f * FMath::SmoothStep(.2f, .85f, Wd))));
         }
         for (int32 J = 0; J < Ny; ++J) for (int32 I = 0; I < Nx; ++I)
         {
@@ -119,6 +145,9 @@ void ADesertSetting::BuildEast5()
             if (Cx > CourtX0 + T && Cx < CourtX1 - T && Cy > CourtY0 + T && Cy < CourtY1 - T) continue;   // the yard has its flagstones
             const int32 A = Grid[J * (Nx + 1) + I], B = A + 1, C = Grid[(J + 1) * (Nx + 1) + I + 1], D = C - 1;
             Sand.TriFacing(A, B, C, Up); Sand.TriFacing(A, C, D, Up);
+            const int32 La = Leaf[J * (Nx + 1) + I], Lb = Leaf[J * (Nx + 1) + I + 1], Lc = Leaf[(J + 1) * (Nx + 1) + I + 1], Ld = Leaf[(J + 1) * (Nx + 1) + I];
+            auto In = [&](int32 V) { return Forest.C[V].A > 0; };
+            if (La >= 0 && (In(La) || In(Lb) || In(Lc) || In(Ld))) { Forest.TriFacing(La, Lb, Lc, Up); Forest.TriFacing(La, Lc, Ld, Up); }
         }
         // the crust under each edge: earth and rock hanging into the Astral, deeper toward the middle of each side
         auto Hang = [&](FVector A, FVector B, const FVector& Out)
@@ -128,7 +157,7 @@ void ADesertSetting::BuildEast5()
             {
                 const FVector P0 = FMath::Lerp(A, B, double(K) / Segs), P1 = FMath::Lerp(A, B, double(K + 1) / Segs);
                 const float D0 = 900.f + 1800.f * Noise(P0.X / 500.f, P0.Y / 500.f), D1 = 900.f + 1800.f * Noise(P1.X / 500.f, P1.Y / 500.f);
-                Crust.Face(P0 + FVector(0, 0, 10), P1 + FVector(0, 0, 10), P1 - FVector(0, 0, D1) - Out * 220.f, P0 - FVector(0, 0, D0) - Out * 220.f, Out, FColor(170, 120, 80, 255), 400.f);
+                (bWood ? Earth : Crust).Face(P0 + FVector(0, 0, 10), P1 + FVector(0, 0, 10), P1 - FVector(0, 0, D1) - Out * 220.f, P0 - FVector(0, 0, D0) - Out * 220.f, Out, bWood ? FColor(104, 84, 62, 255) : FColor(170, 120, 80, 255), 400.f);
             }
         };
         const float Zt = G - 4.f;
@@ -136,21 +165,20 @@ void ADesertSetting::BuildEast5()
         Hang({P.X0, P.Y1, Zt}, {P.X1, P.Y1, Zt}, FVector::RightVector);
         if (P.X0 > 100500.f) Hang({P.X0, P.Y0, Zt}, {P.X0, P.Y1, Zt}, -FVector::ForwardVector);
         if (P.X1 < 116000.f) Hang({P.X1, P.Y0, Zt}, {P.X1, P.Y1, Zt}, FVector::ForwardVector);
-        // the Astral's oily film along each torn edge (the rule for every collided patch)
-        auto Film = [&](FVector A, FVector B)
+        // the Astral's oily slick along each torn edge (the rule for every collided patch; 12-23: the city's veil, DesertVeil.cpp)
+        auto Film = [&](bool bAlongX, float Fixed, float Sign, float From, float To)
         {
-            const int32 N = FMath::Max(1, FMath::CeilToInt(FVector::Dist(A, B) / 525.f));
-            for (int32 K = 0; K < N; ++K)
-            {
-                const FVector P0 = FMath::Lerp(A, B, double(K) / N), P1 = FMath::Lerp(A, B, double(K + 1) / N); const float H = R.FRandRange(160.f, 320.f);
-                const FVector Nn = FVector::CrossProduct(P1 - P0, Up).GetSafeNormal();
-                Sheet(Veil, P0, P1, P1 + FVector(0, 0, H), P0 + FVector(0, 0, H), Nn, FColor::White, H);
-            }
+            TArray<FVector> L; const int32 N = FMath::CeilToInt((To - From) / Cell);
+            for (int32 K = 0; K <= N; ++K) { const float A = FMath::Lerp(From, To, float(K) / N), X = bAlongX ? A : Fixed, Y = bAlongX ? Fixed : A, In = Sign * FMath::Abs(Edge(X, Y)); L.Add(FVector(bAlongX ? X : X + In, bAlongX ? Y + In : Y, G - 10.f)); }
+            VeilLine(5, L, 150.f, false);
         };
-        Film({P.X0, P.Y0, G - 15.f}, {P.X1, P.Y0, G - 15.f}); Film({P.X0, P.Y1, G - 15.f}, {P.X1, P.Y1, G - 15.f});
-        if (P.X0 > 100500.f) Film({P.X0, P.Y0, G - 15.f}, {P.X0, P.Y1, G - 15.f});
-        if (P.X1 < 116000.f) Film({P.X1, P.Y0, G - 15.f}, {P.X1, P.Y1, G - 15.f});
+        Film(true, P.Y0, 1.f, P.X0, P.X1); Film(true, P.Y1, -1.f, P.X0, P.X1);
+        if (!bWood) Film(false, P.X0, 1.f, P.Y0, P.Y1);
+        if (P.X1 < 116000.f) Film(false, P.X1, -1.f, P.Y0, P.Y1);
     }
+    // the castle's woodland where it runs into the desert's sand, and Hell's basalt before it where that ends
+    VeilField(5, [](float X, float Y) { return Wood(X, Y); }, .3f, 100050.f, 102000.f, E5WoodY0 + 60.f, E5WoodY1 - 60.f, 150.f, [](float X, float Y) { return G + 2.f; }, [](float X, float Y) { return X > 100130.f && X < 101900.f && Y > E5WoodY0 + 140.f && Y < E5WoodY1 - 140.f; });
+    { TArray<FVector> L; for (float Y = -1350.f; Y <= 4950.f; Y += 90.f) L.Add(FVector(100000.f + 24.f * FMath::Sin(Y / 210.f), Y, G - 4.f)); VeilLine(4, L, 150.f, false); }
     // the tear's own film over the gap, both banks
     Sheet(Sea, {107000, -16000, -3150}, {125000, -16000, -3150}, {125000, 16000, -3150}, {107000, 16000, -3150}, Up, FColor::White, 1000.f);
 
@@ -176,11 +204,31 @@ void ADesertSetting::BuildEast5()
         RunBlock(Stone, Rn, Rn.From + Tw, G0, G, WalkZ, Ashlar);
         RunBlock(Stone, Rn, G1, Rn.To - Tw, G, WalkZ, Ashlar);
         RunBlock(Stone, Rn, G0, G1, GateTop, WalkZ, Ashlar);
-        // the arch's shoulders: stepped corbels so the opening rounds off at its head
-        for (int32 K = 1; K <= 4; ++K)
+        // the arch: a round head, its curve cut through the wall's whole thickness, a ring of dressed stones proud of each face
+        // (12-23: it was four stepped blocks a side, which showed as saw teeth against the sky)
         {
-            const float In = 14.f * K * K * .5f, Z0 = GateTop - 26.f * (5 - K);
-            RunBlock(Stone, Rn, G0, G0 + In, Z0, Z0 + 26.f, AshlarDark); RunBlock(Stone, Rn, G1 - In, G1, Z0, Z0 + 26.f, AshlarDark);
+            constexpr int32 N = 22, Stones = 11; const float Rad = GateHalf, Spring = GateTop - Rad;
+            auto Pt = [&](float A, float Rr, float D) { const float Al = Rn.Gate - FMath::Cos(A) * Rr, Zz = Spring + FMath::Sin(A) * Rr; return Rn.bAlongX ? FVector(Al, D, Zz) : FVector(D, Al, Zz); };
+            auto Dir = [&](float A) { return Rn.bAlongX ? FVector(-FMath::Cos(A), 0, FMath::Sin(A)) : FVector(0, -FMath::Cos(A), FMath::Sin(A)); };
+            for (int32 K = 0; K < N; ++K)
+            {
+                const float A0 = UE_PI * K / N, A1 = UE_PI * (K + 1) / N;
+                Stone.Face(Pt(A0, Rad, Rn.Fixed0), Pt(A1, Rad, Rn.Fixed0), Pt(A1, Rad, Rn.Fixed1), Pt(A0, Rad, Rn.Fixed1), -Dir((A0 + A1) * .5f), AshlarDark);
+                for (const float S : {-1.f, 1.f})
+                {
+                    const float D = S < 0 ? Rn.Fixed0 : Rn.Fixed1; FVector P0 = Pt(A0, Rad, D), P1 = Pt(A1, Rad, D), Q0 = P0, Q1 = P1; Q0.Z = Q1.Z = GateTop + 1.f;
+                    Stone.Face(P0, P1, Q1, Q0, Rn.bAlongX ? FVector(0, S, 0) : FVector(S, 0, 0), Ashlar);
+                }
+            }
+            for (int32 K = 0; K < Stones; ++K) for (const float S : {-1.f, 1.f})
+            {
+                const float A0 = UE_PI * (K + .03f) / Stones, A1 = UE_PI * (K + .97f) / Stones, Ro = Rad + (K == Stones / 2 ? 66.f : K % 2 ? 50.f : 42.f), D0 = S < 0 ? Rn.Fixed0 : Rn.Fixed1, D1 = D0 + S * 9.f;
+                const FVector Fc = Rn.bAlongX ? FVector(0, S, 0) : FVector(S, 0, 0); const uint8 Sh = uint8(R.FRandRange(205.f, 255.f)); const FColor C(Sh, Sh, Sh, 64); const float Am = (A0 + A1) * .5f;
+                Stone.Face(Pt(A0, Rad, D1), Pt(Am, Rad, D1), Pt(Am, Ro, D1), Pt(A0, Ro, D1), Fc, C); Stone.Face(Pt(Am, Rad, D1), Pt(A1, Rad, D1), Pt(A1, Ro, D1), Pt(Am, Ro, D1), Fc, C);
+                for (const FVector2D& H : {FVector2D(A0, Am), FVector2D(Am, A1)}) { Stone.Face(Pt(H.X, Ro, D0), Pt(H.Y, Ro, D0), Pt(H.Y, Ro, D1), Pt(H.X, Ro, D1), Dir(Am), C); Stone.Face(Pt(H.X, Rad, D0), Pt(H.Y, Rad, D0), Pt(H.Y, Rad, D1), Pt(H.X, Rad, D1), -Dir(Am), C); }
+                const FVector Tan = FVector::CrossProduct(Dir(A0), Fc).GetSafeNormal(); const FVector T0 = FVector::DotProduct(Tan, Pt(A0, Rad, D0) - Pt(A1, Rad, D0)) > 0 ? Tan : -Tan;
+                Stone.Face(Pt(A0, Rad, D0), Pt(A0, Ro, D0), Pt(A0, Ro, D1), Pt(A0, Rad, D1), T0, C); Stone.Face(Pt(A1, Rad, D0), Pt(A1, Ro, D0), Pt(A1, Ro, D1), Pt(A1, Rad, D1), -T0, C);
+            }
         }
         // a plinth along the foot, outside and in
         const float Mid = (Rn.Fixed0 + Rn.Fixed1) * .5f;
@@ -195,14 +243,14 @@ void ADesertSetting::BuildEast5()
         const float In0 = Rn.Fixed0 + 70.f, In1 = In0 + 14.f;
         if (Rn.bOpen)
         {
-            for (float A = G0 + 18.f; A < G1 - 10.f; A += 32.f) RunBlock(Iron_, Rn, A - 3.f, A + 3.f, GateTop - 34.f, GateTop, Iron);
+            for (float A = G0 + 50.f; A < G1 - 40.f; A += 32.f) RunBlock(Iron_, Rn, A - 3.f, A + 3.f, GateTop - 34.f, GateTop, Iron);
         }
         else
         {
             for (float A = G0 + 10.f; A < G1 - 5.f; A += 32.f) { if (Rn.bAlongX) Block(Gate, A - 3.5f, In0, G, A + 3.5f, In1, GateTop, Iron); else Block(Gate, In0, A - 3.5f, G, In1, A + 3.5f, GateTop, Iron); }
             for (float Z = G + 60.f; Z < GateTop; Z += 48.f) RunBlock(Gate, Rn, G0, G1, Z - 3.f, Z + 3.f, Iron);
             // solid behind the grid: the gate leaves are shut (dark oak)
-            if (Rn.bAlongX) Block(Gate, G0, In1 + 6.f, G, G1, In1 + 22.f, GateTop, Wood); else Block(Gate, In1 + 6.f, G0, G, In1 + 22.f, G1, GateTop, Wood);
+            if (Rn.bAlongX) Block(Timber, G0, In1 + 6.f, G, G1, In1 + 22.f, GateTop, Oaken); else Block(Timber, In1 + 6.f, G0, G, In1 + 22.f, G1, GateTop, Oaken);
         }
         // crenellations on the outer edge between the towers (the east wall's broken embrasure left open for the yard)
         const bool bOuterLow = (W == 1 || W == 2);   // south and west: the outer edge is the low side of the span
@@ -251,6 +299,16 @@ void ADesertSetting::BuildEast5()
             Block(Stone, DoorX - 80.f, FaceY, DoorZ, DoorX + 80.f, FaceY + Rw, Top, Ashlar);
         }
         Block(Stone, X0, Y0, Top - 40.f, X1, Y1, Top, AshlarDark);   // the roof
+        {   // (2026-12-23) a steep slate roof inside its parapet, its foot flared, a gutter's width in from the merlons
+            const float Hs[] = {330.f, 262.f, 0.f}, Zs[] = {Top + 6.f, Top + 74.f, Top + E5RoofRise};
+            for (int32 L = 0; L < 2; ++L) for (int32 F = 0; F < 4; ++F)
+            {
+                const FVector2D D(F == 0 ? 1 : F == 1 ? -1 : 0, F == 2 ? 1 : F == 3 ? -1 : 0), E(-D.Y, D.X);
+                auto Pt = [&](float H, float Sd, float Z) { return FVector(Cn.X + D.X * H + E.X * H * Sd, Cn.Y + D.Y * H + E.Y * H * Sd, Z); };
+                const FVector Nn = FVector(D.X * (Zs[L + 1] - Zs[L]), D.Y * (Zs[L + 1] - Zs[L]), Hs[L] - Hs[L + 1]).GetSafeNormal();
+                Stone.Face(Pt(Hs[L], -1, Zs[L]), Pt(Hs[L], 1, Zs[L]), Pt(Hs[L + 1], 1, Zs[L + 1]), Pt(Hs[L + 1], -1, Zs[L + 1]), Nn, Roofing);
+            }
+        }
         // its merlons all round the roof's edge
         for (int32 Side = 0; Side < 4; ++Side)
             for (float A = -Tw + 10.f; A + 60.f <= Tw; A += 110.f)
@@ -266,8 +324,8 @@ void ADesertSetting::BuildEast5()
             Block(Props, Cn.X - 8.f, Cn.Y - Sy * (Tw + 2.f) - 1.f, Zs, Cn.X + 8.f, Cn.Y - Sy * (Tw + 2.f) + 1.f, Zs + 110.f, FColor(12, 12, 14, 0));
         }
         // a pennant on a pole from its roof
-        const FVector Pole(Cn.X, Cn.Y, Top);
-        Iron_.Box(Pole + FVector(0, 0, 230.f), FVector(4.f, 4.f, 230.f), 0.f, Iron);
+        const FVector Pole(Cn.X, Cn.Y, Top + E5RoofRise - 230.f);
+        Iron_.Box(Pole + FVector(0, 0, 330.f), FVector(4.f, 4.f, 130.f), 0.f, Iron);
         Cloth(Cloths, Pole + FVector(60.f, 0, 440.f), FVector::ForwardVector, FVector::RightVector, 110.f, 70.f, Crimson, Gold, Cn.X * .001f + Cn.Y * .003f, true);
         ++E5Banners;
     }
@@ -277,11 +335,8 @@ void ADesertSetting::BuildEast5()
     {
         const FVector Side = FVector::CrossProduct(Up, Out).GetSafeNormal();
         Iron_.Box(Top + Out * 18.f, FVector(Side.X * (Width * .5f + 14.f) + Out.X * 3.f, Side.Y * (Width * .5f + 14.f) + Out.Y * 3.f, 3.f).GetAbs(), 0.f, Iron);   // its rod
-        Cloth(Cloths, Top + Out * 16.f, Side, Out, Width, Drop, Crimson, Gold, Seed);
-        // a gold cross on its field
-        const FVector Mid = Top + Out * 30.f - Up * (Drop * .32f);
-        Cloths.Box(Mid, FVector(Side.X * 8.f + Out.X * 1.f, Side.Y * 8.f + Out.Y * 1.f, 60.f).GetAbs(), 0.f, Gold);
-        Cloths.Box(Mid + Up * 25.f, FVector(Side.X * 30.f + Out.X * 1.f, Side.Y * 30.f + Out.Y * 1.f, 8.f).GetAbs(), 0.f, Gold);
+        SwordBanner(Banners, Top + Out * 16.f, Side, Out, Width, Drop, Seed, bClimb ? 1.15f : 1.f);
+        ++E5Swords;
         ++E5Banners;
         if (!bClimb) return;
         // hand over hand up the cloth to the wall-walk's edge (a ladder's climb: AChuckCharacter's Ladder gait)
@@ -292,7 +347,7 @@ void ADesertSetting::BuildEast5()
         AddChuckClimbable(C); ++E5Climbs;
     };
     const FVector South = -FVector::RightVector, North = FVector::RightVector, WestV = -FVector::ForwardVector;
-    Banner({BannerX, CourtY1 - T, WalkZ - 8.f}, South, 120.f, WalkZ - 8.f - G + 10.f, 1.3f, true);
+    Banner({BannerX, CourtY1 - T, WalkZ - 8.f}, South, 120.f, WalkZ - 8.f - G - 62.f, 1.3f, true);   // (its hem clear of the wall's plinth, in reach of him)
     for (const float X : {103000.f, 104300.f, 106300.f}) Banner({X, CourtY1 - T, WalkZ - 30.f}, South, 110.f, 420.f, X * .01f, false);
     for (const float X : {103000.f, 105200.f}) Banner({X, CourtY0 + T, WalkZ - 30.f}, North, 110.f, 420.f, X * .013f, false);
     for (const float Y : {E4Lane - 420.f, E4Lane + 420.f}) Banner({CourtX0, Y, WalkZ - 40.f}, WestV, 120.f, 560.f, Y * .01f, false);   // flanking the west gate outside
@@ -325,9 +380,9 @@ void ADesertSetting::BuildEast5()
         Stone.Lathe(W, Curb, 18, Ashlar);
         const FVector2D Hole[] = {{96, 91}, {96, -200}};
         Props.Lathe(W, Hole, 18, FColor(20, 18, 16, 0));
-        for (const float S : {-1.f, 1.f}) Props.Box(W + FVector(0, S * 110.f, 190.f), FVector(8, 8, 100), 0.f, Wood);
-        Props.Box(W + FVector(0, 0, 292.f), FVector(8, 125, 8), 0.f, Wood);
-        Props.Box(W + FVector(0, 0, 160.f), FVector(18, 18, 20), 0.f, Wood);
+        for (const float S : {-1.f, 1.f}) Timber.Box(W + FVector(0, S * 110.f, 190.f), FVector(8, 8, 100), 0.f, Oaken);
+        Timber.Box(W + FVector(0, 0, 292.f), FVector(8, 125, 8), 0.f, Oaken);
+        Timber.Box(W + FVector(0, 0, 160.f), FVector(18, 18, 20), 0.f, Oaken);
         ++E5Props;
     }
     Block(Stone, 105700.f, 700.f, G, 106200.f, 900.f, G + 70.f, AshlarDark);                       // the horse trough
@@ -335,40 +390,55 @@ void ADesertSetting::BuildEast5()
     auto Barrel = [&](const FVector& At, float S)
     {
         const FVector2D Prof[] = {{0, 0}, {26 * S, 0}, {30 * S, -18 * S}, {32 * S, -40 * S}, {30 * S, -62 * S}, {26 * S, -80 * S}, {0, -80 * S}};
-        Props.Lathe(At + FVector(0, 0, 80.f * S), Prof, 12, Wood); ++E5Props;
+        Timber.Lathe(At + FVector(0, 0, 80.f * S), Prof, 12, Oaken); ++E5Props;
     };
-    auto Hayb = [&](const FVector& At, float Yaw) { Props.Box(At + FVector(0, 0, 32.f), FVector(70, 42, 32), Yaw, Hay); ++E5Props; };
+    // a stack of split logs (12-23: it was a bale of hay)
+    auto Logs = [&](const FVector& At, float Yaw)
+    {
+        const FVector Ax = FRotator(0.f, Yaw, 0.f).Vector(), Sd = FVector::CrossProduct(Up, Ax);
+        for (int32 Rw = 0; Rw < 4; ++Rw) for (int32 K = 0; K < 5 - Rw; ++K)
+        {
+            const FVector C = At + Sd * ((K - (4 - Rw) * .5f) * 23.f) + Up * (11.f + Rw * 19.f); const float Hl = R.FRandRange(58.f, 72.f), Rd = R.FRandRange(10.f, 12.5f); constexpr int32 N = 7; const float Ph = R.FRandRange(0.f, 1.f);
+            auto Rp = [&](int32 I) { const float A = UE_TWO_PI * I / N + Ph; return Sd * (FMath::Cos(A) * Rd) + Up * (FMath::Sin(A) * Rd); };
+            for (int32 I = 0; I < N; ++I)
+            {
+                const FVector P0 = Rp(I), P1 = Rp(I + 1); Timber.Face(C - Ax * Hl + P0, C + Ax * Hl + P0, C + Ax * Hl + P1, C - Ax * Hl + P1, (P0 + P1).GetSafeNormal(), FColor(120, 102, 84, 232));
+                for (const float S : {-1.f, 1.f}) Timber.Face(C + Ax * Hl * S, C + Ax * Hl * S + P0, C + Ax * Hl * S + P1, C + Ax * Hl * S, Ax * S, FColor(255, 236, 200, 232));
+            }
+        }
+        ++E5Props;
+    };
     auto Cart = [&](const FVector& At, float Yaw)
     {
         const FQuat Q(Up, FMath::DegreesToRadians(Yaw));
         auto P = [&](float X, float Y, float Z) { return At + Q.RotateVector(FVector(X, Y, Z)); };
-        Props.Box(P(0, 0, 70), FVector(140, 75, 6), Yaw, Wood);
-        for (const float S : {-1.f, 1.f}) { Props.Box(P(0, S * 72, 100), FVector(140, 4, 30), Yaw, Wood); }
-        Props.Box(P(-140, 0, 100), FVector(4, 75, 30), Yaw, Wood);
+        Timber.Box(P(0, 0, 70), FVector(140, 75, 6), Yaw, Oaken);
+        for (const float S : {-1.f, 1.f}) { Timber.Box(P(0, S * 72, 100), FVector(140, 4, 30), Yaw, Oaken); }
+        Timber.Box(P(-140, 0, 100), FVector(4, 75, 30), Yaw, Oaken);
         for (const float S : {-1.f, 1.f})
         {
             const FVector Hub = P(20, S * 88, 62);
-            for (int32 K = 0; K < 8; ++K) { const float A = K * PI / 8; Props.Box(Hub, FVector(60 * FMath::Abs(FMath::Cos(A)) * FMath::Abs(Q.GetForwardVector().X) + 2, 3, 60 * FMath::Abs(FMath::Sin(A)) + 2), Yaw, Wood); }
+            for (int32 K = 0; K < 8; ++K) { const float A = K * PI / 8; Timber.Box(Hub, FVector(60 * FMath::Abs(FMath::Cos(A)) * FMath::Abs(Q.GetForwardVector().X) + 2, 3, 60 * FMath::Abs(FMath::Sin(A)) + 2), Yaw, Oaken); }
         }
-        for (const float S : {-1.f, 1.f}) Props.Box(P(230, S * 30, 55), FVector(100, 3, 3), Yaw, Wood);   // the shafts
+        for (const float S : {-1.f, 1.f}) Timber.Box(P(230, S * 30, 55), FVector(100, 3, 3), Yaw, Oaken);   // the shafts
         ++E5Props;
     };
     Cart({102900.f, 2900.f, G}, 20.f); Cart({106100.f, 2400.f, G}, -100.f);
-    for (const FVector& H : {FVector(102700, 3400, G), FVector(102700, 3260, G), FVector(102780, 3330, G + 64), FVector(106350, 3550, G), FVector(106230, 3640, G)}) Hayb(H, R.FRandRange(-20.f, 20.f));
+    for (const FVector& H : {FVector(102700, 3400, G), FVector(102700, 3260, G), FVector(102860, 3330, G), FVector(106350, 3550, G), FVector(106230, 3690, G)}) Logs(H, R.FRandRange(-8.f, 8.f));
     for (const FVector& B : {FVector(102620, 120, G), FVector(102680, 40, G), FVector(102560, 60, G), FVector(106460, 1300, G), FVector(106520, 1220, G), FVector(104950, 3700, G)}) Barrel(B, R.FRandRange(.9f, 1.1f));
-    for (const FVector& C : {FVector(103900, 3720, G), FVector(103980, 3720, G + 70)}) { Props.Box(C + FVector(0, 0, 35), FVector(38, 38, 35), 10.f, Wood); ++E5Props; }
+    for (const FVector& C : {FVector(103900, 3720, G), FVector(103980, 3720, G + 70)}) { Timber.Box(C + FVector(0, 0, 35), FVector(38, 38, 35), 10.f, Oaken); ++E5Props; }
     {
         // the weapon rack against the west wall: spears and a shield
         const FVector Rk(CourtX0 + T + 30.f, 3000.f, G);
-        Props.Box(Rk + FVector(0, 0, 60), FVector(8, 120, 4), 0.f, Wood); Props.Box(Rk + FVector(0, 0, 140), FVector(8, 120, 4), 0.f, Wood);
+        Timber.Box(Rk + FVector(0, 0, 60), FVector(8, 120, 4), 0.f, Oaken); Timber.Box(Rk + FVector(0, 0, 140), FVector(8, 120, 4), 0.f, Oaken);
         for (int32 K = 0; K < 6; ++K) Iron_.Box(Rk + FVector(6, -100 + K * 40, 130), FVector(2, 2, 130), 0.f, Iron);
         const FVector2D Shield[] = {{0, 0}, {45, 0}, {45, -6}, {0, -6}};
         Props.Lathe(Rk + FVector(12, 70, 260), Shield, 16, Crimson);
         ++E5Props;
         // the quintain: a post, a turning arm with a shield on one end and a bag on the other
         const FVector Qn(104900.f, 1700.f, G);
-        Props.Box(Qn + FVector(0, 0, 100), FVector(9, 9, 100), 0.f, Wood);
-        Props.Box(Qn + FVector(0, 0, 196), FVector(9, 110, 6), 0.f, Wood);
+        Timber.Box(Qn + FVector(0, 0, 100), FVector(9, 9, 100), 0.f, Oaken);
+        Timber.Box(Qn + FVector(0, 0, 196), FVector(9, 110, 6), 0.f, Oaken);
         Props.Box(Qn + FVector(0, 100, 170), FVector(4, 30, 36), 0.f, Crimson);
         Props.Box(Qn + FVector(0, -104, 150), FVector(18, 18, 26), 0.f, Canvas);
         ++E5Props;
@@ -459,12 +529,12 @@ void ADesertSetting::BuildEast5()
         Block(Props, 110900.f, 1450.f, Z, 111500.f, 2150.f, Z + 2.f, DeckDark);   // (flush: a hatch he walks over)
         for (float X = 110930.f; X < 111480.f; X += 46.f) Block(Props, X, 1460.f, Z + 2.f, X + 10.f, 2140.f, Z + 3.f, FColor(40, 30, 22, 0));
         const FVector2D Mast[] = {{0, 0}, {30, -8}, {36, -60}, {38, -200}, {40, -(Z - G)}, {0, -(Z - G)}};
-        Props.Lathe(FVector(111900.f, E4Lane, Z + 200.f), Mast, 14, Wood);
+        Timber.Lathe(FVector(111900.f, E4Lane, Z + 200.f), Mast, 14, Oaken);
         for (const float Zh : {Z + 40.f, Z + 120.f}) { const FVector2D Hoop[] = {{40, 0}, {40, -8}}; Iron_.Lathe(FVector(111900.f, E4Lane, Zh), Hoop, 14, Iron); }
         for (const float Yc : {Y0 + 140.f, Y1 - 140.f})
         {
             const float S = Yc < E4Lane ? -1.f : 1.f;
-            Props.Box(FVector(110300.f, Yc, Z + 22.f), FVector(55, 40, 22), 0.f, Wood);
+            Timber.Box(FVector(110300.f, Yc, Z + 22.f), FVector(55, 40, 22), 0.f, Oaken);
             const FVector2D Barrel_[] = {{0, 0}, {11, 0}, {14, -40}, {18, -150}, {0, -150}};
             Iron_.Lathe(FVector(110300.f, Yc + S * 40.f, Z + 58.f), Barrel_, 10, Iron);
         }
@@ -487,15 +557,31 @@ void ADesertSetting::BuildEast5()
             const float Rad = Row ? R.FRandRange(900.f, 1300.f) : R.FRandRange(420.f, 760.f);
             const float X = E5EastX1 + (Row ? 2600.f : Rad * .45f) + R.FRandRange(-250.f, 250.f), Y = (Row ? -2600.f : -1400.f) + I * (Row ? 1100.f : 470.f) + R.FRandRange(-120.f, 120.f);
             const float Top = G + (Row ? R.FRandRange(2600.f, 4400.f) : R.FRandRange(900.f, 2300.f));
-            const FVector2D Prof[] = {{0, 0}, {Rad * .62f, 0}, {Rad * .9f, -Rad * .35f}, {Rad, -900.f}, {Rad * 1.12f, -(Top - G) - 2400.f}, {0, -(Top - G) - 2400.f}};
-            Isle.Lathe(FVector(X, Y, Top), Prof, 9, FColor(240, 227, 207, 0), R.FRandRange(.65f, 1.f));
+            // (12-23: they were smooth lathed domes, seen over the castle's wall) a crag: buttresses and gullies round it, ledges
+            // up it where harder beds stand out, a broken flat top
+            const float Squash = R.FRandRange(.65f, 1.f), Seed = R.FRandRange(0.f, 90.f), Hgt = Top - G + 2400.f; constexpr int32 Na = 44, Nz = 34; TArray<FVector> Pp; Pp.SetNum((Nz + 1) * Na);
+            for (int32 K = 0; K <= Nz; ++K) for (int32 J = 0; J < Na; ++J)
+            {
+                const float A = UE_TWO_PI * J / Na, Cx = FMath::Cos(A), Sx = FMath::Sin(A), Dn = Hgt * FMath::Pow(float(K) / Nz, 1.35f), Zz = Top - Dn;
+                const float Butt = Noise(Cx * 2.4f + Seed, Sx * 2.4f + Zz / 5200.f), Gully = FMath::Abs(Noise(Cx * 5.5f + Seed * 2.f, Sx * 5.5f + Zz / 2600.f) - .5f) * 2.f, Bed = Noise(Zz / 210.f, Y / 9000.f + 4.f);
+                const float Rr = Rad * (.82f + .3f * Dn / Hgt + .5f * (Butt - .5f) + .22f * (Gully - .4f) + .13f * (FMath::SmoothStep(.42f, .58f, Bed) - .5f)) * FMath::Lerp(.9f, 1.f, FMath::Min(1.f, Dn / 120.f));
+                const float Rim = K ? 0.f : 260.f * (Noise(Cx * 3.1f + Seed, Sx * 3.1f) - .5f);
+                Pp[K * Na + J] = FVector(X + Cx * Rr, Y + Sx * Rr * Squash, Zz + Rim * (Row ? 1.f : .5f));
+            }
+            const FColor Rk(240, 227, 207, 255);
+            for (int32 K = 0; K < Nz; ++K) for (int32 J = 0; J < Na; ++J)
+            {
+                const FVector& P0 = Pp[K * Na + J]; const FVector& P1 = Pp[K * Na + (J + 1) % Na]; const FVector& P2 = Pp[(K + 1) * Na + (J + 1) % Na]; const FVector& P3 = Pp[(K + 1) * Na + J];
+                FVector Nn = FVector::CrossProduct(P1 - P3, P2 - P0).GetSafeNormal(); if (FVector::DotProduct(Nn, FVector((P0.X + P2.X) * .5f - X, (P0.Y + P2.Y) * .5f - Y, 0.f)) < 0.f) Nn = -Nn;
+                Isle.Face(P0, P1, P2, P3, Nn, Rk, 600.f);
+            }
+            for (int32 J = 0; J < Na; ++J) { const FVector Ce(X, Y, Top + 30.f); Isle.Face(Ce, Pp[J], Pp[(J + 1) % Na], Ce, FVector::UpVector, Rk, 600.f); }
         }
 
     // ---- across the Astral to the south: a castle on its own torn island (the courtyard's world, seen whole; no way to it)
     {
-        const FVector C0(111500.f, -9500.f, 400.f);
-        const FVector2D IsleProf[] = {{0, 0}, {2600, 0}, {2700, -150}, {2200, -1200}, {1300, -2600}, {400, -3800}, {0, -4200}};
-        Isle.Lathe(C0, IsleProf, 16, FColor(200, 160, 120, 0), .8f);
+        const FVector C0 = E5CastleAt;
+        // (12-23: its island is DesertCastle.cpp's, wooded)
         Block(Castle, C0.X - 900.f, C0.Y - 700.f, C0.Z, C0.X + 900.f, C0.Y + 700.f, C0.Z + 1100.f, Ashlar);       // the curtain
         Block(Castle, C0.X - 450.f, C0.Y - 400.f, C0.Z, C0.X + 450.f, C0.Y + 400.f, C0.Z + 2400.f, Ashlar);       // the keep
         for (float A = -450.f; A < 450.f; A += 110.f) for (const float S : {-1.f, 1.f})
@@ -507,9 +593,13 @@ void ADesertSetting::BuildEast5()
             const FVector2D TowerProf[] = {{0, 0}, {230, 0}, {230, -H}, {0, -H}};
             Castle.Lathe(Tc + FVector(0, 0, H), TowerProf, 14, Ashlar);
             const FVector2D Roof[] = {{0, 0}, {40, -180}, {260, -760}, {0, -760}};
-            CastleRoof.Lathe(Tc + FVector(0, 0, H + 760.f), Roof, 14, Slate);
+            Castle.Lathe(Tc + FVector(0, 0, H + 760.f), Roof, 14, Roofing);
         }
     }
+
+    // the slick round the ship's length of deck and round the slab of Hell over the tear's north end
+    VeilLine(5, {{E5DeckX0 - 30.f, E5DeckY0 - 34.f, E5DeckTop - 50.f}, {E5DeckX1 + 24.f, E5DeckY0 - 34.f, E5DeckTop - 50.f}, {E5DeckX1 + 24.f, E5DeckY1 + 34.f, E5DeckTop - 50.f}, {E5DeckX0 - 30.f, E5DeckY1 + 34.f, E5DeckTop - 50.f}}, 190.f, true);
+    { TArray<FVector> L; for (int32 K = 0; K < 28; ++K) { const float A = UE_TWO_PI * K / 28.f; L.Add(FVector(108900.f + 1800.f * FMath::Cos(A), 5700.f + 1330.f * FMath::Sin(A), 1250.f)); } VeilLine(5, L, 280.f, true); }
 
     Emit(TEXT("E5Sand"), Sand, TEXT("M_DesertWindSand"), true, true)->ComponentTags.Add(TEXT("Sand"));
     Emit(TEXT("E5Crust"), Crust, TEXT("M_DesertWeatheredRock"), false, true);
@@ -519,15 +609,18 @@ void ADesertSetting::BuildEast5()
     Emit(TEXT("E5Spar"), SparV, TEXT("M_DesertCourt"), false, true);
     Emit(TEXT("E5Gates"), Gate, TEXT("M_DesertPaint"), true, true);
     Emit(TEXT("E5Iron"), Iron_, TEXT("M_DesertPaint"), false, true);
+    Emit(TEXT("E5Banners"), Banners, TEXT("M_DesertBanner"), false, true);
     Emit(TEXT("E5Cloth"), Cloths, TEXT("M_DesertPaint"), false, true);
     Emit(TEXT("E5Props"), Props, TEXT("M_DesertPaint"), true, true);
     Emit(TEXT("E5Lava"), Lava, TEXT("/Game/Art/Phlegethos/M_PhlegLava.M_PhlegLava"), false, false);
     Emit(TEXT("E5Basalt"), Basalt, TEXT("/Game/Art/Phlegethos/M_PhlegBasalt.M_PhlegBasalt"), true, true);
     Emit(TEXT("E5Astral"), Sea, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth"), false, false);
-    Emit(TEXT("E5Boundary"), Veil, TEXT("/Game/Art/Materials/M_AstralOilDay.M_AstralOilDay"), false, false);
     Emit(TEXT("E5Rock"), Isle, TEXT("M_DesertWeatheredRock"), true, true);
     Emit(TEXT("E5Castle"), Castle, TEXT("M_DesertCourt"), false, true);
-    Emit(TEXT("E5CastleRoofs"), CastleRoof, TEXT("M_DesertPaint"), false, true);
+    Emit(TEXT("E5Woodland"), Forest, TEXT("M_DesertWood"), false, true);
+    Emit(TEXT("E5Earth"), Earth, TEXT("M_DesertWeatheredRock"), false, true);
+    Emit(TEXT("E5Timber"), Timber, TEXT("M_DesertCourt"), true, true);
+    BuildCastleWoods();
     if (UProceduralMeshComponent* H = Emit(TEXT("E5Walking"), Hidden, TEXT("M_DesertCourt"), true, false)) H->SetVisibility(false);
 
     // the lava fall's glow and roar, and its embers
@@ -551,7 +644,7 @@ void ADesertSetting::BuildEast5()
     E5Embers = NewObject<UInstancedStaticMeshComponent>(this, TEXT("E5Cinders"));
     E5Embers->SetupAttachment(RootComponent); E5Embers->SetStaticMesh(Plane); E5Embers->SetMaterial(0, Ember);
     E5Embers->SetCollisionEnabled(ECollisionEnabled::NoCollision); E5Embers->NumCustomDataFloats = 1; E5Embers->SetCastShadow(false); E5Embers->RegisterComponent();
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E5_BUILT merlons=%d banners=%d props=%d climbs=%d"), E5Merlons, E5Banners, E5Props, E5Climbs);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E5_BUILT merlons=%d banners=%d swords=%d props=%d climbs=%d"), E5Merlons, E5Banners, E5Swords, E5Props, E5Climbs);
 }
 
 void ADesertSetting::TickEast5()

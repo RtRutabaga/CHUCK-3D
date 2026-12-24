@@ -33,4 +33,7 @@ namespace SkeletonClipData
     constexpr float ThrowHeight = 155.16f;
     constexpr float ThrowAim = -13.48f;   // deg: the striking end is this far round to the left (+) at the strike
     constexpr float WalkSpeed = 87.30f;   // the ground speed of the clip
+    constexpr float WalkKnightLength = 2.3333f;
+    constexpr float WalkKnightSpeed = 111.20f;
+    constexpr float IdleKnightLength = 5.8333f;
 }

@@ -32,6 +32,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 REVIEW = argv[argv.index('--review') + 1] if '--review' in argv else None
 # Tools/build_temple_skeleton.py imports this module and points these at its own rig and folder.
 PREFIX = 'AS_Human_'
+RESTYLE = ()     # (2026-12-23) clips of another builder (the skeleton's) that take STYLE all the same
 GROUND = ()      # bones whose lowest point over a clip is put back at their rest height (takes whose T-pose stood higher)
 AFTER = None     # called as AFTER(clip, rig, frames) while the clip is on the rig (measurements)
 LOOP = 30            # frames blended across the loop seam (1 s)
@@ -296,7 +297,7 @@ def retarget(rig, clip, take, skip, keep, loops=True):
         else:
             looped.append(frames[f])
     bpy.data.objects.remove(bvh)
-    if clip in STYLE and PREFIX == 'AS_Human_': looped = style_walk(looped, rig_rest, rig_heads, **STYLE[clip])
+    if clip in STYLE and (PREFIX == 'AS_Human_' or clip in RESTYLE): looped = style_walk(looped, rig_rest, rig_heads, **STYLE[clip])
     # Keyframe the rig: world rotations -> each bone's own (basis) rotation.
     _, qobj, sobj = rig.matrix_world.decompose()
     rig.animation_data_create()
@@ -343,7 +344,7 @@ def retarget(rig, clip, take, skip, keep, loops=True):
     path = OUT / f'{PREFIX}{clip}.fbx'
     bpy.ops.export_scene.fbx(filepath=str(path), use_selection=True, object_types={'ARMATURE', 'MESH'}, **FBX)
     if REVIEW: review(clip, len(looped))
-    if loops == 'walk' and PREFIX == 'AS_Human_':
+    if loops == 'walk' and (PREFIX == 'AS_Human_' or clip in RESTYLE):
         # How fast the planted foot goes back under him (the speed at which it does not skate).
         mw = rig.matrix_world; pos = []
         for i in range(len(looped)):

@@ -3941,6 +3941,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
         // the board; he keeps his head near level (last frame's body pitch).
         // (Levelled harder past 30 degrees: the bigger swings a big gap takes.)
         const float MeshPitch = static_cast<float>(GetMesh()->GetComponentRotation().Pitch);
+        { FVector Blow; P.WindWeight = DesertWindOn(GetWorld(), Blow); P.WindDir = GetMesh()->GetComponentTransform().InverseTransformVectorNoScale(Blow); P.WindTime = static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)); }   // (2026-12-23)
         P.DuckLevel = P.DuckWeight * FMath::Clamp(MeshPitch * .7f - FMath::Max(0.f, MeshPitch - 30.f) * 1.35f, -20.f, 30.f);
     }
     P.bAllowSettle = Gait == EGait::Idle;

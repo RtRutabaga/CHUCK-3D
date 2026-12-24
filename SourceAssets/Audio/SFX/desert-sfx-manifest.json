@@ -108,6 +108,150 @@
    "loop": true,
    "source": "fs_697217 from 1.5 s + fs_402710 from 0.5 s",
    "sha256": "b81f6d941f9cd0230056bf37a3f118c1b8c6bf43a3fa43d98f0dda15c4e16610"
+  },
+  "SFX_DesertPacked_00": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the sand footfalls, shortened and dulled",
+   "sha256": "3a90b1dfc8a4de825a3cab5bceed1b58714b37be1d8647fb9da94a99f7d1c7b0"
+  },
+  "SFX_DesertCrust_00": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the packed footfall with quick breaking grains cut from it",
+   "sha256": "49b00751db2df0e8d57e911d045d4454ff9d358d037b8547355513c620e2aaea"
+  },
+  "SFX_DesertGravel_00": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the footfalls with larger, slower grains cut from them",
+   "sha256": "795828b174b8eacf66c5db6be2986575cf6ba51367c8ac74ccf007c3fcd4cb50"
+  },
+  "SFX_DesertPacked_01": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the sand footfalls, shortened and dulled",
+   "sha256": "152fbfa1bcf60278e7e07288e08aad488a8452c894015ed67957307e7286fd71"
+  },
+  "SFX_DesertCrust_01": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the packed footfall with quick breaking grains cut from it",
+   "sha256": "6f38e338f55bdebe6e6ec891bfc1bfc6918b74c9da9efabd966642f853780dc1"
+  },
+  "SFX_DesertGravel_01": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the footfalls with larger, slower grains cut from them",
+   "sha256": "61658824e3763a1fcf40f034d947f500b61434f536e40244b55cfdb941af8afc"
+  },
+  "SFX_DesertPacked_02": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the sand footfalls, shortened and dulled",
+   "sha256": "45de880322cf6639b7fcac8fc17b076c00087ed8d8c9833e27444de5d7e76f36"
+  },
+  "SFX_DesertCrust_02": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the packed footfall with quick breaking grains cut from it",
+   "sha256": "8fb637adddf3aea0b6179cb11d3c99674cd0ffb876a509a17e8f5a58d7b71364"
+  },
+  "SFX_DesertGravel_02": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the footfalls with larger, slower grains cut from them",
+   "sha256": "7753cf53ed64633493b33466cbe01ba7ed8de209f6482b041311f628423dbe9c"
+  },
+  "SFX_DesertPacked_03": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the sand footfalls, shortened and dulled",
+   "sha256": "b2ea0f21a48a22b54b44c62bc50e1d2edda9a11e569f87d40afacb6b01923e95"
+  },
+  "SFX_DesertCrust_03": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the packed footfall with quick breaking grains cut from it",
+   "sha256": "07bc689f209de7b9ed243bc94611f6806f6cec87de0429b0eb98dd39194280b2"
+  },
+  "SFX_DesertGravel_03": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the footfalls with larger, slower grains cut from them",
+   "sha256": "be7017f12817aa0d35617783e8ed704056abd53a418249f074d12cbaa5195216"
+  },
+  "SFX_DesertPacked_04": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the sand footfalls, shortened and dulled",
+   "sha256": "c6ce334e574694501e51257a0309c1712ba88c2c2aacfd6cd1a7fb39983f4d0a"
+  },
+  "SFX_DesertCrust_04": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the packed footfall with quick breaking grains cut from it",
+   "sha256": "ca0a22172e76c20454d859f67e720ac99b11f19e4854e219e59aa59630b03faa"
+  },
+  "SFX_DesertGravel_04": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the footfalls with larger, slower grains cut from them",
+   "sha256": "96fe8acd6c834c1a44516e14b3e8e2f1d099fce94a689db8b7370da3d6df129c"
+  },
+  "SFX_DesertPacked_05": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the sand footfalls, shortened and dulled",
+   "sha256": "b4ea1f527e06ace9fb3c64c47c98a835f507fa569fc2f7cb57869b6e425ef644"
+  },
+  "SFX_DesertCrust_05": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the packed footfall with quick breaking grains cut from it",
+   "sha256": "fe3646f1e78dd43bc063d603b1bcdf0b0851672001b07204d77df496a04cc1ab"
+  },
+  "SFX_DesertGravel_05": {
+   "seconds": 0.3,
+   "loop": false,
+   "source": "the footfalls with larger, slower grains cut from them",
+   "sha256": "688abaf7d950ede2abd308fff599ec772e24b0ff489d6e1639558f2b3f97d8f0"
+  },
+  "SFX_DesertTurf_00": {
+   "seconds": 0.7,
+   "loop": false,
+   "source": "Kenney impact-sounds footstep_grass_000 (CC0) at 1.1x",
+   "sha256": "aad39308763f82d9fe7bfb532992a20a2f84ac0a7241d4fc73418dfe31a47f8a"
+  },
+  "SFX_DesertTurf_01": {
+   "seconds": 0.61,
+   "loop": false,
+   "source": "Kenney impact-sounds footstep_grass_001 (CC0) at 1.1x",
+   "sha256": "53ef614372af0d2f02708cd286adb744f399cbd810161a3bf9b9902afc0f039d"
+  },
+  "SFX_DesertTurf_02": {
+   "seconds": 0.63,
+   "loop": false,
+   "source": "Kenney impact-sounds footstep_grass_002 (CC0) at 1.1x",
+   "sha256": "3c66f5e50d3291131f110d83e1d344f5f58ce63dbaf61c7365918fcdf642d723"
+  },
+  "SFX_DesertTurf_03": {
+   "seconds": 0.61,
+   "loop": false,
+   "source": "Kenney impact-sounds footstep_grass_003 (CC0) at 1.1x",
+   "sha256": "5536aa0ea08b9b0a92d1718b245004d9c60531a4fb9733f9c64e0d863b1e8fce"
+  },
+  "SFX_DesertTurf_04": {
+   "seconds": 0.53,
+   "loop": false,
+   "source": "Kenney impact-sounds footstep_grass_004 (CC0) at 1.1x",
+   "sha256": "37c9e15996968fa9be7aeeacf81ad8bb4e9c1fec55b943efcd66136cb3080ea9"
+  },
+  "SFX_DesertBoom_Loop": {
+   "seconds": 10.0,
+   "loop": true,
+   "source": "fs_851733 through resonances at 88 Hz and its harmonics",
+   "sha256": "35f1c7736ee1d9ed69cf05f7c82a363f4f88b275b3d1beff666ee3729c6e2e84"
   }
  }
 }

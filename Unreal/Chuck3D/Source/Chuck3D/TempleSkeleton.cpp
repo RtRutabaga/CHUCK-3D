@@ -210,7 +210,10 @@ void ATempleSkeleton::BeginPlay()
             GetMesh()->SetRelativeRotation(FRotator(0, -BodyForward.Rotation().Yaw, 0));
         }
     }
-    Animator.Init(GetMesh(), Clips, SkeletonClipData::WalkSpeed * (SkeletonClipData::WalkLength) * KindScale(), BodyForward);
+    if (IsKnight())   // (2026-12-23) the city people's walk (CMU 16_15), not the skeletons' stiff one
+        if (UAnimSequence* KnightWalk = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_WalkKnight.AS_Skeleton_WalkKnight"))) { Clips.Add(TEXT("Walk"), KnightWalk); WalkStride = SkeletonClipData::WalkKnightSpeed * SkeletonClipData::WalkKnightLength; }
+    if (IsKnight()) if (UAnimSequence* Stand = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_IdleKnight.AS_Skeleton_IdleKnight"))) Clips.Add(TEXT("Idle"), Stand);
+    Animator.Init(GetMesh(), Clips, WalkStride * KindScale(), BodyForward);
     auto Load = [](TArray<USoundBase*>& Set, const TCHAR* Stem, int32 Count)
     {
         for (int32 I = 0; I < Count; ++I)
@@ -583,7 +586,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     // Footfalls: one each half cycle of the walk.
     StepDistance += Speed * DeltaSeconds;
     // (The Pit Fiend's are its feet coming down: FiendPlant.)
-    if (!IsFiend() && Speed > 15.f && StepDistance > SkeletonClipData::WalkSpeed * SkeletonClipData::WalkLength * .5f * KindScale()) { StepDistance = 0; Sound(StepSounds, .55f); }
+    if (!IsFiend() && Speed > 15.f && StepDistance > WalkStride * (IsKnight() ? .25f : .5f) * KindScale()) { StepDistance = 0; Sound(StepSounds, .55f); }
 
     auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
     const FVector ChuckAt = Chuck ? Chuck->GetActorLocation() : Here + FVector(1e6, 0, 0);

@@ -2,6 +2,36 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 23 (day) — Collided Desert: the knights' woodland castle, oil slick at every other world, wind on Chuck, sound by surface (Claude)
+
+- **Asked:** "go ahead with the next items for desert improvement ... wherever there is otherworld in desert add our oilslick effect
+  at it's boundaries, for the knights area ... make it look more like this was a woodland castle area fused here with castle stone
+  with some moss, for the knights themselves add the human npc walk animation we used in the city ... rework the red banner to
+  have sword instead of a cross."
+- **Source:** on e8083419. **Contract:** no rig, scale or control change. Two clips added on the skeleton rig
+  (`AS_Skeleton_WalkKnight`, `AS_Skeleton_IdleKnight`); the other clips are untouched.
+- **Done:** see `docs/regions/COLLIDED-DESERT.md` E5 "Reworked 12-23" and `docs/regions/DESERT-SAND-IDEAS.md` (last section).
+  - `DesertCastle.cpp` (wood, ivy, roots, clods), `DesertVeil.cpp` (the slick, all of E1-E5), `DesertEast5.cpp` (stone, roofs,
+    round arches, sword banners, firewood, crags for the domes, woodland floor over the sand).
+  - `Tools/Fetch-CastleTextures.ps1`: five CC0 Poly Haven 2K sets (~37 MB) into `SourceAssets/Props/Desert/Castle` (untracked, as
+    the other downloads). `create_desert_assets.py`: `M_DesertCourt` redone, `M_DesertWood`, `M_DesertBark` new.
+  - `build_temple_skeleton.py --only A,B` now leaves the mesh and textures alone and merges its clips into
+    `skeleton-clips.json` and `SkeletonClipData.h`. Knights patrol at 92 cm/s (68 before); chase speed unchanged.
+  - `create_chuck_wind.py`: `MPC_ChuckWind`, `M_ChuckJacketWind`, and nodes added to `M_Fur` (run once; it finds them again).
+  - `build_desert_sfx.py`: 23 footfalls and the slipface hum; `CHUCK_DESERT_SFX_ONLY` imports only the named prefixes.
+- **Banners (user, same day):** "they should look like banners with the symbol of a sword on them": the first version hung modelled
+  swords in front of the cloth, which cast shadows. Now `M_DesertBanner` draws the sword and border in the cloth.
+- **Lessons:** an emblem belongs in the cloth's material, not in geometry. The Feywild's and cabin's bark glares neon green in the desert sun: override the slots. A fused floor must exist
+  under the sand past its edge, or whole grid cells drop out in steps. The film hardly shows on sunlit sand under 2 m tall.
+- **Validation:** editor full desert test (before the taller slick and the banner rework) failures=0, seen=0, wind_on=1, grounds=4;
+  E5 test after them failures=0. Package `DesertCastle`: 72 steps, 182 smoke passes, 0 failed, `desert` retried once.
+  Log `Local/verify-package-20261223-134837.log`. Promoted; the launcher opens it.
+- **The desert step's flake (4 of the last 8 package runs):** E3's cap bounce (`e3_butte=0`), not Phlegethos as the message says (that
+  pattern is tested first, and needs `failures=0`). The bot reaches the cap at 36 cm/s and only steers while falling, so a third
+  bounce can put it back on the last island. Not fixed.
+- **Remaining flaws:** the new sounds were chosen by measurement and nobody has listened to them; the jacket's edge looks a little
+  jagged in stills taken right after a teleport; a straight pale edge of sand shows at the wood's west border close up.
+
 ## December 22-23 — Picked up from Codex: Collided Desert E5, the courtyard and its knights; sand ideas and the first set built (Claude)
 
 - **Asked:** "codex has done some work on the desert, pick up from codex, and also brainstorm additional way to make the desert

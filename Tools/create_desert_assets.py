@@ -18,7 +18,8 @@ Chult's cliff_side set (/Game/Art/ChultGorge) for its larger fractures. The sand
                  and a rougher face; 0 plain: wood, bone, leaves), a little world-space mottling; two-sided (leaves, tent walls).
   M_DesertWater  (slice 2) the oasis's pool: deep green-blue to a sandy shallow edge (vertex alpha the depth, 0 shore .. 1 deep),
                  slow wind ripples on its face, glossy.
-  M_DesertCourt  (2026-12-22, E5) the courtyard's ashlar, its flagstones and the ship deck's planks (vertex alpha picks them).
+  M_DesertCourt  (2026-12-22, E5; 12-23 a woodland castle's) mossy walls, dressed blocks, cobbles, slates, planks (vertex alpha).
+  M_DesertWood   (2026-12-23, E5) the castle's woodland floor, the sand blown in at its edge (vertex alpha).
   M_DesertSky    unlit dome: a clear late-afternoon sky, deep blue overhead to a pale dusty horizon, warm round the low sun.
                  SunDir (toward the sun) set by ADesertSetting.
 """
@@ -60,13 +61,13 @@ def camrel(m):   # the camera from the owner's origin
     s = node(m, unreal.MaterialExpressionSubtract); link(node(m, unreal.MaterialExpressionCameraPositionWS), s, 'A'); link(node(m, unreal.MaterialExpressionActorPositionWS), s, 'B'); return s
 
 
-def photo(asset, role):
+def photo(asset, role, folder=None):
     """(2026-12-18) A Poly Haven 2K photo map from SourceAssets/Props/Desert/Textures, imported once (CHUCK_DESERT_REIMPORT=1 again)."""
     name = f'T_{asset}_{role}'
     tex = unreal.load_asset(f'{TEXDIR}/{name}') if ASSETS.does_asset_exist(f'{TEXDIR}/{name}') else None
     if tex and not os.environ.get('CHUCK_DESERT_REIMPORT'): return tex
     ASSETS.make_directory(TEXDIR)
-    task = unreal.AssetImportTask(); task.filename = os.path.join(SRC, f'{asset}_{role}_2k.jpg'); task.destination_path = TEXDIR; task.destination_name = name
+    task = unreal.AssetImportTask(); task.filename = os.path.join(folder or SRC, f'{asset}_{role}_2k.jpg'); task.destination_path = TEXDIR; task.destination_name = name
     task.automated = True; task.replace_existing = True; task.save = False
     TOOLS.import_asset_tasks([task]); tex = unreal.load_asset(f'{TEXDIR}/{name}')
     if not tex: raise RuntimeError(f'{name}: import failed (run Tools/Fetch-DesertTextures.ps1 first)')
@@ -350,6 +351,52 @@ def paint(m):
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(const(m, .3), P.MP_SPECULAR)
 
 
+# (2026-12-23, the user: "they should look like banners with the symbol of a sword on them") the knights' banner: crimson cloth, a gold
+# border and a flat gold sword dyed into the weave (DesertEast5.cpp's SwordBanner gives UV in cm from the guard and the banner's size in
+# the vertex colour's raw bytes). One tone, no relief of its own: the cloth's folds shade it like the field round it.
+BANNER = NOISE + r"""
+struct Sd
+{
+    float Box(float2 p,float2 h){float2 d=abs(p)-h;return length(max(d,0))+min(max(d.x,d.y),0);}
+    float Sword(float2 p)
+    {
+        float a=abs(p.x);
+        float w=lerp(8.,6.4,saturate(p.y/120.))*saturate((150.-p.y)/30.);           // the blade, tapering to its point
+        float d=max(max(a-w,-p.y),p.y-150.);
+        float gy=2.+7.*pow(saturate(a/34.),2.);                                     // the guard, its ends turned up and flared
+        d=min(d,max(abs(p.y-gy)-lerp(4.,5.6,saturate(a/34.)),a-34.));
+        d=min(d,Box(p-float2(0,-20.),float2(3.6,19.)));                             // the grip
+        d=min(d,length(p-float2(0,-45.))-8.5);                                      // the pommel
+        d=max(d,-max(a-1.1,max(14.-p.y,p.y-112.)));                                 // lines left in the field's red: the fuller,
+        float rib=max(abs(frac((p.y+36.)/8.)-.5)*8.-1.,max(p.y+6.,-36.-p.y));       // the grip's binding
+        return max(d,-rib);
+    }
+};
+Sd G;
+float4 b=round(VC*255.);float K=max(b.a,1.)/100.;float wide=b.r,drop=b.g*4.,guard=b.b*4.;
+float2 cm=float2(UV.x*K,guard-UV.y*K);                                              // from the middle, down from the top
+float edge=min(wide*.5-abs(cm.x),min(cm.y,drop-cm.y));
+float wob=(F.N(cm/2.3)-.5)*.5;                                                      // dye bleeds a little along the threads
+float d=G.Sword(UV)*K+wob,aa=max(fwidth(cm.x)+fwidth(cm.y),.25);
+float gold=1.-smoothstep(-aa,aa,d);
+float bord=smoothstep(3.-aa,3.+aa,edge+wob)*(1.-smoothstep(9.-aa,9.+aa,edge+wob));
+gold=max(gold,bord);
+float3 red=float3(.235,.012,.014),au=float3(.47,.27,.055);
+float3 c=lerp(red,au,gold);
+float near=1.-smoothstep(250.,900.,length(P-Cam));
+float wv=sin(cm.x*8.)*sin(cm.y*8.)*.5+.5;c*=lerp(1.,lerp(.8,1.1,wv),near);           // the weave runs through field and gold alike
+c*=lerp(.72,1.08,F.B(cm/47.+wide))*lerp(1.,.6,saturate(1.-(drop-cm.y)/70.)*F.N(cm/13.));   // faded and stained, most at the hem
+return c;
+"""
+
+
+def banner(m):
+    m.set_editor_property('two_sided', True); v = vc(m)
+    v4 = node(m, unreal.MaterialExpressionAppendVector); link(v, v4, 'A'); link(v, v4, 'B', 'A')
+    c = custom(m, BANNER, {'VC': v4, 'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'P': wp(m), 'Cam': camrel(m)})
+    out(c, P.MP_BASE_COLOR); out(const(m, .93), P.MP_ROUGHNESS); out(const(m, .15), P.MP_SPECULAR)
+
+
 # (2026-12-18) the oasis's turf: it was flat painted green. Now the Chult gorge's CC0 aerial grass-and-rock photo (Poly Haven
 # aerial_grass_rock), at two scales, its greens dulled toward the oasis's own olive, giving out to dry patches and sand at its
 # edges (the vertex colour's lushness: green over red), with the photo's own relief.
@@ -482,71 +529,135 @@ def footprint(m):
 
 
 # ---------------------------------------------------------------- (2026-12-22) E5, the courtyard of a world he never visited
-# One material for the castle's stone and the ship's deck, picked by vertex alpha: below .33 dressed ashlar (courses 44 cm,
-# blocks 96 cm, every other course offset half a block, each block its own tint, recessed mortar; the project's CC0 castle_brick
-# photo only as surface grain), .33-.66 the courtyard's flagstones (the CC0 grey_stone_path photo, warmed to a honey limestone,
-# dust in its joints), above .66 a ship's deck (the CC0 weathered_brown_planks photo, planks along X). RGB tints it. Normals in
-# world space. Dust from the desert collects low on the walls and in the joints.
+# (2026-12-23, the user: "make it look more like this was a woodland castle area fused here with castle stone with some moss") One
+# material for the castle's stone and the ship's deck, picked by vertex alpha, each a CC0 Poly Haven photo laid on the face it is
+# on at its real size (Tools/Fetch-CastleTextures.ps1): 0 grey rubble walls (stone_wall_04, 1.7 m), 64 large dressed blocks
+# (medieval_blocks_03, 2 m), 128 the yard's cobbles with moss in their joints (mossy_cobblestone, 2 m) giving way to turf in drifts
+# (forrest_ground_01), 190 slates (grey_roof_tiles_02, 1.5 m), 232 planks (weathered_brown_planks). Moss grows over the stone:
+# on what faces up, up from the ground, down from the tops in runs, and first in the joints. RGB tints. Normals in world space.
 COURT = NOISE + r"""
-float3 n0=normalize(Vn);float3 c;float rough;float3 g=0;
-float dist=length(P-Cam),near=1.-smoothstep(1500.,6000.,dist);
-if(VA<.33)
+float3 n0=normalize(Vn);float3 c;float rough=.85;float3 g=0;
+float near=1.-smoothstep(2500.,9000.,length(P-Cam));
+float2 q;float3 tu,tv;float flat_=step(.82,abs(n0.z));
+if(flat_>.5){q=P.xy;tu=float3(1,0,0);tv=float3(0,1,0);}
+else{float k=1./max(sqrt(saturate(1.-n0.z*n0.z)),.3);tv=float3(0,0,-1);
+ if(abs(n0.x)>abs(n0.y)){q=float2(P.y,-P.z*k);tu=float3(0,1,0);}else{q=float2(P.x,-P.z*k);tu=float3(1,0,0);}}
+float big=F.B(q/520.+3.),mid=F.N(q/95.),fine=F.N(q/5.5)*.6+F.N(q/2.1)*.4;
+float moss=0.;
+if(VA<.6)
 {
-    float2 uv;float3 tu,tv;
-    if(n0.z>.75){uv=P.xy;tu=float3(1,0,0);tv=float3(0,1,0);}
-    else if(abs(n0.x)>abs(n0.y)){uv=float2(P.y,P.z);tu=float3(0,1,0);tv=float3(0,0,1);}
-    else{uv=float2(P.x,P.z);tu=float3(1,0,0);tv=float3(0,0,1);}
-    float row=floor(uv.y/44.);float u=uv.x+(fmod(abs(row),2.)>.5?48.:0.);float col=floor(u/96.);
-    float2 f=float2(frac(u/96.)*96.,frac(uv.y/44.)*44.);
-    float edge=min(min(f.x,96.-f.x),min(f.y,44.-f.y));
-    float mortar=1.-smoothstep(1.2,2.6,edge);float bevel=1.-smoothstep(2.6,6.,edge);
-    float tint=F.H(float2(col*1.7+row*31.,row*.37+col*.11));
-    float3 d=Texture2DSample(BD,BDSampler,uv/170.).rgb;float l=dot(d,float3(.3,.55,.15));
-    c=lerp(float3(.70,.61,.47),float3(.80,.72,.57),tint)*lerp(.82,1.12,saturate((l-.15)*2.2));
-    c*=lerp(.94,1.04,F.N(uv/23.+tint*9.));
-    c=lerp(c,float3(.44,.38,.30),mortar);
-    float2 nb=Texture2DSample(BN,BNSampler,uv/170.).rg*2-1;nb.y=-nb.y;
-    float2 slope=float2(f.x<48.?-1.:1.,f.y<22.?-1.:1.)*float2(min(f.x,96.-f.x)<min(f.y,44.-f.y)?1.:0.,min(f.x,96.-f.x)<min(f.y,44.-f.y)?0.:1.);
-    g=(tu*(nb.x*.35+slope.x*bevel*.45)+tv*(nb.y*.35+slope.y*bevel*.45))*near;
-    float streak=F.N(float2(uv.x/30.,uv.y/400.));c*=lerp(1.,lerp(.86,1.03,streak),1.-n0.z*n0.z);   // rain and weather down the faces
-    rough=lerp(.82,.95,mortar);
+    float2 uv;float3 d;float2 nm;
+    if(VA<.12){uv=q/170.;d=Texture2DSample(BD,BDSampler,uv).rgb*float3(.98,1.03,1.08)*1.22;nm=Texture2DSample(BN,BNSampler,uv).rg*2-1;}
+    else if(VA<.38){uv=q/200.;d=Texture2DSample(LD,LDSampler,uv).rgb;d=lerp(dot(d,float3(.3,.55,.15)).xxx,d,.5)*float3(.98,1.02,1.06)*1.18;nm=Texture2DSample(LN,LNSampler,uv).rg*2-1;}
+    else{uv=q/200.;d=Texture2DSample(SD,SDSampler,uv).rgb*float3(.92,1.,.98);nm=Texture2DSample(SN,SNSampler,uv).rg*2-1;}
+    float l=dot(d,float3(.3,.55,.15));
+    c=d*lerp(.78,1.12,big)*lerp(.92,1.06,mid);                                    // no two metres of it alike
+    float joint=1.-smoothstep(.06,.2,l);
+    if(VA<.38)
+    {
+        float low=1.-smoothstep(20.,420.,P.z-Ground),up=smoothstep(.6,.95,n0.z);
+        float run=F.N(float2(q.x/34.,q.y/640.+big*2.))*F.N(float2(q.x/120.+7.,q.y/900.));  // damp runs down the faces
+        c*=lerp(1.,.62,saturate(run*1.7-.35)*(1.-up));
+        moss=smoothstep(.54,.78,big*.62+mid*.2+low*.17+up*.1+joint*.2+run*.24-.06);
+    }
+    else
+    {
+        float turf=smoothstep(.5,.64,F.N(P.xy/420.+float2(5.,0.))*.8+mid*.2+fine*.05);  // (the yard's grass stands where this lies: DesertCastle.cpp)
+        float3 t=Texture2DSample(GD,GDSampler,P.xy/200.).rgb*float3(.55,.72,.4);float2 tn=Texture2DSample(GN,GNSampler,P.xy/200.).rg*2-1;
+        c=lerp(c,t,turf);nm=lerp(nm,tn,turf);
+        moss=smoothstep(.52,.8,big*.7+joint*.45)*(1.-turf)*.7;
+    }
+    g=(tu*nm.x+tv*nm.y)*.95*near;
+    float3 mc=lerp(float3(.022,.032,.011),float3(.07,.086,.028),saturate(fine*.8+mid*.35))*lerp(.8,1.15,big);
+    float cover=saturate(moss*(.4+.7*fine));
+    c=lerp(c,mc,cover);g*=1.-.55*cover;
+    float2 e=float2(1.3,0);float h0=F.N(q/5.5);g-=(tu*(F.N((q+e.xy)/5.5)-h0)+tv*(F.N((q+e.yx)/5.5)-h0))*.6*cover*near;   // its pile
+    rough=lerp(lerp(.8,.93,joint),.97,cover);
 }
-else if(VA<.66)
+else if(VA<.82)
 {
-    float2 uv=P.xy/290.;
-    float3 d=Texture2DSample(SD,SDSampler,uv).rgb;float l=dot(d,float3(.3,.55,.15));
-    c=float3(.76,.66,.5)*lerp(.55,1.2,saturate((l-.12)*1.9));
-    float joint=1.-smoothstep(.12,.3,l);c=lerp(c,float3(.62,.48,.32),joint*.65);   // blown sand in the joints
-    c*=lerp(.93,1.05,F.B(P.xy/180.));
-    float2 nf=Texture2DSample(SN,SNSampler,uv).rg*2-1;nf.y=-nf.y;
-    g=float3(nf*.8,0)*near;rough=lerp(.78,.93,joint);
+    float2 uv=q/150.;float3 d=Texture2DSample(TD,TDSampler,uv).rgb;float2 nm=Texture2DSample(TN,TNSampler,uv).rg*2-1;
+    c=d*float3(.8,.88,1.)*lerp(.62,1.05,big);g=(tu*nm.x+tv*nm.y)*.9*near;rough=.62;
+    moss=smoothstep(.56,.76,big*.75+mid*.25+fine*.06);c=lerp(c,lerp(float3(.03,.04,.014),float3(.08,.095,.032),fine),moss*.7);rough=lerp(rough,.95,moss);
 }
 else
 {
-    float2 uv=float2(P.x/260.,P.y/260.);
-    float3 d=Texture2DSample(WD,WDSampler,uv).rgb;
-    c=d*float3(1.02,.95,.86)*1.08;
-    float2 nw=Texture2DSample(WNM,WNMSampler,uv).rg*2-1;nw.y=-nw.y;
-    g=float3(nw*.7,0)*near;rough=.8;
+    float2 uv=(flat_>.5?q:q.yx)/260.;                                             // planks along X on the flat, upright on a face
+    float3 d=Texture2DSample(WD,WDSampler,uv).rgb;c=d*float3(1.02,.95,.86)*1.08;
+    float2 nw=Texture2DSample(WNM,WNMSampler,uv).rg*2-1;if(flat_<.5)nw=nw.yx;
+    g=(tu*nw.x+tv*nw.y)*.7*near;
 }
 c*=VC.rgb;
-float low=1.-smoothstep(0.,160.,P.z-Ground);c=lerp(c,c*float3(.96,.86,.7)+float3(.05,.03,.01),low*.6*(VA<.33?1.:.4));   // desert dust low down
 Rough=rough;
 WN=normalize(n0+g);
 return c;
 """
 
+# (2026-12-23) the bark of the wood round the castle: the forest bark photo (tree_bark_03) in the tree's own frame, dull moss in
+# patches low on it and on its limbs' tops
+WOODBARK = NOISE + r"""
+float3 w=pow(abs(normalize(LN)),5.);w/=dot(w,1);float S=150.;
+float3 c=Texture2DSample(D,DSampler,P.yz/S).rgb*w.x+Texture2DSample(D,DSampler,P.xz/S).rgb*w.y+Texture2DSample(D,DSampler,P.xy/S).rgb*w.z;
+float2 nx=Texture2DSample(NM,NMSampler,P.yz/S).rg*2-1,ny=Texture2DSample(NM,NMSampler,P.xz/S).rg*2-1,nz=Texture2DSample(NM,NMSampler,P.xy/S).rg*2-1;
+float3 dn=float3(0,nx.x,nx.y)*w.x+float3(ny.x,0,ny.y)*w.y+float3(nz.x,nz.y,0)*w.z;
+float2 q=float2(P.x+P.y,P.z);float big=F.B(q/110.),fine=F.N(q/4.)*.6+F.N(q/1.6)*.4;
+float moss=smoothstep(.52,.78,big*.7+saturate(LN.z)*.35+saturate(1.-P.z/500.)*.14+fine*.12);
+WNl=normalize(normalize(LN)+dn*.8);
+return lerp(c*float3(.62,.56,.5),lerp(float3(.022,.032,.011),float3(.075,.09,.03),fine),moss*.8);
+"""
+
+
+def woodbark(m):
+    m.set_editor_property('tangent_space_normal', False); m.set_editor_property('used_with_instanced_static_meshes', True)
+    ln = node(m, unreal.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_INSTANCE)
+    link(node(m, unreal.MaterialExpressionVertexNormalWS), ln, '')
+    c = custom(m, WOODBARK, {'P': node(m, unreal.MaterialExpressionLocalPosition), 'LN': ln, 'D': tobj(m, '/Game/Art/ChultNature/T_tree_bark_03_diff_2k'), 'NM': tobj(m, '/Game/Art/ChultNature/T_tree_bark_03_nor_dx_2k', ST.SAMPLERTYPE_NORMAL)}, extra=[('WNl', F3)])
+    back = node(m, unreal.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_INSTANCE, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD); link(c, back, '', 'WNl')
+    out(c, P.MP_BASE_COLOR); out(back, P.MP_NORMAL); out(const(m, .9), P.MP_ROUGHNESS); out(const(m, .2), P.MP_SPECULAR)
+
+
+CASTLE = os.path.join(os.path.dirname(SRC), 'Castle')
+
 
 def court(m):
     m.set_editor_property('tangent_space_normal', False)
-    v = vc(m)
+    v = vc(m); N = ST.SAMPLERTYPE_NORMAL
+    pair = lambda a, b, name: {a: tobj(m, f'{TEXDIR}/T_{name}_diff'), b: tobj(m, f'{TEXDIR}/T_{name}_nor_dx', N)}
     c = custom(m, COURT, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m), 'VC': v, 'VA': (v, 'A'),
-                          'Ground': scalar(m, 'Ground', 900.),
-                          'BD': tobj(m, '/Game/Art/City/Textures/T_castle_brick_02_red_diff'), 'BN': tobj(m, '/Game/Art/City/Textures/T_castle_brick_02_red_nor_dx', ST.SAMPLERTYPE_NORMAL),
-                          'SD': tobj(m, '/Game/Art/Textures/PolyHaven/T_grey_stone_path_diff_2k'), 'SN': tobj(m, '/Game/Art/Textures/PolyHaven/T_grey_stone_path_nor_dx_2k', ST.SAMPLERTYPE_NORMAL),
-                          'WD': tobj(m, '/Game/Art/Textures/WeatheredTimber/T_weathered_brown_planks_diff_2k'), 'WNM': tobj(m, '/Game/Art/Textures/WeatheredTimber/T_weathered_brown_planks_nor_dx_2k', ST.SAMPLERTYPE_NORMAL)},
+                          'Ground': scalar(m, 'Ground', 900.), **pair('BD', 'BN', 'stone_wall_04'), **pair('LD', 'LN', 'medieval_blocks_03'),
+                          **pair('SD', 'SN', 'mossy_cobblestone'), **pair('GD', 'GN', 'forrest_ground_01'), **pair('TD', 'TN', 'grey_roof_tiles_02'),
+                          'WD': tobj(m, '/Game/Art/Textures/WeatheredTimber/T_weathered_brown_planks_diff_2k'), 'WNM': tobj(m, '/Game/Art/Textures/WeatheredTimber/T_weathered_brown_planks_nor_dx_2k', N)},
                extra=[('Rough', F1), ('WN', F3)])
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_NORMAL, 'WN'); out(const(m, .3), P.MP_SPECULAR)
+
+
+# (2026-12-23) the floor of the wood the castle came with: moss, roots and needles (forrest_ground_01, at two scales so it does not
+# repeat), dark leaf litter in drifts (the Feywild's brown_mud_leaves_01), the desert's sand blown in over it toward its ragged edge
+# (vertex alpha, 1 deep in the wood). Normals in world space.
+WOOD = NOISE + r"""
+float3 n0=normalize(Vn);float near=1.-smoothstep(1500.,6000.,length(P-Cam));
+float2 u1=P.xy/210.,u2=float2(P.y,-P.x)/560.+.31;
+float3 a=Texture2DSample(GD,GDSampler,u1).rgb,b=Texture2DSample(GD,GDSampler,u2).rgb;
+float big=F.B(P.xy/640.),mid=F.N(P.xy/110.),fine=F.N(P.xy/7.);
+float3 green=lerp(a,b,.35)*lerp(float3(.42,.6,.28),float3(.66,.78,.42),big);
+float3 lit=Texture2DSample(LD,LDSampler,P.xy/260.).rgb*float3(.8,.72,.6);
+float litter=smoothstep(.5,.68,F.N(P.xy/380.+9.)*.7+mid*.3+fine*.05);
+float3 c=lerp(green,lit,litter);
+float2 nm=lerp(Texture2DSample(GN,GNSampler,u1).rg,Texture2DSample(LN,LNSampler,P.xy/260.).rg,litter)*2-1;
+float sand=1.-smoothstep(.25,.8,VA+.35*(mid-.5)+.2*(fine-.5));
+c=lerp(c,float3(.56,.36,.2)*lerp(.92,1.05,fine),sand*.92);
+WN=normalize(n0+float3(nm*.9*near*(1.-.7*sand),0));
+return c;
+"""
+
+
+def wood(m):
+    m.set_editor_property('tangent_space_normal', False)
+    v = vc(m); N = ST.SAMPLERTYPE_NORMAL; FEY = '/Game/Art/Feywild'
+    c = custom(m, WOOD, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m), 'VA': (v, 'A'),
+                         'GD': tobj(m, f'{TEXDIR}/T_forrest_ground_01_diff'), 'GN': tobj(m, f'{TEXDIR}/T_forrest_ground_01_nor_dx', N),
+                         'LD': tobj(m, f'{FEY}/T_brown_mud_leaves_01_diff_2k'), 'LN': tobj(m, f'{FEY}/T_brown_mud_leaves_01_nor_dx_2k', N)}, extra=[('WN', F3)])
+    out(c, P.MP_BASE_COLOR); out(const(m, .93), P.MP_ROUGHNESS); out(c, P.MP_NORMAL, 'WN'); out(const(m, .25), P.MP_SPECULAR)
 
 
 for name in ('aerial_beach_01', 'worn_rock_natural_01', 'rock_face'):
@@ -555,5 +666,10 @@ for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky',
                  ('M_DesertDust', dust), ('M_DesertGrain', grain), ('M_DesertDrift', drift), ('M_DesertPrint', footprint)): material(name, fn)
 material('M_DesertWindSand', lambda m: sand(m, wind=True))
 material('M_DesertWeatheredRock', lambda m: rock(m, weathered=True))
+for name in ('stone_wall_04', 'medieval_blocks_03', 'mossy_cobblestone', 'forrest_ground_01', 'grey_roof_tiles_02'):
+    for role in ('diff', 'nor_dx'): photo(name, role, CASTLE)
 material('M_DesertCourt', court)
+material('M_DesertWood', wood)
+material('M_DesertBark', woodbark)
+material('M_DesertBanner', banner)
 unreal.log('CHUCK_DESERT_ASSETS done')

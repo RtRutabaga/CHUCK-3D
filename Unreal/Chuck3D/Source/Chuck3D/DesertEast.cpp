@@ -349,6 +349,10 @@ void ADesertSetting::BuildEast1()
     for (int32 Pi = 0; Pi < Pieces().Num(); ++Pi)
     {
         const FPiece& P = Pieces()[Pi]; FMapSurf L, Le; const float Len = P.L;
+        {   // (2026-12-23) the city's slick round the slab, up from its broken edge
+            TArray<FVector> Rim; for (const FVector2D& Q : {FVector2D(20.f, -572.f), FVector2D(Len - 20.f, -572.f), FVector2D(Len - 20.f, 572.f), FVector2D(20.f, 572.f)}) Rim.Add(P.X.TransformPosition(FVector(Q.X, Q.Y, -30.f)));
+            VeilLine(1, Rim, 120.f, true);
+        }
         // across it: sidewalk, kerb, two lanes each way, kerb, sidewalk
         const float Ys[] = {-562.f, -450.f, -385.f, -260.f, -130.f, 0.f, 130.f, 260.f, 385.f, 450.f, 562.f};
         constexpr int32 Ns = UE_ARRAY_COUNT(Ys) - 1; float End0[Ns], End1[Ns], Top[Ns];
@@ -668,6 +672,10 @@ void ADesertSetting::BuildEast2()
             // the lane paint where the map draws it ('≡'): a dashed white line along the slab
             for (int32 L = 0; L < E2LaneN; ++L) if (FMath::Abs(E2Lane[L][1] - Y) < Hy && FMath::Abs(E2Lane[L][0] - X) < Hx) { P.Box(FVector(0, E2Lane[L][1] - Y, 1.f), FVector(Hx * .4f, 6.f, .6f), 0.f, White); break; }
             Append(S, P, T); ++E2Debris;
+            {   // (2026-12-23) the city's slick round each slab, low
+                TArray<FVector> Rim; for (const FVector2D& Q : {FVector2D(-1, -1), FVector2D(1, -1), FVector2D(1, 1), FVector2D(-1, 1)}) Rim.Add(T.TransformPosition(FVector(Q.X * (Hx + 6.f), Q.Y * (Hy + 6.f), -22.f)));
+                VeilLine(2, Rim, 62.f, true);
+            }
         }
         Emit(TEXT("DesertE2Road"), S, TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"), true, true);
     }

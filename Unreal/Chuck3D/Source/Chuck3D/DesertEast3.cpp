@@ -257,6 +257,10 @@ void ADesertSetting::BuildEast3()
         {
             const FIsle& Is = Isles[Ii]; const FVector C(Xc + Is.Dx, Yr + Is.Dy, Z0 + Is.Dz); const float Seed = 3.f + Ii * 7.f;
             E3Hops.Add({C, Is.R}); ++E3Islands;
+            {   // (2026-12-23) the slick round the clod, hanging off its lip (nothing over the sod: the hops stay clear)
+                TArray<FVector> Rim; for (int32 K = 0; K < 16; ++K) { const float A = UE_TWO_PI * K / 16.f, Rr = RingR(A, Is.R, Seed, .07f) * 1.08f; Rim.Add(C + FVector(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr, -6.f)); }
+                VeilLine(3, Rim, -130.f, true);
+            }
             // the sod: a level top with a ragged edge, a lip of turf curling over, the earth beneath it narrowing to a root ball
             constexpr int32 N = 20; const float Depths[] = {0.f, 10.f, 28.f, 60.f, 110.f}, Shrink[] = {1.f, 1.04f, .96f, .72f, .38f};
             TArray<int32> Rings; const int32 Mid = Sod.Vert(C, FVector::UpVector, FVector2D(C.X, C.Y) / 420.f, FColor(0, 200, 0, 255));

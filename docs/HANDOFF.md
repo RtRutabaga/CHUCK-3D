@@ -4,6 +4,10 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 23 (evening), launcher = DesertCastle:** the knights' area is a woodland castle fused into the desert (wood, mossy stone, slate
+  roofs, banners with a sword dyed into the cloth, knights on the city people's walk); the oil slick marks every other world's edge
+  in the desert (E1-E5); wind moves Chuck's jacket, fur and ears there; footfalls differ by surface. See
+  `docs/agent-handoffs/CLAUDE.md`. Next in the desert: E6, the frozen world (`docs/regions/COLLIDED-DESERT.md`).
 - **December 23, Claude, DesertSand promoted.** Collided Desert E5 (the courtyard: walls, knights on rounds, banners, the Hell
   slab, the ship's spar and sail over the tear) and the first set of sand ideas (paws sink, a lasting trail that fills in, quartz
   sparkle, ripple shadows, slipface sloughing). Editor desert test 0 failures; package verified all 72 steps without retries.

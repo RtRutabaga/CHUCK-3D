@@ -99,6 +99,9 @@ for s in 'lr':
 CLIPS = {
     'Idle': ('140_06', 4.0, 6.0, True),      # "Idle": crouched and ready, hands open in front (dropped for the townsfolk; right for this)
     'Walk': ('74_01', .5, None, 'walk'),     # "stiff walk": upright, rigid, head forward - purposeful, not a shamble
+    # (2026-12-23, the user: "for the knights ... the human npc walk animation we used in the city") build_npc_mocap.py's Walk
+    'WalkKnight': ('16_15', .5, None, 'walk'),
+    'IdleKnight': ('77_02', 1.0, None, True),   # the townspeople's StandLook: upright, looking about (the skeletons' Idle crouches)
     'Kick': ('74_03', 1.45, 1.15, False),    # "kick": weight back, a short front kick low along the floor
     'Grab': ('139_06', 1.0, 1.9, False),     # "Poking Around On The Ground": drops into a crouch, both hands down on the floor ahead
     'Swat': ('76_05', 3.4, 1.8, False),      # "swatting at pesky bug": bent double, a hand sweeps down at the ground
@@ -156,9 +159,24 @@ def write_clip_data(manifest):
             L.append(f'    constexpr float {clip}Aim = {m["aim_deg"]:.2f}f;   // deg: the striking end is this far round to the left (+) at the strike')
     walk = manifest['clips'].get('Walk')
     if walk: L.append(f'    constexpr float WalkSpeed = {walk["speed_cm_s"]:.2f}f;   // the ground speed of the clip')
+    kn = manifest['clips'].get('WalkKnight')
+    if kn: L.append(f'    constexpr float WalkKnightSpeed = {kn["speed_cm_s"]:.2f}f;')
     L.append('}')
     path.write_text('\n'.join(L) + '\n', encoding='utf-8')
     print('CHUCK_SKELETON_CLIPDATA', path)
+
+
+def merge_only(manifest):
+    path = OUT / 'skeleton-clips.json'; old = json.loads(path.read_text(encoding='utf-8'))
+    for clip, info in manifest['clips'].items():
+        info.update({k: (round(v, 4) if isinstance(v, float) else v) for k, v in MEASURED[clip].items()}); old['clips'][clip] = info
+    path.write_text(json.dumps(old, indent=1) + '\n', encoding='utf-8')
+    head = ROOT / 'Unreal/Chuck3D/Source/Chuck3D/SkeletonClipData.h'; lines = head.read_text(encoding='utf-8').splitlines()
+    for clip, info in manifest['clips'].items():
+        if 'strike' in info: raise SystemExit(f'{clip} strikes: rebuild them all for its header constants')
+        lines = [x for x in lines if f' {clip}Length ' not in x and not (f' {clip}Speed ' in x)]
+        at = lines.index('}'); lines[at:at] = [f'    constexpr float {clip}Length = {info["seconds"]:.4f}f;'] + ([f'    constexpr float {clip}Speed = {info["speed_cm_s"]:.2f}f;'] if info['speed_cm_s'] else [])
+    head.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
 def clear():
@@ -422,6 +440,7 @@ def clips(rig):
     mocap = importlib.util.module_from_spec(spec); spec.loader.exec_module(mocap)
     mocap.TAKES, mocap.OUT, mocap.PREFIX, mocap.REVIEW = TAKES, OUT / 'Anim', 'AS_Skeleton_', REVIEW
     mocap.GROUND, mocap.AFTER = ('ball_l', 'ball_r'), measure
+    mocap.RESTYLE = ('WalkKnight',); mocap.STYLE['WalkKnight'] = dict(mocap.STYLE['Walk'])
     bpy.context.scene.render.fps, bpy.context.scene.render.fps_base = mocap.FPS, 1.
     if REVIEW:
         bpy.context.scene.render.engine = 'BLENDER_WORKBENCH'; bpy.context.scene.display.shading.color_type = 'VERTEX'
@@ -435,6 +454,8 @@ def clips(rig):
             manifest['clips'][clip].update({k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items()})
         (OUT / 'skeleton-clips.json').write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
         write_clip_data(manifest)
+    else:   # (2026-12-23) --only: these clips' entries renewed in the manifest and the header, the others' left as they are
+        merge_only(manifest)
     print('CHUCK_SKELETON_CLIPS', sorted(manifest['clips']))
 
 
@@ -443,7 +464,6 @@ if __name__ == '__main__':
     if arg('--extract'):
         extract(arg('--extract'))
     rig, obj = build()
-    export_mesh(rig, obj)
-    bone_textures()
+    if not arg('--only'): export_mesh(rig, obj); bone_textures()
     if REVIEW: review_still(rig, 'Rest')
     if '--no-clips' not in argv: clips(rig)

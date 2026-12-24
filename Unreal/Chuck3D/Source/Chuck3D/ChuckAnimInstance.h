@@ -68,6 +68,10 @@ struct FChuckAnimParams
     float ShakeWeight = 0.f;
     float ShakeWhip = 0.f;
     float ShakeTime = 0.f;
+    /** (2026-12-23) The desert's wind on him: how strong (0..1), the way it blows (component space), its clock: his ears stream with it. */
+    float WindWeight = 0.f;
+    FVector WindDir = FVector::ForwardVector;
+    float WindTime = 0.f;
     /** Hanging under a board (the bridge's planks): ears laid flat back and the chin lifted, by this weight. */
     float DuckWeight = 0.f;
     /** And the head held near level against the swing's body pitch (degrees, + nose down), already weighted. */

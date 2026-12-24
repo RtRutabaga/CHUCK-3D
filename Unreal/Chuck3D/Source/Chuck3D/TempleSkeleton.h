@@ -234,7 +234,7 @@ public:
     static constexpr float OrcSpeed = 92.f;
     static constexpr float OrcNotice = 850.f;
     static constexpr int32 OrcHealth = 13;
-    static constexpr float KnightPatrol = 68.f;      // a steady walk round the yard
+    static constexpr float KnightPatrol = 92.f;      // a steady walk round the yard
     static constexpr float KnightSpeed = 104.f;      // after him: over his walk (72), well under his run (225)
     static constexpr float KnightNotice = 820.f;
     static constexpr float KnightClose = 230.f;
@@ -298,6 +298,7 @@ private:
     FVector FrameOf(const FVector& World) const;
     FVector WorldOf(const FVector& Frame) const;
     float ChaseSpeedNow() const { return IsKnight() ? KnightSpeed : IsFiend() ? FiendChase : IsLemure() ? LemureSpeed : IsRedcap() ? RedcapSpeed : IsOrc() ? OrcSpeed : ChaseSpeed; }
+    float WalkStride = 87.3f * 2.8f;   // cm the walk clip covers in its length (BeginPlay: the knights' own)
     float PatrolNow() const { return IsKnight() ? KnightPatrol : FiendPatrol; }
     float ReturnSpeedNow() const { return IsKnight() ? KnightPatrol * 1.15f : IsFiend() ? FiendPatrol * 1.2f : IsLemure() ? LemureSpeed * .9f : ReturnSpeed; }
     float NoticeNow() const { return IsKnight() ? KnightNotice : IsFiend() ? FiendNotice : IsRedcap() ? RedcapNotice : IsOrc() ? OrcNotice : NoticeRange; }

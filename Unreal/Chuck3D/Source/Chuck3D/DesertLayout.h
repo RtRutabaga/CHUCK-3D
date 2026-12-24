@@ -187,6 +187,12 @@ namespace Desert
     constexpr float E5DeckX0 = 109000.f, E5DeckX1 = 112600.f, E5DeckY0 = 900.f, E5DeckY1 = 2700.f, E5DeckTop = 1400.f;
     constexpr float E5SparX0 = 106780.f, E5SparX1 = 109500.f, E5SparZ0 = 1652.f, E5SparZ1 = 1424.f, E5SparHalf = 20.f;
     constexpr float E5EastX1 = 117000.f;                               // the east patch's end (E6 follows)
+    // (2026-12-23, DesertCastle.cpp) the woodland the court came with: how much of it is at a point (0 the desert's sand .. 1), the
+    // raggedness of its torn edges, and the castle's island over the Astral
+    constexpr float E5WoodY0 = -2200.f, E5WoodY1 = 5800.f, E5RoofRise = 560.f;
+    inline const FVector E5CastleAt(111500.f, -9500.f, 400.f);
+    float Wood(float X, float Y);
+    float WoodEdge(float X, float Y);
     inline bool InCourt(float X, float Y) { return X > CourtX0 && X < CourtX1 && Y > CourtY0 && Y < CourtY1; }
     /** How far (cm) a point is inside the road east's sandy ground, through E3. */
     inline float EastWalk(float X, float Y) { return X < 19000.f ? -1e9f : FMath::Max(EastWalkE2(X, Y), E3Walk(X, Y)); }
@@ -315,6 +321,7 @@ namespace Desert
             M.Add({FVector(94500, 4400, 4600), false}); // E4 lava fall
             M.Add({FVector(89000, E4Lane, E4Top), false});
             M.Add({FVector(CourtX1, CourtY1, CourtTowerTop + 110.f), false});   // (E5) the courtyard's NE tower and the castle across the Astral
+            M.Add({FVector(CourtX1, CourtY1, CourtTowerTop + E5RoofRise), false});   // (12-23) its slate roof
             M.Add({FVector(111500.f, -9500.f, 3600.f), false});
             M.Add({FVector(-15500.f, -5200.f, 0.f), true});        // the oasis's southern Astral edge
             M.Add({FVector(-7400.f, -15500.f, 0.f), true});        // the ruins' western and southern edges

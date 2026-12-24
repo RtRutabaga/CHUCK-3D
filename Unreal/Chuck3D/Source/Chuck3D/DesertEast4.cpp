@@ -55,7 +55,7 @@ bool DesertLavaSwallows(const FVector& Feet)
 void ADesertSetting::BuildEast4()
 {
     FRandomStream R(130004);
-    FMapSurf Stone, Lava, Sea, Veil, Sandstone, Shards, Bands;
+    FMapSurf Stone, Lava, Sea, Sandstone, Shards, Bands;
     const FColor Cold(38,135,95), Hot(154,86,20), Ash(45,90,172), Rust(225,212,198);
     const FVector Up = FVector::UpVector;
     auto Block = [&](float A, float B, float L, float H, float Top, FColor Color)
@@ -234,12 +234,26 @@ void ADesertSetting::BuildEast4()
         Sandstone.Box({X,Y,949},{135,135,50},0,FColor(240,227,207,0));
         Prism(Sandstone,X,Y,1000+R.FRandRange(260,850),82,1000,FColor(240,227,207,0),12);
     }
-    for (const float X : {84000.f,99500.f})
-        for (int32 J=0; J<12; ++J)
+    // (2026-12-23) Hell's slick round the whole slab: its ragged meeting with the sand at the way in, and its broken south and
+    // north lips between the rivers (its east end is the castle's border, DesertEast5.cpp). The old flat sheets' draws are kept, so
+    // every later piece stays where it was.
+    for (int32 I=0; I<24; ++I) R.FRandRange(160,320);
+    {
+        TArray<FVector> In;
+        for (float Y=South; Y<=North; Y+=90) In.Add({84000+170*FMath::Sin(Y/180),Y,E4Top-8});
+        VeilLine(4,In,150,false);
+        for (const float Y : {South,North})
         {
-            const float Y=South+J*525, H=R.FRandRange(160,320);
-            Sheet(Veil,{X,Y,885},{X,Y+525,885},{X,Y+525,885+H},{X,Y,885+H},FVector::ForwardVector,FColor::White,H);
+            float From=84000;
+            for (int32 I=0; I<=3; ++I)
+            {
+                const float To=I==3 ? 100000 : Edge(Rivers[I],Y,false);
+                TArray<FVector> Lip; for (int32 K=0; K<=12; ++K) Lip.Add({FMath::Lerp(From,To,K/12.f),Y,E4Top-8});
+                VeilLine(4,Lip,150,false);
+                if (I<3) From=Edge(Rivers[I],Y,true);
+            }
         }
+    }
     // Broken collars interrupt the straight gully edges without adding any
     // collision over the lava. Small outcrops trail off into the sand at entry.
     for (const auto& River : Rivers)
@@ -262,7 +276,6 @@ void ADesertSetting::BuildEast4()
     Emit(TEXT("E4Rubble"),Shards,TEXT("/Game/Art/Phlegethos/M_PhlegBasalt.M_PhlegBasalt"),false,true);
     Emit(TEXT("E4Lava"),Lava,TEXT("/Game/Art/Phlegethos/M_PhlegLava.M_PhlegLava"),false,false);
     Emit(TEXT("E4Astral"),Sea,TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth"),false,false);
-    Emit(TEXT("E4Boundary"),Veil,TEXT("/Game/Art/Materials/M_AstralOilDay.M_AstralOilDay"),false,false);
     Emit(TEXT("E4Gate"),Sandstone,TEXT("M_DesertWeatheredRock"),true,true);
     Emit(TEXT("E4Bands"),Bands,TEXT("M_DesertWeatheredRock"),false,false);
     auto* Rumble=LoadObject<USoundWave>(nullptr,TEXT("/Game/Art/Audio/SFX/SFX_ForgeLoop_00.SFX_ForgeLoop_00"));

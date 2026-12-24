@@ -148,5 +148,43 @@ w2, b2 = steadiest(load('402710'), min(LOOP_W + 1.5, 40.), .5)
 n = min(len(w1), len(w2))
 write('SFX_DesertWind_Loop', loop(highpass(norm(w1[:n]) + .7 * norm(w2[:n]), 45.), 2.), -1., True, f'fs_697217 from {b1:.1f} s + fs_402710 from {b2:.1f} s')
 
+# ---------------------------------------------------------------- (2026-12-23, DESERT-SAND-IDEAS 6) the other grounds, from the same recordings
+RNG = np.random.default_rng(1223)
+BODY = [seg for n in ('705743', '383490') for _, seg in steps(load(n), n, 6)]
+
+
+def ticks(a, count, lo, hi, spread, length=.3):
+    """Small hard grains: the sharpest few ms of recorded sand, quickened, scattered over the footfall."""
+    out = np.zeros(int(length * SR)); src = highpass(a, 1800.); env = np.convolve(np.abs(src), np.ones(48) / 48, 'same')
+    peaks = np.argsort(env)[-4000:]
+    for _ in range(count):
+        at = int(RNG.choice(peaks)); n = int(RNG.uniform(lo, hi) * SR); g = src[max(0, at - 60):max(0, at - 60) + n]
+        if len(g) < 32: continue
+        g = g * np.exp(-np.linspace(0, 6, len(g))); t = int(RNG.beta(1.4, 3.) * spread * SR); g = g[:max(0, len(out) - t)]
+        out[t:t + len(g)] += g / (np.abs(g).max() + 1e-9) * RNG.uniform(.3, 1.)
+    return out
+
+
+def peak(a): return a / (np.abs(a).max() + 1e-9)
+
+
+for k in range(6):
+    b = BODY[k % len(BODY)]; m = int(.3 * SR); b = np.pad(b, (0, max(0, m - len(b))))[:m]; fall = np.exp(-np.arange(m) / SR * 26.)
+    # packed: short and dull, the sand hardly giving; crust: that, with the thin skin breaking; gravel: grit turning and clicking
+    dull = peak(lowpass(b, 1500.) * fall)
+    write(f'SFX_DesertPacked_{k:02d}', dull + .16 * peak(b * fall), -1., False, 'the sand footfalls, shortened and dulled')
+    write(f'SFX_DesertCrust_{k:02d}', .7 * dull + .55 * ticks(b, 9, .003, .008, .09), -1., False, 'the packed footfall with quick breaking grains cut from it')
+    write(f'SFX_DesertGravel_{k:02d}', .55 * dull + .3 * peak(b) + .8 * lowpass(ticks(speed(b, .62), 16, .008, .024, .2), 5200.), -1., False, 'the footfalls with larger, slower grains cut from them')
+GRASS = ROOT / 'SourceAssets/Audio/SFX/Dinos/Source/Kenney-impact'
+for k in range(5):   # another world's turf (the Feywild's mass, Chult's floor, the castle's wood): Kenney's CC0 grass footsteps
+    s = aud.Sound(str(GRASS / f'footstep_grass_00{k}.ogg')).resample(SR, False); a = np.asarray(s.data(), dtype=np.float64); a = a.mean(axis=1) if a.ndim > 1 else a
+    write(f'SFX_DesertTurf_{k:02d}', highpass(speed(a, 1.1), 80.), -1., False, f'Kenney impact-sounds footstep_grass_00{k} (CC0) at 1.1x')
+# the singing sand: a big slipface's low hum, which real dunes give at some 70-105 Hz with its harmonics. The recorded slide's own
+# noise passed through narrow resonances (in one FFT over the whole loop, so it closes on itself without a seam)
+base = cut(s1, 0., 10.); f = np.fft.rfftfreq(len(base), 1. / SR); shape = np.zeros_like(f)
+for h, g in ((1, 1.), (2, .55), (3, .3), (4, .16), (5, .08)): shape += g * np.exp(-.5 * ((f - 88. * h) / (1.1 + .5 * h)) ** 2)
+ph = RNG.uniform(0, 2 * np.pi, len(f)); mag = np.abs(np.fft.rfft(base)); near = np.convolve(mag, np.ones(400) / 400, 'same') + 1e-9
+write('SFX_DesertBoom_Loop', np.fft.irfft(mag / near * shape * np.exp(1j * ph), len(base)), -3., True, 'fs_851733 through resonances at 88 Hz and its harmonics')
+
 (OUT / 'desert-sfx-manifest.json').write_text(json.dumps({'sources': 'Desert/Source/manifest.json (Freesound, CC0)', 'sounds': MANIFEST}, indent=1) + '\n', encoding='utf-8')
 print('CHUCK_DESERT_SFX_BUILT', len(MANIFEST))

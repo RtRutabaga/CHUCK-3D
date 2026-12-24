@@ -38,6 +38,12 @@ public:
     void Step(const FVector& Paw, const FVector& Facing, float Speed);
     /** He came down on sand from Fall cm up. */
     void Land(const FVector& At, float Fall);
+    /** (2026-12-23) What a paw comes down on: loose sand, wind-packed sand, the pan's crust, grit at the rock's foot, another world's turf. */
+    enum EGround { Soft, Packed, Crust, Gravel, Turf, GroundKinds };
+    int32 GetGroundSteps(int32 Kind) const { return GroundSteps[Kind]; }
+    float GetWindOn() const { return WindOn; }
+    float GetBoomPeak() const { return BoomPeak; }
+    bool IsJacketBlown() const { return JacketWas.Num() > 0; }
     int32 GetSteps() const { return Steps; }
     int32 GetPrints() const { return PrintsMade; }
     int32 GetLandings() const { return Landings; }
@@ -99,6 +105,22 @@ private:
     UDecalComponent* NewPrint();
     UPROPERTY() TObjectPtr<UAudioComponent> SlideSound;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> StepSounds;
+    // (2026-12-23, idea 6) the other grounds' footfalls, each heard from the paw; the low note a big slipface sings as it runs
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> PackedSounds;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> CrustSounds;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> GravelSounds;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> TurfSounds;
+    UPROPERTY() TObjectPtr<class USoundAttenuation> PawSound;
+    UPROPERTY() TObjectPtr<UAudioComponent> BoomSound;
+    void Footfall(int32 Kind, const FVector& Paw, float Run);
+    int32 GroundSteps[GroundKinds] = {};
+    float BoomVol = 0.f, BoomPeak = 0.f, SlideClock = 0.f;
+    // (idea 8) the wind on him: the gust less what stands upwind of him; his jacket's hem and his fur read it (MPC_ChuckWind)
+    void TickWindOn(float Dt, class AChuckCharacter* Chuck, bool bHere);
+    UPROPERTY() TObjectPtr<class UMaterialParameterCollection> ChuckWind;
+    UPROPERTY() TObjectPtr<UMaterialInterface> JacketMat;
+    UPROPERTY() TMap<int32, TObjectPtr<UMaterialInterface>> JacketWas;
+    float WindOn = 0.f, Exposed = 1.f, ShelterCarry = 0.f;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PourSounds;
     int32 TurfSteps = 0, NextPrint = 0, Steps = 0, PrintsMade = 0, Landings = 0, DustDrawn = 0, GrainsDrawn = 0, DriftDrawn = 0, PlumeDrawn = 0, MotesDrawn = 0, PlumesMade = 0, MotesMade = 0, Missing = 0, SlideSprays = 0;
     float Gust = .5f, SlideVol = 0.f, DriftCarry = 0.f, PlumeCarry = 0.f, MoteCarry = 0.f, SprayCarry = 0.f, RillCarry = 0.f, Clock = 0.f;
@@ -111,6 +133,8 @@ private:
 };
 
 /** From AChuckCharacter::PlayStep: true if the paw is on the desert's sand (the sand's own step played). */
+/** (2026-12-23) How hard the desert's wind blows on him (0..1; 0 outside the desert) and which way (world). */
+float DesertWindOn(UWorld* World, FVector& OutDir);
 bool DesertSandStep(AActor* Who, const FVector& Paw, const FVector& Facing, float Speed, const class UPrimitiveComponent* Floor);
 /** From his landing: dust if it was on the desert's sand. */
 void DesertSandLand(AActor* Who, const FVector& Feet, float Fall);

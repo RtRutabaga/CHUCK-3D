@@ -112,6 +112,24 @@
    "side_cm": -17.9978,
    "aim_deg": -13.4787,
    "effector": "middle_03_r"
+  },
+  "WalkKnight": {
+   "fbx": "Anim/AS_Skeleton_WalkKnight.fbx",
+   "take": "16_15",
+   "frames": 70,
+   "fps": 30,
+   "loops": true,
+   "speed_cm_s": 111.2,
+   "seconds": 2.3333
+  },
+  "IdleKnight": {
+   "fbx": "Anim/AS_Skeleton_IdleKnight.fbx",
+   "take": "77_02",
+   "frames": 175,
+   "fps": 30,
+   "loops": true,
+   "speed_cm_s": 0.0,
+   "seconds": 5.8333
   }
  }
 }

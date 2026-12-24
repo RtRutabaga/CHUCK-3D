@@ -176,6 +176,15 @@ starfield beneath.
   gate), Desert Battlements (on the north walk, by the NE tower) and Desert Ship Deck. A fall into the tear returns him to
   the battlements; a death inside the yard never puts him on the walls. A castle stands on its own island across the
   Astral to the south (no way to it). Material `M_DesertCourt` (ashlar / flagstones / deck planks by vertex alpha).
+  *Reworked 12-23* (the user: "another world ... now it looks too much like a desert fortress ... a woodland castle area fused
+  here with castle stone with some moss"; `DesertCastle.cpp`). The court came with its wood: the ground is forest floor to its
+  torn edges, sand only along the west side, the two running into each other under the slick (`Desert::Wood`). 198 conifers
+  and oaks round the walls, on the castle's island and on five clods adrift; ferns, salal, grass, logs, mossy rock, roots
+  hanging over the Astral; an oak in the yard. Grey rubble walls, dressed blocks, mossy cobbles giving way to turf, slate tower
+  roofs, ivy, a round gate arch, firewood for the hay (five CC0 Poly Haven sets, `Tools/Fetch-CastleTextures.ps1`). The
+  banners carry the symbol of a sword, dyed flat into the cloth (`SwordBanner`, `M_DesertBanner`), not a cross. The knights walk with the city people's walk (CMU 16_15, `AS_Skeleton_WalkKnight`) at
+  92 cm/s and stand upright (77_02). The rock closing the east is crags, not domes. Same route and checkpoints.
+  **Oil slick:** every other world's edge in the desert has it (`DesertVeil.cpp`, `VeilLine`/`VeilField`, E1-E5).
 - **E6 — a frozen world** [snow and ice, a blue dragon breathing lightning
   along a frozen pool; a long safe way round the south]
   - **Blue dragon (new):** built like the beholder (SDF-sculpted). It

@@ -1,6 +1,6 @@
 # The desert's sand — ideas for look and feel (Claude, 2026-12-22)
 
-Brainstorm only; nothing here is approved or built. Asked: "brainstorm additional ways to make the desert look stunning and
+The first set and ideas 6 and 8 are built (see the end); the rest is a brainstorm, not approved. Asked: "brainstorm additional ways to make the desert look stunning and
 immersive, in particular how the sand looks and feels for the player walking through it."
 
 **What already exists** (`DesertSand.cpp`, `DesertSetting.cpp`, `create_desert_assets.py`):
@@ -101,3 +101,15 @@ Then the jacket and fur in the wind (8) and the surface sounds (6).
   and the sink.
 - **Not yet:** the scar down the face has not been seen in a still; the trail is drawn only by him (not orcs, knights or
   the hare); no sinking deeper while standing still; the wind does not fill a print from one side.
+
+## Built 2026-12-23 (Claude): wind on Chuck, sound by surface
+
+- **Jacket, fur and ears in the wind (8).** `ADesertSandFx::TickWindOn`: the gust less what stands within 7 m upwind of him.
+  It drives `MPC_ChuckWind` and `FChuckAnimParams::WindWeight`. The jacket's hem streams downwind (`M_ChuckJacketWind`, his own
+  textures, put on his Jacket and Seam slots only in the desert; `M_Chuck_V1` is untouched). A pale ruffle runs through the coat
+  (nodes added to `M_Fur`; no change at wind 0). The ears bend with it and lie back in strong gusts. The fur's strands
+  themselves do not move. `Tools/create_chuck_wind.py`.
+- **Sound by surface (6).** Loose sand, packed sand (windward backs), crust (patches of the flat pan), gravel (the foot of the
+  opening area's rock) and turf (the other worlds' ground, which was silent), each heard from the paw. A long, fast slide
+  brings in a low 88 Hz hum. All made from CC0 recordings already in the project (`Tools/build_desert_sfx.py`); chosen by
+  measurement, not by ear.
