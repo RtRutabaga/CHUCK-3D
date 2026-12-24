@@ -220,6 +220,7 @@ void AChuckCharacter::BeginPlay()
     };
     Load(StepWalkWood, TEXT("SFX_Step_Walk_Wood"), 6); Load(StepWalkStone, TEXT("SFX_Step_Walk_Stone"), 6);
     Load(StepRunWood, TEXT("SFX_Step_Run_Wood"), 6); Load(StepRunStone, TEXT("SFX_Step_Run_Stone"), 6);
+    Load(StepIce, TEXT("SFX_IceStep"), 8);
     Load(JumpSounds, TEXT("SFX_Jump"), 3); Load(LandSounds, TEXT("SFX_Land"), 3);
     Load(SlashSounds, TEXT("SFX_Slash"), 4); Load(RollSounds, TEXT("SFX_Roll"), 2);
     Load(ExhaleSounds, TEXT("SFX_Exhale"), 2);
@@ -267,6 +268,8 @@ void AChuckCharacter::PlayStep(const FVector& Paw, float Speed)
         UE_LOG(LogTemp, Verbose, TEXT("CHUCK_STREAM_STEP count=%d"), StreamStepCount);
         return;
     }
+    // (2026-12-24) the frozen world's ice: his claws tick on it
+    if (bOnIce && StepIce.Num()) { PlaySfx(StepIce, ESfx::Step, Speed > ChuckClipData::WalkSpeed * 1.25f ? .34f : .24f); return; }
     // Stone or wood under the paw (dock materials are named M_<Surface>).
     bool bStone = false;
     FHitResult Hit;

@@ -754,6 +754,49 @@ def wreck(m):
     out(c, P.MP_BASE_COLOR); out(c, P.MP_NORMAL, 'TN'); out(const(m, .86), P.MP_ROUGHNESS); out(const(m, .25), P.MP_SPECULAR)
 
 
+# (2026-12-24) the wreck's canvas: the ship's sail cloth (M_ShipSail) weathered by the fall and the sun: greyer, tarred and rust-stained
+# in runs, sand worked into it. (The ship's own is nearly white in this light.)
+SAIL = NOISE + r"""
+float across=frac(UV.x*150/62),down=frac(UV.y*150/250);
+float seam=(1-.3*(1-smoothstep(0,.05,across)))*(1-.2*saturate(1-abs(down-.5)*40));
+float big=F.B(P.xy/170.+P.z/210.),run=F.B(float2((P.x+P.y)/26.,P.z/310.)),fine=F.N(UV*150/3.);
+float3 c=float3(.41,.35,.27)*lerp(.72,1.12,big)*lerp(.9,1.05,fine)*seam;
+c=lerp(c,float3(.2,.13,.08),smoothstep(.56,.8,run)*.5);
+c=lerp(c,float3(.5,.33,.19),smoothstep(.5,.75,F.B(P.xy/60.+3.))*saturate(normalize(Vn).z)*.6);
+Sub=c*float3(.62,.5,.34);
+return c;
+"""
+
+
+def sail(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    c = custom(m, SAIL, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'P': wp(m), 'Vn': node(m, unreal.MaterialExpressionVertexNormalWS)}, extra=[('Sub', F3)])
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_SUBSURFACE_COLOR, 'Sub'); out(const(m, .92), P.MP_ROUGHNESS); out(const(m, .2), P.MP_SPECULAR)
+
+
+# (2026-12-24) the lane the blue dragon's lightning will take, showing in the ice: a cold light under the surface that gathers through
+# the wind-up (Warn 0..1), its edges faint and broken, veins of charge creeping along it; the whole of it blazing while the bolt runs (Live).
+# UV x metres along it, y -1..1 across; vertex alpha its ends.
+LANE = NOISE + r"""
+float e=abs(UV.y);float2 q=float2(UV.x*1.1,UV.y*1.5);
+float2 w=q+.5*float2(F.B(q*1.7+T*.35),F.B(q*1.7+9.-T*.3));
+float v1=1-abs(F.N(w*2.3+float2(-T*.9,0))*2-1),v2=1-abs(F.N(w*5.1+float2(-T*1.7,3.))*2-1);
+float vein=pow(saturate(v1),14)*1.2+pow(saturate(v2),18)*.7;
+float edge=smoothstep(.8,.955,e)*(1-smoothstep(.965,1.,e)),fill=1-smoothstep(.86,1.,e);
+float fl=.75+.25*sin(T*(22+30*Warn))*F.N(float2(T*9.,UV.x*.3));
+float g=smoothstep(0,.35,Warn)*(.35+.65*Warn);
+float3 c=float3(.16,.44,1.)*(fill*(.15+.3*Warn)+edge*(.15+.35*Warn)*F.N(float2(UV.x*1.7,UV.y*2.+4.)))+float3(.5,.75,1.)*vein*fill*(.25+2.6*Warn*Warn);
+c=c*g*fl*3.+float3(.35,.6,1.)*fill*Live*(.5+2.6*vein);
+return c*VA;
+"""
+
+
+def lane(m):
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_ADDITIVE); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True); m.set_editor_property('use_translucency_vertex_fog', False)
+    c = custom(m, LANE, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'VA': (vc(m), 'A'), 'T': node(m, unreal.MaterialExpressionTime), 'Warn': scalar(m, 'Warn', 0.), 'Live': scalar(m, 'Live', 0.)})
+    out(c, P.MP_EMISSIVE_COLOR)
+
+
 for name in ('aerial_beach_01', 'worn_rock_natural_01', 'rock_face'):
     for role in ('diff', 'nor_dx', 'rough'): photo(name, role)
 for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky), ('M_DesertPaint', paint), ('M_DesertTurf', turf), ('M_DesertWater', water),
@@ -768,5 +811,7 @@ material('M_DesertCourt', court)
 material('M_DesertWood', wood)
 material('M_DesertBark', woodbark)
 material('M_DesertWreck', wreck)
+material('M_DesertLane', lane)
+material('M_DesertSail', sail)
 material('M_DesertBanner', banner)
 unreal.log('CHUCK_DESERT_ASSETS done')

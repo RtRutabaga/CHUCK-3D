@@ -9,6 +9,9 @@
 #include "DesertLayout.h"
 #include "FeyMesh.h"
 #include "ChuckCharacter.h"
+#include "DesertDragon.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWave.h"
 #include "ChuckClimbable.h"
 #include "ProceduralMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -107,7 +110,7 @@ namespace Desert
         float Z = E5G + 9.f * (Fbm(X / 800.f, Y / 800.f) - .5f) * Lane;
         Z += (1.f - Sn) * 150.f * FMath::Square(Smooth(.42f, .85f, Noise(X / 1350.f + 6.f, Y / 900.f))) * Smooth(300.f, 1500.f, E4Lane - Y);             // the sand's low dunes, off the way in
         Z += Sn * Lane * (78.f * Smooth(.4f, .8f, Fbm(X / 950.f + 3.f, Y / 700.f)) + 14.f * Noise(X / 230.f, Y / 160.f)) * Smooth(118600.f, 119400.f, X);   // drifts
-        Z += 190.f * FMath::Exp(-FMath::Square(FVector2D((X - 129500.f) / 760.f, (Y - 3900.f) / 900.f).Size()));                                          // the rise at the pool's head
+        Z = FMath::Lerp(Z, 1088.f, 1.f - Smooth(.72f, 1.5f, float(FVector2D((X - 129400.f) / 760.f, (Y - 3900.f) / 900.f).Size())));                        // the rise at the pool's head, level where the dragon lies
         if (const float P = PoolIn(X, Y); P > -260.f) Z = FMath::Lerp(Z, E6PoolZ, Smooth(-260.f, 10.f, P));
         Z = FMath::Lerp(E5G - 2.f, Z, Smooth(60.f, 330.f, float(FVector2D((X - FaceX) * .8f, Y - E6FallY).Size())));                                        // level under the frozen fall
         return Z;
@@ -234,11 +237,23 @@ void ADesertSetting::BuildEast6()
 
     auto Tag = [](UProceduralMeshComponent* M, std::initializer_list<const TCHAR*> T) { for (const TCHAR* N : T) M->ComponentTags.Add(N); };
     Tag(Emit(TEXT("E6Sand"), Sand, TEXT("M_DesertWindSand"), true, true), {TEXT("Sand")});
-    Tag(Emit(TEXT("E6Snow"), Snow, TEXT("M_DesertSnow"), true, true), {TEXT("Sand"), TEXT("Snow")});
+    Tag(Emit(TEXT("E6Snow"), Snow, TEXT("M_DesertSnow"), true, false), {TEXT("Sand"), TEXT("Snow")});
     Tag(Emit(TEXT("E6Ice"), IceS, TEXT("M_DesertFrost"), true, true), {TEXT("Ice")});
     Tag(Emit(TEXT("E6BackSnow"), BackSnow, TEXT("M_DesertSnow"), true, false), {TEXT("Sand"), TEXT("Snow")}); Tag(Emit(TEXT("E6BackIce"), BackIce, TEXT("M_DesertFrost"), true, false), {TEXT("Ice")});
     Emit(TEXT("E6Frost"), Frosted, TEXT("M_DesertFrost"), true, true); Emit(TEXT("E6Rock"), Rock, TEXT("M_DesertWeatheredRock"), true, true); Emit(TEXT("E6Crust"), Crust, TEXT("M_DesertWeatheredRock"), false, true);
     Emit(TEXT("E6Astral"), Sea, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth"), false, false);
+
+    // (2026-12-24) the blue dragon on the rise at the pool's head, facing down it; the ice's sounds
+    {
+        FActorSpawnParameters Sp; Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn; Sp.Owner = this;
+        Dragon = GetWorld()->SpawnActor<ADesertDragon>(DesertWorld(FVector(129500.f, 3900.f, E6Z(129500.f, 3900.f) - 3.f)), FRotator(0.f, 180.f, 0.f), Sp);
+        if (auto* W = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_IceSlide_Loop.SFX_IceSlide_Loop")))
+        {
+            W->bLooping = true; IceSound = NewObject<UAudioComponent>(this); IceSound->SetupAttachment(RootComponent); IceSound->bAutoActivate = false; IceSound->bAutoDestroy = false; IceSound->bAllowSpatialization = false; IceSound->SetSound(W); IceSound->RegisterComponent();
+        }
+        else ++Missing;
+        for (int32 I = 0; I < 4; ++I) if (auto* G = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/SFX_IceGroan_%02d.SFX_IceGroan_%02d"), I, I))) IceGroans.Add(G); else ++Missing;
+    }
 
     // the snowfall: flakes kept in a box round the eye, only over the frozen world
     auto* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")); auto* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Desert/M_DesertGrain.M_DesertGrain"));
@@ -278,6 +293,19 @@ void ADesertSetting::TickEast6(float Dt)
         }
         else { if (bIceSaved) { Move->GroundFriction = IceFriction; bIceSaved = false; } bIceSliding = false; }
         Chuck->SetOnIce(bIce, bIceSliding);
+        // (2026-12-24) the scrape of it under him, louder with his speed; and on the pool, now and then, the ice ringing as it takes his weight
+        IceVol = FMath::FInterpTo(IceVol, bIceSliding ? FMath::GetMappedRangeValueClamped(FVector2f(220.f, 600.f), FVector2f(.14f, .5f), float(Move->Velocity.Size2D())) : 0.f, Dt, bIceSliding ? 9.f : 5.f);
+        if (IceSound)
+        {
+            if (IceVol > .01f && !IceSound->IsPlaying()) IceSound->Play(FMath::FRandRange(0.f, 5.f)); else if (IceVol <= .01f && IceSound->IsPlaying()) IceSound->Stop();
+            IceSound->SetVolumeMultiplier(FMath::Max(IceVol, .001f)); IceSound->SetPitchMultiplier(.86f + .3f * FMath::Min(1.f, float(Move->Velocity.Size2D()) / 650.f));
+        }
+        const FVector At = DesertLocal(Chuck->GetActorLocation());
+        if (bIce && IceGroans.Num() && PoolIn(At.X, At.Y) > 60.f && (NextGroan -= Dt) <= 0.f)
+        {
+            NextGroan = FMath::FRandRange(5.f, 12.f); ++Groans; const float A = FMath::FRandRange(0.f, UE_TWO_PI);
+            UGameplayStatics::PlaySoundAtLocation(this, IceGroans[FMath::RandRange(0, IceGroans.Num() - 1)], Chuck->GetActorLocation() + FVector(FMath::Cos(A), FMath::Sin(A), 0.f) * FMath::FRandRange(200.f, 900.f), FMath::FRandRange(.2f, .4f), FMath::FRandRange(.8f, 1.1f));
+        }
     }
     if (!Snowfall) return;
     auto* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); if (!Cam) return; const FVector Eye = DesertLocal(Cam->GetCameraLocation());

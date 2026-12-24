@@ -52,6 +52,8 @@ public:
     int32 GetE6Seracs() const { return E6Seracs; }
     int32 GetE6Climbs() const { return E6Climbs; }
     int32 GetFlakesShown() const { return FlakesShown; }
+    class ADesertDragon* GetDragon() const { return Dragon; }
+    int32 GetIceGroans() const { return Groans; }
     bool IsIceSliding() const { return bIceSliding; }
     float GetIceSeconds() const { return IceSeconds; }
     float GetIceTop() const { return IceTop; }
@@ -167,7 +169,12 @@ private:
     void BuildEast6();
     void TickEast6(float Dt);
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Snowfall;
+    UPROPERTY() TObjectPtr<class ADesertDragon> Dragon;                 // (2026-12-24)
+    UPROPERTY() TObjectPtr<class UAudioComponent> IceSound;
+    UPROPERTY() TArray<TObjectPtr<class USoundBase>> IceGroans;
+    float IceVol = 0.f, NextGroan = 3.f; int32 Groans = 0;
     TArray<FVector> Flakes; int32 FlakesShown = 0, E6Ridges = 0, E6Seracs = 0, E6Climbs = 0;
+    bool bAfterChuck = false;
     bool bIceSaved = false, bIceSliding = false; float IceFriction = 8.f, IceSeconds = 0.f, IceTop = 0.f;
     int32 E5Trees = 0, E5Plants = 0, E5Tufts = 0, E5Ivy = 0;
     void WakeEast5();

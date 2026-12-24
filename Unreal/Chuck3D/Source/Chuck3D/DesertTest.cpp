@@ -2,6 +2,7 @@
 // cabin's portal and comes down the arrival dune's slipface; the sightline audit (nothing of the collision to be seen from anywhere he
 // can stand in the opening desert); a walk from the hub out to each of the four ways; stills of the place in its late light.
 #include "DesertSetting.h"
+#include "DesertDragon.h"
 #include "EngineUtils.h"
 #include "TempleSkeleton.h"
 #include "DesertSand.h"
@@ -760,7 +761,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         }
         if (W->Phase == 12)   // (2026-12-23) E6, the frozen world: up the frozen fall, down the ice channel, over the pool, east; then the long way round
         {
-            static const bool bOnly = FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE6")); constexpr float G6 = Desert::E5G; static float Quick = 0.f, Long = 0.f, Top0 = 0.f;
+            static const bool bOnly = FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE6")); static double Quick = 0., Long = 0., Away0 = 0.; static float Top0 = 0.f; ADesertDragon* Wyrm = D ? D->GetDragon() : nullptr;
             auto Stop = [&]() { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); };
             auto Finish = [&](bool Pass, const TCHAR* Why) {
                 Stop(); W->Failures += !Pass; W->Areas += FString::Printf(TEXT(" e6_ok=%d"), Pass);
@@ -777,6 +778,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             };
             const bool Ground = Chuck->GetCharacterMovement()->IsMovingOnGround();
             if (!D || D->GetMissing() || T > 130.) { Finish(false, TEXT("timeout")); return; }
+            if (W->Step < 4) ADesertDragon::bCalm = true;
             if (Now - W->Stuck > .5) { W->Stuck = Now; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E6 step=%d t=%.1f at=%s v=%.0f gait=%s slide=%d"), W->Step, T, *L.ToCompactString(), Chuck->GetVelocity().Size2D(), Chuck->GetGaitName(), D->IsIceSliding()); }
             switch (W->Step)
             {
@@ -785,7 +787,8 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 struct FView { const TCHAR* Name; FVector2D At; float Yaw, Pitch; };
                 static const FView Views[] = {{TEXT("a0_E6Gap"), {116300.f, 1800.f}, 2.f, 2.f}, {TEXT("a1_E6Face"), {118900.f, 1900.f}, 5.f, 10.f}, {TEXT("a2_E6FaceN"), {118800.f, 3300.f}, 40.f, 8.f}, {TEXT("a3_E6Top"), {120600.f, 2300.f}, 20.f, -10.f},
                     {TEXT("a4_E6Chute"), {121250.f, 2880.f}, -12.f, -14.f}, {TEXT("a5_E6Pool"), {124500.f, 3150.f}, 14.f, -4.f}, {TEXT("a6_E6PoolBack"), {128700.f, 3700.f}, 180.f, -6.f}, {TEXT("a7_E6East"), {130300.f, 1500.f}, 100.f, 0.f},
-                    {TEXT("a8_E6South"), {119300.f, -900.f}, -20.f, 0.f}, {TEXT("a9_E6Border"), {118500.f, -500.f}, 60.f, -10.f}, {TEXT("aa_E6Crag"), {124500.f, -3500.f}, 20.f, 2.f}, {TEXT("ab_E6Slab"), {125350.f, 3250.f}, 140.f, -8.f}};
+                    {TEXT("a8_E6South"), {119300.f, -900.f}, -20.f, 0.f}, {TEXT("a9_E6Border"), {118500.f, -500.f}, 60.f, -10.f}, {TEXT("aa_E6Crag"), {124500.f, -3500.f}, 20.f, 2.f}, {TEXT("ab_E6Slab"), {125350.f, 3250.f}, 140.f, -8.f},
+                    {TEXT("ac_E6Dragon"), {128350.f, 3500.f}, 20.f, 12.f}, {TEXT("ad_E6DragonS"), {129250.f, 2750.f}, 75.f, 8.f}, {TEXT("ae_E6DragonFar"), {126900.f, 3680.f}, 4.f, 3.f}, {TEXT("af_E6DragonN"), {130300.f, 4500.f}, 215.f, 8.f}};
                 const int32 I = W->Leg / 2;
                 if (!bOnly || I >= UE_ARRAY_COUNT(Views))
                 {
@@ -823,11 +826,51 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 else if (T > 45.) Finish(false, TEXT("slide_stuck"));
                 break;
             }
-            case 4:   // from ridge to ridge across the pool, up its bank, east over the snow
+            case 4:   // the dragon: in the open its lightning finds him; behind a ridge it does not; out of the lane in time, it does not
             {
-                static const FVector2D Way[] = {{124880.f, 3700.f}, {125560.f, 3850.f}, {126250.f, 3620.f}, {126980.f, 3700.f}, {127600.f, 3000.f}, {128700.f, 2600.f}, {130600.f, 1900.f}, {131900.f, 1800.f}};
+                if (!Wyrm) { Finish(false, TEXT("no_dragon")); return; }
+                using ES = ADesertDragon::EState; const ES St = Wyrm->GetState(); static int32 Hits0 = 0, Breaths0 = 0, Shelter0 = 0, Sub = -1, OpenHit = 0, Safe = 0, Dodged = 0; static double SubAt = 0.; static bool bArmed = false;
+                auto Sub_ = [&](int32 N, const FVector2D& At) { Sub = N; SubAt = Now; bArmed = false; Chuck->SetSanity(AChuckCharacter::MaxSanity); Stop(); Put(At, 0.f); Hits0 = Wyrm->GetHits(); Breaths0 = Wyrm->GetBreaths(); Shelter0 = Wyrm->GetSheltered(); };
+                if (W->Leg == 0) { W->Leg = 1; Away0 = Now; ADesertDragon::bCalm = false; Sub_(0, {126900.f, 3700.f}); break; }
+                Look(4.f, -1.f); const int32 New = Wyrm->GetBreaths() - Breaths0; const bool bDone = New > 0 && St == ES::Spent && Wyrm->GetStateTime() > .3f;
+                if (Sub == 0)
+                {
+                    if (St == ES::WindUp && Wyrm->GetStateTime() > 1.25f && !W->bShot) { W->bShot = true; Shot(TEXT("c0_E6WindUp")); }
+                    if (bDone) { OpenHit = Wyrm->GetHits() - Hits0; W->bShot = false; Sub_(1, {126345.f, 3280.f}); }
+                }
+                else if (Sub == 1)
+                {
+                    if (St == ES::Breath && Wyrm->GetStateTime() > .3f && !W->bShot) { W->bShot = true; Shot(TEXT("c1_E6Shelter")); }
+                    if (New >= 2 && bDone) { Safe = Wyrm->GetHits() == Hits0 && Wyrm->GetSheltered() - Shelter0 >= 2; W->bShot = false; Sub_(2, {126900.f, 3700.f}); }
+                }
+                else if (Sub == 2)
+                {
+                    if (St == ES::WindUp && Wyrm->GetStateTime() < .4f) bArmed = true;
+                    if (bArmed && L.Y > 3250.f) { Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(FVector(0, -1, 0)); } else Chuck->SetTestHoldWorld(FVector::ZeroVector);
+                    if (St == ES::Breath && Wyrm->GetStateTime() > .25f && !W->bShot) { W->bShot = true; Shot(TEXT("c2_E6Dodge")); }
+                    if (bArmed && bDone)
+                    {
+                        Dodged = Wyrm->GetHits() == Hits0; const bool bOk = Wyrm->IsReady() && OpenHit == 1 && Safe && Dodged && Wyrm->GetHeadDrop() > 120.f;
+                        W->Areas += FString::Printf(TEXT(" e6_dragon=%d dr_open=%d dr_ridge=%d dr_dodge=%d dr_drop=%.0f dr_groans=%d"), bOk, OpenHit, Safe, Dodged, Wyrm->GetHeadDrop(), D->GetIceGroans()); W->Failures += !bOk;
+                        Sub_(3, {124900.f, 3420.f}); Quick += Now - Away0; Step(6);
+                    }
+                }
+                if (Now - SubAt > 22.) Finish(false, *FString::Printf(TEXT("dragon_%d"), Sub));
+                break;
+            }
+            case 6:   // from ridge to ridge across the pool under its lightning, out of its sight round the south, east over the snow
+            {
+                static const FVector2D Way[] = {{124900.f, 3420.f}, {124880.f, 3790.f}, {125640.f, 4190.f}, {125540.f, 3830.f}, {126345.f, 3280.f}, {126240.f, 3640.f}, {127040.f, 4060.f}, {126940.f, 3700.f}, {127690.f, 3350.f}, {127590.f, 3000.f}, {128100.f, 2600.f}, {128700.f, 2600.f}, {130600.f, 1900.f}, {131900.f, 1800.f}};
+                static int32 Hits0 = 0; if (T < .1) { Hits0 = Wyrm->GetHits(); Chuck->SetSanity(AChuckCharacter::MaxSanity); }
+                const bool bCover = W->Leg < 9 && W->Leg % 2 == 1 && FVector2D::Distance(Way[W->Leg - 1], FVector2D(L)) < 170.f, bWait = bCover && (Wyrm->GetState() == ADesertDragon::EState::WindUp || Wyrm->GetState() == ADesertDragon::EState::Breath);
                 if (L.X > 126300.f && !W->bShot) { Shot(TEXT("b4_E6Pool")); W->bShot = true; }
-                if (Follow(Way, 160.f)) { Quick = Now - Quick; W->Areas += FString::Printf(TEXT(" e6_quick=1 quick_s=%.0f"), Quick); Stop(); Put({117700.f, Desert::E4Lane}, -30.f); Long = Now; Step(5); } else if (T > 60.) Finish(false, TEXT("pool"));
+                if (bWait) { Chuck->SetTestHoldWorld(FVector::ZeroVector); }
+                else if (Follow(Way, W->Leg < 9 ? 95.f : 160.f))
+                {
+                    const int32 Took = Wyrm->GetHits() - Hits0; const bool bOk = Took <= 1; Quick = Now - Quick; W->Areas += FString::Printf(TEXT(" e6_quick=%d quick_s=%.0f dash_hits=%d"), bOk, Quick, Took); if (!bOk) { Finish(false, TEXT("dash")); return; }
+                    ADesertDragon::bCalm = true; Chuck->SetSanity(AChuckCharacter::MaxSanity); Stop(); Put({117700.f, Desert::E4Lane}, -30.f); Long = Now; Step(5);
+                }
+                else if (T > 90.) Finish(false, TEXT("pool"));
                 break;
             }
             case 5:   // the long way: south over the sand, round the two walls of rock

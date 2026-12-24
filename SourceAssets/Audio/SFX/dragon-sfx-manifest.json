@@ -1,0 +1,115 @@
+{
+ "license": "original (synthetic) and CC0 recordings already in the project; Tools/build_dragon_sfx.py",
+ "sounds": {
+  "SFX_DragonGrowl_00": {
+   "loop": false,
+   "seconds": 7.284,
+   "source": "FeyBeastGrowl, TRexGrowl lowered"
+  },
+  "SFX_DragonGrowl_01": {
+   "loop": false,
+   "seconds": 8.325,
+   "source": "FeyBeastGrowl, TRexGrowl lowered"
+  },
+  "SFX_DragonGrowl_02": {
+   "loop": false,
+   "seconds": 9.625,
+   "source": "FeyBeastGrowl, TRexGrowl lowered"
+  },
+  "SFX_DragonRoar_00": {
+   "loop": false,
+   "seconds": 5.488,
+   "source": "TRexRoar, FeyBeastRoar lowered"
+  },
+  "SFX_DragonRoar_01": {
+   "loop": false,
+   "seconds": 4.593,
+   "source": "TRexRoar, FeyBeastRoar lowered"
+  },
+  "SFX_DragonCharge_00": {
+   "loop": false,
+   "seconds": 1.5,
+   "source": "synthetic"
+  },
+  "SFX_DragonBreath_00": {
+   "loop": false,
+   "seconds": 3.0,
+   "source": "StormThunderNear_01 (CC0), BeholderRoar, synthetic arc"
+  },
+  "SFX_DragonBreath_01": {
+   "loop": false,
+   "seconds": 3.0,
+   "source": "StormThunderNear_02 (CC0), BeholderRoar, synthetic arc"
+  },
+  "SFX_DragonBreath_02": {
+   "loop": false,
+   "seconds": 3.0,
+   "source": "StormThunderNear_03 (CC0), BeholderRoar, synthetic arc"
+  },
+  "SFX_IceStep_00": {
+   "loop": false,
+   "seconds": 0.16,
+   "source": "TempleSlabCrack (CC0), synthetic"
+  },
+  "SFX_IceStep_01": {
+   "loop": false,
+   "seconds": 0.16,
+   "source": "TempleSlabCrack (CC0), synthetic"
+  },
+  "SFX_IceStep_02": {
+   "loop": false,
+   "seconds": 0.16,
+   "source": "TempleSlabCrack (CC0), synthetic"
+  },
+  "SFX_IceStep_03": {
+   "loop": false,
+   "seconds": 0.16,
+   "source": "TempleSlabCrack (CC0), synthetic"
+  },
+  "SFX_IceStep_04": {
+   "loop": false,
+   "seconds": 0.16,
+   "source": "TempleSlabCrack (CC0), synthetic"
+  },
+  "SFX_IceStep_05": {
+   "loop": false,
+   "seconds": 0.16,
+   "source": "TempleSlabCrack (CC0), synthetic"
+  },
+  "SFX_IceStep_06": {
+   "loop": false,
+   "seconds": 0.16,
+   "source": "TempleSlabCrack (CC0), synthetic"
+  },
+  "SFX_IceStep_07": {
+   "loop": false,
+   "seconds": 0.16,
+   "source": "TempleSlabCrack (CC0), synthetic"
+  },
+  "SFX_IceSlide_Loop": {
+   "loop": true,
+   "seconds": 6.0,
+   "source": "synthetic"
+  },
+  "SFX_IceGroan_00": {
+   "loop": false,
+   "seconds": 2.6,
+   "source": "synthetic"
+  },
+  "SFX_IceGroan_01": {
+   "loop": false,
+   "seconds": 2.6,
+   "source": "synthetic"
+  },
+  "SFX_IceGroan_02": {
+   "loop": false,
+   "seconds": 2.6,
+   "source": "synthetic"
+  },
+  "SFX_IceGroan_03": {
+   "loop": false,
+   "seconds": 2.6,
+   "source": "synthetic"
+  }
+ }
+}

@@ -2,6 +2,26 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 24 (night) — Collided Desert: E6's blue dragon and its lightning (Claude)
+
+- **Asked:** "Going to bed so go ahead and work on the next part when you can" (the next part: E6 slice 2).
+- **Source:** on 93dada83. **Contract:** no change to Chuck's rig, scale, clips or control.
+- **Dragon:** `Tools/build_blue_dragon.py` (Blender 4.5.14, SDF sculpt, 11 min; `--quick` 1K maps; give `--review` an absolute path),
+  `Import-BlueDragon.ps1`; 41 bones, 193k triangles with LODs, 4K maps. `DesertDragon.cpp` poses it in code.
+  Behaviour in `docs/regions/COLLIDED-DESERT.md`, E6.
+- **Materials:** `M_DesertLane` (the charge in the ice), `M_DesertSail` (the wreck's canvas, no longer white).
+- **Sounds:** `Tools/build_dragon_sfx.py`, 22 wavs cut from sounds already in the project and synthesis; nothing downloaded.
+  Dragon, claws on ice, the slide's scrape, the pool groaning.
+- **Fixed on the way:** the E3 cap-bounce flake: when `ADesertSetting` ticked before Chuck the bounce read no stick (the test's stick
+  arrives in his own tick), so he went straight up; it now ticks after him. The snow no longer casts shadows (hard triangles on
+  the rise's lee).
+- **Lessons:** `ADesertSetting::Enter` hides and stops every actor but its own, so anything spawned in `Build*` needs `Owner = this`.
+  Point lights in this scene: 200-400 cd is a strike; 2600 cd is a white screen. A light that must respect cover needs shadows.
+- **Validation:** editor full desert test failures=0, seen=0, E1-E6 crossed (`e3_bounce=1` at full speed, `e6_dragon=1 dr_open=1
+  dr_ridge=1 dr_dodge=1 dash_hits=0`), stills reviewed. Package: see HANDOFF.
+- **Remaining flaws:** nobody has listened to the new sounds; not played by hand; the test's quick way waits out every breath, a
+  player will be faster; loose ice blocks round the ridges can hold him until he steps round them.
+
 ## December 23 (night) — Collided Desert: knights walk, the ship as a wreck, E6's frozen world slice 1 (Claude)
 
 - **Asked:** "the knights currently glide instead of walk unless their agro, then when their agro they have the ridgid
@@ -18,7 +38,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Lessons:** `S.Vert(S.V[i], ...)` asserts when the array grows (copy first). A crashed editor's CrashReportClientEditor holds the
   DLL (LNK1104): match its -MONITOR id to your own run before stopping it. Iso-lines of smooth noise make loops, not ice cracks:
   use cell borders. Separate cones never read as a range: one ridged heightfield does. A planted paw must be let go while sliding.
-- **Validation:** editor full desert test failures=0, seen=0, E1-E6 crossed (`e5_strides=5 e5_chase_legs=53 e6_slide=1 e6_quick=1 e6_long=1`). Package: see HANDOFF.
+- **Validation:** editor full desert test failures=0, seen=0, E1-E6 crossed (`e5_strides=5 e5_chase_legs=53 e6_slide=1 e6_quick=1 e6_long=1`). Package: 72 steps, wind and phleg on their retry; promoted as DesertE6.
 - **Remaining flaws:** nobody has listened to the knights' sounds; no sound of its own for ice or the slide; the draped sail is
   still rather white; the E3 cap-bounce flake in the package's desert step is not fixed; no dragon yet.
 

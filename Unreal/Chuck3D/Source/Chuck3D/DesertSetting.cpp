@@ -289,7 +289,7 @@ ADesertSetting* ADesertSetting::Enter(UWorld* World)
     for (TActorIterator<AActor> It(World); It; ++It)   // whatever stage stood (the cabin, its show, its portal) goes dark, still and silent
     {
         AActor* A = *It;
-        if (A == Stage || A == Chuck || A->GetAttachParentActor() == Chuck || A->IsA<AController>() || A->IsA<APlayerCameraManager>() || A->IsA<AHUD>()) continue;
+        if (A == Stage || A->GetOwner() == Stage || A == Chuck || A->GetAttachParentActor() == Chuck || A->IsA<AController>() || A->IsA<APlayerCameraManager>() || A->IsA<AHUD>()) continue;
         const FString Class = A->GetClass()->GetName();
         if (Class.Contains(TEXT("CameraActor")) || Class.Contains(TEXT("AstralSummon")) || Class.Contains(TEXT("ChuckFlames"))) continue;
         TInlineComponentArray<UActorComponent*> Parts(A);
@@ -737,6 +737,9 @@ void ADesertSetting::Tick(float Dt)
     Super::Tick(Dt);
     if (Steps.Num()) { RunStep(); return; }
     if (!bAwake) return;
+    // (2026-12-24) always after him: which of the two ticked first differed from run to run, and a bounce taken before his tick read a
+    // test's stick as let go (straight up, and back onto the cap: the E3 butte missed in half the packaged runs)
+    if (!bAfterChuck) if (APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0)) { AddTickPrerequisiteActor(Pawn); bAfterChuck = true; }
     TickSlide(Dt);
     TickEastRain(Dt);
     TickEast3(Dt);

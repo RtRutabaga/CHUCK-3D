@@ -820,6 +820,7 @@ private:
     int32 DropHangs = 0;
     bool TryDropHang();
     // Movement SFX (SourceAssets/Audio/SFX, Tools/gen_chuck_sfx.py), 2D under the soundtrack.
+    UPROPERTY() TArray<USoundBase*> StepIce;       // (2026-12-24)
     UPROPERTY() TArray<USoundBase*> StepWalkWood;
     UPROPERTY() TArray<USoundBase*> StepWalkStone;
     UPROPERTY() TArray<USoundBase*> StreamSplashSounds;

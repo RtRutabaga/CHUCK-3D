@@ -1,0 +1,72 @@
+{
+ "generator": "Tools/build_blue_dragon.py",
+ "blender": "4.5.14 LTS",
+ "quick": false,
+ "mouth": [
+  434.85510182717326,
+  0.0,
+  443.7968318044557
+ ],
+ "hinge": [
+  290.21959244395555,
+  0.0,
+  483.8763954929136
+ ],
+ "eyes": [
+  [
+   353.0038695522658,
+   31.490000000000002,
+   503.51132732337607
+  ],
+  [
+   353.0038695522658,
+   -31.490000000000002,
+   503.51132732337607
+  ]
+ ],
+ "bones": [
+  "root",
+  "hips",
+  "chest",
+  "neck_0",
+  "neck_1",
+  "neck_2",
+  "neck_3",
+  "neck_4",
+  "head",
+  "jaw",
+  "frill_L",
+  "eye_L",
+  "frill_R",
+  "eye_R",
+  "wing_arm_L",
+  "wing_fore_L",
+  "wing_f0_L",
+  "wing_g0_L",
+  "wing_f1_L",
+  "wing_g1_L",
+  "wing_f2_L",
+  "wing_g2_L",
+  "wing_f3_L",
+  "wing_g3_L",
+  "wing_arm_R",
+  "wing_fore_R",
+  "wing_f0_R",
+  "wing_g0_R",
+  "wing_f1_R",
+  "wing_g1_R",
+  "wing_f2_R",
+  "wing_g2_R",
+  "wing_f3_R",
+  "wing_g3_R",
+  "tail_0",
+  "tail_1",
+  "tail_2",
+  "tail_3",
+  "tail_4",
+  "tail_5",
+  "tail_6"
+ ],
+ "texture": 4096,
+ "grain": "ambientCG Leather037 (CC0), as the beholder"
+}

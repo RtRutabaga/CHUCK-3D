@@ -406,7 +406,7 @@ void ADesertSetting::BuildWreck()
     }
 
     Emit(TEXT("E5Hull"), Hull, TEXT("M_DesertWreck"), true, true); Emit(TEXT("E5Timbers"), Guts, TEXT("M_DesertWreck"), false, true); Emit(TEXT("E5Mast"), Walk, TEXT("M_DesertWreck"), false, true); Emit(TEXT("E5Stern"), Far, TEXT("M_DesertWreck"), false, true);
-    Emit(TEXT("E5Sails"), Sail, TEXT("/Game/Art/Ship/M_ShipSail.M_ShipSail"), false, true); Emit(TEXT("E5Guns"), Iron, TEXT("M_DesertPaint"), false, true);
+    Emit(TEXT("E5Sails"), Sail, TEXT("M_DesertSail"), false, true); Emit(TEXT("E5Guns"), Iron, TEXT("M_DesertPaint"), false, true);
     FMapSurf Rp; Rp.V = Ropes.V; Rp.N = Ropes.N; Rp.T = Ropes.T; Rp.UV = Ropes.UV; Rp.Tan = Ropes.Tan; Rp.C.Init(FColor::White, Ropes.V.Num()); Emit(TEXT("E5Rigging"), Rp, TEXT("/Game/Art/Materials/M_Rope.M_Rope"), false, true);
     if (UProceduralMeshComponent* H = Emit(TEXT("E5Decks"), Ghost, TEXT("M_DesertWreck"), true, false)) H->SetVisibility(false);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_WRECK hull=%d timbers=%d stern=%d ropes=%d sail_edge=%s hole=%s"), Hull.T.Num() / 3, Guts.T.Num() / 3, Far.T.Num() / 3, Ropes.T.Num() / 3, *Edge.ToString(), *F.P(1050.f, -ShipOuterHalf(1050.f, LowerZ), LowerZ).ToString());

@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E6's first slice (12-23). E6's blue dragon is next.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E6 with its blue dragon (12-24). E7 is next.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
@@ -195,8 +195,12 @@ starfield beneath.
   over it only, a glacier (`M_DesertFrost`) with a frozen fall he climbs at Y 1950, an ice channel that slides him down its back
   (`TickEast6`; `AChuckCharacter::SetOnIce`: a held crouch, paws not planted), a frozen pool with five ridges of upheaved ice to
   shelter behind, a mountain range north and east. The long safe way winds south on the sand round two walls of rock. Bot
-  times: quick 68 s, long 97 s. Checkpoints DesertE6 and DesertE6Ice. **Slice 2:** the blue dragon on the rise at the pool's head
-  (129500, 3900), its lightning along the pool. The east is shut at X 133200 until E7.
+  times: quick 68 s, long 97 s. Checkpoints DesertE6 and DesertE6Ice. **Slice 2 built 12-24, the
+  blue dragon** (`DesertDragon.cpp`, `Tools/build_blue_dragon.py`): on the rise at the pool's head (129500, 3900), about 5 m to the brow, never leaves it,
+  cannot be hurt (the 2D's "weather with a temper"). Sees him on the pool only; roars once, draws up for 1.5 s while its lane lights in
+  the ice, then strikes down exactly that lane (.75 s, one sanity and a shove), then 2.3 s spent. The five ridges stop it, so ridge to
+  ridge is the quick way (78 s against 97 s round the south). The 2D's wind-up is 1.15 s; longer here because the ice is slippery.
+  The east is shut at X 133200 until E7.
 - **E6 — a frozen world** [snow and ice, a blue dragon breathing lightning
   along a frozen pool; a long safe way round the south]
   - **Blue dragon (new):** built like the beholder (SDF-sculpted). It
