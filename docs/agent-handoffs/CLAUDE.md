@@ -16,6 +16,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   arrives in his own tick), so he went straight up; it now ticks after him. The snow no longer casts shadows (hard triangles on
   the rise's lee).
 - **Lessons:** `ADesertSetting::Enter` hides and stops every actor but its own, so anything spawned in `Build*` needs `Owner = this`.
+  A creature loaded by path needs its folder under `DirectoriesToAlwaysCook` (`DefaultGame.ini`), or the package has none.
   Point lights in this scene: 200-400 cd is a strike; 2600 cd is a white screen. A light that must respect cover needs shadows.
 - **Validation:** editor full desert test failures=0, seen=0, E1-E6 crossed (`e3_bounce=1` at full speed, `e6_dragon=1 dr_open=1
   dr_ridge=1 dr_dodge=1 dash_hits=0`), stills reviewed. Package: see HANDOFF.
