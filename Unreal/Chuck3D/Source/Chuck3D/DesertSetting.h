@@ -174,7 +174,6 @@ private:
     UPROPERTY() TArray<TObjectPtr<class USoundBase>> IceGroans;
     float IceVol = 0.f, NextGroan = 3.f; int32 Groans = 0;
     TArray<FVector> Flakes; int32 FlakesShown = 0, E6Ridges = 0, E6Seracs = 0, E6Climbs = 0;
-    bool bAfterChuck = false;
     bool bIceSaved = false, bIceSliding = false; float IceFriction = 8.f, IceSeconds = 0.f, IceTop = 0.f;
     int32 E5Trees = 0, E5Plants = 0, E5Tufts = 0, E5Ivy = 0;
     void WakeEast5();

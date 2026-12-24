@@ -2388,6 +2388,8 @@ float AChuckCharacter::AwningBounce(float FallSpeed)
 {
     auto* Movement = GetCharacterMovement();
     if (!(Gait == EGait::Air || Gait == EGait::SideJump) || !Movement->IsFalling() || IsAstral() || IsHelpless() || bCutscene || bSceneHold) return 0.f;
+    // (2026-12-24) called before his own tick in some runs: a test's held stick then read as let go (the E3 butte missed)
+    if (!TestHold.IsNearlyZero()) SetTestStickWorld(TestHold);
     const float Now = GetWorld()->GetTimeSeconds();
     const bool bHeld = bJumpDown || bTestJumpHeld || Now - AirJumpPressedAt < .3f;
     const float Up = FMath::Min(FMath::Max(FallSpeed * AwningGain, AwningMinUp) + (bHeld ? AwningJumpBoost : 0.f), AwningCap);

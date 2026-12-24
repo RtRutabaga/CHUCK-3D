@@ -740,6 +740,8 @@ $desertProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-windowed','-R
 if (!(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* e4_hops=4 e4_wall=1 e4_shimmy=1 e4_devils=4 e4_cross=1 e4_lava=1 e4_ok=1' -Quiet)) {
     throw "Desert Phlegethos crossing or lava recovery failed. Inspect $desertLog"
 }
+# (2026-12-24) a tick dependency loop warns every frame (a 22 MB log, the tests still passing)
+if (Select-String -LiteralPath $desertLog -Pattern 'because it would form a cycle' -Quiet) { throw "Desert tick dependency loop. Inspect $desertLog" }
 # (2026-12-22) E5: the courtyard built, the knights walk their rounds, one comes for him, a scratch skids off; in at the gate, up the
 # banner, the walls and a tower, along the ship's yard over the tear, the deck, down the sail; a fall off the yard back on the battlements.
 if (!(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* veil_regions=6 .* e5_knights=5 .* e5_climbs=2 e5_patrol=[45] e5_strides=[45] e5_notice=1 e5_chase_legs=\d+ e5_scratch_immune=1 e5_banner=1 e5_walls=1 e5_spar=1 e5_sail=1 e5_down=1 e5_cross=1 e5_spar_fall=1 e5_ok=1 .*e6_built=1 .*e6_snowfall=1 e6_climb=1 e6_slide=1 .*e6_dragon=1 .*e6_quick=1 .*e6_long=1 .*longer=1 e6_ok=1' -Quiet)) {

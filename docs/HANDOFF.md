@@ -4,6 +4,12 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 24, Claude, DesertDragon promoted (9d9a2e4d).** The knights walk like people and have recorded sounds; the ship is a
+  broken wreck; E6, the frozen world, with its ice slide, seracs, snowfall, and the blue dragon whose lightning runs one marked lane
+  down the frozen pool (ridges of ice shelter him). Package: all 72 steps passed, `cityCarnage` and `smoke` on a retry.
+  Known fault in it: a warning written to the log every frame in the desert (about 1 MB a minute; play is not affected). Fixed in source
+  after it (the desert no longer waits for Chuck's tick; `Verify-Package.ps1` now fails on such a loop); see
+  `docs/agent-handoffs/CLAUDE.md` for the fix's package. Not played by hand, sounds not listened to. Next in the desert: E7.
 - **December 23 (evening), launcher = DesertCastle:** the knights' area is a woodland castle fused into the desert (wood, mossy stone, slate
   roofs, banners with a sword dyed into the cloth, knights on the city people's walk); the oil slick marks every other world's edge
   in the desert (E1-E5); wind moves Chuck's jacket, fur and ears there; footfalls differ by surface. See

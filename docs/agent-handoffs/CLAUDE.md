@@ -13,11 +13,15 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Sounds:** `Tools/build_dragon_sfx.py`, 22 wavs cut from sounds already in the project and synthesis; nothing downloaded.
   Dragon, claws on ice, the slide's scrape, the pool groaning.
 - **Fixed on the way:** the E3 cap-bounce flake: when `ADesertSetting` ticked before Chuck the bounce read no stick (the test's stick
-  arrives in his own tick), so he went straight up; it now ticks after him. The snow no longer casts shadows (hard triangles on
+  arrives in his own tick), so he went straight up. (First fixed by making the desert tick after him, which was wrong: see Lessons. Now
+  `AwningBounce` takes the test's held stick itself.) The snow no longer casts shadows (hard triangles on
   the rise's lee).
 - **Lessons:** `ADesertSetting::Enter` hides and stops every actor but its own, so anything spawned in `Build*` needs `Owner = this`.
+  Ground that Chuck can stand on must never `AddTickPrerequisiteActor(Chuck)`: his movement already waits for a movable base's owner, and
+  the engine logs the loop every frame (62,000 warnings, 22 MB in the DesertDragon package's desert run).
   A creature loaded by path needs its folder under `DirectoriesToAlwaysCook` (`DefaultGame.ini`), or the package has none.
   Point lights in this scene: 200-400 cd is a strike; 2600 cd is a white screen. A light that must respect cover needs shadows.
+- **After the tick fix:** editor full desert test again failures=0, seen=0, `e3_bounce=1` at full speed, 0 loop warnings, log 0.4 MB.
 - **Validation:** editor full desert test failures=0, seen=0, E1-E6 crossed (`e3_bounce=1` at full speed, `e6_dragon=1 dr_open=1
   dr_ridge=1 dr_dodge=1 dash_hits=0`), stills reviewed. Package: see HANDOFF.
 - **Remaining flaws:** nobody has listened to the new sounds; not played by hand; the test's quick way waits out every breath, a

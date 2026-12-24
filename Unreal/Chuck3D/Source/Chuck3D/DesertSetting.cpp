@@ -737,9 +737,8 @@ void ADesertSetting::Tick(float Dt)
     Super::Tick(Dt);
     if (Steps.Num()) { RunStep(); return; }
     if (!bAwake) return;
-    // (2026-12-24) always after him: which of the two ticked first differed from run to run, and a bounce taken before his tick read a
-    // test's stick as let go (straight up, and back onto the cap: the E3 butte missed in half the packaged runs)
-    if (!bAfterChuck) if (APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0)) { AddTickPrerequisiteActor(Pawn); bAfterChuck = true; }
+    // (never make this wait for Chuck's tick: his movement already waits for the ground he stands on, this actor, and the loop is
+    //  logged every frame. AwningBounce takes a test's held stick itself, whichever of the two ticks first)
     TickSlide(Dt);
     TickEastRain(Dt);
     TickEast3(Dt);
