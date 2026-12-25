@@ -754,12 +754,25 @@ if($desertProcess.ExitCode -or
 }
 # (2026-12-25) the last fight's floor: his foot starts its clock; the west goes to the Sea, the east to the rift (never what is under him,
 # nor the heroes' shelf), then the worlds change over; the orcs come, one costs him a point; a death does not turn the clock back.
+# Then the blast takes him: the flight with all nine worlds, each gone by its end, and the docks loaded afresh, as clean as the first time.
 Step 'desertTrio' {
 $trioLog=Join-Path $evidence ('verify-desert-trio-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $trioProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-ChuckDesertTrio','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$trioLog+'"'))
 if($trioProcess.ExitCode -or
-   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* missing=0 .* trio_built=1 trio_start=1 trio_touch=1 trio_front=1 trio_death=1 trio_rift=1 siege_burnt_him=1 siege_dodge=1 trio_shelf=1 trio_taken=1 trio_churn=1 trio_fight=1 trio_hold=1 .* siege_ok=1 .* trio_again=1 trio_ok=1' -Quiet)) {
-    throw "The desert's last fight failed. Inspect $trioLog"
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* missing=0 .* trio_built=1 trio_start=1 trio_touch=1 trio_front=1 trio_death=1 trio_rift=1 siege_burnt_him=1 siege_dodge=1 trio_shelf=1 trio_taken=1 trio_churn=1 trio_fight=1 trio_hold=1 .* siege_ok=1 .* trio_again=1 trio_blast=1 trio_ok=1' -Quiet) -or
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_MUSIC_REGION desert_trio=1 score=1' -Quiet) -or
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_BLAST_FLIGHT pieces=162 worlds=9 ' -Quiet) -or
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_BLAST_END .* skipped=0 pieces=162 left=0 .* song=1' -Quiet) -or
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DOCKS_RETURN_START skipped=0 .* song=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DOCKS_RETURN_TEST failures=0 ' -Quiet)) {
+    throw "The desert's last fight, the blast or the return to the docks failed. Inspect $trioLog"
+}
+$blastLog=Join-Path $evidence ('verify-desert-blast-skip-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$blastProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-ChuckDesertBlast','-ChuckBlastSkip','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$blastLog+'"'))
+if($blastProcess.ExitCode -or
+   !(Select-String -LiteralPath $blastLog -Pattern 'CHUCK_DESERT_BLAST_END .* skipped=1 ' -Quiet) -or
+   !(Select-String -LiteralPath $blastLog -Pattern 'CHUCK_DOCKS_RETURN_TEST failures=0 ' -Quiet)) {
+    throw "Skipping the desert's blast failed. Inspect $blastLog"
 }
 }
 # (2026-12-12) The sewer's storm drain: the run from the reach to the manhole's landing (three chained wall runs over the

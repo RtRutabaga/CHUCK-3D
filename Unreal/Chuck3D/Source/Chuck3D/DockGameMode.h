@@ -35,6 +35,7 @@ public:
     /** No score for Seconds (the Fireball's silence, 2026-10-26); then the place's own comes back in. */
     void HoldMusic(float Seconds);
     /** (2026-12-17) The desert's arrival track from its start (DesertArrival.cpp); the region music lets it play out. */
+    void PlayDocks();
     void PlayDesertArrival();
     /** (2026-12-18, the user: "fades into desert soundtrack the moment you get there") out of the portal into the desert's sky: the
      *  arrival's track fades out and the desert's fades in. */

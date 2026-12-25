@@ -65,6 +65,8 @@ struct FChuckSwingGrip
 
 void AddChuckSwingGrip(const FChuckSwingGrip& Grip);
 const TArray<FChuckSwingGrip>& GetChuckSwingGrips();
+/** (2026-12-25) A level about to load: none of either, and no wind column (ChuckGameInstance.cpp). */
+void ResetChuckTraversal();
 
 /**
  * A column of wind he is carried up and down in (Zephyros' tower's vortex, 2026-12-06; the user's specification): caught

@@ -925,9 +925,9 @@ void AShipStorm::BuildRupture(float Open)
             }
         RuptureMesh->CreateMeshSection(1, V, T, Nn, UV, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
     }
-    static UMaterialInterface* Depth = nullptr; static UMaterialInterface* Oil = nullptr;
-    if (!Depth) Depth = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth"));
-    if (!Oil) Oil = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralOilMist.M_AstralOilMist"));
+    UMaterialInterface* Depth = nullptr; UMaterialInterface* Oil = nullptr;   // (2026-12-25: not kept: a level can be loaded twice)
+    Depth = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth"));
+    Oil = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_AstralOilMist.M_AstralOilMist"));
     RuptureMesh->SetMaterial(0, Depth); RuptureMesh->SetMaterial(1, Oil);
 }
 
@@ -1033,9 +1033,9 @@ void AShipStorm::TickDeckWaves(float Dt, const FVector& Eye)
     if (V.Num())
     {
         WashMesh->CreateMeshSection(0, V, T, Nn, UV, Col, TArray<FProcMeshTangent>(), false);
-        static UMaterialInterface* Wash = nullptr;
-        if (!Wash) Wash = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Ship/M_ShipDeckWash.M_ShipDeckWash"));
-        WashMesh->SetMaterial(0, Wash);
+        static TWeakObjectPtr<UMaterialInterface> Wash;
+        if (!Wash.IsValid()) Wash = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Ship/M_ShipDeckWash.M_ShipDeckWash"));
+        WashMesh->SetMaterial(0, Wash.Get());
     }
     else WashMesh->ClearAllMeshSections();
 }

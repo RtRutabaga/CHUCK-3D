@@ -316,8 +316,8 @@ USceneComponent* AFeyChwingas::Scene(USceneComponent* Parent, const FName& Name)
 
 UProceduralMeshComponent* AFeyChwingas::Mesh(USceneComponent* Parent, int32 Which, const FName& Name)
 {
-    static UMaterialInterface* Plant = nullptr; static UMaterialInterface* Root = nullptr;
-    if (!Plant) Plant = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyPlant.M_FeyPlant"));
+    UMaterialInterface* Plant = nullptr; UMaterialInterface* Root = nullptr;   // (2026-12-25: not kept: a level can be loaded twice)
+    Plant = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyPlant.M_FeyPlant"));
     if (!Root) Root = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Feywild/M_FeyRoot.M_FeyRoot"));
     const FMapSurf& S = Parts()[Which];
     auto* Pm = NewObject<UProceduralMeshComponent>(this, Name); Pm->SetupAttachment(Parent); Pm->bUseAsyncCooking = false;

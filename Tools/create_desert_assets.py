@@ -21,7 +21,8 @@ Chult's cliff_side set (/Game/Art/ChultGorge) for its larger fractures. The sand
   M_DesertCourt  (2026-12-22, E5; 12-23 a woodland castle's) mossy walls, dressed blocks, cobbles, slates, planks (vertex alpha).
   M_DesertWood   (2026-12-23, E5) the castle's woodland floor, the sand blown in at its edge (vertex alpha).
   M_DesertAstral (2026-12-25, E8) the Astral Sea far under the archipelago, out to the horizon: slow clouds of violet and blue, stars.
-  M_DesertRift   (2026-12-25, E8) the trio's light: one card, a seam of light in a torn edge of the Astral. UV 0..1.
+  M_DesertAstralSky (2026-12-25) that Sea all round, by direction: the flight home between worlds (DesertBlast.cpp).
+M_DesertRift   (2026-12-25, E8) the trio's light: one card, a seam of light in a torn edge of the Astral. UV 0..1.
   M_DesertSky    unlit dome: a clear late-afternoon sky, deep blue overhead to a pale dusty horizon, warm round the low sun.
                  SunDir (toward the sun) set by ADesertSetting.
 """
@@ -860,6 +861,27 @@ def astral(m):
     out(custom(m, ASTRAL, {'P': wp(m), 'Cam': camrel(m), 'T': node(m, unreal.MaterialExpressionTime), 'Bright': scalar(m, 'Bright', 1.6)}), P.MP_EMISSIVE_COLOR)
 
 
+# (2026-12-25, the flight home) the same Astral all round him, by direction: three planes blended, the stars on the sky's six faces
+ASTRAL_SKY = NOISE + r"""
+struct S{float2 h(float2 p){p=frac(p*float2(.1031,.1030));p+=dot(p,p.yx+33.33);return frac((p.xx+p.yx)*p.xy);}
+ float star(float2 p,float r,float T){float2 c=floor(p),f=p-c;float2 o=h(c)*.7+.15,k=h(c+57.);float d=length(f-o);return step(.55,k.x)*smoothstep(r*(.4+k.y),0.,d)*(.65+.35*sin(T*(.6+k.y*1.7)+k.x*40.));}};
+S s;float3 d=-normalize(D),a=abs(d),w3=pow(a,2.5);w3/=w3.x+w3.y+w3.z;float3 c=0;
+for(int i=0;i<3;i++){float k=i==0?w3.x:i==1?w3.y:w3.z;if(k<.004)continue;
+ float2 q=(i==0?d.yz:i==1?d.xz+9.:d.xy+23.)*1.5;float2 w=float2(F.B(q*.7+T*.006),F.B(q*.7+17.-T*.005))-.5;
+ float n=F.B(q+w*2.2+T*.004),b=F.B(q*2.3-w*2.8+31.),v=F.B(q*.45+7.+w);
+ float cloud=smoothstep(.42,.78,n*.7+b*.35),vein=pow(saturate(1.-abs(F.B(q*1.6+w*3.+3.)*2.-1.)),7.);
+ float3 e=lerp(float3(.006,.008,.03),float3(.085,.032,.19),cloud);e=lerp(e,float3(.02,.09,.21),smoothstep(.45,.75,v)*cloud);e+=float3(.16,.1,.34)*vein*(.25+cloud)*.6;c+=e*k;}
+float2 f=a.x>a.y&&a.x>a.z?d.yz/a.x+float2(sign(d.x)*5.,0):a.y>a.z?d.xz/a.y+float2(sign(d.y)*5.,20.):d.xy/a.z+float2(sign(d.z)*5.,40.);
+float st=s.star(f*70.,.075,T)*.5+s.star(f*31.+3.7,.05,T)*1.1+s.star(f*11.+9.1,.03,T)*2.2;
+return (c+st*float3(.75,.85,1.))*Bright;
+"""
+
+
+def astral_sky(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True)
+    out(custom(m, ASTRAL_SKY, {'D': node(m, unreal.MaterialExpressionVertexNormalWS), 'T': node(m, unreal.MaterialExpressionTime), 'Bright': scalar(m, 'Bright', 1.15)}), P.MP_EMISSIVE_COLOR)
+
+
 RIFT = NOISE + r"""
 float y=1.-UV.y,x=(UV.x-.5)*2.;float mid=.16*(F.N(float2(y*3.,2.))-.5)+.05*(F.N(float2(y*11.,5.))-.5);
 float env=pow(saturate(sin(3.14159*saturate(y))),.75);float hw=.17*(1.+.55*Sw)*env*(.7+.6*F.N(float2(y*6.,x>mid?3.:8.)))+.0005;
@@ -938,6 +960,7 @@ material('M_DesertLane', lane)
 material('M_DesertSail', sail)
 material('M_DesertAstral', astral)
 material('M_DesertRift', rift)
+material('M_DesertAstralSky', astral_sky)
 material('M_DesertBanner', banner)
 material('M_DesertScorch', scorch)
 material('M_DragonPuff', dragon_puff)

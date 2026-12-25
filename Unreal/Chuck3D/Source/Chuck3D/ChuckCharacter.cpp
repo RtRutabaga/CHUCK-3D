@@ -38,6 +38,7 @@
 #include "FeyAscension.h"
 #include "CityThrow.h"
 #include "DesertArrival.h"
+#include "DesertBlast.h"
 #include "DesertLayout.h"
 #include "CitySetting.h"
 #include "Camera/PlayerCameraManager.h"
@@ -4361,6 +4362,58 @@ void AChuckCharacter::EndDesertArrival()
     DesertArrivalScene.Reset();
     UE_LOG(LogTemp,Display,TEXT("CHUCK_DESERT_ARRIVAL_END at=%s"),*GetActorLocation().ToCompactString());
 }
+void AChuckCharacter::TakeForScene()
+{
+    if(RideMount.IsValid() || TrikeMount.IsValid() || JellyMount.IsValid()) { const FVector At=GetActorLocation(); ResetAtLocation(At); }
+    bSceneHold=false; bCutscene=true; bSprinting=false;
+    auto* Movement=GetCharacterMovement();
+    Movement->StopMovementImmediately();
+    Movement->DisableMovement();
+    if(bIsCrouched) { GetCapsuleComponent()->SetCapsuleSize(15.f,32.5f); bIsCrouched=false; }
+    Movement->bWantsToCrouch=false;
+    SetActorEnableCollision(false);
+    bAscensionInput=false;
+    if(auto* PC=Cast<APlayerController>(Controller)) { bAscensionInput=InputEnabled(); DisableInput(PC); }
+    TestHold=FVector::ZeroVector; TalkingTo.Reset(); TalkLine=0;
+    LayerTime=FadingLayerTime=-1; SlashHitAt=-1; bSlashQueued=bSlashHeld=false; RunWeight=SprintWeight=0;
+    bSlideCamera=false; BodyPitch=0; WallSideTilt=0; bBodyQuatLive=bLegHeld=bMouthHeld=false; LadderIndex=-1; CrawlPhase=0;
+    Gait=EGait::Idle; AstralPhase=EAstral::None; NextExhaleAt=1e9f;
+    if(bAstralHidden) SetAstralHidden(false);
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
+    GetMesh()->SetVisibility(true,true);
+}
+void AChuckCharacter::BeginDesertBlast(ADesertTrio* Trio)
+{
+    if(bCutscene || BlastScene.IsValid()) return;
+    TakeForScene();
+    BlastScene=ADesertBlast::StartBlast(this,Trio);
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_DESERT_BLAST_BEGIN scene=%d"),BlastScene.IsValid());
+}
+void AChuckCharacter::BeginDocksReturn()
+{
+    if(bCutscene || BlastScene.IsValid()) return;
+    TakeForScene(); SetClip(EClip::Idle,0,0.f);
+    BlastScene=ADesertBlast::StartReturn(this);
+}
+void AChuckCharacter::EndDocksReturn(const FVector& At,float Yaw)
+{
+    // on the docks, playable, with what he had; none of the first morning's tips over again
+    const int32 KeptSanity=Sanity;
+    bCutscene=false; bDemoEnded=false;
+    SetActorEnableCollision(true);
+    ResetAtLocation(At); SetActorRotation(FRotator(0,Yaw,0)); Recenter();
+    Sanity=KeptSanity;
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-32.5f),FRotator::ZeroRotator);
+    NextExhaleAt=GetWorld()->GetTimeSeconds()+8.f;
+    if(auto* PC=Cast<APlayerController>(Controller))
+    {
+        if(bAscensionInput) EnableInput(PC);
+        PC->SetControlRotation(FRotator(-10.f,Yaw,0.f));
+        PC->SetViewTargetWithBlend(this,1.4f,VTBlend_EaseInOut,2.f);
+        if(auto* Hud=Cast<ADockHUD>(PC->GetHUD())) Hud->ReviewTutorial(~0u);
+    }
+    BlastScene.Reset();
+}
 void AChuckCharacter::EndCityThrow()
 {
     // By the curbside bin, the rainy city's first spot, playable; his sanity whole again (he re-formed there).
@@ -4456,6 +4509,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && AscensionScene.IsValid()) AscensionScene->Skip();
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && CityThrowScene.IsValid()) CityThrowScene->Skip();
         else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && DesertArrivalScene.IsValid()) DesertArrivalScene->Skip();
+        else if(PC && PC->WasInputKeyJustPressed(EKeys::Escape) && BlastScene.IsValid()) BlastScene->Skip();
         UpdateCutscenePose(DeltaSeconds);
         UpdateExhale(DeltaSeconds);
         return;

@@ -593,7 +593,7 @@ void ACabinAwakening::TickDream(float Dt)
         if (!bFront) bFrontClear = true;
         if ((bRear || (bFront && bFrontClear)) && L.Z > -30.f && L.Z < 120.f) { Chuck->MoveIgnoreActorAdd(C); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_DOOR_FALL door=%s"), bFront ? TEXT("front") : TEXT("rear")); }
     }
-    static int32 Deaths = -1; if (Chuck) { if (Deaths < 0) Deaths = Chuck->GetFallDeaths(); if (Chuck->GetFallDeaths() > Deaths) { ++Falls; Deaths = Chuck->GetFallDeaths(); Chuck->MoveIgnoreActorRemove(C); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_FALL n=%d t=%.1f"), Falls, T); } }
+    static int32 Deaths = -1; if (Chuck) { if (Deaths < 0 || Deaths > Chuck->GetFallDeaths()) Deaths = Chuck->GetFallDeaths(); if (Chuck->GetFallDeaths() > Deaths) { ++Falls; Deaths = Chuck->GetFallDeaths(); Chuck->MoveIgnoreActorRemove(C); UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_AWAKEN_FALL n=%d t=%.1f"), Falls, T); } }
     if (T >= DropAt && !bBroken) { if (Course.Num()) Break(); else if (FMath::Fmod(T, 2.f) < Dt) UE_LOG(LogTemp, Warning, TEXT("CHUCK_CABIN_AWAKEN_WAITING cut=%d made=%d/%d"), bCutReady, NextMake, MakeOrder.Num()); }
     // (2026-12-16) before it: the walls one by one, then the ceiling
     if (!bBroken)

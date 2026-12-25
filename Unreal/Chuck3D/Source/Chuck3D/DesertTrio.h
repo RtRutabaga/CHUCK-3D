@@ -17,7 +17,7 @@ struct FMapSurf;
  * clock, not on triggers: after the first beat the Astral Sea takes the floor from the west, from the midpoint the rift takes it from
  * the east (never under Chuck or the shelf), and once the wizard has found it the worlds underfoot change places. A death keeps the
  * running encounter. The beats are timed to the 2D game's lines and silent until the user's voices are in (no subtitles). After the
- * last one the horde stops and the rift's light swells and holds: the blast and the flight home are the next slice.
+ * last one the horde stops, the rift's light swells, and the blast takes him (DesertBlast.h): the plates part, and fly past him.
  */
 UCLASS()
 class CHUCK3D_API ADesertTrio : public AActor
@@ -64,6 +64,16 @@ public:
     int32 GetUnderHim() const { return UnderHim; }       // plates the rift took while he stood on them: must stay 0
     bool IsShelfWhole() const;
     float GetSwell() const { return Swell; }
+    /** The blast (DesertBlast.h): the plates part from around a point, then are thrown out; the heroes' shelf stands. */
+    void BreakApart(const FVector& Local);
+    void Blow();
+    /** Dev: its clock runs from here once he stands on it. */
+    void StartAt(float Seconds) { StartFrom = Seconds; }
+    bool IsApart() const { return bApart; }
+    FVector GetRiftAt() const;
+    /** Its plates and crags, given up to the flight between worlds: rebuilt so that every world has as many. */
+    struct FFlightPiece { USceneComponent* C = nullptr; int32 World = 0; float R = 0.f; bool bLarge = false; };
+    void TakeForFlight(TArray<FFlightPiece>& Out);
     /** Tests: the clock moved on (what falls due in between falls as it is passed). */
     void SkipTo(float Seconds) { if (Clock >= 0.f) Clock = FMath::Max(Clock, Seconds); }
 protected:
@@ -95,7 +105,8 @@ private:
     UPROPERTY() TObjectPtr<class USoundAttenuation> Far;
     UPROPERTY() TMap<FString, TObjectPtr<UObject>> Assets;
     TWeakObjectPtr<ATempleSanctumBattle> Battle;
-    TArray<FVector> AdriftHome;
+    TArray<FVector> AdriftHome; TArray<int32> AdriftWorld; TArray<float> AdriftR;
+    FVector ApartFrom = FVector::ZeroVector; float ApartTime = 0.f, BlownAt = -1.f, StartFrom = 0.f; bool bApart = false, bTakenAway = false;
     FRandomStream Random;
     float Clock = -1.f, NextChurn = 0.f, FlashLeft = 0.f, Swell = 0.f, Age = 0.f, SoundAt = 0.f, NextRumble = 0.f;
     int32 Beat = 0, Crags = 0, Missing = 0, EatenWest = 0, EatenEast = 0, Churns = 0, UnderHim = 0;
@@ -116,5 +127,6 @@ private:
     void Churn(int32 Under);
     void Shake(int32 I, bool bEast, float After);
     void TickPlates(float Dt, int32 Under);
+    void TickApart(float Dt);
     void PlayAt(USoundBase* S, const FVector& Local, float Volume, float Pitch);
 };

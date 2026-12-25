@@ -1,4 +1,6 @@
 #include "DockGameMode.h"
+#include "DesertBlast.h"
+#include "DesertTrio.h"
 #include "DesertSetting.h"
 #include "PhlegethosSetting.h"
 #include "FeywildSetting.h"
@@ -116,6 +118,7 @@ namespace
     constexpr float ShipStormMusicLevel = .75f, ShipIntenseMusicLevel = 1.f;
 }
 
+void NoteFirstDocks();
 void ADockGameMode::StartPlay()
 {
     UWorld* World = GetWorld();
@@ -234,11 +237,13 @@ void ADockGameMode::StartPlay()
     auto* CabinComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_Cabin.SW_Cabin"));
     if(CabinComponent) CabinComponent->OnAudioPlaybackPercentNative.AddWeakLambda(this,[](const UAudioComponent*,const USoundWave* Wave,const float Percent){ADockGameMode::CabinMusicAt=Wave?Percent*Wave->Duration:-1.f;ADockGameMode::CabinMusicStamp=FPlatformTime::Seconds();});
     // (2026-12-17) The desert: the user's arrival track, once, from the portal (DesertArrival.cpp) until it ends, then their desert
-    // track, looping (80; 81 while the arrival's plays). Their trio encounter's track (SW_DesertTrio) waits for the arena.
+    // track, looping (80; 81 while the arrival's plays). And their trio encounter's track, looping, while it runs (82, 2026-12-25).
     auto* DesertArrivalComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_DesertArrival.SW_DesertArrival"));
     auto* DesertComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_Desert.SW_Desert"));
+    auto* DesertTrioComponent=FeyTrack(TEXT("/Game/Art/Audio/SW_DesertTrio.SW_DesertTrio"));
+    for(UAudioComponent* Track : {DesertArrivalComponent,DesertComponent,DesertTrioComponent}) if(Track) { Track->bOverridePriority=true; Track->Priority=100.f; }   // (as Phlegethos's fight: never dropped for a voice)
     DesertArrivalTrack=DesertArrivalComponent; DesertTrack=DesertComponent;
-    MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent,CityNightComponent,CitySewerComponent,CityDayComponent,FeyTowerComponent,CabinComponent,DesertArrivalComponent,DesertComponent};
+    MusicTracks={MusicComponent,SewerScoreComponent,NightComponent,ChultComponent,BridgeComponent,TempleComponent,InteriorComponent,RunComponent,BossComponent,ShipComponent,ConcertinaComponent,StormComponent,IntenseComponent,PhlegComponent,Phleg2Component,Phleg3Component,FeyComponent,FeyDarkComponent,FeyOpenComponent,FeyMazeComponent,FeyAltComponent,FeyDenseComponent,FeyDenseMainComponent,CityNightComponent,CitySewerComponent,CityDayComponent,FeyTowerComponent,CabinComponent,DesertArrivalComponent,DesertComponent,DesertTrioComponent};
     if(MusicComponent)
     {
         // Smoke runs start just before the end to exercise looping without a long wait.
@@ -260,7 +265,7 @@ void ADockGameMode::StartPlay()
     struct FMusicRegion { bool Underground=false; int32 Mode=0; double TempleLeft=-1e9; bool OnDeck=false, DeckPending=false; double PendingSince=0, StormStart=0; };
     auto Region=MakeShared<FMusicRegion>();
     FTimerHandle RegionTimer;
-    World->GetTimerManager().SetTimer(RegionTimer,[World,Region,Docks=TWeakObjectPtr<UAudioComponent>(MusicComponent),Sewer=TWeakObjectPtr<UAudioComponent>(SewerScoreComponent),Night=TWeakObjectPtr<UAudioComponent>(NightComponent),Chult=TWeakObjectPtr<UAudioComponent>(ChultComponent),Bridge=TWeakObjectPtr<UAudioComponent>(BridgeComponent),Temple=TWeakObjectPtr<UAudioComponent>(TempleComponent),Interior=TWeakObjectPtr<UAudioComponent>(InteriorComponent),Run=TWeakObjectPtr<UAudioComponent>(RunComponent),Boss=TWeakObjectPtr<UAudioComponent>(BossComponent),Ship=TWeakObjectPtr<UAudioComponent>(ShipComponent),Concertina=TWeakObjectPtr<UAudioComponent>(ConcertinaComponent),StormMusic=TWeakObjectPtr<UAudioComponent>(StormComponent),IntenseMusic=TWeakObjectPtr<UAudioComponent>(IntenseComponent),Phleg=TWeakObjectPtr<UAudioComponent>(PhlegComponent),Phleg2=TWeakObjectPtr<UAudioComponent>(Phleg2Component),Phleg3=TWeakObjectPtr<UAudioComponent>(Phleg3Component),FeyMusic=TWeakObjectPtr<UAudioComponent>(FeyComponent),FeyDark=TWeakObjectPtr<UAudioComponent>(FeyDarkComponent),FeyOpen=TWeakObjectPtr<UAudioComponent>(FeyOpenComponent),FeyMaze=TWeakObjectPtr<UAudioComponent>(FeyMazeComponent),FeyAlt=TWeakObjectPtr<UAudioComponent>(FeyAltComponent),FeyDense=TWeakObjectPtr<UAudioComponent>(FeyDenseComponent),FeyDenseMain=TWeakObjectPtr<UAudioComponent>(FeyDenseMainComponent),CityNight=TWeakObjectPtr<UAudioComponent>(CityNightComponent),CitySewer=TWeakObjectPtr<UAudioComponent>(CitySewerComponent),CityDay=TWeakObjectPtr<UAudioComponent>(CityDayComponent),FeyTower=TWeakObjectPtr<UAudioComponent>(FeyTowerComponent),CabinMusic=TWeakObjectPtr<UAudioComponent>(CabinComponent),DesertArrival=TWeakObjectPtr<UAudioComponent>(DesertArrivalComponent),DesertMusic=TWeakObjectPtr<UAudioComponent>(DesertComponent),FeyMainState,FeyDenseState,PhlegScore,Phleg2Score,Phleg3Score,IntenseScore,ConcertinaScore,SewerScore,NightScore,ChultScore,BridgeScore,TempleScore,InteriorScore,RunScore,BossScore,ShipScore,TestMusic,Self=TWeakObjectPtr<ADockGameMode>(this)](){
+    World->GetTimerManager().SetTimer(RegionTimer,[World,Region,Docks=TWeakObjectPtr<UAudioComponent>(MusicComponent),Sewer=TWeakObjectPtr<UAudioComponent>(SewerScoreComponent),Night=TWeakObjectPtr<UAudioComponent>(NightComponent),Chult=TWeakObjectPtr<UAudioComponent>(ChultComponent),Bridge=TWeakObjectPtr<UAudioComponent>(BridgeComponent),Temple=TWeakObjectPtr<UAudioComponent>(TempleComponent),Interior=TWeakObjectPtr<UAudioComponent>(InteriorComponent),Run=TWeakObjectPtr<UAudioComponent>(RunComponent),Boss=TWeakObjectPtr<UAudioComponent>(BossComponent),Ship=TWeakObjectPtr<UAudioComponent>(ShipComponent),Concertina=TWeakObjectPtr<UAudioComponent>(ConcertinaComponent),StormMusic=TWeakObjectPtr<UAudioComponent>(StormComponent),IntenseMusic=TWeakObjectPtr<UAudioComponent>(IntenseComponent),Phleg=TWeakObjectPtr<UAudioComponent>(PhlegComponent),Phleg2=TWeakObjectPtr<UAudioComponent>(Phleg2Component),Phleg3=TWeakObjectPtr<UAudioComponent>(Phleg3Component),FeyMusic=TWeakObjectPtr<UAudioComponent>(FeyComponent),FeyDark=TWeakObjectPtr<UAudioComponent>(FeyDarkComponent),FeyOpen=TWeakObjectPtr<UAudioComponent>(FeyOpenComponent),FeyMaze=TWeakObjectPtr<UAudioComponent>(FeyMazeComponent),FeyAlt=TWeakObjectPtr<UAudioComponent>(FeyAltComponent),FeyDense=TWeakObjectPtr<UAudioComponent>(FeyDenseComponent),FeyDenseMain=TWeakObjectPtr<UAudioComponent>(FeyDenseMainComponent),CityNight=TWeakObjectPtr<UAudioComponent>(CityNightComponent),CitySewer=TWeakObjectPtr<UAudioComponent>(CitySewerComponent),CityDay=TWeakObjectPtr<UAudioComponent>(CityDayComponent),FeyTower=TWeakObjectPtr<UAudioComponent>(FeyTowerComponent),CabinMusic=TWeakObjectPtr<UAudioComponent>(CabinComponent),DesertArrival=TWeakObjectPtr<UAudioComponent>(DesertArrivalComponent),DesertMusic=TWeakObjectPtr<UAudioComponent>(DesertComponent),TrioMusic=TWeakObjectPtr<UAudioComponent>(DesertTrioComponent),FeyMainState,FeyDenseState,PhlegScore,Phleg2Score,Phleg3Score,IntenseScore,ConcertinaScore,SewerScore,NightScore,ChultScore,BridgeScore,TempleScore,InteriorScore,RunScore,BossScore,ShipScore,TestMusic,Self=TWeakObjectPtr<ADockGameMode>(this)](){
         auto* PC=World->GetFirstPlayerController();APawn* Pawn=PC?PC->GetPawn():nullptr;
         const auto* Chuck=Cast<AChuckCharacter>(Pawn);
         if(Chuck && (Chuck->IsInFallCutscene() || Chuck->HasDemoEnded() || Chuck->IsInCityThrow())) return;   // the scene's own score has taken over
@@ -334,6 +339,17 @@ void ADockGameMode::StartPlay()
             // (2026-12-18) only until he is out of the portal into the desert's sky: then the two cross (DesertArrived)
             const bool bArrived=!Self.IsValid() || Self->HasDesertArrived();
             if(!bArrived && DesertArrival.IsValid() && DesertArrival->IsPlaying()) { Region->Mode=81; if(Self.IsValid()) Self->MusicRegion=81; return; }
+            // (2026-12-25) the last fight, from his setting foot on its floor until the blast: the user's trio track, looping (82)
+            const ADesertTrio* Trio=ADesertTrio::Get(World);
+            if(Trio && Trio->IsRunning() && TrioMusic.IsValid())
+            {
+                if(Region->Mode==82) return;
+                if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && Track!=TrioMusic && Track->IsPlaying()) Track->FadeOut(1.5f,0.f);
+                TrioMusic->FadeIn(1.f,.5f,0.f);
+                Region->Mode=82; Region->Underground=false; if(Self.IsValid()) Self->MusicRegion=82;
+                UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_REGION desert_trio=1 score=1"));
+                return;
+            }
             if(Region->Mode==80) return;
             if(Self.IsValid()) for(const TWeakObjectPtr<UAudioComponent>& Track : Self->MusicTracks) if(Track.IsValid() && Track!=DesertMusic && Track->IsPlaying() && !(bArrived && Track==DesertArrival)) Track->FadeOut(2.f,0.f);
             if(DesertMusic.IsValid()) { if(DesertMusic->IsPlaying()) DesertMusic->AdjustVolume(3.f,.5f); else DesertMusic->FadeIn(Region->Mode==81?2.f:3.f,.5f); }
@@ -1042,7 +1058,9 @@ void ADockGameMode::StartPlay()
     { Chuck->ResetToDock(); AddTickPrerequisiteActor(Chuck); }
     UE_LOG(LogTemp,Display,TEXT("CHUCK: docks ready; Chuck 65 cm, human 180 cm; two cameras available."));
     const FString MenuStart=UGameplayStatics::ParseOption(OptionsString,TEXT("ChuckStart"));
+    NoteFirstDocks();   // (DesertBlast.cpp)
     if(!MenuStart.IsEmpty()) StartFromMenu(MenuStart);
+    if(ADesertBlast::IsReturn(World)) return;   // (2026-12-25: his return from the desert, in its own fresh level; what follows is the tests' and captures', begun in the first)
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckChultTest")))
     {
         StartFromMenu(TEXT("Chult"));
@@ -1617,6 +1635,11 @@ void ADockGameMode::PlayDesertArrival()
     if(DesertArrivalTrack.IsValid()) DesertArrivalTrack->FadeIn(.4f,.55f,0.f);
     bDesertArrived=false;
     UE_LOG(LogTemp,Display,TEXT("CHUCK_MUSIC_DESERT_ARRIVAL score=%d"),DesertArrivalTrack.IsValid());
+}
+void ADockGameMode::PlayDocks()
+{
+    // (2026-12-25) home again: the docks' own track from its start (it was put out for his return's scene)
+    if(MusicTracks.Num() && MusicTracks[0].IsValid()) MusicTracks[0]->FadeIn(4.f,.45f,0.f);
 }
 void ADockGameMode::DesertArrived()
 {

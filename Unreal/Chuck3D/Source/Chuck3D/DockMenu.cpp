@@ -41,6 +41,8 @@
 #include "FeyTowerInside.h"
 #include "CitySetting.h"
 #include "CabinSetting.h"
+#include "DesertBlast.h"
+#include "DesertTrio.h"
 #include "DesertSetting.h"
 #include "DesertLayout.h"
 #include "EngineUtils.h"
@@ -161,6 +163,7 @@ namespace
             // (2026-12-16, docs/regions/COLLIDED-DESERT.md) the Collided Desert
             FCheckPage& P=Page(TEXT("Desert")); TArray<FCheckEntry>& Col=Column(P);
             for(const Desert::FSpot& Sp : Desert::Spots()) Col.Add({Sp.Label,Sp.Key});
+            TArray<FCheckEntry>& Home=Column(P); Home.Add({TEXT("Desert Blast (dev)"),TEXT("DesertBlast")}); Home.Add({TEXT("Waterdeep, Returned (dev)"),TEXT("DocksReturn")});   // (2026-12-25)
         }
         return Pages;
     }
@@ -228,6 +231,23 @@ bool ADockGameMode::StartFromMenu(const FString& Point)
         if(AFeyMap* Map=AFeyMap::Ensure(GetWorld())) Map->LoadNow(D);
         C->ResetAtLocation(bLook?FeywildSpawn():FeySpotWorld(Sp));C->SetActorRotation(FRotator(0,bLook?FeywildSpawnYaw():FeyMap::SpotYaw(Sp),0));C->Recenter();
         if(!bLook) FeyReachSpots(FeySpotWorld(Sp));
+        UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
+        return true;
+    }
+    if(C && Point==TEXT("DocksReturn"))
+    {
+        // (2026-12-25) home from the desert: always in docks loaded for it (DesertBlast.h)
+        if(!ADesertBlast::IsReturn(GetWorld())) { ADesertBlast::GoHome(GetWorld(),C,nullptr,false); return true; }
+        FadeOutMusic(.1f); bMusicFaded=true; C->BeginDocksReturn();
+        UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
+        return true;
+    }
+    if(C && Point==TEXT("DesertBlast"))
+    {
+        // on the last fight's floor with its clock at the last beat: the blast comes a quarter of a minute on
+        FadeOutMusic(.1f); bMusicFaded=true;
+        ADesertSetting::Enter(GetWorld()); if(ADesertTrio* Trio=ADesertTrio::Get(GetWorld())) Trio->StartAt(ADesertTrio::BeatAt(6)-1.f);
+        const int32 Sp=DesertSpotOf(TEXT("DesertTrio")); C->ResetAtLocation(DesertSpotWorld(Sp));C->SetActorRotation(FRotator(0,DesertSpotYaw(Sp),0));C->Recenter();
         UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
         return true;
     }
@@ -489,7 +509,7 @@ void ADockHUD::Tick(float DeltaSeconds)
         const TArray<FCheckPage> Pages=CheckpointPages();
         int32 Here=0; for(const auto& C:Pages[CheckpointPage].Columns) Here+=C.Num();
         Check(MenuWidget.IsValid() && MenuButtons.Num()==Here+Pages.Num()+1 && PC && PC->IsPaused(),TEXT("checkpoint page keeps the world paused"));
-        Check(CheckpointCount()==6+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst)+CitySpots().Num()+1+CabinSpots().Num()+Desert::Spots().Num(),TEXT("every checkpoint is on a page"));
+        Check(CheckpointCount()==6+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst)+CitySpots().Num()+1+CabinSpots().Num()+Desert::Spots().Num()+2,TEXT("every checkpoint is on a page"));
         // -MenuTestShot: a picture of each page, held a moment each, before Back.
         if(FParse::Param(FCommandLine::Get(),TEXT("MenuTestShot")) && MenuShotPage<Pages.Num())
         {

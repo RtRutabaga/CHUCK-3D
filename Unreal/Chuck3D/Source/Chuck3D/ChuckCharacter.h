@@ -61,6 +61,12 @@ public:
     void DesertSkyDrop(const FVector& Velocity);
     void EndDesertArrival();
     bool IsInDesertArrival() const { return DesertArrivalScene.IsValid(); }
+    /** (2026-12-25) The desert's blast and the flight home (DesertBlast.h), out of his control (Esc skips); then, in the docks loaded
+     *  afresh for it, his return to them, which ends playable. */
+    void BeginDesertBlast(class ADesertTrio* Trio);
+    void BeginDocksReturn();
+    void EndDocksReturn(const FVector& At, float Yaw);
+    bool IsInDesertBlast() const { return BlastScene.IsValid(); }
     const class ACityThrow* GetCityThrow() const { return CityThrowScene.Get(); }
     /** Take hold of swing grip Index now (GetChuckSwingGrips; the ship's ending cutscene puts him on the fore topsail yard). */
     void CatchSwingGrip(int32 Index);
@@ -588,6 +594,7 @@ private:
     friend class AFeyAscension;
     friend class ACityThrow;
     friend class ADesertArrival;
+    friend class ADesertBlast;
     friend class APhlegBleed;   // (2026-12-04: his clip in the river's drowning and the surge)
     friend class AFeyBog;       // (2026-12-04: dragged under by the bog's hands)
     bool bDemoEnded = false;
@@ -599,6 +606,8 @@ private:
     TWeakObjectPtr<class AFeyAscension> AscensionScene;
     TWeakObjectPtr<class ACityThrow> CityThrowScene;
     TWeakObjectPtr<class ADesertArrival> DesertArrivalScene;
+    TWeakObjectPtr<class ADesertBlast> BlastScene;
+    void TakeForScene();   // (2026-12-25) his control, his weight and whatever he was doing taken from him, for a scene to place and pose him
     bool bAscensionInput = true;   // (whether his input was on when the Ascension began: tests run with it off)
     void BeginFallCutscene();
     /** In the cutscene the pose is the clip it sets (Base/BaseTime), with no gait logic or foot IK. */

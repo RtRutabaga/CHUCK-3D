@@ -214,7 +214,7 @@ void ADesertTrio::BuildCrags()
         FCell& C = Cells.AddDefaulted_GetRef(); C.World = C.First = Q.W; C.Home = Q.At; C.Column = -9; C.Row = -9; const int32 I = Cells.Num() - 1; const float Seed = I * 2.7f; constexpr int32 N = 36;
         for (int32 K = 0; K < N; ++K) { const float A = UE_TWO_PI * K / N, Ca = FMath::Cos(A), Sa = FMath::Sin(A); C.Rim.Add(FVector2D(Ca, Sa) * double(Q.R * (.72f + .5f * Noise(Ca * 1.6f + Seed, Sa * 1.6f) + .16f * Noise(Ca * 6.f + Seed, Sa * 6.f)))); }
         auto* P = NewObject<UProceduralMeshComponent>(this, *FString::Printf(TEXT("TrioCrag%d"), I)); P->SetupAttachment(RootComponent); P->SetMobility(EComponentMobility::Movable); P->SetCollisionEnabled(ECollisionEnabled::NoCollision); P->bNeverDistanceCull = true; P->SetRelativeLocationAndRotation(Q.At, Q.Lean); P->RegisterComponent();
-        FMapSurf T, U; TrFlat(T, C.Rim, Q.W, FVector2D(Q.At)); TrRoot(U, C.Rim, Q.Depth, Seed, TrUnder(Q.W)); TrSection(P, 0, U, Asset<UMaterialInterface>(TrRockPath), false); TrSection(P, 1, T, Asset<UMaterialInterface>(TrGround[Q.W]), false); Adrift.Add(P); AdriftHome.Add(Q.At);
+        FMapSurf T, U; TrFlat(T, C.Rim, Q.W, FVector2D(Q.At)); TrRoot(U, C.Rim, Q.Depth, Seed, TrUnder(Q.W)); TrSection(P, 0, U, Asset<UMaterialInterface>(TrRockPath), false); TrSection(P, 1, T, Asset<UMaterialInterface>(TrGround[Q.W]), false); Adrift.Add(P); AdriftHome.Add(Q.At); AdriftWorld.Add(Q.W); AdriftR.Add(Q.R);
         const int32 Parts = FMath::RoundToInt(Q.R / 170.f);
         for (int32 K = 0; K < Parts; ++K)
         {
@@ -290,7 +290,7 @@ void ADesertTrio::Restart()
         Plates[I]->SetRelativeLocationAndRotation(Q.Home, FRotator::ZeroRotator); Plates[I]->SetRelativeScale3D(FVector(1.f)); Plates[I]->SetVisibility(true, true); Plates[I]->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); if (bChanged) BuildPlate(I, false); if (bChanged || Q.bBig) Dress(I, Q.bBig);
     }
     for (UProceduralMeshComponent* M : TearCards) M->SetVisibility(true, true);
-    Clock = -1.f; Beat = 0; NextChurn = 0.f; EatenWest = EatenEast = Churns = 0; Swell = 0.f; BuildSeams(); if (ATempleSanctumBattle* B = Battle.Get()) B->ClearHorde();
+    bApart = bTakenAway = false; Clock = -1.f; Beat = 0; NextChurn = 0.f; EatenWest = EatenEast = Churns = 0; Swell = 0.f; BuildSeams(); if (ATempleSanctumBattle* B = Battle.Get()) B->ClearHorde();
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TRIO_RESTART"));
 }
 
@@ -299,6 +299,7 @@ void ADesertTrio::Tick(float Dt)
 {
     Super::Tick(Dt); auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); if (!Chuck || !Plates.Num()) return;
     const FVector L = DesertLocal(Chuck->GetActorLocation()); const bool bDesert = InDesert(Chuck->GetActorLocation()), bNear = bDesert && L.X > 165000.f; Age += Dt;
+    if (bApart) { TickApart(Dt); return; }
     if (!bNear) { if (Clock >= 0.f) Restart(); return; }
     if (!Battle.IsValid()) Battle = ATempleSanctumBattle::SpawnDesert(GetWorld());
     for (int32 K = 0; K < Adrift.Num(); ++K) Adrift[K]->SetRelativeLocation(AdriftHome[K] + FVector(0, 0, 55.f * FMath::Sin(Age * .16f + K * 1.9f)));
@@ -307,7 +308,7 @@ void ADesertTrio::Tick(float Dt)
     if (Clock >= 0.f && L.X < 174000.f && !Chuck->IsAstral() && Chuck->GetSanity() > 0) { Restart(); return; }
     const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround() && L.Z > TrTop - 60.f; const int32 TrUnder = L.Z > TrTop - 60.f && L.Z < TrTop + 400.f ? CellAt(FVector2D(L)) : INDEX_NONE;
     const ATempleSanctumBattle* B = Battle.Get();
-    if (Clock < 0.f) { if (TrUnder != INDEX_NONE && bGround && L.X > TrX0 + 420.f && B && B->IsReady()) { Clock = 0.f; Beat = 0; OnBeat(0, TrUnder); } return; }
+    if (Clock < 0.f) { if (TrUnder != INDEX_NONE && bGround && L.X > TrX0 + 420.f && B && B->IsReady()) { Clock = 0.f; Beat = 0; OnBeat(0, TrUnder); SkipTo(StartFrom); StartFrom = 0.f; } return; }
     Clock += Dt;
     while (Beat + 1 < BeatCount && Clock >= BeatAt(Beat + 1)) OnBeat(++Beat, TrUnder);
     // the Sea takes the way he came by, a column at a time, its edge ragged; under him only when its front is two columns on
@@ -325,6 +326,49 @@ void ADesertTrio::Tick(float Dt)
     static const float Light[BeatCount] = {.0f, .08f, .22f, .34f, .5f, .7f, .9f};
     Swell = FMath::FInterpTo(Swell, IsHeld() ? 1.6f : Light[Beat], Dt, IsHeld() ? .5f : .9f); const float Beatn = Swell * (1.f + .07f * FMath::Sin(Age * 2.3f) + .05f * FMath::Sin(Age * 5.1f));
     if (RiftMat) RiftMat->SetScalarParameterValue(TEXT("Swell"), Beatn); RiftLight->SetIntensity(26000.f * Beatn);
+    // the last line said: wherever he is on it, it takes him (a death first runs its course)
+    if (IsHeld() && L.Z > TrTop - 200.f && Chuck->GetSanity() > 0 && !Chuck->IsAstral() && !Chuck->IsHelpless() && !Chuck->IsInFallCutscene()) Chuck->BeginDesertBlast(this);
+}
+
+// ---------------------------------------------------------------------------- the blast (DesertBlast.cpp)
+FVector ADesertTrio::GetRiftAt() const { return TrRiftAt; }
+void ADesertTrio::BreakApart(const FVector& Local)
+{
+    bApart = true; ApartFrom = Local; ApartTime = 0.f; BlownAt = -1.f; FlashVeil->ClearAllMeshSections(); Seams->ClearAllMeshSections(); for (UProceduralMeshComponent* M : TearCards) M->SetVisibility(false, true); ATempleSanctumBattle* B = Battle.Get();
+    for (int32 I = 0; I < Cells.Num(); ++I)
+    {
+        FCell& Q = Cells[I]; if (Q.State == EPlate::Gone || Shelf(Q.Column, Q.Row)) continue; Q.Time = 0.f; if (Q.State != EPlate::Taken && Q.State != EPlate::Falling) Q.Vel = FVector::ZeroVector; Q.State = EPlate::Falling; Q.Spin = FRotator(Random.FRandRange(-9.f, 9.f), Random.FRandRange(-6.f, 6.f), Random.FRandRange(-9.f, 9.f));
+        Plates[I]->SetCollisionEnabled(ECollisionEnabled::NoCollision); Dressing[I]->SetCollisionEnabled(ECollisionEnabled::NoCollision); if (B && B->IsReady()) for (int32 K = 0; K < 4; ++K) B->Dust(DesertWorld(Q.Home + FVector(Q.Rim[K * TrEdgeN + 2], 4.)), FVector::UpVector, 1, 60.f);
+    }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TRIO_APART from=%s"), *Local.ToCompactString());
+}
+void ADesertTrio::Blow()
+{
+    BlownAt = ApartTime; for (FCell& Q : Cells) if (Q.State == EPlate::Falling) { const FVector Out = (Q.Home - ApartFrom + FVector(0, 0, Random.FRandRange(-500.f, 1100.f))).GetSafeNormal(); Q.Vel += Out * Random.FRandRange(2600.f, 5200.f); Q.Spin *= 9.f; }
+}
+void ADesertTrio::TickApart(float Dt)
+{
+    if (bTakenAway) return; ApartTime += Dt; Swell = FMath::FInterpTo(Swell, BlownAt >= 0.f ? 7.f : 2.6f, Dt, BlownAt >= 0.f ? 5.f : .8f); if (RiftMat) RiftMat->SetScalarParameterValue(TEXT("Swell"), Swell); RiftLight->SetIntensity(26000.f * Swell);
+    for (int32 I = 0; I < Cells.Num(); ++I)
+    {
+        FCell& Q = Cells[I]; if (Q.State != EPlate::Falling) continue; UProceduralMeshComponent* P = Plates[I]; FVector Out = Q.Home - ApartFrom; Out.Z = 0.; const float D = float(Out.Size()); Out = D > 1.f ? Out / D : FVector::ForwardVector;
+        if (ApartTime < D / 5200.f) continue; Q.Time += Dt;   // (from him outward)
+        if (BlownAt < 0.f) Q.Vel += (Out * (150.f + D * .09f) + FVector(0, 0, 210.f * (Noise(Q.Column * 2.3f + 5.f, Q.Row * 2.9f) - (D < 1500.f ? 1.1f : .42f)))) * Dt;
+        P->SetRelativeLocation(P->GetRelativeLocation() + Q.Vel * Dt); P->AddLocalRotation(Q.Spin * Dt * FMath::Min(Q.Time, 1.6f));
+    }
+    for (int32 K = 0; K < Adrift.Num(); ++K) { const FVector Out = (AdriftHome[K] - TrRiftAt + FVector(3500, 0, 0)).GetSafeNormal(); AdriftHome[K] += Out * (BlownAt >= 0.f ? 3200.f : 190.f * ApartTime) * Dt; Adrift[K]->SetRelativeLocation(AdriftHome[K]); }
+}
+void ADesertTrio::TakeForFlight(TArray<FFlightPiece>& Out)
+{
+    bTakenAway = true; const int32 Said = Missing;
+    for (int32 I = 0; I < Cells.Num(); ++I)
+    {
+        FCell& Q = Cells[I]; Q.World = I % TCount; const bool bTall = (I / TCount) % 3 != 2; BuildPlate(I, true); Dress(I, bTall); Plates[I]->SetVisibility(true, true); TArray<USceneComponent*> Kids; Plates[I]->GetChildrenComponents(true, Kids); Kids.Add(Plates[I]);
+        for (USceneComponent* C : Kids) if (auto* Pr = Cast<UPrimitiveComponent>(C)) { Pr->SetCollisionEnabled(ECollisionEnabled::NoCollision); Pr->SetCullDistance(0.f); }
+        Out.Add({Plates[I], Q.World, bTall ? 560.f : 310.f, false});
+    }
+    for (int32 K = 0; K < Adrift.Num(); ++K) Out.Add({Adrift[K], AdriftWorld[K], AdriftR[K] * 1.2f + 420.f, true});
+    if (Missing > Said) UE_LOG(LogTemp, Warning, TEXT("CHUCK_DESERT_MISSING flight=%d"), Missing - Said);
 }
 
 void ADesertTrio::OnBeat(int32 K, int32 TrUnder)

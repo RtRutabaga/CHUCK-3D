@@ -89,3 +89,5 @@ void AddChuckSwingGrip(const FChuckSwingGrip& Grip)
 }
 
 const TArray<FChuckSwingGrip>& GetChuckSwingGrips() { return SwingGrips; }
+
+void ResetChuckTraversal() { Climbables.Reset(); SwingGrips.Reset(); SetChuckWindColumn(nullptr); }

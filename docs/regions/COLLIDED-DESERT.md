@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E8, and the trio's arena (12-25), its beats silent until the user's lines and music arrive. Slice 8, the blast and the return flight, is next.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E8, and the trio's arena (12-25), its beats silent until the user's voiced lines arrive. Slice 8, the blast and the return flight, built 12-25.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
@@ -304,9 +304,12 @@ a shelf between Chuck and the rift the wizard is opening in the east.
 **Dialogue and music:**
 - The order of the 2D game's lines stays: opening, early, midpoint,
   "another minute", "I found it", resolution, and "Where he belongs!".
-- The user will supply the voiced lines and the music. Until then the
-  scene is built with each beat timed to match its 2D line, silent and
-  with no subtitles.
+- The user will supply the voiced lines. Until then the scene is built with
+  each beat timed to match its 2D line, silent and with no subtitles.
+- Music: the user's trio track (`SW_DesertTrio`, imported 12-17) loops while
+  the encounter runs. The 2D game changes to a second track
+  (`desert_trio_pressure`) at the "early" beat; the user has not asked for
+  that one here.
 
 **Ending:** "Where he belongs!", then the blast.
 - The collided terrain separates around him.
@@ -343,7 +346,7 @@ a shelf between Chuck and the rift the wizard is opening in the east.
 5. **E6**, with snow, ice and the blue dragon.
 6. **E7–E8**, the parkour finale.
 7. **The trio arena:** horde, siege, red dragon, clock, rift and churn,
-   with placeholder beats until the user's lines and music arrive.
+   with placeholder beats until the user's voiced lines arrive.
 8. **The blast and the return flight to the docks.**
 
 **Slice 1 notes (2026-12-16):** layout in `DesertLayout.h` (hub oval, three spoke ovals, necks, the slot canyon's six
@@ -399,6 +402,17 @@ wind on the sand, realistic sand going down the dunes, free resources welcome.
 blue shade; notched rims (never below the old rim), steps varying round each butte, bays and spurs, buttressed back mesas,
 rain-cut runnels in the rock.
 
+**Slice 8 notes (2026-12-25):** `DesertBlast.h/.cpp`, 19.4 s in the desert and 14.6 s on the docks, no control, Esc skips either half.
+- At the clock's end (180 s) he is lifted wherever he stands and turned from the rift while the arena's own plates part around him; from
+  far off, only the heroes' shelf still stands; the blast; white.
+- The flight: those 150 plates and the 12 crags again, all nine worlds, streaming past him in the Astral
+  (`M_DesertAstralSky`). The worlds leave in the 2D scene's order (city, Chult with its temple, Feywild, Phlegethos, ship, castle, frost,
+  desert last) until there is only the starry Astral. Music: the user's arrival track, as in the 2D scene, on through the load.
+- The docks: the level is loaded afresh under the white (0.8 s in the editor), so nothing is hidden or left over; cigarettes and Sanity come with
+  him. He stands at the pier's end where the title found him (the 2D scene has him by Bobert's barrel; in 3D that corner is too
+  tight for a lens), looks left, right and back, takes a drag, and is playable with the docks' own music.
+- `ChuckGameInstance.h` gives each loaded level its own timers and climbing lists; keep no raw asset pointer in a `static`.
+
 Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug
 teleports.
@@ -414,5 +428,5 @@ teleports.
 ## Open questions for the user
 
 - Light: late afternoon (decided 2026-12-16).
-- Until your voice and music arrive, should the trio's beats show the 2D
+- Until your voice arrives, should the trio's beats show the 2D
   lines as subtitles?
