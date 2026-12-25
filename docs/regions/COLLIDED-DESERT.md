@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E7, the nine worlds (12-24). E8 is next.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E8, the archipelago (12-25). The trio's arena is next.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
@@ -230,7 +230,7 @@ starfield beneath.
   - Side branches, each with its own creature: a skeleton and an orc in the
     desert ruin, a redcap, a spined devil by Hell's lava pools, a castle
     knight, a snake. A sack with a cigarette in three of them.
-  - The east ends at a torn edge until E8.
+  - The east ends at a torn edge, E8's causeway leaving it.
 - **E8 — the archipelago** [the Astral is the map: islands joined by narrow
   causeways that change material halfway; islands you can only look at]
   - The parkour climax before the trio.
@@ -238,6 +238,27 @@ starfield beneath.
   - A golden-leaf leap and a vortex fling.
   - Islands you can see but never reach.
   - The trio's light is visible ahead.
+  - **Built 2026-12-25** (`DesertEast8.cpp`), west to east:
+    1. a causeway a few paces wide, sand turning to jungle, onto Chult's
+       island;
+    2. four pieces adrift (road, deck, Feywild, Hell), each on its own path,
+       one a ferry: jumps timed to them, onto the temple's floor;
+    3. a column of wind out of the Sea off the temple's brink: hold Jump to
+       rise, push out of its side at the top, and it flings him onto the
+       castle's broken tower;
+    4. along the wall over two breaks to a golden leaf, and with it lit the
+       long leap (15 m) down to the frozen island. Without the leaf the same
+       jump falls short;
+    5. ice turning to road, three more pieces adrift, and the last shore,
+       with the trio's light standing over the Sea.
+  - Off the line, down causeways of their own: the Feywild's grove and a
+    length of ship's deck, a sack in each. Only to be looked at: a city
+    road under its lamps, Chult's crag, Hell's with its lava running off.
+  - Falls return to the last island reached (six checkpoints in the menu).
+    A fall inside the castle climbs back up by its banner.
+  - The Astral Sea here is its own material, out to the horizon; E6 and E7
+    look down on the same one.
+  - The shore's east is a torn edge until the arena is built.
 
 **New mechanics, kept to a few:**
 - sand slide and ice slide;

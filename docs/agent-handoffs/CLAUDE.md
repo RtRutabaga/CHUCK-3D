@@ -2,6 +2,24 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 25 — Collided Desert: E8, the archipelago (Claude)
+
+- **Asked:** "Build E8".
+- **Source:** on 5caad408, built as e1c06475. **Contract:** no change to Chuck's rig, scale, clips or control. Two additions to how he is
+  drawn: his planted paws and his stride now go with ground that moves (`FChuckAnimParams::Carried`; the component tagged `Drift`).
+- **E8:** `DesertEast8.cpp`; layout in `docs/regions/COLLIDED-DESERT.md`. Ten islands, four causeways, seven pieces adrift, a wind column,
+  the golden-leaf leap (the city crane's pattern), a banner climb, two sacks. Built from assets already in the project; nothing downloaded.
+  New materials `M_DesertAstral` (the Sea) and `M_DesertRift` (the trio's light). `-ChuckDesertE8` = test phase 14 alone.
+- **Moving ground:** a `UBoxComponent` moved by the desert each frame, `ComponentVelocity` set so a jump keeps its drift; the drawn piece
+  hangs on it. Standing on one for 4 s he slips 0.0 cm and stays in Idle.
+- **Lessons:** `SetChuckWindColumn` holds one column for the whole world: E8 sets it only while he is near and clears only its own. A solid
+  rail over a banner's top stops the pull-up. `M_RuinStone` goes mossy green low in the world: `M_TempleDungeonStone` for ruins here.
+  `M_AstralDepth` tiles visibly over a wide sea. `FMapSurf::Lathe`'s last argument is a squash, not a turn.
+- **Validation:** full desert test (E1-E8 and the sand) failures=0, seen=0, 50 fps, all three `Verify-Package.ps1` desert patterns
+  matched. Package: all 72 steps, no retries (`Local/verify-package-20261224-224656.log`); promoted as DesertIsles.
+- **Remaining flaws:** not played by hand; the castle's tower and the city block are plain boxes up close; undersides are bare rock with
+  some orange streaking; the jungle's far crag is thin on trees; nothing lives on the islands yet but plants.
+
 ## December 24 (evening) — Collided Desert: second sand set, and E7's nine worlds (Claude)
 
 - **Asked:** "proceed with desert improvement and the next part of the phase".

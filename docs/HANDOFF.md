@@ -4,6 +4,10 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 25, Claude, launcher = DesertIsles (e1c06475).** E8, the archipelago over the Astral Sea: ten islands, causeways, seven
+  pieces adrift, a wind column and the golden-leaf leap to the last shore. Editor desert test 0 failures at 50 fps. Package: all 72 steps
+  passed without a retry. Not played by hand. Flaws are in `docs/agent-handoffs/CLAUDE.md`. Next in the desert: the trio's arena
+  (`docs/regions/COLLIDED-DESERT.md`).
 - **December 24 (night), Claude, launcher = DesertNine (c691046c).** E7, the nine worlds, and the second sand set. Editor desert test 0
   failures. Package: 71 of 72 steps passed (`phleg` on a retry); `desert` failed only because the check expected exactly 6 redcaps on the
   ground and E7 adds a seventh. The check now expects 7/7 and the step was rerun on the same build with `-CompleteFrom`: passed.
