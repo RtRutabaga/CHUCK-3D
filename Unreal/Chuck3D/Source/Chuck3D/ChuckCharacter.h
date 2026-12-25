@@ -986,6 +986,7 @@ private:
     bool IsActionHeld(FName Action) const;
     float VortexClock = 0.f, TestVortexLift = 0.f;
     bool bTestVortexLift = false;
+    TWeakObjectPtr<const UPrimitiveComponent> DriftUnder; FVector DriftWas = FVector::ZeroVector;   // (2026-12-25) moving ground under him, where it was
     int32 VortexEntries = 0, VortexFlings = 0;
     FVector RideFrom = FVector::ZeroVector;
     float RideClock = 0.f, RideIdle = 0.f, RideDraw = 0.f, RideStartYaw = 0.f;

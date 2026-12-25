@@ -499,6 +499,10 @@ bool FChuckAnimProxy::Evaluate(FPoseContext& Output)
     }
 
     // 3. Stance locks and settle steps, then two-bone IK per leg.
+    // (2026-12-25) First the ground's own motion since the last pose, under the paws planted on it.
+    const FVector Shift = Params.Carried - CarriedSeen; CarriedSeen = Params.Carried;
+    if (!Shift.IsNearlyZero() && Shift.SizeSquared() < 60. * 60.)
+        for (int32 Side = 0; Side < 2; ++Side) { Locks[Side].World += Shift; Locks[Side].SettleStart += Shift; if (bHasResult) Result.BallWorld[Side] += Shift; }
     for (int32 Side = 0; Side < 2; ++Side)
     {
         const FCompactPoseBoneIndex I0 = Find(Bones, Thigh[Side]), I1 = Find(Bones, Calf[Side]);

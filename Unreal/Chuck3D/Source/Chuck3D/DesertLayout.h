@@ -202,6 +202,10 @@ namespace Desert
     // awning, the shop's roof
     constexpr float E7X0 = 136900.f, E7X1 = 153600.f, E7Y0 = -3400.f, E7Y1 = 7000.f, E7G = 900.f, E7Top = 1350.f, E7Ledge = 1340.f, E7Awn = 1080.f, E7Roof = 1500.f;
     float E7Z(float X, float Y);
+    // (2026-12-25, DesertEast8.cpp) E8, the archipelago: its islands' ground, and where the piece adrift K is T seconds into its clock
+    float E8Ground(float X, float Y);
+    FVector E8Drift(int32 K, float T);
+    constexpr float E8WallZ = 1740.f;   // the castle's wall-walk
     constexpr float E5EastX1 = 117000.f;                               // the east patch's end (E6 follows)
     // (2026-12-23, DesertCastle.cpp) the woodland the court came with: how much of it is at a point (0 the desert's sand .. 1), the
     // raggedness of its torn edges, and the castle's island over the Astral
@@ -341,6 +345,7 @@ namespace Desert
             M.Add({FVector(111500.f, -9500.f, 3600.f), false});
             M.Add({FVector(126000.f, 9700.f, 4600.f), false}); M.Add({FVector(135200.f, 5000.f, 4600.f), false});       // (E6) the frozen world's peaks
             M.Add({FVector(143150.f, 1400.f, 2660.f), false}); M.Add({FVector(145500.f, 1420.f, 2800.f), false}); M.Add({FVector(149400.f, 1250.f, 2240.f), false});   // (E7) the city block, the mast, the shop's gable
+            M.Add({FVector(158000.f, -4300.f, 2260.f), false}); M.Add({FVector(165300.f, 1350.f, 1950.f), false}); M.Add({FVector(170600.f, 9800.f, 3600.f), false}); M.Add({FVector(187000.f, 2600.f, 5100.f), false});   // (E8) the city's piece, the castle's firs, the far jungle, the trio's light
             M.Add({FVector(-15500.f, -5200.f, 0.f), true});        // the oasis's southern Astral edge
             M.Add({FVector(-7400.f, -15500.f, 0.f), true});        // the ruins' western and southern edges
             M.Add({FVector(0.f, -21000.f, 0.f), true});
@@ -373,6 +378,12 @@ namespace Desert
             {TEXT("DesertE6Ice"), TEXT("Desert Glacier"), FVector2D(120650.f, 2300.f), 30.f, E6Top + 8.f},   // on the glacier, before the ice channel
             {TEXT("DesertE7"), TEXT("Desert Nine Worlds"), FVector2D(137300.f, E4Lane), 0.f, E7G},   // (2026-12-24, E7)
             {TEXT("DesertE7Ship"), TEXT("Desert Mast"), FVector2D(144050.f, E4Lane + 60.f), 0.f, E7G},   // past the wall run, before the ratlines
+            {TEXT("DesertE8"), TEXT("Desert Archipelago"), FVector2D(153150.f, E4Lane), 0.f, E7G},   // (2026-12-25, E8) at the torn shore, the causeway before him
+            {TEXT("DesertE8Jungle"), TEXT("Desert Jungle Island"), FVector2D(157400.f, 2400.f), 0.f, 930.f},   // before the pieces adrift
+            {TEXT("DesertE8Temple"), TEXT("Desert Temple Floor"), FVector2D(160500.f, 2400.f), 0.f, 940.f},   // before the wind
+            {TEXT("DesertE8Castle"), TEXT("Desert Broken Tower"), FVector2D(163700.f, 2400.f), 0.f, E8WallZ},   // on it, the wall and the leaf ahead
+            {TEXT("DesertE8Ice"), TEXT("Desert Frozen Island"), FVector2D(168700.f, 2400.f), 0.f, 950.f},
+            {TEXT("DesertE8Shore"), TEXT("Desert Last Shore"), FVector2D(173500.f, 2000.f), 0.f, 980.f},
         };
         return All;
     }

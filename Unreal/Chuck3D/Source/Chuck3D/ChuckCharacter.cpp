@@ -3102,6 +3102,13 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     const float Speed = GetVelocity().Size2D();
     const bool bInput = Movement->GetCurrentAcceleration().SizeSquared2D() > 1.f;
     const FVector Location = GetActorLocation();
+    // (2026-12-25) Ground that moves under him (the desert's pieces adrift, tagged "Drift") carries him: not a stride of his.
+    {
+        const UPrimitiveComponent* Under = bAirborne ? nullptr : Movement->CurrentFloor.HitResult.GetComponent();
+        if (Under && !Under->ComponentHasTag(TEXT("Drift"))) Under = nullptr;
+        if (Under && DriftUnder.Get() == Under) { const FVector Went = Under->GetComponentLocation() - DriftWas; Anim->Params.Carried += Went; PreviousMotionLocation += Went; }
+        DriftUnder = Under; if (Under) DriftWas = Under->GetComponentLocation();
+    }
     float Travel = FVector::Dist2D(Location, PreviousMotionLocation);
     if (Travel > 50.f) Travel = 0; // teleport or reset
     PreviousMotionLocation = Location;

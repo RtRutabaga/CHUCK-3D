@@ -465,6 +465,7 @@ void ADesertSetting::SpawnLife()
     WakeEast4();
     WakeEast5();
     WakeEast7();
+    WakeEast8();
     auto Feet = [&](float X, float Y) { return DesertWorld(FVector(X, Y, Ground(X, Y))); };
     // the orcs: kept to the canyon; the three nearest a fire asleep on the sand, the rest standing
     {

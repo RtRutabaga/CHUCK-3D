@@ -31,6 +31,7 @@ public:
     /** Through the cabin's portal: the region entered, and he drops out of the sky onto a slipface near the arrival spot. */
     static ADesertSetting* Arrive(UWorld* World, float Drop = 420.f, FVector* OutLanding = nullptr, FVector* OutDown = nullptr);   // (12-17: how high over the slipface; where)
     virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type Why) override;
 
     int32 GetTriangles() const { return Triangles; }
     int32 GetMissing() const { return Missing; }
@@ -54,6 +55,10 @@ public:
     bool IsE7Built() const { return E7Hops == 5 && E7Climbs == 2 && E7Grips == 11 && E7Trees >= 4 && E7Plants > 20 && E7Props > 20 && E7Awning; }
     int32 GetE7Life() const { return E7Life; }
     int32 GetE7Bounces() const { return E7Bounces; }
+    bool IsE8Built() const { return E8Isles == 10 && E8Causeways == 4 && E8Boxes.Num() == 7 && E8Climbs == 1 && E8Wind.Num() == 2 && E8Clouds.Num() == 3 && E8WindSound && E8Trees > 20 && E8Plants > 200 && E8Props > 60; }
+    float GetE8Clock() const { return E8Clock; }
+    int32 GetE8Leaps() const { return E8Leaps; }
+    int32 GetE8Landings() const { return E8Landings; }
     int32 GetFlakesShown() const { return FlakesShown; }
     class ADesertDragon* GetDragon() const { return Dragon; }
     int32 GetIceGroans() const { return Groans; }
@@ -178,6 +183,18 @@ private:
     void BuildEast7();   // (2026-12-24, DesertEast7.cpp) E7, nine worlds: the line of moves through them, their creatures, the awning's throw
     void WakeEast7();
     void TickEast7(float Dt);
+    // (2026-12-25, DesertEast8.cpp) E8, the archipelago: islands, causeways, the pieces adrift that carry him, the wind, the leaf's leap
+    void BuildEast8();
+    void WakeEast8();
+    void TickEast8(float Dt);
+    UProceduralMeshComponent* E8Skin(const TCHAR* Name, FMapSurf& S, int32 World, bool bSolid);
+    UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> E8Boxes;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> E8Wind;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> E8Clouds;
+    UPROPERTY() TObjectPtr<class UAudioComponent> E8WindSound;
+    TWeakObjectPtr<class ACigarettePickup> E8Leaf;
+    int32 E8Isles = 0, E8Causeways = 0, E8Climbs = 0, E8Trees = 0, E8Plants = 0, E8Props = 0, E8Crumbs = 0, E8Leaves = 0, E8Leaps = 0, E8Landings = 0;
+    float E8Clock = 0.f, E8LeafWait = 0.f, E8WindLevel = 0.f; bool bE8Column = false, bE8OnWall = false, bE8Leaping = false;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> E7Awning;
     UPROPERTY() TObjectPtr<class USoundBase> E7FlapSound;
     int32 E7Hops = 0, E7Climbs = 0, E7Grips = 0, E7Trees = 0, E7Plants = 0, E7Props = 0, E7Life = 0, E7Bounces = 0; float E7Squash = 0.f, E7PrevFeet = 0.f; FVector E7PrevAt = FVector::ZeroVector;

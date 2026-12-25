@@ -243,7 +243,7 @@ void ADesertSetting::BuildEast6()
     Tag(Emit(TEXT("E6Ice"), IceS, TEXT("M_DesertFrost"), true, true), {TEXT("Ice")});
     Tag(Emit(TEXT("E6BackSnow"), BackSnow, TEXT("M_DesertSnow"), true, false), {TEXT("Sand"), TEXT("Snow")}); Tag(Emit(TEXT("E6BackIce"), BackIce, TEXT("M_DesertFrost"), true, false), {TEXT("Ice")});
     Emit(TEXT("E6Frost"), Frosted, TEXT("M_DesertFrost"), true, true); Emit(TEXT("E6Rock"), Rock, TEXT("M_DesertWeatheredRock"), true, true); Emit(TEXT("E6Crust"), Crust, TEXT("M_DesertWeatheredRock"), false, true);
-    Emit(TEXT("E6Astral"), Sea, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth"), false, false);
+    Emit(TEXT("E6Astral"), Sea, TEXT("M_DesertAstral"), false, false);   /* (12-25: E8's Sea, one with it) */
 
     // (2026-12-24) the blue dragon on the rise at the pool's head, facing down it; the ice's sounds
     {

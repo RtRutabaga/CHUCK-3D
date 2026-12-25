@@ -89,7 +89,7 @@ void ADesertSetting::BuildVeils()
         E3X0 - Tile, E3X0 + E3W * Tile, E3Y0 - E3H * Tile, E3Y0 + Tile, 140.f, Sand, OffTear);
 
     FString Per;
-    for (int32 Region = 1; Region <= 7; ++Region)
+    for (int32 Region = 1; Region <= 8; ++Region)
     {
         FMapSurf S; int32 Lines = 0; double Metres = 0;
         for (int32 Li = 0; Li < VeilLines.Num(); ++Li)

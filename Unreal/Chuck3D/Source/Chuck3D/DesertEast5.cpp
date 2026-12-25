@@ -606,3 +606,6 @@ void ADesertSetting::WakeEast5()
     }
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E5_LIFE knights=%d"), E5Knights);
 }
+
+// (2026-12-25) the same banner for E8's castle (DesertEast8.cpp)
+namespace Desert { void HangSword(FMapSurf& S, const FVector& Top, const FVector& Side, const FVector& Out, float Width, float Drop, float Seed, float Scale) { SwordBanner(S, Top, Side, Out, Width, Drop, Seed, Scale); } }

@@ -20,6 +20,8 @@ Chult's cliff_side set (/Game/Art/ChultGorge) for its larger fractures. The sand
                  slow wind ripples on its face, glossy.
   M_DesertCourt  (2026-12-22, E5; 12-23 a woodland castle's) mossy walls, dressed blocks, cobbles, slates, planks (vertex alpha).
   M_DesertWood   (2026-12-23, E5) the castle's woodland floor, the sand blown in at its edge (vertex alpha).
+  M_DesertAstral (2026-12-25, E8) the Astral Sea far under the archipelago, out to the horizon: slow clouds of violet and blue, stars.
+  M_DesertRift   (2026-12-25, E8) the trio's light: one card, a seam of light in a torn edge of the Astral. UV 0..1.
   M_DesertSky    unlit dome: a clear late-afternoon sky, deep blue overhead to a pale dusty horizon, warm round the low sun.
                  SunDir (toward the sun) set by ADesertSetting.
 """
@@ -838,6 +840,45 @@ def lane(m):
     out(c, P.MP_EMISSIVE_COLOR)
 
 
+# (2026-12-25) E8's Sea: a floor kilometres wide seen from a rat's height, so its clouds are broad and its stars lie in jittered cells,
+# each size of them fading out before it would shimmer.
+ASTRAL = NOISE + r"""
+struct S{float2 h(float2 p){p=frac(p*float2(.1031,.1030));p+=dot(p,p.yx+33.33);return frac((p.xx+p.yx)*p.xy);}
+ float star(float2 p,float r,float T){float2 c=floor(p),f=p-c;float2 o=h(c)*.7+.15,k=h(c+57.);float d=length(f-o);return step(.55,k.x)*smoothstep(r*(.4+k.y),0.,d)*(.65+.35*sin(T*(.6+k.y*1.7)+k.x*40.));}};
+S s;float D=length(P-Cam);float2 q=P.xy/9000.;
+float2 w=float2(F.B(q*.7+T*.006),F.B(q*.7+17.-T*.005))-.5;
+float a=F.B(q+w*2.2+T*.004),b=F.B(q*2.3-w*2.8+31.),v=F.B(q*.45+7.+w);
+float cloud=smoothstep(.42,.78,a*.7+b*.35),vein=pow(saturate(1.-abs(F.B(q*1.6+w*3.+3.)*2.-1.)),7.);
+float3 c=lerp(float3(.006,.008,.03),float3(.075,.03,.17),cloud);c=lerp(c,float3(.02,.085,.2),smoothstep(.45,.75,v)*cloud);c+=float3(.16,.1,.34)*vein*(.25+cloud)*.6;
+float st=s.star(P.xy/330.,.05,T)*(1.-smoothstep(9000.,20000.,D))*1.1+s.star(P.xy/1150.+3.7,.034,T)*(1.-smoothstep(26000.,60000.,D))*1.7+s.star(P.xy/4200.+9.1,.022,T)*(1.-smoothstep(90000.,190000.,D))*2.;
+return (c+st*float3(.75,.85,1.))*Bright;
+"""
+
+
+def astral(m):
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    out(custom(m, ASTRAL, {'P': wp(m), 'Cam': camrel(m), 'T': node(m, unreal.MaterialExpressionTime), 'Bright': scalar(m, 'Bright', 1.6)}), P.MP_EMISSIVE_COLOR)
+
+
+RIFT = NOISE + r"""
+float y=1.-UV.y,x=(UV.x-.5)*2.;float mid=.16*(F.N(float2(y*3.,2.))-.5)+.05*(F.N(float2(y*11.,5.))-.5);
+float env=pow(saturate(sin(3.14159*saturate(y))),.75);float hw=.17*env*(.7+.6*F.N(float2(y*6.,x>mid?3.:8.)))+.0005;
+float e=abs(x-mid);float2 q=float2(x*3.,y*4.);float wob=F.B(q*1.4+float2(T*.05,-T*.12));
+float in_=smoothstep(hw,hw*.72,e+.03*(wob-.5)),core=exp(-pow(e/(hw*.34+.002),2.))*env,halo=exp(-e/(.13*env+.012))*env;
+float ray=F.B(float2(atan2(x-mid,(y-.45)*.5+.0001)*5.,T*.07))*exp(-length(float2(x-mid,(y-.45)*.8))*3.4);
+float3 sea=lerp(float3(.02,.015,.09),float3(.3,.12,.62),smoothstep(.35,.7,F.B(q*2.2+T*.03)));
+float3 c=lerp(float3(1.,.72,.42)*1.5,sea,in_)+float3(1.,.74,.4)*core*3.2+float3(.8,.5,1.)*exp(-abs(e-hw)/.012)*env*2.2;
+Op=saturate(in_*.96+halo*.55+ray*.3*env+core)*smoothstep(1.,.8,abs(x))*smoothstep(0.,.04,y)*smoothstep(1.,.96,y);
+return c;
+"""
+
+
+def rift(m):
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True); m.set_editor_property('use_translucency_vertex_fog', False)
+    c = custom(m, RIFT, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'T': node(m, unreal.MaterialExpressionTime)}, extra=[('Op', F1)])
+    out(c, P.MP_EMISSIVE_COLOR); out(c, P.MP_OPACITY, 'Op')
+
+
 for name in ('aerial_beach_01', 'worn_rock_natural_01', 'rock_face'):
     for role in ('diff', 'nor_dx', 'rough'): photo(name, role)
 for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky), ('M_DesertPaint', paint), ('M_DesertTurf', turf), ('M_DesertWater', water),
@@ -854,5 +895,7 @@ material('M_DesertBark', woodbark)
 material('M_DesertWreck', wreck)
 material('M_DesertLane', lane)
 material('M_DesertSail', sail)
+material('M_DesertAstral', astral)
+material('M_DesertRift', rift)
 material('M_DesertBanner', banner)
 unreal.log('CHUCK_DESERT_ASSETS done')

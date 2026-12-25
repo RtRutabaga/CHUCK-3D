@@ -6,7 +6,7 @@
 //  - up the ratlines of a ship's mast to its top;
 //  - from vine to vine under a Chultan bough over the third;
 //  - off the jungle's ledge onto a Waterdeep shop's awning, and up from it onto the shop's roof; down its stair to the desert again.
-// North and south of the line lie the side branches, each world's own creatures in it. The east ends at a torn edge until E8.
+// North and south of the line lie the side branches, each world's own creatures in it. The east ends at a torn edge, E8's causeway leaving it.
 #include "DesertSetting.h"
 #include "DesertLayout.h"
 #include "DesertSack.h"
@@ -149,7 +149,8 @@ void ADesertSetting::BuildEast7()
             VeilLine(7, Line, bTall ? 150.f : -130.f, false);
         };
         if (Sg) Hang(0, 0, 0, 1, Ny, -Fwd, false); else { Hang(0, 0, 0, 1, 45, -Fwd, false); Hang(0, 59, 0, 1, Ny - 59, -Fwd, false); }
-        Hang(Nx, 0, 0, 1, Ny, Fwd, Sg == 4); Hang(0, 0, 1, 0, Nx, -Rt, true); Hang(0, Ny, 1, 0, Nx, Rt, true);
+        if (Sg < 4) Hang(Nx, 0, 0, 1, Ny, Fwd, false); else { Hang(Nx, 0, 0, 1, 46, Fwd, true); Hang(Nx, 58, 0, 1, Ny - 58, Fwd, true); }   // (12-25: open where E8's causeway leaves it)
+        Hang(0, 0, 1, 0, Nx, -Rt, true); Hang(0, Ny, 1, 0, Nx, Rt, true);
     }
     for (int32 W = 1; W < WCount; ++W)
         VeilField(7, [W](float X, float Y) { float D[WCount]; Dist7(X, Y, D); return Share7(D, W); }, 0.f, E7X0 + 100.f, E7X1 - 150.f, E7Y0 + 100.f, E7Y1 - 100.f, 95.f, [](float X, float Y) { return E7Z(X, Y); },
@@ -349,7 +350,7 @@ void ADesertSetting::BuildEast7()
     Tag(Emit(TEXT("E7Snow"), G[WFrost], TEXT("M_DesertSnow"), true, false), {TEXT("Sand"), TEXT("Snow")}); Tag(Emit(TEXT("E7Sand"), G[WSand], TEXT("M_DesertWindSand"), true, true), {TEXT("Sand")});
     Emit(TEXT("E7Fey"), G[WFey], TEXT("/Game/Art/Feywild/M_FeyGround.M_FeyGround"), true, true); Dry(Emit(TEXT("E7Road"), G[WCity], TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"), true, true), 1.9f); Emit(TEXT("E7Hell"), G[WHell], TEXT("/Game/Art/Phlegethos/M_PhlegBasalt.M_PhlegBasalt"), true, true);
     Emit(TEXT("E7Deck"), G[WShip], TEXT("M_DesertCourt"), true, true); Emit(TEXT("E7Yard"), G[WCastle], TEXT("M_DesertCourt"), true, true); Emit(TEXT("E7Jungle"), G[WChult], TEXT("/Game/Art/Cutscenes/FallToChult/M_FallGround.M_FallGround"), true, true); Dry(Emit(TEXT("E7Setts"), G[WHarbour], TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"), true, true), 1.4f);
-    Emit(TEXT("E7Crust"), Crust, TEXT("M_DesertWeatheredRock"), false, true); Emit(TEXT("E7Astral"), Sea, TEXT("/Game/Art/Materials/M_AstralDepth.M_AstralDepth"), false, false); Emit(TEXT("E7Clods"), Earth, TEXT("/Game/Art/Feywild/M_FeyGround.M_FeyGround"), false, true);
+    Emit(TEXT("E7Crust"), Crust, TEXT("M_DesertWeatheredRock"), false, true); Emit(TEXT("E7Astral"), Sea, TEXT("M_DesertAstral"), false, false);   /* (12-25: E8's Sea, one with it) */ Emit(TEXT("E7Clods"), Earth, TEXT("/Game/Art/Feywild/M_FeyGround.M_FeyGround"), false, true);
     Emit(TEXT("E7Roots"), Roots, TEXT("/Game/Art/Feywild/M_FeyRoot.M_FeyRoot"), false, true); Emit(TEXT("E7Hedges"), Hedges, TEXT("/Game/Art/Feywild/M_FeyHedge.M_FeyHedge"), false, true); Dry(Emit(TEXT("E7Street"), Street, TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"), true, true), 1.f);
     Emit(TEXT("E7Wood"), Wood, TEXT("M_DesertCourt"), true, true); Emit(TEXT("E7Stone"), Stone, TEXT("M_DesertCourt"), true, true); Emit(TEXT("E7Paint"), Paint, TEXT("M_DesertPaint"), false, true); Emit(TEXT("E7Lava"), Lava, TEXT("/Game/Art/Phlegethos/M_PhlegLava.M_PhlegLava"), false, false);
     Emit(TEXT("E7Basalt"), Basalt, TEXT("/Game/Art/Phlegethos/M_PhlegBasalt.M_PhlegBasalt"), true, true); Emit(TEXT("E7Ice"), Ice, TEXT("M_DesertFrost"), true, true); Emit(TEXT("E7Sail"), Cloth, TEXT("M_DesertSail"), false, true); Emit(TEXT("E7Vines"), Vines, TEXT("M_DesertPaint"), false, true);

@@ -367,6 +367,7 @@ void ADesertSetting::Build()
     Steps.Add([this]() { BuildEast5(); });   // (2026-12-22) E5, the courtyard
     Steps.Add([this]() { BuildEast6(); });   // (2026-12-23) E6, the frozen world
     Steps.Add([this]() { BuildEast7(); });   // (2026-12-24) E7, nine worlds
+    Steps.Add([this]() { BuildEast8(); });   // (2026-12-25) E8, the archipelago
     Steps.Add([this]() { BuildVeils(); });   // (2026-12-23) the oil slick round all the other worlds' pieces
     Steps.Add([this]() { BuildLight(); });
 }
@@ -736,7 +737,7 @@ void ADesertSetting::BuildFar()
             const float D = FVector2D::Distance(P.C, FVector2D(X, Y)) / P.R; if (D < 1.25f) Z = FMath::Max(Z, P.H * (1.f - FMath::SmoothStep(.86f, 1.f, D + .05f * Desert::Noise(X / 4000.f, Y / 4000.f))) + Z * .2f); }
         // (slice 3) sunk deep under E1 and its rim (its own sand is there, and the tear looks down past it into the Astral)
         if (X > 15000.f && X < 86000.f) { const float E = Desert::EastWalk(X, Y); if (E > -9000.f) Z = FMath::Lerp(Z, -4500.f, FMath::SmoothStep(-6500.f, -4500.f, E)); }
-        if (X > 77000.f && X < 166000.f && FMath::Abs(Y - Desert::E4Lane) < 21000.f) Z = -4800.f;   // (12-22: and E5)
+        if (X > 77000.f && X < (X > 150000.f && FMath::Abs(Y) < 125000.f ? 410000.f : 166000.f) && FMath::Abs(Y - Desert::E4Lane) < (X > 150000.f ? 125000.f : 21000.f)) Z = -4800.f;   // (12-22: and E5; 12-25: and E8's Sea, out to the horizon)
         return Z;
     };
     FMapSurf S; TArray<int32> Grid;
@@ -858,6 +859,7 @@ void ADesertSetting::Tick(float Dt)
     TickEast5();
     TickEast6(Dt);
     TickEast7(Dt);
+    TickEast8(Dt);
     TickOasis(Dt);
 }
 

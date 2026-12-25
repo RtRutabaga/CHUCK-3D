@@ -56,6 +56,8 @@ struct FChuckAnimParams
     /** Pelvis correction (cm, <= 0) so a paw on lower ground stays reachable. */
     float PelvisOffset = 0.f;
     bool bFootIK = false;
+    /** (2026-12-25) How far moving ground has carried him in all (world, cm): planted paws go with it. */
+    FVector Carried = FVector::ZeroVector;
     /** In a zombie's grip (ChuckAnimInstance.cpp): the struggle over the clip by HeldWeight,
      *  HeldTime into it; HeldBite s since the bite (<0 before); HeldLimp 0..1 after it. */
     float HeldWeight = 0.f;
@@ -119,6 +121,7 @@ private:
         FVector SettleStart = FVector::ZeroVector;
     };
     FFootLock Locks[2];
+    FVector CarriedSeen = FVector::ZeroVector;
     float DeltaTime = 0.f;
     TArray<FQuat> TailPrev; bool bTailPrevValid = false;   // the tail's last pose (its turn rate)
     TArray<FTransform> LastLocal, SnapshotLocal; int32 SnapshotTaken = 0;   // the cross-faded pose last shown, and the fade's snapshot
