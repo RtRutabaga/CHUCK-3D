@@ -15,7 +15,9 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   crosses. `M_CityStreet` is a wet night street: elsewhere set `Wet`, `RainK` and `Puddles` down and `Dim` up. Its render kind is
   decayed plaster; use paint for sound walls. A test that drops him must not drop him past a swing grip, or he catches it.
 - **Validation:** E7 alone: failures=0, every leg, both ways back and both falls passed, seen=0. Full desert test (E1-E7 and the sand)
-  failures=0, seen=0, 50 fps, no loop warnings. Package: see HANDOFF.
+  failures=0, seen=0, 50 fps, no loop warnings. Package: promoted as DesertNine after a
+  `-CompleteFrom` rerun of `desert` (stale redcap count, 6 to 7); see HANDOFF. Before packaging, compare the editor log with every desert
+  pattern in `Verify-Package.ps1`, not only the first.
 - **Remaining flaws:** not played by hand; the mast's top is plain (a planked table on posts) with light lines between its planks; the
   Hell columns are large and plain; the range's back, seen from E7, has stretched streaks; the vines bunch together when seen along the line.
 

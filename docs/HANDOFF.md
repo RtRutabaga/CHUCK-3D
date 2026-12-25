@@ -4,6 +4,11 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 24 (night), Claude, launcher = DesertNine (c691046c).** E7, the nine worlds, and the second sand set. Editor desert test 0
+  failures. Package: 71 of 72 steps passed (`phleg` on a retry); `desert` failed only because the check expected exactly 6 redcaps on the
+  ground and E7 adds a seventh. The check now expects 7/7 and the step was rerun on the same build with `-CompleteFrom`: passed.
+  Not played by hand. Flaws are in `docs/agent-handoffs/CLAUDE.md`. Open: `phleg` keeps needing retries (18 so far) and should be fixed at
+  its source. Next in the desert: E8, the archipelago (`docs/regions/COLLIDED-DESERT.md`).
 - **December 24 (afternoon), launcher = DesertDragon2.** The blue dragon build with the every-frame log warning fixed (code of 90c2f309;
   the receipt names 506397b5, a docs-only commit after it). All 72 steps passed without retries; the desert log is 0.3 MB with no loop
   warnings. Sand ideas dropped by the user: sand on Chuck, heat shimmer and mirages, dust devils, animal tracks and scarabs. New desert work
