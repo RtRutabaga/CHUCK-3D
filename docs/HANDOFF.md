@@ -4,6 +4,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 25 (day), Claude, launcher = DesertTrio (ba14d30a).** The trio's arena on the far shore: a floor of nine worlds, the orc
+  horde, archers and a catapult, the red dragon's three passes, the rift and the churn, all on one clock. The story beats are silent
+  placeholders until the user's lines and music arrive. Also fixed: a long frame on arrival could fling Chuck 20-150 m across the dunes
+  (since about December 23, so probably in DesertIsles too). Full editor desert test 0 failures at 50 fps. Package: all 73 steps passed,
+  `hero` (the wizard's seal) and `feyLife` (the maze mound brushed a hedge) on a retry; both had failed at random in earlier builds too.
+  Not played by hand, sounds not listened to. Flaws are in `docs/agent-handoffs/CLAUDE.md`. Next in the desert: slice 8, the blast and the
+  return flight.
 - **December 25, Claude, launcher = DesertIsles (e1c06475).** E8, the archipelago over the Astral Sea: ten islands, causeways, seven
   pieces adrift, a wind column and the golden-leaf leap to the last shore. Editor desert test 0 failures at 50 fps. Package: all 72 steps
   passed without a retry. Not played by hand. Flaws are in `docs/agent-handoffs/CLAUDE.md`. Next in the desert: the trio's arena

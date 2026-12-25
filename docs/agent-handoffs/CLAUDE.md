@@ -2,6 +2,26 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 25 (day) — Collided Desert: the trio's arena (Claude)
+
+- **Asked:** "Going to bed so when you're ready go ahead and start on the next part too" (the next part: build order item 7).
+- **Source:** on 07f2931f, built as ba14d30a. **Contract:** no change to Chuck's rig, scale, clips or control. One fix to his movement:
+  `CatchUpSpeed` caps how fast a roll or standing slash may make up travel missed in a long frame.
+- **Arena:** `DesertTrio.cpp` (floor, clock, heroes, horde, tears, churn), `DesertSiege.cpp` (five archers, the catapult and its two
+  operators, rolling rocks, the dragon's fire line and spat fire), `DesertRedDragon.cpp` (three passes with landings). The first pass burns
+  the catapult; later ones aim at Chuck until the line locks 17 m short of him. Archers draw with a two-bone arm IK (`FArmsPose`). Built from
+  assets already in the project; nothing downloaded. `-ChuckDesertTrio` = the arena alone, `-ChuckDesertArrive` = the arrival alone.
+- **Arrival fling:** after a long frame, a roll asked for all its missed travel in the next short one, and the slipface's low friction
+  kept the speed. Four arrivals now stop within half a metre of each other, and the desert test checks where he stops.
+- **Lessons:** additive fire whites out in daylight, use a translucent puff (`M_DragonPuff`); noise on world-size UVs loses precision, make
+  them relative to the effect's origin.
+- **Validation:** full desert test failures=0, seen=0, 50 fps, desert patterns matched; arena alone failures=0, in the editor and packaged.
+  Package: 73 steps, `hero` and `feyLife` on a retry (`Local/verify-package-20261225-042530.log`); promoted as DesertTrio. Both retries are
+  older random failures: `wizard_seal` failed the same way on December 22, and the mound touched a hedge in 2 of the last 25 runs
+  (also December 19).
+- **Remaining flaws:** not played by hand; sounds not listened to; no arrow or rock has hit Chuck in a test, so those hits are unproven;
+  the dragon may pass wide when he stands near the heroes, who are protected; the beats are silent until the user's lines and music arrive.
+
 ## December 25 — Collided Desert: E8, the archipelago (Claude)
 
 - **Asked:** "Build E8".

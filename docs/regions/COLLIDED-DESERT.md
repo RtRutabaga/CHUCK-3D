@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E8, the archipelago (12-25). The trio's arena is next.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E8, and the trio's arena (12-25), its beats silent until the user's lines and music arrive. Slice 8, the blast and the return flight, is next.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
