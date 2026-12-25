@@ -107,6 +107,8 @@ ATempleSkeleton::ATempleSkeleton()
     static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkK(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_WalkKnight.AS_Skeleton_WalkKnight"));
     static ConstructorHelpers::FObjectFinder<UAnimSequence> IdleK(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_IdleKnight.AS_Skeleton_IdleKnight"));
     KnightWalk = WalkK.Object; KnightIdle = IdleK.Object;
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> RunO(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_RunOrc.AS_Skeleton_RunOrc"));
+    OrcRun = RunO.Object;
     static ConstructorHelpers::FObjectFinder<UAnimSequence> ThrowClip(TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_Throw.AS_Skeleton_Throw"));
     Clips.Add(TEXT("Throw"), ThrowClip.Object);
     Clips.Add(TEXT("Idle"), Idle.Object); Clips.Add(TEXT("Walk"), Walk.Object); Clips.Add(TEXT("Kick"), Kick.Object);
@@ -230,6 +232,8 @@ void ATempleSkeleton::BeginPlay()
             if (bAll) Animator.SetShod(Toe, Sole);
         }
     }
+    if (IsHorde() && OrcRun) { Clips.Add(TEXT("Walk"), OrcRun); WalkStride = SkeletonClipData::RunOrcSpeed * SkeletonClipData::RunOrcLength; }   // (2026-12-25: they charge)
+    MeshHome = GetMesh()->GetRelativeLocation();
     Animator.Init(GetMesh(), Clips, WalkStride * KindScale(), BodyForward);
     auto Load = [](TArray<USoundBase*>& Set, const TCHAR* Stem, int32 Count)
     {
@@ -873,6 +877,26 @@ void ATempleSkeleton::SetFoe(ATempleHero* Hero)
 ATempleHero* ATempleSkeleton::GetFoe() const { return Foe.Get(); }
 
 // In the sanctum it never walks off its floor into the broken floor's holes (2026-10-24).
+void ATempleSkeleton::Park()
+{
+    bParked = true; Foe = nullptr; FTempleSkeletonPost P = Post; ResetToReserve(P); Sunk = 0.f; GetMesh()->SetRelativeLocation(MeshHome);
+    GetCharacterMovement()->DisableMovement(); GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    SetActorHiddenInGame(true); SetActorTickEnabled(false); GetCharacterMovement()->SetComponentTickEnabled(false); GetMesh()->SetComponentTickEnabled(false);
+}
+
+void ATempleSkeleton::Charge(const FTempleSkeletonPost& InPost, ATempleHero* At)
+{
+    bParked = false; GetMesh()->SetComponentTickEnabled(true); SetActorTickEnabled(true); GetCharacterMovement()->SetComponentTickEnabled(true); SetActorHiddenInGame(false);
+    ResetToReserve(InPost); Post.bDormant = false; Sunk = 0.f; GetMesh()->SetRelativeLocation(MeshHome);
+    Animator.Play(TEXT("Idle"), true, 1.f, true, 0.f); SetFoe(At); SetState(EState::Chase); Sound(RoarSounds.Num() ? RoarSounds : RattleSounds, .8f);
+}
+
+bool ATempleSkeleton::TickSink(float DeltaSeconds)
+{
+    if (State != EState::Dead || StateTime < 8.f) return false;
+    Sunk += 45.f * DeltaSeconds; GetMesh()->SetRelativeLocation(MeshHome - FVector(0, 0, Sunk / KindScale())); return Sunk > 70.f;
+}
+
 void ATempleSkeleton::SetSanctum(ATempleSanctumBattle* InBattle) { Battle = InBattle; GetCharacterMovement()->bCanWalkOffLedges = false; }
 
 void ATempleSkeleton::Wake()
@@ -916,7 +940,7 @@ bool ATempleSkeleton::TakeHeroBlow(EBlow Kind, const FVector& From, const FVecto
         AttackReadyAt = GetWorld()->GetTimeSeconds() + 1.4f;
         return false;
     case EBlow::Arrow:
-        if (++ArrowsIn < 3 && State != EState::Dormant)   // the third arrow drops it
+        if (++ArrowsIn < (IsHorde() ? 1 : 3) && State != EState::Dormant)   // the third arrow drops it
         {
             Animator.Flinch(14.f, Twist * .6f);
             StaggerVel = Push * 90.f; StaggerTime = .25f;
@@ -1051,7 +1075,7 @@ void ATempleSkeleton::TickSanctum(float DeltaSeconds)
         // Its fist reaches 63 cm ahead of its hips (SkeletonClipData::StrikeReach): it strikes from about a metre.
         if (Dist < 110.f && Facing > .4f && GetWorld()->GetTimeSeconds() >= AttackReadyAt && !bFrozen) { StartAttack(EAttack::Strike); break; }
         const FVector Goal = Dist < 150.f ? Here + ToHero.GetSafeNormal2D() * (Dist - 98.f) : Slot;
-        Move->MaxWalkSpeed = ChaseSpeed * 1.1f;
+        Move->MaxWalkSpeed = IsHorde() ? (Dist < 200.f ? HordeSpeed * .6f : HordeSpeed) : ChaseSpeed * 1.1f;
         const FVector Want = Goal - Here;
         if (Want.Size2D() < 10.f || bFrozen) { Move->MaxWalkSpeed = 0; Face(ToHero, 200.f, DeltaSeconds); Animator.Locomote(Speed); break; }
         const FVector Dir = Steer(Want, Hero);

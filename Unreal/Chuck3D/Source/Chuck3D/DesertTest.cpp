@@ -3,6 +3,10 @@
 // can stand in the opening desert); a walk from the hub out to each of the four ways; stills of the place in its late light.
 #include "DesertSetting.h"
 #include "DesertDragon.h"
+#include "DesertTrio.h"
+#include "DesertSiege.h"
+#include "DesertRedDragon.h"
+#include "TempleSanctumBattle.h"
 #include "EngineUtils.h"
 #include "TempleSkeleton.h"
 #include "DesertSand.h"
@@ -89,9 +93,11 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (W->Step == 3 && T > 7.)
             {
                 const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround(), bIn = Desert::Walk(L.X, L.Y) > 0.f, bSlid = D && D->GetSlideSeconds() > .3f;
-                W->Failures += !D || D->GetMissing() || !bGround || !bIn || !bSlid;
-                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TEST arrived=1 ground=%d in=%d slid=%.1f at=%s"), bGround, bIn, D ? D->GetSlideSeconds() : 0.f, *L.ToCompactString());
-                Shot(TEXT("03_Arrived")); Next(1);
+                const bool bNear = L.X < -2600.f;   // (2026-12-25) down the slipface, not flung across the basin (a long frame in the landing roll: CatchUpSpeed)
+                W->Failures += !D || D->GetMissing() || !bGround || !bIn || !bSlid || !bNear;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TEST arrived=1 ground=%d in=%d near=%d slid=%.1f at=%s"), bGround, bIn, bNear, D ? D->GetSlideSeconds() : 0.f, *L.ToCompactString());
+                Shot(TEXT("03_Arrived")); if (FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertArrive"))) { Quit(TEXT("arrive_only=1")); return; }   // (2026-12-25) the arrival alone
+                Next(1);
             }
             return;
         }
@@ -105,7 +111,7 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             const double T0 = FPlatformTime::Seconds(); W->Sight = AuditSightlines(World, Chuck);
             W->Failures += W->Sight.Seen > 0 || W->Sight.Samples < 1500;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SIGHT samples=%d lines=%d seen=%d seconds=%.1f"), W->Sight.Samples, W->Sight.Lines, W->Sight.Seen, FPlatformTime::Seconds() - T0);
-            Next(FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE8")) ? 14 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE7")) ? 13 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE6")) ? 12 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE5")) ? 10 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE4")) ? 9 : 2); return;
+            Next(FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertTrio")) ? 15 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE8")) ? 14 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE7")) ? 13 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE6")) ? 12 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE5")) ? 10 : FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertE4")) ? 9 : 2); return;
         }
         if (W->Phase == 11)   // (2026-12-23) the sand set: along a brink and back, then look back down his trail
         {
@@ -1104,6 +1110,83 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (T < .5 || (!W->Leg && Chuck->IsStaminaLocked() && T < 50.)) break; if (!W->Leg) { W->Leg = 1; Leaps = D->GetE8Leaps(); } if (W->Leg < 2) Toward({L.X + 300., 2400.}, true); if (W->Leg == 1 && Ground && L.X > 166580.) { Chuck->JumpPressed(); W->Leg = 2; W->At = Now; }
                 if (W->Leg == 2 && T > .6) Chuck->SetTestHoldWorld(T < 3. ? FVector(1, 0, 0) : FVector::ZeroVector); if (W->Leg != 2 || T < 10.) break;
                 const bool bShort = D->GetE8Leaps() == Leaps && Ground && Chuck->GetFallDeaths() > Deaths && FVector2D::Distance(FVector2D(L), FVector2D(163700., 2400.)) < 250.; W->Areas += FString::Printf(TEXT(" e8_short=%d"), bShort); Finish(bShort, TEXT("done")); return;
+            }
+            }
+            return;
+        }
+        if (W->Phase == 15)   // (2026-12-25) the last fight, its own launch (-ChuckDesertTrio): onto the floor, the clock run through as it is played, him moved to where each thing it promises can be seen
+        {
+            ADesertTrio* Trio = ADesertTrio::Get(World); ATempleSanctumBattle* B = Trio ? Trio->GetBattle() : nullptr;
+            static int32 Deaths = 0, Touch0 = 0, Snaps = 0, Turned = -1, FpsN = 0; static float Clock0 = 0.f, WorstGap = 0.f; static double FpsT = 0.; static bool bFront = false, bRift = false, bTouch = false, bDeath = false;
+            auto Stop = [&]() { Chuck->SetTestHoldWorld(FVector::ZeroVector); Chuck->SetRunHeld(false); };
+            auto Look = [&](float Yaw, float Pitch) { if (PC) PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f)); };
+            auto Put = [&](const FVector& At, float Yaw, float Pitch = -6.f) { Stop(); Chuck->ResetAtLocation(DesertWorld(At + FVector(0, 0, 42.f))); Chuck->SetActorRotation(FRotator(0.f, Yaw, 0.f)); Look(Yaw, Pitch); Chuck->Recenter(); };
+            auto Step = [&](int32 S) { W->Step = S; W->At = Now; W->bShot = false; };
+            auto Finish = [&](bool Pass, const TCHAR* Why)
+            {
+                Stop(); W->Failures += !Pass; if (FpsT > 0.) W->Fps = float(FpsN / FpsT); W->Areas += FString::Printf(TEXT(" trio_ok=%d"), Pass);
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TRIO pass=%d step=%d why=%s clock=%.1f at=%s"), Pass, W->Step, Why, Trio ? Trio->GetClock() : -9.f, *L.ToCompactString()); Quit(W->Areas);
+            };
+            if (!Trio || !D || T > 200.) { Finish(false, TEXT("timeout")); return; }
+            const float C = Trio->GetClock(); const bool Ground = Chuck->GetCharacterMovement()->IsMovingOnGround();
+            if (W->Step >= 3 && W->Step < 12) { ++FpsN; FpsT = Now - Clock0; }
+            // stills as it goes: the clock's second, and where he stands and looks for it (none: where he is)
+            struct FView { float At; const TCHAR* Name; float Yaw, Pitch; };
+            static const FView Views[] = {{2.f, TEXT("t02_Opening"), 0, -4}, {9.f, TEXT("t03_Horde"), 8, -5}, {16.5f, TEXT("u01_Archers"), 38, 1}, {21.f, TEXT("t04_Early"), 180, -6}, {38.f, TEXT("t05_WestGoing"), 200, -10}, {46.f, TEXT("t06_Midpoint"), 160, -8}, {50.f, TEXT("u02_Catapult"), -44, 0}, {56.9f, TEXT("u03_Rock"), -30, 4}, {67.6f, TEXT("t07_RiftTakes"), 95, -6}, {74.f, TEXT("u04_FromEast"), 188, 0}, {87.f, TEXT("u05_Coming"), 999, 8}, {91.f, TEXT("u06_Pass"), 999, 4}, {93.f, TEXT("u07_Burning"), 185, -2}, {98.5f, TEXT("u08_Descent"), 999, 8}, {102.f, TEXT("u09_Down"), 999, 4}, {104.6f, TEXT("u10_Balls"), 999, 0}, {109.f, TEXT("u11_Climb"), 999, 10}, {117.f, TEXT("u12_Again"), 999, 10}, {118.1f, TEXT("u15_Glow"), 999, -14}, {121.5f, TEXT("u16_Embers"), 999, -14}, {126.f, TEXT("u17_Soot"), 999, -14}, {130.f, TEXT("u13_Down2"), 999, 4}, {135.f, TEXT("u14_Balls2"), 999, 0}, {158.f, TEXT("t11_Resolution"), 0, 2}, {171.f, TEXT("t13_Caught"), 10, 4}, {188.f, TEXT("t14_Held"), 10, 6}};
+            if (W->Step >= 3 && Snaps < UE_ARRAY_COUNT(Views)) { const FView& V = Views[Snaps]; if (C > V.At - 1.2f && Ground && Turned != Snaps) { Turned = Snaps; float Yw = V.Yaw; if (Yw > 900.f) { const ADesertSiege* Sg = Trio->GetSiege(); Yw = Sg && Sg->GetDragon() ? float((Sg->GetDragon()->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw) : 0.f; } Chuck->SetActorRotation(FRotator(0.f, Yw, 0.f)); Look(Yw, V.Pitch); Chuck->Recenter(); } if (C >= V.At) { Shot(V.Name); ++Snaps; } }
+            if (Now - W->Stuck > 5.) { W->Stuck = Now; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TRIO step=%d clock=%.1f at=%s plates=%d up=%d charges=%d fallen=%d sanity=%d fps=%.0f"), W->Step, C, *L.ToCompactString(), Trio->GetCells(), B ? B->GetUp() : -1, B ? B->GetCharges() : -1, B ? B->GetFallen() : -1, Chuck->GetSanity(), FpsT > 0. ? FpsN / FpsT : 0.); }
+            switch (W->Step)
+            {
+            case 0: W->Areas += FString::Printf(TEXT(" trio_built=%d"), Trio->IsBuilt()); if (!Trio->IsBuilt()) { Finish(false, TEXT("built")); return; } Put({175900.f, 1950.f, 980.f}, 2.f, 1.f); Step(1); break;
+            case 1:   // from the last shore: the whole of it; the fight's things streamed in
+                if (T > 3. && !W->bShot) { W->bShot = true; Shot(TEXT("t00_FromShore")); } if (T > 4. && T < 4.1) Look(30.f, 8.f); if (T > 6. && Snaps == 0) { Snaps = -1; Shot(TEXT("t01_Crags")); }
+                if (T > 7. && B && B->IsReady()) { Snaps = 0; Deaths = Chuck->GetFallDeaths(); Step(2); } else if (T > 40.) { Finish(false, TEXT("not_ready")); return; } break;
+            case 2:   // over the join and on: his foot on the floor starts it
+                Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(FVector(1, 0, 0)); if (L.Z < 900.) { Finish(false, TEXT("join_fell")); return; }
+                if (C >= 0.f && L.X > 178100.) { Stop(); Clock0 = float(Now); W->Areas += TEXT(" trio_start=1"); Step(3); } else if (T > 15.) { Finish(false, TEXT("no_start")); return; } break;
+            case 3:   // in an orc's way: it costs him
+            {
+                if (C < 10.5f) break; if (!B) { Finish(false, TEXT("no_battle")); return; }
+                if (!W->bShot || (T > W->Leg * 1.5 && W->Leg < 12 && !bTouch))
+                {
+                    if (!W->bShot) { Touch0 = B->GetHordeTouches(); W->Leg = 0; } W->bShot = true; ++W->Leg; W->At = W->Leg == 1 ? Now : W->At;
+                    for (const auto& F : B->Foes()) if (F.IsValid() && F->IsStanding() && F->GetVelocity().Size2D() > 120.) { const FVector To = DesertLocal(F->GetActorLocation() + F->GetVelocity().GetSafeNormal2D() * 190.f); if (!Trio->OpenAt(DesertWorld(To), 40.f)) { Put({To.X, To.Y, 976.}, 180.f); break; } }
+                }
+                bTouch = B->GetHordeTouches() > Touch0; if (!bTouch && W->Leg < 12) break; W->Areas += FString::Printf(TEXT(" trio_touch=%d"), bTouch); if (!bTouch) { Finish(false, TEXT("touch")); return; } W->Leg = 0; Put({177900.f, 2350.f, 976.f}, 180.f); Deaths = Chuck->GetFallDeaths(); Step(4); break;
+            }
+            case 4:   // on the west of it as the Sea comes: the plates round his go first, his last, and he with it; back in the middle, the clock not turned back
+                if (Chuck->GetFallDeaths() == Deaths) { if (C > 40.f && !bFront) bFront = Ground && Trio->GetEatenWest() >= 12; if (C > 75.f) { Finish(false, TEXT("front")); return; } WorstGap = C; break; }
+                if (!Ground || L.X < 179800. || Chuck->IsAstral()) { if (C > 85.f) { Finish(false, TEXT("no_return")); return; } break; }
+                bDeath = Trio->IsRunning() && C > WorstGap; W->Areas += FString::Printf(TEXT(" trio_front=%d trio_death=%d"), bFront, bDeath); if (!bFront || !bDeath) { Finish(false, TEXT("death")); return; } Step(5); break;
+            case 5:   // at the easternmost plate of a row when the rift takes the next: not his
+                if (T < .5) break; if (!W->bShot) { W->bShot = true; Put({C < 64.f ? 183350.f : 182850.f, 850.f, 976.f}, 95.f); W->Leg = C < 64.f ? 3 : 4; } if (Trio->GetBeat() < W->Leg || C < Trio->BeatAt(W->Leg) + 7.f) break;
+                bRift = Ground && L.Z > 950. && Trio->GetUnderHim() == 0 && Trio->GetEatenEast() >= 14; W->Areas += FString::Printf(TEXT(" trio_rift=%d"), bRift); if (!bRift) { Finish(false, TEXT("rift")); return; } Step(7); break;
+            case 7:   // the siege: he stands in the open as the dragon's second line comes over him, and it burns him
+            {
+                ADesertSiege* Sg = Trio->GetSiege(); if (!Sg || !Sg->GetDragon()) { Finish(false, TEXT("no_siege")); return; } if (C < 97.f) break; if (Chuck->GetSanity() < 4) Chuck->SetSanity(AChuckCharacter::MaxSanity);
+                if (!W->bShot) { W->bShot = true; Put({180900.f, 2050.f, 976.f}, 180.f); W->Leg = Sg->GetFireHits(); }
+                if (Sg->GetFireHits() > W->Leg) { W->Areas += TEXT(" siege_burnt_him=1"); W->Leg = 0; Step(8); } else if (C > 140.f) { Finish(false, TEXT("no_fire_hit")); return; } break;
+            }
+            case 8:   // the third: he sees the ground glow and gets off it to one side
+            {
+                ADesertSiege* Sg = Trio->GetSiege(); static int32 Fire0 = 0; static FVector Run = FVector::ZeroVector; if (Chuck->GetSanity() < 4) Chuck->SetSanity(AChuckCharacter::MaxSanity);
+                if (W->Leg == 0 && (Sg->GetDragon()->GetPasses() >= 3 || (Sg->GetDragon()->GetLandings() >= 2 && Sg->GetDragon()->GetFlight() == ADesertRedDragon::EFlight::Ground && Sg->GetDragon()->GetFlightTime() > ADesertRedDragon::GroundSeconds - .5f))) { W->Leg = 1; Put({180900.f, 2050.f, 976.f}, 180.f); }
+                if (W->Leg == 1 && Sg->IsAlight(FVector2D(L), 10.f, true)) { W->Leg = 2; Fire0 = Sg->GetFireHits(); const FVector2D Pd = Sg->GetDragon()->GetPassDir(), Off = FVector2D(L) - Sg->GetDragon()->GetPassThrough(); Run = FVector(-Pd.Y, Pd.X, 0.) * (FVector2D::CrossProduct(Pd, Off) >= 0. ? 1. : -1.); W->At = Now; }
+                if (W->Leg == 2) { if (T < 1.15) { Chuck->SetRunHeld(true); Chuck->SetTestHoldWorld(Run); } else Stop(); if (T > 3.5) { const bool bDodge = Sg->GetFireHits() == Fire0; W->Areas += FString::Printf(TEXT(" siege_dodge=%d"), bDodge); if (!bDodge) { Finish(false, TEXT("dodge")); return; } Put({182330.f, 2850.f, 976.f}, 180.f); W->Leg = 0; Step(6); break; } }
+                if (C > 163.f) { Finish(false, TEXT("no_third_pass")); return; } break;
+            }
+            case 6:   // on the shelf behind the fighter, to the end
+            {
+                if (!Trio->IsHeld() || C < ADesertTrio::HoldAt + 12.f) break; if (!B) { Finish(false, TEXT("battle_gone")); return; }
+                const bool bShelf = Trio->IsShelfWhole(), bTaken = Trio->GetEatenWest() == 50 && Trio->GetEatenEast() >= 24, bChurn = Trio->GetChurns() >= 60 && Trio->GetWorldsUnderfoot() >= 4, bFight = B->GetFallen() >= 25 && B->GetPeakUp() >= 5 && B->GetArrowsFlying() >= 0, bHold = !Trio->IsHordeOn() && Trio->GetSwell() > 1.2f && Trio->GetUnderHim() == 0;
+                W->Areas += FString::Printf(TEXT(" trio_shelf=%d trio_taken=%d trio_churn=%d trio_fight=%d trio_hold=%d trio_west=%d trio_east=%d trio_churns=%d trio_worlds=%d trio_charges=%d trio_fallen=%d trio_peak=%d trio_lost=%d trio_plates=%d trio_deaths=%d"), bShelf, bTaken, bChurn, bFight, bHold, Trio->GetEatenWest(), Trio->GetEatenEast(), Trio->GetChurns(), Trio->GetWorldsUnderfoot(), B->GetCharges(), B->GetFallen(), B->GetPeakUp(), B->GetHordeLost(), Trio->GetCells(), Chuck->GetFallDeaths());
+                const ADesertSiege* Sg = Trio->GetSiege(); const bool bSiege = Sg->GetPosted() == 5 && Sg->GetShots() >= 25 && Sg->GetRocks() >= 8 && Sg->GetRolled() >= 7 && Sg->IsWreck() && Sg->GetBurned() >= 3 && Sg->GetBalls() >= 20 && Sg->GetDragon()->GetPasses() == 3 && Sg->GetDragon()->GetLandings() >= 2 && !Sg->GetDragon()->IsShown();
+                W->Areas += FString::Printf(TEXT(" siege_ok=%d siege_posted=%d siege_shots=%d siege_rocks=%d siege_rolled=%d siege_wreck=%d siege_burned=%d siege_balls=%d siege_passes=%d siege_landings=%d siege_gone=%d siege_fire_hits=%d siege_ball_hits=%d siege_rock_hits=%d siege_arrow_hits=%d"), bSiege, Sg->GetPosted(), Sg->GetShots(), Sg->GetRocks(), Sg->GetRolled(), Sg->IsWreck(), Sg->GetBurned(), Sg->GetBalls(), Sg->GetDragon()->GetPasses(), Sg->GetDragon()->GetLandings(), !Sg->GetDragon()->IsShown(), Sg->GetFireHits(), Sg->GetBallHits(), Sg->GetRockHits(), Sg->GetArrowHits());
+                if (!bShelf || !bTaken || !bChurn || !bFight || !bHold || !bSiege) { Finish(false, TEXT("end")); return; } Put({173500.f, 2000.f, 980.f}, 0.f); Step(12); break;
+            }
+            case 12:   // gone back to the last shore: it is all as it was
+            {
+                if (T < 2.) break; const bool bAgain = !Trio->IsRunning() && Trio->GetCells() == ADesertTrio::Nx * ADesertTrio::Ny && B && B->GetUp() == 0; W->Areas += FString::Printf(TEXT(" trio_again=%d"), bAgain); Finish(bAgain, TEXT("done")); return;
             }
             }
             return;

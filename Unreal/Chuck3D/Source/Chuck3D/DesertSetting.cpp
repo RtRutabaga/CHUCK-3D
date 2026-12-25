@@ -1,6 +1,7 @@
 // The Collided Desert, slice 1 (Claude, 2026-12-16; DesertSetting.h, DesertLayout.h, docs/regions/COLLIDED-DESERT.md): the region's actor,
 // its sand and rock, the hub's ruins, the late-afternoon sun, the slipface slide and the way in through the cabin's portal.
 #include "DesertSetting.h"
+#include "DesertTrio.h"
 #include "DesertSand.h"
 #include "DesertLayout.h"
 #include "DesertEastData.h"
@@ -55,9 +56,12 @@ FVector DesertSpotWorld(int32 I)
     return DesertWorld(FVector(S.At.X, S.At.Y, (S.Z > -1e8f ? S.Z : Desert::SandZ(S.At.X, S.At.Y)) + CapsuleHalf + 4.f));
 }
 float DesertSpotYaw(int32 I) { const auto& A = Desert::Spots(); return A.IsValidIndex(I) ? A[I].Yaw : 0.f; }
+static const ADesertTrio* RunningTrio() { for (TObjectIterator<ADesertTrio> It; It; ++It) if (const UWorld* W = It->GetWorld(); W && W->IsGameWorld() && IsValid(*It)) return ADesertTrio::Get(W); return nullptr; }
 FVector DesertRespawn(const FVector& World)
 {
     const FVector L = DesertLocal(World); int32 Near = 1; double Best = 1e30;
+    // (2026-12-25) the last fight goes on over a death: he is put back in the middle of what is left of its floor
+    if (L.X > 172000.f) { const ADesertTrio* Trio = RunningTrio(); FVector At; if (Trio && Trio->RespawnAt(At)) return At; }
     // (2026-12-19) on the road east, the last checkpoint behind him (the nearest could lie ahead, past what killed him)
     if (L.X > 19000.f)
     {
@@ -368,6 +372,7 @@ void ADesertSetting::Build()
     Steps.Add([this]() { BuildEast6(); });   // (2026-12-23) E6, the frozen world
     Steps.Add([this]() { BuildEast7(); });   // (2026-12-24) E7, nine worlds
     Steps.Add([this]() { BuildEast8(); });   // (2026-12-25) E8, the archipelago
+    Steps.Add([this]() { ADesertTrio::Spawn(this); });   // (2026-12-25: DesertTrio.cpp) the floor before the rift, the last fight
     Steps.Add([this]() { BuildVeils(); });   // (2026-12-23) the oil slick round all the other worlds' pieces
     Steps.Add([this]() { BuildLight(); });
 }

@@ -84,8 +84,20 @@ void ATempleSeal::PlaceAtBreach()
     UE_LOG(LogTemp, Display, TEXT("CHUCK_SEAL_BREACH at=%s"), *Centre.ToCompactString());
 }
 
+void ATempleSeal::PlaceUpright(const FVector& At, float Radius)
+{
+    bUpright = true; UprightR = Radius; Centre = At;
+    SetActorLocation(Centre); Glow->SetWorldLocation(Centre + FVector(-70, 0, 0));
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_SEAL_UPRIGHT at=%s"), *Centre.ToCompactString());
+}
+
 FVector ATempleSeal::Rim(float A, float Grow, float Z) const
 {
+    if (bUpright)   // (taller than it is wide, as the rift behind it is; wound so its face is to the west)
+    {
+        const float R = UprightR * (1.f + .09f * FMath::Sin(A * 3.f + 1.f) + .06f * FMath::Sin(A * 7.f + 2.f) + .03f * FMath::Sin(A * 13.f)) + Grow;
+        return Centre + FVector(-Z, .72f * R * FMath::Sin(A), R * FMath::Cos(A));
+    }
     if (bBreach)
     {
         const float R = Phleg::BreachRadius(A) + Grow;

@@ -37,7 +37,7 @@ public:
     bool InLane(const FVector& Local) const;
     bool IsSheltered(const FVector& Local) const;
     FVector GetMouth() const;                              // world
-private:
+protected:   // (the red one, DesertRedDragon.h, is the same body)
     struct FBone { FName Name; int32 Parent = INDEX_NONE, Seg = 0; uint8 Kind = 0; float Side = 0.f; FVector RefPos, RefScale; FQuat RefRot; };
     void ReadRig();
     void Pose(float Dt, const AChuckCharacter* Chuck);

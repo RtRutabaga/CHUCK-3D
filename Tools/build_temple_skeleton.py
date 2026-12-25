@@ -102,6 +102,8 @@ CLIPS = {
     # (2026-12-23, the user: "for the knights ... the human npc walk animation we used in the city") build_npc_mocap.py's Walk
     'WalkKnight': ('16_15', .5, None, 'walk'),
     'IdleKnight': ('77_02', 1.0, None, True),   # the townspeople's StandLook: upright, looking about (the skeletons' Idle crouches)
+    # (2026-12-25, the desert's last fight) the orcs' charge: build_npc_mocap.py's Jog, one stride cycle.
+    'RunOrc': ('16_35', .3, None, 'walk'),
     'Kick': ('74_03', 1.45, 1.15, False),    # "kick": weight back, a short front kick low along the floor
     'Grab': ('139_06', 1.0, 1.9, False),     # "Poking Around On The Ground": drops into a crouch, both hands down on the floor ahead
     'Swat': ('76_05', 3.4, 1.8, False),      # "swatting at pesky bug": bent double, a hand sweeps down at the ground
@@ -161,6 +163,8 @@ def write_clip_data(manifest):
     if walk: L.append(f'    constexpr float WalkSpeed = {walk["speed_cm_s"]:.2f}f;   // the ground speed of the clip')
     kn = manifest['clips'].get('WalkKnight')
     if kn: L.append(f'    constexpr float WalkKnightSpeed = {kn["speed_cm_s"]:.2f}f;')
+    ro = manifest['clips'].get('RunOrc')
+    if ro: L.append(f'    constexpr float RunOrcSpeed = {ro["speed_cm_s"]:.2f}f;')
     L.append('}')
     path.write_text('\n'.join(L) + '\n', encoding='utf-8')
     print('CHUCK_SKELETON_CLIPDATA', path)

@@ -36,4 +36,6 @@ namespace SkeletonClipData
     constexpr float WalkKnightLength = 2.3333f;
     constexpr float WalkKnightSpeed = 111.20f;
     constexpr float IdleKnightLength = 5.8333f;
+    constexpr float RunOrcLength = 0.8000f;
+    constexpr float RunOrcSpeed = 284.30f;
 }

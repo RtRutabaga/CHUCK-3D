@@ -57,6 +57,7 @@ public:
     int32 GetE7Bounces() const { return E7Bounces; }
     bool IsE8Built() const { return E8Isles == 10 && E8Causeways == 4 && E8Boxes.Num() == 7 && E8Climbs == 1 && E8Wind.Num() == 2 && E8Clouds.Num() == 3 && E8WindSound && E8Trees > 20 && E8Plants > 200 && E8Props > 60; }
     float GetE8Clock() const { return E8Clock; }
+    UProceduralMeshComponent* GetE8Rift() const { return E8Rift; }
     int32 GetE8Leaps() const { return E8Leaps; }
     int32 GetE8Landings() const { return E8Landings; }
     int32 GetFlakesShown() const { return FlakesShown; }
@@ -189,6 +190,7 @@ private:
     void TickEast8(float Dt);
     UProceduralMeshComponent* E8Skin(const TCHAR* Name, FMapSurf& S, int32 World, bool bSolid);
     UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> E8Boxes;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> E8Rift;
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> E8Wind;
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> E8Clouds;
     UPROPERTY() TObjectPtr<class UAudioComponent> E8WindSound;

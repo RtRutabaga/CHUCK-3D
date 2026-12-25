@@ -678,6 +678,14 @@ namespace
         const int32 I = FMath::Min(FMath::FloorToInt(Frame), SlashFrames - 1);
         return FMath::Lerp(SlashTravel[I], SlashTravel[I + 1], Frame - I);
     }
+    // The speed that brings a clip-driven move to its travel by the next frame, making up what the last one missed. (2026-12-25)
+    // Never much over the move's own speed: a long frame and then a short one asked for the whole miss at once, and on the desert's
+    // slipface, which hardly brakes him, the landing roll left him doing 45 m/s, far out over the dunes.
+    float CatchUpSpeed(float (*TravelAt)(float), float Time, float Done, float Dt)
+    {
+        const float Own = FMath::Max(TravelAt(Time + 1.f / 60.f) - TravelAt(Time), TravelAt(Time) - TravelAt(FMath::Max(0.f, Time - 1.f / 60.f))) * 60.f;
+        return FMath::Min(FMath::Max(0.f, TravelAt(Time + Dt) - Done) / FMath::Max(Dt, 1e-4f), Own * 1.5f + 60.f);
+    }
     // Upper-body slash layer envelope: in over 0.05 s, out over the last 0.15 s.
     float LayerWeightAt(float Time, float Length) { return FMath::SmoothStep(0.f, .05f, Time) * (1.f - FMath::SmoothStep(Length - .15f, Length, Time)); }
     FVector2D PathAt(const float (*Path)[2], int32 Frames, float Time)
@@ -3728,7 +3736,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
         else if (BaseTime >= Length) FinishDodge();
         else
         {
-            float RollSpeed = FMath::Max(0.f, RollTravelAt(BaseTime + DeltaSeconds) - RollDone) / FMath::Max(DeltaSeconds, 1e-4f);
+            float RollSpeed = CatchUpSpeed(RollTravelAt, BaseTime, RollDone, DeltaSeconds);
             if (bCarry && BaseTime > .1f) RollSpeed = FMath::Max(RollSpeed, Pace);
             Movement->Velocity = FVector(DodgeDirection.X * RollSpeed, DodgeDirection.Y * RollSpeed, Movement->Velocity.Z);
         }
@@ -3748,7 +3756,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
         else if (BaseTime >= Length) FinishDodge();
         if (Gait == EGait::Slash)
         {
-            const float Step = FMath::Max(0.f, SlashTravelAt(BaseTime + DeltaSeconds) - SlashDone) / FMath::Max(DeltaSeconds, 1e-4f);
+            const float Step = CatchUpSpeed(SlashTravelAt, BaseTime, SlashDone, DeltaSeconds);
             const FVector Ahead = GetActorForwardVector().GetSafeNormal2D();
             Movement->Velocity = FVector(Ahead.X * Step, Ahead.Y * Step, Movement->Velocity.Z);
         }

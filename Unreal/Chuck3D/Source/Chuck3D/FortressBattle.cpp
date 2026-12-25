@@ -8,6 +8,7 @@
 // seal, here over the breach in the forecourt (PhlegethosSetting.h). Lemures (the lesser devils) come up out of the
 // forecourt's edges at the fighter; the Pit Fiend (FortressFiend.cpp) stands before the breach and the gate.
 #include "TempleSanctumBattle.h"
+#include "DesertTrio.h"
 #include "ChuckCharacter.h"
 #include "ChultTempleWind.h"
 #include "ChuckFlames.h"
@@ -118,6 +119,7 @@ bool ATempleSanctumBattle::IsBigFoeFighting() const
 
 bool ATempleSanctumBattle::HoleAt(const FVector& World, float Margin) const
 {
+    if (IsDesertSite()) { const ADesertTrio* Trio = ADesertTrio::Get(GetWorld()); return Trio && Trio->OpenAt(World, Margin); }
     if (IsFortress())
     {
         const FVector L = PhlegLocal(World);

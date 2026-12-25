@@ -325,7 +325,7 @@ void ADesertSetting::BuildEast8()
     // ---- the trio's light, over the Sea to the east: a tall seam open on the Astral, light streaming off its edges
     {
         FMapSurf Card; const float Hw = 2700.f, Hgt = 5000.f; const int32 V = Card.Vert({0, -Hw, 0}, -Fwd, {0, 1}, FColor::White); Card.Vert({0, Hw, 0}, -Fwd, {1, 1}, FColor::White); Card.Vert({0, Hw, Hgt}, -Fwd, {1, 0}, FColor::White); Card.Vert({0, -Hw, Hgt}, -Fwd, {0, 0}, FColor::White); Card.TriFacing(V, V + 1, V + 2, -Fwd); Card.TriFacing(V, V + 2, V + 3, -Fwd);
-        if (auto* M = Emit(TEXT("E8Rift"), Card, TEXT("M_DesertRift"), false, false)) M->SetRelativeLocation(RiftAt);
+        if (auto* M = Emit(TEXT("E8Rift"), Card, TEXT("M_DesertRift"), false, false)) { M->SetRelativeLocation(RiftAt); E8Rift = M; }
         Lamp(RiftAt + FVector(-300.f, 0, 1900.f), FLinearColor(1.f, .84f, .62f), 9000.f, 16000.f);
     }
     { const float Zs = -3180.f; const int32 V = Sea.Vert({152000, -130000, Zs}, Up, {0, 0}, FColor::White); Sea.Vert({420000, -130000, Zs}, Up, {1, 0}, FColor::White); Sea.Vert({420000, 134000, Zs}, Up, {1, 1}, FColor::White); Sea.Vert({152000, 134000, Zs}, Up, {0, 1}, FColor::White); Sea.TriFacing(V, V + 1, V + 2, Up); Sea.TriFacing(V, V + 2, V + 3, Up); }

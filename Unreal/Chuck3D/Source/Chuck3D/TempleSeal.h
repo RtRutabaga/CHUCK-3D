@@ -30,6 +30,8 @@ public:
 
     /** Over Phlegethos's breach instead of the sanctum's sea tear (the trio's battle, 2026-11-16). */
     void PlaceAtBreach();
+    /** (2026-12-25, the desert's last fight) Upright in the air, facing west: the wizard's hold on the rift, a ragged ring this wide. */
+    void PlaceUpright(const FVector& At, float Radius);
     /** The wizard works it this frame: his gem and his left palm (world). */
     void Work(const FVector& Gem, const FVector& Palm);
     /** Torn apart (the antimagic cone, or the wizard thrown off it): it shatters from From. */
@@ -53,7 +55,7 @@ private:
     FVector Centre = FVector::ZeroVector, Gem = FVector::ZeroVector, Palm = FVector::ZeroVector, CamEye = FVector::ZeroVector;
     float T = 0, LastWork = -10, Coverage = 0, MaxCoverage = 0, NextSurge = 7.f, SurgeAt = -10, BreakAt = -10, Flash = 0;
     int32 Surges = 0, Breaks = 0;
-    bool bReady = false, bBreach = false;
+    bool bReady = false, bBreach = false, bUpright = false; float UprightR = 0.f;
     FRandomStream Random;
     struct FMote { FVector Pos, Vel; FLinearColor Col; float Size, Age, Life, Grav; };
     TArray<FMote> Parts;

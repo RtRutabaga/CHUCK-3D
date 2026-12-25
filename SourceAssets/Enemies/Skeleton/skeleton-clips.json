@@ -130,6 +130,15 @@
    "loops": true,
    "speed_cm_s": 0.0,
    "seconds": 5.8333
+  },
+  "RunOrc": {
+   "fbx": "Anim/AS_Skeleton_RunOrc.fbx",
+   "take": "16_35",
+   "frames": 24,
+   "fps": 30,
+   "loops": true,
+   "speed_cm_s": 284.3,
+   "seconds": 0.8
   }
  }
 }

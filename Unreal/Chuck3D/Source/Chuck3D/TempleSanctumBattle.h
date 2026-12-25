@@ -74,7 +74,7 @@ public:
     // What flies, for the beholder too: bone splinters, dust, the bolts' fire.
     void Splinters(const FVector& At, const FVector& Dir, int32 Count, float Speed);
     void Dust(const FVector& At, const FVector& Dir, int32 Count, float Size);
-    void FirePuffs(const FVector& At, const FVector& Vel, int32 Count, float Size);
+    void FirePuffs(const FVector& At, const FVector& Vel, int32 Count, float Size, bool bDragon = false);   // (bDragon: orange, the red dragon's, DesertSiege.cpp; the wizard's is teal)
     int32 GetBeholderArrows() const { return BeholderArrows; }
     int32 GetBeholderBolts() const { return BeholderBolts; }
     int32 GetFizzled() const { return Fizzled; }
@@ -99,8 +99,19 @@ public:
     // The same heroes, flight and sounds on a second site: the forecourt. The fighter holds lemures off and stands between
     // the Pit Fiend and the breach; the wizard binds the breach (the seal) and turns bolt fans on the fiend; the ranger
     // shoots it. The fiend (FortressFiend.cpp) answers with its mace and its fire.
-    enum class ESite : uint8 { Sanctum, Fortress };
+    enum class ESite : uint8 { Sanctum, Fortress, Desert };
     bool IsFortress() const { return Site == ESite::Fortress; }
+    // ---- The desert's last fight (2026-12-25; DesertTrio.cpp; docs/regions/COLLIDED-DESERT.md): the same heroes before the rift, orcs
+    // charging out of the tears at the floor's rim, on ADesertTrio's clock and its breaking floor. No lines: silent until they are voiced.
+    bool IsDesertSite() const { return Site == ESite::Desert; }
+    static ATempleSanctumBattle* SpawnDesert(UWorld* World);
+    static ATempleSanctumBattle* GetDesert(const UWorld* World);
+    /** Every orc off the floor and out of sight (the encounter begins again). */
+    void ClearHorde();
+    int32 GetCharges() const { return WakeCount; }
+    int32 GetPeakUp() const { return PeakUp; }
+    int32 GetHordeTouches() const { return HordeTouches; }
+    int32 GetHordeLost() const { return HordeLost; }
     /** Spawns the fortress battle once (in play and under -ChuckPhlegethosTest). */
     static ATempleSanctumBattle* SpawnFortress(UWorld* World);
     static ATempleSanctumBattle* GetFortress(const UWorld* World);
@@ -194,6 +205,10 @@ private:
     float FireFlash = 0;
     struct FDodge { TWeakObjectPtr<ATempleHero> Hero; float When = 0; FVector From = FVector::ZeroVector, Past = FVector::ZeroVector; bool bSmash = false; };
     TArray<FDodge> Dodges;
+    void BeginDesert();
+    void SpawnDesertCast();
+    void TickDesert(float DeltaSeconds, AChuckCharacter* Chuck, const FVector& Eye);
+    int32 PeakUp = 0, HordeTouches = 0, HordeLost = 0; bool bHordeStopped = false;
     void SpawnFortressCast();
     void TickFortress(float DeltaSeconds, AChuckCharacter* Chuck, const FVector& Eye);
     void TickFortressFire(float DeltaSeconds, AChuckCharacter* Chuck);
@@ -235,6 +250,7 @@ private:
     UPROPERTY() UInstancedStaticMeshComponent* DustFx = nullptr;
     UPROPERTY() UInstancedStaticMeshComponent* ArrowFx = nullptr;
     UPROPERTY() UInstancedStaticMeshComponent* BoltFireFx = nullptr;
+    UPROPERTY() UInstancedStaticMeshComponent* DragonFireFx = nullptr;   // made with the first orange puff
     UPROPERTY() UInstancedStaticMeshComponent* BoltCoreFx = nullptr;
     UPROPERTY() UPointLightComponent* Flash = nullptr;
     UPROPERTY() TArray<UPointLightComponent*> BoltLights;
@@ -257,7 +273,7 @@ private:
     FRandomStream Random;
 
     struct FChip { FVector Pos, Vel; FQuat Rot; FVector Spin; float Size, Age, Life; bool bRest; };
-    struct FPuff { FVector Pos, Vel; float Size, Grow, Age, Life, Frame, Rate, Spin, Alpha; bool bFire; };
+    struct FPuff { FVector Pos, Vel; float Size, Grow, Age, Life, Frame, Rate, Spin, Alpha; bool bFire, bDragon = false; };
     struct FArrowFlight { FVector Pos, Vel; TWeakObjectPtr<ATempleSkeleton> Target; float Age; bool bSpent; };
     struct FBoltFlight { FVector Pos, Vel; TWeakObjectPtr<ATempleSkeleton> Target; float Age; };
     struct FSkullFlight { TWeakObjectPtr<ATempleSkeleton> Owner; FVector Pos, Vel; FQuat Rot; FVector Spin; float Age; bool bRest; int32 Bounces; };

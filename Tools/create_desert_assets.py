@@ -862,21 +862,62 @@ def astral(m):
 
 RIFT = NOISE + r"""
 float y=1.-UV.y,x=(UV.x-.5)*2.;float mid=.16*(F.N(float2(y*3.,2.))-.5)+.05*(F.N(float2(y*11.,5.))-.5);
-float env=pow(saturate(sin(3.14159*saturate(y))),.75);float hw=.17*env*(.7+.6*F.N(float2(y*6.,x>mid?3.:8.)))+.0005;
+float env=pow(saturate(sin(3.14159*saturate(y))),.75);float hw=.17*(1.+.55*Sw)*env*(.7+.6*F.N(float2(y*6.,x>mid?3.:8.)))+.0005;
 float e=abs(x-mid);float2 q=float2(x*3.,y*4.);float wob=F.B(q*1.4+float2(T*.05,-T*.12));
 float in_=smoothstep(hw,hw*.72,e+.03*(wob-.5)),core=exp(-pow(e/(hw*.34+.002),2.))*env,halo=exp(-e/(.13*env+.012))*env;
 float ray=F.B(float2(atan2(x-mid,(y-.45)*.5+.0001)*5.,T*.07))*exp(-length(float2(x-mid,(y-.45)*.8))*3.4);
 float3 sea=lerp(float3(.02,.015,.09),float3(.3,.12,.62),smoothstep(.35,.7,F.B(q*2.2+T*.03)));
 float3 c=lerp(float3(1.,.72,.42)*1.5,sea,in_)+float3(1.,.74,.4)*core*3.2+float3(.8,.5,1.)*exp(-abs(e-hw)/.012)*env*2.2;
-Op=saturate(in_*.96+halo*.55+ray*.3*env+core)*smoothstep(1.,.8,abs(x))*smoothstep(0.,.04,y)*smoothstep(1.,.96,y);
+c*=1.+.7*Sw;Op=saturate(in_*.96+halo*(.55+.3*Sw)+ray*(.3+.35*Sw)*env+core)*smoothstep(1.,.8,abs(x))*smoothstep(0.,.04,y)*smoothstep(1.,.96,y);
 return c;
 """
 
 
 def rift(m):
     m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True); m.set_editor_property('use_translucency_vertex_fog', False)
-    c = custom(m, RIFT, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'T': node(m, unreal.MaterialExpressionTime)}, extra=[('Op', F1)])
+    c = custom(m, RIFT, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'T': node(m, unreal.MaterialExpressionTime), 'Sw': scalar(m, 'Swell', 0.)}, extra=[('Op', F1)])   # (Swell: DesertTrio.cpp, the last fight's clock)
     out(c, P.MP_EMISSIVE_COLOR); out(c, P.MP_OPACITY, 'Op')
+
+
+# (2026-12-25, the last fight) what the red dragon's fire does to the floor: heat in the vertices' red, soot in their alpha; also its
+# rolling balls (all heat) and the shadow under a rock in the air (all soot).
+SCORCH = NOISE + r"""
+float n=F.B(UV*1.3+3.),c=F.B(UV*3.7+n*1.5),d=F.B(UV*.9+7.);
+float v=pow(saturate(1.-abs(F.B(UV*2.1+n)*2.-1.)*1.6),3.);
+float g=saturate(Heat*1.35-c*.75*(1.-.4*Heat)),fl=.7+.3*F.N(UV*2.+float2(T*1.3,T*.9));
+Op=max(smoothstep(.1+.4*d,.5+.4*d,VA*1.15)*lerp(.45,.8,c),saturate(g*1.5)*saturate(VA*2.5));
+return (float3(1.,.13,.01)*g*(.25+.9*c)*1.3+float3(1.,.42,.07)*v*Heat*2.2+float3(1.,.6,.2)*pow(g,5.)*.5)*fl;
+"""
+def scorch(m):
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True)
+    c = custom(m, SCORCH, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'Heat': (vc(m), 'R'), 'VA': (vc(m), 'A'), 'T': node(m, unreal.MaterialExpressionTime)}, extra=[('Op', F1)])
+    out(c, P.MP_EMISSIVE_COLOR); out(c, P.MP_OPACITY, 'Op')
+
+
+# its breath, a billboard of the flipbook's fire (8 x 8); instance data: frame, heat, opacity
+PUFF = r"""
+float f=fmod(max(Frame,0.),64.),i=floor(f),j=fmod(i+1.,64.);float2 a=(float2(fmod(i,8.),floor(i/8.))+UV)/8.,b=(float2(fmod(j,8.),floor(j/8.))+UV)/8.;
+float4 A=Texture2DSample(Tex,TexSampler,a),B=Texture2DSample(Tex,TexSampler,b);float3 c=lerp(A.rgb,B.rgb,f-i);float l=max(c.r,max(c.g,c.b));
+float2 d=UV*2.-1.;float e=saturate(1.15-dot(d,d));
+Op=saturate(l*1.5)*e*Opacity*.8;return lerp(float3(1.,.09,.005),float3(1.,.42,.06),saturate(l*Heat*1.2))*(.5+2.2*Heat*l);
+"""
+def dragon_puff(m):
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True); m.set_editor_property('used_with_instanced_static_meshes', True)
+    d = [node(m, unreal.MaterialExpressionPerInstanceCustomData, data_index=i) for i in range(3)]
+    c = custom(m, PUFF, {'Tex': node(m, unreal.MaterialExpressionTextureObject, texture=unreal.load_asset('/Game/Art/ChultTemple/Fire/T_JetFireBall')), 'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'Frame': d[0], 'Heat': d[1], 'Opacity': d[2]}, extra=[('Op', F1)]); out(c, P.MP_EMISSIVE_COLOR); out(c, P.MP_OPACITY, 'Op')
+
+
+# the blue dragon's own materials (import_blue_dragon.py), its blues turned to reds, its pale belly and horns left
+RED = 'float m=max(C.b,.01);float b=saturate((C.b-min(C.r,C.g))/m*4.-.3)*saturate((C.b-max(C.r,C.g)*.7)/m*8.);float l=max(C.b,C.g);return lerp(C*float3(1.05,.93,.8),float3(l*1.15+.015,l*l*.42+C.g*.06,l*.07),b);'
+def red_dragon(m, part):
+    m.set_editor_property('used_with_skeletal_mesh', True); D = '/Game/Characters/BlueDragon/T_BlueDragon_'
+    def tex(role, kind=ST.SAMPLERTYPE_COLOR): return node(m, unreal.MaterialExpressionTextureSample, texture=unreal.load_asset(D + role), sampler_type=kind)
+    c = custom(m, RED, {'C': (tex('D'), 'RGB') if part == 'Skin' else vc(m)}); out(c, P.MP_BASE_COLOR)
+    if part == 'Skin': out(tex('N', ST.SAMPLERTYPE_NORMAL), P.MP_NORMAL, 'RGB'); orm = tex('ORM', ST.SAMPLERTYPE_MASKS); out(orm, P.MP_ROUGHNESS, 'G'); out(orm, P.MP_AMBIENT_OCCLUSION, 'R'); out(const(m, .5), P.MP_SPECULAR); return
+    if part == 'Membrane':
+        m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); m.set_editor_property('two_sided', True); k = node(m, unreal.MaterialExpressionMultiply, const_b=.95); link(c, k, 'A'); out(k, P.MP_SUBSURFACE_COLOR)
+    if part == 'Eye': k = node(m, unreal.MaterialExpressionMultiply, const_b=.35); link(c, k, 'A'); out(k, P.MP_EMISSIVE_COLOR)
+    out(const(m, {'Horn': .42, 'Membrane': .5, 'Eye': .08}[part]), P.MP_ROUGHNESS); out(const(m, .5), P.MP_SPECULAR)
 
 
 for name in ('aerial_beach_01', 'worn_rock_natural_01', 'rock_face'):
@@ -898,4 +939,7 @@ material('M_DesertSail', sail)
 material('M_DesertAstral', astral)
 material('M_DesertRift', rift)
 material('M_DesertBanner', banner)
+material('M_DesertScorch', scorch)
+material('M_DragonPuff', dragon_puff)
+for part in ('Skin', 'Horn', 'Membrane', 'Eye'): material(f'M_RedDragon{part}', lambda m, part=part: red_dragon(m, part))
 unreal.log('CHUCK_DESERT_ASSETS done')

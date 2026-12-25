@@ -195,7 +195,7 @@ bool FSkeletonAnimProxy::Evaluate(FPoseContext& Output)
     ++Evaluations;
 
     const bool bLook = !FMath::IsNearlyZero(Params.LookYaw, .05f) || !FMath::IsNearlyZero(Params.LookPitch, .05f);
-    if (!bLook && Params.Jaw < .05f && Params.Flinch < .05f && FMath::Abs(Params.Twist) < .05f && Params.HeadScale > .999f && !Params.Fiend.bOn && Params.Shod <= 0.f) return true;
+    if (!bLook && Params.Jaw < .05f && Params.Flinch < .05f && FMath::Abs(Params.Twist) < .05f && Params.HeadScale > .999f && !Params.Fiend.bOn && Params.Shod <= 0.f && Params.Arms.Weight[0] + Params.Arms.Weight[1] < .01f) return true;
     // The layers, about the body's own axes: Up, and Side (its left), so that a
     // turn of + about Side tips the facing down.
     const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
@@ -241,6 +241,18 @@ bool FSkeletonAnimProxy::Evaluate(FPoseContext& Output)
         Turn(CS.Pose, Find(Bones, TEXT("spine_02")), Up, Params.Twist * .35f);
         Turn(CS.Pose, Find(Bones, TEXT("spine_03")), Up, Params.Twist * .45f);
         Turn(CS.Pose, Find(Bones, TEXT("head")), Up, Params.Twist * .3f);
+    }
+    if (Params.Arms.Weight[0] + Params.Arms.Weight[1] > .01f)
+    {
+        const FArmsPose& A = Params.Arms; Turn(CS.Pose, Find(Bones, TEXT("spine_01")), Side, A.Lean * .5f); Turn(CS.Pose, Find(Bones, TEXT("spine_02")), Side, A.Lean * .5f);
+        static const TCHAR* ArmBones[2][3] = {{TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l")}, {TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r")}};
+        for (int32 I = 0; I < 2; ++I)
+        {
+            const FCompactPoseBoneIndex U = Find(Bones, ArmBones[I][0]), L = Find(Bones, ArmBones[I][1]), H = Find(Bones, ArmBones[I][2]); if (A.Weight[I] < .01f || U == INDEX_NONE || L == INDEX_NONE || H == INDEX_NONE) continue;
+            // (the hand keeps its set on the forearm: it goes round with it)
+            const FTransform TL = CS.Pose.GetComponentSpaceTransform(L), TH = CS.Pose.GetComponentSpaceTransform(H); const FVector Goal = FMath::Lerp(TH.GetLocation(), A.Goal[I], double(A.Weight[I])), Pole = TL.GetLocation() + A.Pole[I]; Reach(CS.Pose, U, L, H, Goal, Pole, TH.GetRotation());
+            FTransform TN = CS.Pose.GetComponentSpaceTransform(H); TN.SetRotation(CS.Pose.GetComponentSpaceTransform(L).GetRotation() * TL.GetRotation().Inverse() * TH.GetRotation()); SetCS(CS.Pose, H, TN);
+        }
     }
     if (Params.HeadScale < .999f)
     {
@@ -342,7 +354,7 @@ void FSkeletonAnimator::Tick(float DeltaSeconds, float Travelled)
         P.LookYaw = LookNow.X; P.LookPitch = LookNow.Y; P.Jaw = Jaw; P.Flinch = FlinchNow;
         P.Twist = TwistNow; P.HeadScale = HeadScale;
         P.Forward = Forward; P.Up = FVector::UpVector;
-        P.Fiend = Fiend;
+        P.Fiend = Fiend; P.Arms = Arms;
         P.Shod = bShod ? 1.f : 0.f; for (int32 I = 0; I < 2; ++I) { P.ToeRest[I] = Toe[I]; P.FootRest[I] = Sole[I]; }
     }
 }

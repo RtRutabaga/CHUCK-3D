@@ -345,7 +345,7 @@ namespace Desert
             M.Add({FVector(111500.f, -9500.f, 3600.f), false});
             M.Add({FVector(126000.f, 9700.f, 4600.f), false}); M.Add({FVector(135200.f, 5000.f, 4600.f), false});       // (E6) the frozen world's peaks
             M.Add({FVector(143150.f, 1400.f, 2660.f), false}); M.Add({FVector(145500.f, 1420.f, 2800.f), false}); M.Add({FVector(149400.f, 1250.f, 2240.f), false});   // (E7) the city block, the mast, the shop's gable
-            M.Add({FVector(158000.f, -4300.f, 2260.f), false}); M.Add({FVector(165300.f, 1350.f, 1950.f), false}); M.Add({FVector(170600.f, 9800.f, 3600.f), false}); M.Add({FVector(187000.f, 2600.f, 5100.f), false});   // (E8) the city's piece, the castle's firs, the far jungle, the trio's light
+            M.Add({FVector(158000.f, -4300.f, 2260.f), false}); M.Add({FVector(165300.f, 1350.f, 1950.f), false}); M.Add({FVector(170600.f, 9800.f, 3600.f), false}); M.Add({FVector(187000.f, 2600.f, 5100.f), false}); M.Add({FVector(189300.f, 8200.f, 2900.f), false}); M.Add({FVector(186200.f, 7100.f, 2900.f), false}); M.Add({FVector(188900.f, -4600.f, 3000.f), false});   // (E8) the city's piece, the castle's firs, the far jungle, the trio's light
             M.Add({FVector(-15500.f, -5200.f, 0.f), true});        // the oasis's southern Astral edge
             M.Add({FVector(-7400.f, -15500.f, 0.f), true});        // the ruins' western and southern edges
             M.Add({FVector(0.f, -21000.f, 0.f), true});
@@ -384,6 +384,7 @@ namespace Desert
             {TEXT("DesertE8Castle"), TEXT("Desert Broken Tower"), FVector2D(163700.f, 2400.f), 0.f, E8WallZ},   // on it, the wall and the leaf ahead
             {TEXT("DesertE8Ice"), TEXT("Desert Frozen Island"), FVector2D(168700.f, 2400.f), 0.f, 950.f},
             {TEXT("DesertE8Shore"), TEXT("Desert Last Shore"), FVector2D(173500.f, 2000.f), 0.f, 980.f},
+            {TEXT("DesertTrio"), TEXT("Desert Rift Shelf"), FVector2D(180350.f, 2350.f), 0.f, 976.f},   // (2026-12-25) the middle of the last fight's floor
         };
         return All;
     }

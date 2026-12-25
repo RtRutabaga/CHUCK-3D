@@ -100,6 +100,15 @@ public:
     int32 GetArrowsIn() const { return ArrowsIn; }
     /** Back to a reserve post, lying among the bones, whole (its skull back, the arrows out). */
     void ResetToReserve(const FTempleSkeletonPost& InPost);
+    // (2026-12-25, the desert's last fight: DesertTrio.cpp) The horde's orcs come in on their feet, at a run, and are out of the world
+    // between one charge and the next.
+    void Park();
+    bool IsParked() const { return bParked; }
+    void Charge(const FTempleSkeletonPost& InPost, ATempleHero* At);
+    /** The dead sink into the floor after a while: true when it is under. */
+    bool TickSink(float DeltaSeconds);
+    bool IsHorde() const { return IsOrc() && FCString::Strcmp(Post.Space, TEXT("desert_trio")) == 0; }
+    static constexpr float HordeSpeed = 215.f;
     /** The beholder's disintegration ray (docs/CHULT-TEMPLE-BEHOLDER.md): struck down and gone to dust (hidden until it is
      *  back in reserve). */
     void Disintegrate(const FVector& From);
@@ -259,6 +268,8 @@ protected:
 private:
     UPROPERTY() UAnimSequence* KnightWalk = nullptr;   // (hard references too: loaded by path in BeginPlay they were left out of the package)
     UPROPERTY() UAnimSequence* KnightIdle = nullptr;
+    UPROPERTY() UAnimSequence* OrcRun = nullptr;
+    bool bParked = false; float Sunk = 0.f; FVector MeshHome = FVector::ZeroVector;
     UPROPERTY() TMap<FName, UAnimSequence*> Clips;   // hard references, so the cooker packages them
     UPROPERTY() USoundAttenuation* Attenuation = nullptr;
     UPROPERTY() TArray<USoundBase*> StepSounds;

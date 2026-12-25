@@ -42,7 +42,7 @@ namespace
     using namespace TempleWind;
     TWeakObjectPtr<ATempleSanctumBattle> TheBattle, TheFortressBattle;
 
-    constexpr int32 ChipPool = 260, DustPool = 150, FirePool = 140, ArrowPool = 14, CorePool = 3;
+    constexpr int32 ChipPool = 260, DustPool = 150, FirePool = 140, DragonPool = 170, ArrowPool = 14, CorePool = 3;
     constexpr int32 WantUp = 3;               // skeletons on their feet at once while he is in the hall
     constexpr float RecycleAfter = 14.f;      // the fallen lie this long before going back to the bones
 
@@ -115,6 +115,19 @@ ATempleSanctumBattle* ATempleSanctumBattle::SpawnFortress(UWorld* World)
     return B;
 }
 
+ATempleSanctumBattle* ATempleSanctumBattle::SpawnDesert(UWorld* World)
+{
+    if (!World) return nullptr;
+    if (ATempleSanctumBattle* B = GetDesert(World)) return B;
+    if (Suppressed() && !FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertTest"))) return nullptr;
+    FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn; P.bDeferConstruction = true;
+    auto* B = World->SpawnActor<ATempleSanctumBattle>(FVector::ZeroVector, FRotator::ZeroRotator, P);
+    if (!B) return nullptr;
+    B->Site = ESite::Desert;
+    UGameplayStatics::FinishSpawningActor(B, FTransform::Identity);
+    return B;
+}
+
 ATempleSanctumBattle::ATempleSanctumBattle()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -153,6 +166,7 @@ ATempleSanctumBattle::ATempleSanctumBattle()
 void ATempleSanctumBattle::BeginPlay()
 {
     Super::BeginPlay();
+    if (IsDesertSite()) { BeginDesert(); return; }
     if (IsFortress())
     {
         TheFortressBattle = this;
@@ -182,7 +196,7 @@ TArray<FSoftObjectPath> ATempleSanctumBattle::AssetPaths() const
         for (const TCHAR* G : Grooms[FMath::Clamp(R, 0, 2)])
             if (G) P.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/Characters/Heroes/%s/GR_%s_%s.GR_%s_%s"), *Name, *Name, G, *Name, G)));
     }
-    if (!IsFortress()) P.Add(FSoftObjectPath(TEXT("/Game/Characters/Beholder/SK_Beholder.SK_Beholder")));
+    if (Site == ESite::Sanctum) P.Add(FSoftObjectPath(TEXT("/Game/Characters/Beholder/SK_Beholder.SK_Beholder")));
     for (const TCHAR* A : {TEXT("/Game/Characters/Heroes/Props/SM_HeroArrow.SM_HeroArrow"), TEXT("/Game/Art/ChultTemple/SM_TempleSkull.SM_TempleSkull"),
                            TEXT("/Game/Characters/Heroes/FX/M_HeroDust.M_HeroDust"), TEXT("/Game/Characters/Heroes/FX/M_HeroBoltFire.M_HeroBoltFire"),
                            TEXT("/Game/Characters/Heroes/FX/M_HeroGlow.M_HeroGlow"), TEXT("/Game/Characters/Heroes/FX/M_HeroTrail.M_HeroTrail"),
@@ -193,7 +207,7 @@ TArray<FSoftObjectPath> ATempleSanctumBattle::AssetPaths() const
             P.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Audio/SFX/%s_%02d.%s_%02d"), Set.Stem, I, Set.Stem, I)));
     for (const TCHAR* Fx : BeholderFxPaths) P.Add(FSoftObjectPath(Fx));
     P.Add(FSoftObjectPath(SealWebPath));
-    if (!IsFortress()) TalkAssetPaths(P);
+    if (Site == ESite::Sanctum) TalkAssetPaths(P);
     return P;
 }
 
@@ -223,7 +237,7 @@ void ATempleSanctumBattle::FinishLoading()
         }
         HeroClips.Add(Map);
     }
-    if (!IsFortress()) BeholderMesh = Cast<USkeletalMesh>(Find(TEXT("/Game/Characters/Beholder/SK_Beholder.SK_Beholder")));
+    if (Site == ESite::Sanctum) BeholderMesh = Cast<USkeletalMesh>(Find(TEXT("/Game/Characters/Beholder/SK_Beholder.SK_Beholder")));
     ArrowMesh = Cast<UStaticMesh>(Find(TEXT("/Game/Characters/Heroes/Props/SM_HeroArrow.SM_HeroArrow")));
     SkullMesh = Cast<UStaticMesh>(Find(TEXT("/Game/Art/ChultTemple/SM_TempleSkull.SM_TempleSkull")));
     DustMat = Cast<UMaterialInterface>(Find(TEXT("/Game/Characters/Heroes/FX/M_HeroDust.M_HeroDust")));
@@ -264,10 +278,10 @@ void ATempleSanctumBattle::FinishLoading()
     Attenuation->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
     Attenuation->Attenuation.AttenuationShapeExtents = FVector(300.f, 0.f, 0.f);
     Attenuation->Attenuation.FalloffDistance = 3600.f;   // heard across the hall (54 m) and from the gallery
-    if (!IsFortress()) FinishTalkLoading();
+    if (Site == ESite::Sanctum) FinishTalkLoading();
     bReady = true; bLoading = false;
     UE_LOG(LogTemp, Display, TEXT("CHUCK_SANCTUM_LOADED seconds=%.2f fortress=%d"), FPlatformTime::Seconds() - LoadStart, IsFortress() ? 1 : 0);
-    if (IsFortress()) SpawnFortressCast(); else SpawnCast();
+    if (IsDesertSite()) SpawnDesertCast(); else if (IsFortress()) SpawnFortressCast(); else SpawnCast();
 }
 
 void ATempleSanctumBattle::EndPlay(const EEndPlayReason::Type Reason)
@@ -453,11 +467,16 @@ void ATempleSanctumBattle::Dust(const FVector& At, const FVector& Dir, int32 Cou
     }
 }
 
-void ATempleSanctumBattle::FirePuffs(const FVector& At, const FVector& Vel, int32 Count, float Size)
+void ATempleSanctumBattle::FirePuffs(const FVector& At, const FVector& Vel, int32 Count, float Size, bool bDragon)
 {
+    if (bDragon && !DragonFireFx)
+    {
+        auto* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Desert/M_DragonPuff.M_DragonPuff")); DragonFireFx = NewObject<UInstancedStaticMeshComponent>(this, TEXT("DragonFire")); DragonFireFx->SetupAttachment(RootComponent); DragonFireFx->SetMobility(EComponentMobility::Movable); DragonFireFx->SetCollisionEnabled(ECollisionEnabled::NoCollision); DragonFireFx->SetCastShadow(false); DragonFireFx->NumCustomDataFloats = 3; DragonFireFx->SetStaticMesh(Plane); if (Mat) DragonFireFx->SetMaterial(0, Mat);
+        DragonFireFx->RegisterComponent(); TArray<FTransform> T; T.Init(Hidden, DragonPool); DragonFireFx->AddInstances(T, false, true);
+    }
     for (int32 I = 0; I < Count; ++I)
     {
-        FPuff P;
+        FPuff P; P.bDragon = bDragon;
         P.Pos = At + FMath::VRand() * 3.f;
         P.Vel = Vel + FMath::VRand() * 60.f;
         P.Size = Size * Random.FRandRange(.7f, 1.2f); P.Grow = Random.FRandRange(10.f, 40.f);
@@ -717,19 +736,22 @@ void ATempleSanctumBattle::Draw(const FVector& Eye)
     {
         TArray<FTransform> Td; Td.Init(Hidden, DustPool);
         TArray<FTransform> Tf; Tf.Init(Hidden, FirePool);
-        int32 Nd = 0, Nf = 0;
+        TArray<FTransform> Tg; Tg.Init(Hidden, DragonPool);
+        int32 Nd = 0, Nf = 0, Ng = 0;
         for (const FPuff& P : Puffs)
         {
             const float U = P.Age / P.Life;
             const float A = FMath::Clamp(U / .12f, 0.f, 1.f) * FMath::Clamp((1.f - U) / .5f, 0.f, 1.f) * P.Alpha;
             const float Data[3] = {P.Frame, P.bFire ? 1.f - U : 0.f, A};
-            if (P.bFire && Nf < FirePool) { Tf[Nf] = Billboard(P.Pos, Eye, P.Spin, P.Size); BoltFireFx->SetCustomData(Nf, MakeArrayView(Data, 3), false); ++Nf; }
+            if (P.bDragon) { if (Ng < DragonPool && DragonFireFx) { Tg[Ng] = Billboard(P.Pos, Eye, P.Spin, P.Size); DragonFireFx->SetCustomData(Ng, MakeArrayView(Data, 3), false); ++Ng; } }
+            else if (P.bFire && Nf < FirePool) { Tf[Nf] = Billboard(P.Pos, Eye, P.Spin, P.Size); BoltFireFx->SetCustomData(Nf, MakeArrayView(Data, 3), false); ++Nf; }
             else if (!P.bFire && Nd < DustPool) { Td[Nd] = Billboard(P.Pos, Eye, P.Spin, P.Size); DustFx->SetCustomData(Nd, MakeArrayView(Data, 3), false); ++Nd; }
         }
         for (int32 I = Nd; I < DustPool; ++I) { const float Z0[3] = {0, 0, 0}; DustFx->SetCustomData(I, MakeArrayView(Z0, 3), false); }
         for (int32 I = Nf; I < FirePool; ++I) { const float Z0[3] = {0, 0, 0}; BoltFireFx->SetCustomData(I, MakeArrayView(Z0, 3), false); }
         DustFx->BatchUpdateInstancesTransforms(0, Td, true, true);
         BoltFireFx->BatchUpdateInstancesTransforms(0, Tf, true, true);
+        if (DragonFireFx) DragonFireFx->BatchUpdateInstancesTransforms(0, Tg, true, true);
     }
     {
         TArray<FTransform> T; T.Init(Hidden, ArrowPool);
@@ -771,6 +793,14 @@ void ATempleSanctumBattle::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+    if (IsDesertSite())   // (DesertTrio.cpp: spawned as he comes over the archipelago, streamed in at once)
+    {
+        if (!bReady) { if (!bLoading) StartLoading(); return; }
+        FVector Eye = FVector::ZeroVector;
+        if (APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) Eye = Cam->GetCameraLocation();
+        TickDesert(DeltaSeconds, Chuck, Eye);
+        return;
+    }
     if (IsFortress())
     {
         // (FortressBattle.cpp: streamed in as he crosses the wastes)

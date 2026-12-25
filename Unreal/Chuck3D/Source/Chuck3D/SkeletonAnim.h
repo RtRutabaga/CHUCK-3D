@@ -48,9 +48,20 @@ struct FFiendPose
     float HandWeight = 0.f;
 };
 
+/** (2026-12-25, the desert's siege: DesertSiege.cpp) Hands reaching for something held: a bow and its string, a bar being pushed. In
+ *  the mesh's component space; index 0 the left. */
+struct FArmsPose
+{
+    float Weight[2] = {0.f, 0.f};
+    FVector Goal[2] = {FVector::ZeroVector, FVector::ZeroVector};
+    FVector Pole[2] = {FVector::ZeroVector, FVector::ZeroVector};   // which way the elbow goes, from where the clip has it
+    float Lean = 0.f;                        // deg, the spine bent forward
+};
+
 struct FSkeletonAnimParams
 {
     FFiendPose Fiend;
+    FArmsPose Arms;
     FSkeletonTrack From, To;
     float Fade = 1.f;                     // To over From
     float LookYaw = 0.f, LookPitch = 0.f; // deg: + left / + down
@@ -118,6 +129,7 @@ public:
     float GetPhase() const { return Phase; }
     bool IsWalking() const { return Cur.bLoco; }
     FFiendPose Fiend;
+    FArmsPose Arms;
 private:
     bool bShod = false; FQuat Toe[2] = {FQuat::Identity, FQuat::Identity}; float Sole[2] = {0.f, 0.f};
     struct FTrack { FName Clip; bool bLoco = false, bLoop = false; float Time = 0.f, Rate = 1.f; };

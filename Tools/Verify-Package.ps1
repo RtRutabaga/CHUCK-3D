@@ -752,6 +752,16 @@ if($desertProcess.ExitCode -or
     throw "Desert verification failed. Inspect $desertLog"
 }
 }
+# (2026-12-25) the last fight's floor: his foot starts its clock; the west goes to the Sea, the east to the rift (never what is under him,
+# nor the heroes' shelf), then the worlds change over; the orcs come, one costs him a point; a death does not turn the clock back.
+Step 'desertTrio' {
+$trioLog=Join-Path $evidence ('verify-desert-trio-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$trioProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-ChuckDesertTrio','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$trioLog+'"'))
+if($trioProcess.ExitCode -or
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* missing=0 .* trio_built=1 trio_start=1 trio_touch=1 trio_front=1 trio_death=1 trio_rift=1 siege_burnt_him=1 siege_dodge=1 trio_shelf=1 trio_taken=1 trio_churn=1 trio_fight=1 trio_hold=1 .* siege_ok=1 .* trio_again=1 trio_ok=1' -Quiet)) {
+    throw "The desert's last fight failed. Inspect $trioLog"
+}
+}
 # (2026-12-12) The sewer's storm drain: the run from the reach to the manhole's landing (three chained wall runs over the
 # Astral, the steam main, the catwalk, the gates, the 9.7 m chimney) with its traps held, then each trap tried on him (a
 # steam jet and a gate stood under hurt him; rolled under a dropping gate he comes out unhurt); every death point along it
