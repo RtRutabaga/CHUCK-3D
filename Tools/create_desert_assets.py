@@ -133,12 +133,28 @@ float patch=smoothstep(.2,.75,F.N(p/520.+2.));             // the ripples come a
 float near=1.-smoothstep(900.,3500.,dist);
 float amp=lerp(.35,1.,patch)*near*(1.-smoothstep(.35,.85,steep));
 float2 rg=lerp(r1,r2,.42)*amp*.85;
+// (2026-12-24, DESERT-SAND-IDEAS 12, 13) from the vertices (white: plain sand): a brink (r), a wind tail (g), a hollow's gravel (b)
+float crest=1.-VC.r,tail=1.-VC.g,lag=1.-VC.b;
 #if CHUCK_WIND_SAND
 float comb=smoothstep(.23,.7,swale*.62+patch*.38-.14*lee);
 amp*=(.33+.67*comb);
 // Rotate the second sample's relief back out of its texture frame.
 float2 wide=float2(.94*r2.x-.34*r2.y,.34*r2.x+.94*r2.y);
 rg=lerp(r1,wide,smoothstep(.23,.78,mid))*.88*amp;
+// (12) the ripples turn with the ground: on a cross slope the grains fall downhill as they are blown, so the crests swing round it. Three
+// fixed frames blended by the slope (a frame turned pixel by pixel would shear, so far from the origin). Finer and sharper at the brinks.
+float turn=clamp(dot(n0.xy,wa)*4.2,-1.,1.);float2 gt=0;float2 pw=p+wa*warp.x+w*warp.y;
+for(int k=-1;k<=1;k++)
+{
+    float wk=k==0?1.-abs(turn):saturate(turn*k);wk=smoothstep(.22,.78,wk);
+    float ck=cos(k*.62),sk=sin(k*.62);float2 wi=w*ck+wa*sk,ai=wa*ck-w*sk;
+    float2 rk=Texture2DSample(RN,RNSampler,float2(dot(pw,ai),dot(pw,wi))/330.+k*.29).rg*2-1;rk.y=-rk.y;
+    gt+=wk*(ai*rk.x+wi*rk.y);
+}
+float2 rf=Texture2DSample(RN,RNSampler,(q+warp*.6)/165.+.17).rg*2-1;rf.y=-rf.y;
+float2 gw=lerp(gt,wa*wide.x+w*wide.y,smoothstep(.3,.85,mid)*.6*(1.-abs(turn)));
+gw=lerp(gw,(wa*rf.x+w*rf.y)*1.15,crest*.75)*.88*amp;
+rg=float2(dot(gw,wa),dot(gw,w));
 c*=lerp(float3(.91,.84,.78),float3(1.04,1.035,1.02),smoothstep(.18,.76,swale));
 #endif
 float3 g=float3(wa*rg.x+w*rg.y,0);
@@ -151,11 +167,36 @@ g*=.32;amp*=.32;
 #endif
 // far off, the wind's broad sheets and the dunes' streaky colour (the ripples' place)
 float sheet=F.N(float2(q.x/1400.,q.y/240.));c*=lerp(1.,lerp(.95,1.04,sheet),smoothstep(1500.,5000.,dist));
-// slipface: avalanche tongues down the face, finer and paler
-float2 dn=normalize(n0.xy+1e-4);float2 ac=float2(-dn.y,dn.x);
-float strk=F.N(float2(dot(p,ac)/38.,dot(p,dn)/420.));float t2s=F.N(float2(dot(p,ac)/9.,dot(p,dn)/90.));
-c=lerp(c,c*lerp(.93,1.07,strk)*float3(1.03,1.01,.98),steep);
-g+=float3(ac*(t2s-.5)*.1*steep,0);
+// slipface: avalanche tongues down the face. (2026-12-24: their frame turned pixel by pixel with the normal, which so far from the origin
+// scrambled them into noise; now the two nearest of 18 fixed directions, blended) Each runs from under the brink, its edges raised a
+// little, paler fresh sand in it, darker between
+if(steep>.01)
+{
+    float fa=atan2(n0.y,n0.x)/.349066;float lo=floor(fa),fr=smoothstep(.3,.7,fa-lo);float tone=0;float2 rel=0;
+    for(int k2=0;k2<2;k2++)
+    {
+        float an=(lo+k2)*.349066,wk2=k2?fr:1.-fr;float2 d2=float2(cos(an),sin(an)),a2=float2(-d2.y,d2.x);
+        float s2=dot(p,a2)+16.*(F.N(p/190.+k2)-.5),l2=dot(p,d2);
+        float h0=smoothstep(.36,.66,F.N(float2(s2/30.,l2/520.))),h1=smoothstep(.36,.66,F.N(float2((s2+4.)/30.,l2/520.)));
+        float f0=F.N(float2(s2/8.,l2/140.)),f1=F.N(float2((s2+2.)/8.,l2/140.));
+        tone+=wk2*(h0*.75+f0*.25);rel+=wk2*a2*((h1-h0)*.36+(f1-f0)*.15);
+    }
+    float fade=1.-smoothstep(1500.,6000.,dist);
+    c=lerp(c,c*lerp(float3(.87,.85,.84),float3(1.1,1.08,1.04),tone),steep*lerp(.45,1.,fade));
+    g+=float3(rel*steep*fade,0);
+}
+#if !CHUCK_SNOW
+// (13) colour by place: brinks bleached, tails of fresh pale sand, dark lag gravel where the wind has scoured a hollow down to it
+c=lerp(c,c*float3(1.1,1.09,1.07),saturate(crest*.8+tail*.75));
+float grit=lag*smoothstep(.36,.56,F.B(p/260.+11.));
+if(grit>.01)
+{
+    float2 gc=floor(p/2.6),gc2=floor(p/6.5+.5);float s1=step(.6,F.H(gc)),s3=step(.8,F.H(gc2+4.7));
+    float nr=1.-smoothstep(300.,1400.,dist);float cov=lerp(.42,saturate(s1*.75+s3),nr);
+    c=lerp(c,c*lerp(float3(.5,.47,.46),float3(.74,.66,.6),F.H(gc2+1.3)),cov*grit*.85);
+    g*=1.-.7*grit;amp*=1.-.8*grit;g+=float3((F.H(gc+2.)-.5),(F.H(gc+5.)-.5),0)*.5*nr*grit*s1;
+}
+#endif
 // (2026-12-23, DESERT-SAND-IDEAS 11) ripple shadows at grazing light: the low sun (DesertSetting.cpp's SunRot) throws each ripple's
 // lee into a hairline shadow, so the ripples band light and dark the way they do in a real late afternoon
 float3 Ls=normalize(float3(-.868,-.36,.342));
@@ -228,7 +269,7 @@ def trail_target():
 def sand(m, wind=False, snow=False):
     m.set_editor_property('tangent_space_normal', False)
     code = f'#define CHUCK_WIND_SAND {int(wind)}\n#define CHUCK_SNOW {int(snow)}\n' + SAND + '\n#undef CHUCK_WIND_SAND\n#undef CHUCK_SNOW\n'
-    c = custom(m, code, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m),
+    c = custom(m, code, {'Vn': node(m, unreal.MaterialExpressionVertexNormalWS), 'P': wp(m), 'Cam': camrel(m), 'VC': vc(m),
                          'RN': tobj(m, f'{TEXDIR}/T_aerial_beach_01_nor_dx', ST.SAMPLERTYPE_NORMAL), 'RD': tobj(m, f'{TEXDIR}/T_aerial_beach_01_diff'),
                          'TR': node(m, unreal.MaterialExpressionTextureObject, texture=trail_target(), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR),
                          'TC': node(m, unreal.MaterialExpressionCollectionParameter, collection=sand_collection(), parameter_name='Trail')},

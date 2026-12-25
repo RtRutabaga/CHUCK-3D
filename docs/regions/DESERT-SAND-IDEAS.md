@@ -109,3 +109,12 @@ Then the jacket and fur in the wind (8) and the surface sounds (6).
   opening area's rock) and turf (the other worlds' ground, which was silent), each heard from the paw. A long, fast slide
   brings in a low 88 Hz hum. All made from CC0 recordings already in the project (`Tools/build_desert_sfx.py`); chosen by
   measurement, not by ear.
+
+## Built 2026-12-24 (Claude): the second set
+
+- **Ripples follow the dune (12):** three ripple directions blended by the ground's own cross-slope, closer together near a brink.
+- **Avalanche streaks (12):** tongues of slid sand down every slipface, along the steepest way.
+- **Colour by place (13):** brinks bleached, scoured hollows darker with fine gravel. The heights either side of each point set it
+  (`SandTone` in `DesertSetting.cpp`, in the sand's vertex colours).
+- **Wind tails (14):** a tapering bank of real sand downwind of boulders and bushes (`BuildTails`), up to 45 cm high.
+- Dune brinks and feet near him are cut into 37 cm triangles laid along the brink, so the long shadows no longer end in teeth.

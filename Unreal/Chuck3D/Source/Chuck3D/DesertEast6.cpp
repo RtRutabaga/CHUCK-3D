@@ -70,12 +70,14 @@ namespace
     }
     // the frozen world's range, round its north and east: one body of rock, its ridges branching down from the tops
     float RangeIn(float X, float Y) { return FMath::Max((Y - 7250.f) / 2500.f * Smooth(118300.f, 119600.f, X), (X - 132650.f) / 2500.f * Smooth(-100.f, 700.f, Y)); }
+    float S7(float X, float Y) { return Smooth(400.f, 1150.f, FMath::Abs(Y - E4Lane - 90.f * (Noise(X / 520.f, 5.f) - .5f)) + 110.f * (Noise(X / 210.f, Y / 210.f) - .5f)); }
     float RangeZ(float X, float Y)
     {
         const float D = RangeIn(X, Y), Wx = X + 700.f * (Noise(X / 1700.f, Y / 1700.f) - .5f), Wy = Y + 700.f * (Noise(X / 1700.f + 7.f, Y / 1700.f) - .5f); float Sum = 0.f, Amp = 1.f, Fr = 1.f / 3100.f, W = 1.f, Tot = 0.f;
         for (int32 O = 0; O < 6; ++O) { float N = 1.f - FMath::Abs(2.f * Noise(Wx * Fr + O * 3.7f, Wy * Fr + O * 1.9f) - 1.f); N *= N; Sum += N * Amp * W; Tot += Amp; W = FMath::Clamp(N * 1.7f, 0.f, 1.f); Amp *= .5f; Fr *= 2.13f; }   // (ridged: each octave strongest on the last one's crests)
         const float Rs = Smooth(-.02f, .16f, D) * .24f + Smooth(.05f, .95f, D) * .76f, Fall = Smooth(1.15f, 1.9f, D), West = Smooth(118300.f, 120400.f, X);
-        return FMath::Lerp(760.f + Rs * FMath::Max(West, D > .9f && Y < 7000.f ? 1.f : 0.f) * (620.f + 5200.f * Sum / Tot * (.22f + .78f * Smooth(-100.f, 3600.f, Y))), -1500.f, Fall);
+        const float Pass = X > 131500.f ? S7(X, Y) : 1.f;   // (2026-12-24) the pass through it to E7
+        return FMath::Lerp(760.f + Pass * Rs * FMath::Max(West, D > .9f && Y < 7000.f ? 1.f : 0.f) * (620.f + 5200.f * Sum / Tot * (.22f + .78f * Smooth(-100.f, 3600.f, Y))), -1500.f, Fall);
     }
     // a slab of ice, tilted: its frame's axes and half sizes; its top edge chipped
     void Slab(FMapSurf& S, const FVector& C, const FRotator& Rot, const FVector& H, float Seed, const FColor& Col)
@@ -156,7 +158,7 @@ void ADesertSetting::BuildEast6()
             }
         };
         Hang({E6X0, E6Y0, 0}, {E6X1, E6Y0, 0}, -FVector::RightVector); Hang({E6X0, E6Y1, 0}, {E6X1, E6Y1, 0}, FVector::RightVector);
-        Hang({E6X0 + 4.f, E6Y0, 0}, {E6X0 + 4.f, -200.f, 0}, -FVector::ForwardVector); Hang({E6X0 + 4.f, 3800.f, 0}, {E6X0 + 4.f, E6Y1, 0}, -FVector::ForwardVector); Hang({E6X1, E6Y0, 0}, {E6X1, E6Y1, 0}, FVector::ForwardVector);
+        Hang({E6X0 + 4.f, E6Y0, 0}, {E6X0 + 4.f, -200.f, 0}, -FVector::ForwardVector); Hang({E6X0 + 4.f, 3800.f, 0}, {E6X0 + 4.f, E6Y1, 0}, -FVector::ForwardVector); Hang({E6X1, E6Y0, 0}, {E6X1, 1150.f, 0}, FVector::ForwardVector); Hang({E6X1, 2450.f, 0}, {E6X1, E6Y1, 0}, FVector::ForwardVector);   // (12-24: open where the pass to E7 leaves it)
         for (const float Yy : {E6Y0, E6Y1}) { TArray<FVector> L; for (float X = E6X0; X <= E6X1; X += Cell) { const float E = FMath::Abs(Edge(X, Yy)) * (Yy < 0 ? 1.f : -1.f); L.Add(FVector(X, Yy + E, E6Z(X, Yy) - 8.f)); } VeilLine(6, L, 170.f, false); }
         VeilField(6, [](float X, float Y) { return E6Snow(X, Y); }, .3f, E6X0, E6X1, E6Y0 + 3000.f, E6Y1 - 150.f, 190.f, [](float X, float Y) { return E6Ground(X, Y); }, [](float X, float Y) { return true; });
         const float Zs = -3190.f; const int32 V = Sea.Vert({100000, -26000, Zs}, Up, {0, 0}, FColor::White); Sea.Vert({152000, -26000, Zs}, Up, {52, 0}, FColor::White); Sea.Vert({152000, 28000, Zs}, Up, {52, 54}, FColor::White); Sea.Vert({100000, 28000, Zs}, Up, {0, 54}, FColor::White); Sea.TriFacing(V, V + 1, V + 2, Up); Sea.TriFacing(V, V + 2, V + 3, Up);
@@ -231,7 +233,7 @@ void ADesertSetting::BuildEast6()
     }
     {
         constexpr float Cell = 125.f, X0 = 118300.f, Y0 = -100.f; const int32 Nx = 148, Ny = 98; TArray<int32> G; G.Init(-1, (Nx + 1) * (Ny + 1));
-        for (int32 J = 0; J <= Ny; ++J) for (int32 I = 0; I <= Nx; ++I) { const float X = X0 + I * Cell, Y = Y0 + J * Cell, D = RangeIn(X, Y); if (D > -.12f && D < 2.f) G[J * (Nx + 1) + I] = Frosted.Vert(FVector(X, Y, RangeZ(X, Y)), Normal(RangeZ, X, Y, 60.f), FVector2D(X, Y) / 600.f, Slate); }
+        for (int32 J = 0; J <= Ny; ++J) for (int32 I = 0; I <= Nx; ++I) { const float X = X0 + I * Cell, Y = Y0 + J * Cell, D = RangeIn(X, Y); if (D > -.12f && D < 2.f && !(FMath::Abs(Y - E4Lane) < 200.f && X > 132500.f)) G[J * (Nx + 1) + I] = Frosted.Vert(FVector(X, Y, RangeZ(X, Y)), Normal(RangeZ, X, Y, 60.f), FVector2D(X, Y) / 600.f, Slate); }
         for (int32 J = 0; J < Ny; ++J) for (int32 I = 0; I < Nx; ++I) { const int32 A = G[J * (Nx + 1) + I], B = G[J * (Nx + 1) + I + 1], C = G[(J + 1) * (Nx + 1) + I + 1], D = G[(J + 1) * (Nx + 1) + I]; if (A < 0 || B < 0 || C < 0 || D < 0) continue; Frosted.TriFacing(A, B, C, Up); Frosted.TriFacing(A, C, D, Up); }
     }
 

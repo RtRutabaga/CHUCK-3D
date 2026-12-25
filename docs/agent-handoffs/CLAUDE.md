@@ -2,6 +2,23 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 24 (evening) — Collided Desert: second sand set, and E7's nine worlds (Claude)
+
+- **Asked:** "proceed with desert improvement and the next part of the phase".
+- **Source:** on 74a5debe. **Contract:** no change to Chuck's rig, scale, clips or control.
+- **Sand:** ripples that follow each dune, avalanche streaks on the slipfaces, colour by place, wind tails behind rocks and bushes, finer
+  triangles where a dune meets the flat (`docs/regions/DESERT-SAND-IDEAS.md`).
+- **E7:** `DesertEast7.cpp`; layout in `docs/regions/COLLIDED-DESERT.md`. Pass, four tears, five hedges, a wall run, ratlines, eleven
+  vines, an awning bounce, a stair out; vines to climb back up. Six creatures from the other regions. Built from assets already in the project;
+  nothing downloaded. `-ChuckDesertE7` = test phase 13 alone.
+- **Lessons:** solid hanging edges stand a few cm over the ground's end and stop him (his step is 4 cm): leave them out where a path
+  crosses. `M_CityStreet` is a wet night street: elsewhere set `Wet`, `RainK` and `Puddles` down and `Dim` up. Its render kind is
+  decayed plaster; use paint for sound walls. A test that drops him must not drop him past a swing grip, or he catches it.
+- **Validation:** E7 alone: failures=0, every leg, both ways back and both falls passed, seen=0. Full desert test (E1-E7 and the sand)
+  failures=0, seen=0, 50 fps, no loop warnings. Package: see HANDOFF.
+- **Remaining flaws:** not played by hand; the mast's top is plain (a planked table on posts) with light lines between its planks; the
+  Hell columns are large and plain; the range's back, seen from E7, has stretched streaks; the vines bunch together when seen along the line.
+
 ## December 24 (night) — Collided Desert: E6's blue dragon and its lightning (Claude)
 
 - **Asked:** "Going to bed so go ahead and work on the next part when you can" (the next part: E6 slice 2).

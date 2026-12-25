@@ -1,6 +1,6 @@
 # The Collided Desert (phase 13) — plan
 
-Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E6 with its blue dragon (12-24). E7 is next.
+Status: **approved by the user 2026-12-16, with late-afternoon light.** Eastern route built through E7, the nine worlds (12-24). E8 is next.
 
 Source direction: the 2D game's `docs/development/PHASE-13.md`, its maps
 `assets/maps/desert_*.txt` (hub, four spokes, `east_1`–`east_8`, `trio`) and
@@ -200,7 +200,7 @@ starfield beneath.
   cannot be hurt (the 2D's "weather with a temper"). Sees him on the pool only; roars once, draws up for 1.5 s while its lane lights in
   the ice, then strikes down exactly that lane (.75 s, one sanity and a shove), then 2.3 s spent. The five ridges stop it, so ridge to
   ridge is the quick way (78 s against 97 s round the south). The 2D's wind-up is 1.15 s; longer here because the ice is slippery.
-  The east is shut at X 133200 until E7.
+  The way on, since E7 was built, is a pass through the range at Y 1800.
 - **E6 — a frozen world** [snow and ice, a blue dragon breathing lightning
   along a frozen pool; a long safe way round the south]
   - **Blue dragon (new):** built like the beholder (SDF-sculpted). It
@@ -214,6 +214,23 @@ starfield beneath.
   - The remix stage: a city wall run into ship ratlines, a Feywild hedge
     hop, a Chult vine swing, a Waterdeep awning bounce.
   - One flowing line through all of it, with optional side branches.
+  - **Layout (`DesertEast7.cpp`, 12-24).** A pass through E6's range leads
+    onto a patchwork of nine worlds: frozen, Feywild, desert, city, Hell,
+    ship, castle, Chult, Waterdeep. Four tears cut it from north to south.
+    The line, along Y 1800:
+    1. five clipped hedges on drifting clods over the first tear;
+    2. a run along a city block's wall over the second (E4's 240 cm gap);
+    3. up a mast's ratlines to its top (4.5 m);
+    4. eleven looped vines under a Chultan bough over the third;
+    5. off the jungle's ledge onto a shop's awning; with Jump held it
+       throws him onto the shop's roof; a stair leads down to the desert.
+  - A missed awning costs a climb back up the ledge's vines, not a death.
+    A fall into a tear returns him to the stage's start, or to the mast
+    once he is past the city wall.
+  - Side branches, each with its own creature: a skeleton and an orc in the
+    desert ruin, a redcap, a spined devil by Hell's lava pools, a castle
+    knight, a snake. A sack with a cigarette in three of them.
+  - The east ends at a torn edge until E8.
 - **E8 — the archipelago** [the Astral is the map: islands joined by narrow
   causeways that change material halfway; islands you can only look at]
   - The parkour climax before the trio.

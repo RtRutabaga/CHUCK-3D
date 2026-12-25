@@ -51,6 +51,9 @@ public:
     int32 GetE6Ridges() const { return E6Ridges; }
     int32 GetE6Seracs() const { return E6Seracs; }
     int32 GetE6Climbs() const { return E6Climbs; }
+    bool IsE7Built() const { return E7Hops == 5 && E7Climbs == 2 && E7Grips == 11 && E7Trees >= 4 && E7Plants > 20 && E7Props > 20 && E7Awning; }
+    int32 GetE7Life() const { return E7Life; }
+    int32 GetE7Bounces() const { return E7Bounces; }
     int32 GetFlakesShown() const { return FlakesShown; }
     class ADesertDragon* GetDragon() const { return Dragon; }
     int32 GetIceGroans() const { return Groans; }
@@ -58,6 +61,8 @@ public:
     float GetIceSeconds() const { return IceSeconds; }
     float GetIceTop() const { return IceTop; }
     int32 GetBoulders() const { return Boulders; }
+    int32 GetTails() const { return Tails; }
+    const TArray<FVector>& GetTailsBuilt() const { return TailsBuilt; }
     bool IsBuilt() const { return !Steps.Num(); }
     /** Seconds he has spent sliding on a slipface since the region woke. */
     float GetSlideSeconds() const { return SlideSeconds; }
@@ -134,6 +139,9 @@ private:
     void Wake();
     UProceduralMeshComponent* Emit(const TCHAR* Name, FMapSurf& S, const TCHAR* Material, bool bSolid, bool bShadow);
     void BuildSandChunk(int32 Cx, int32 Cy);
+    void BuildTails();   // (2026-12-24) the wind's tails of sand behind boulders and scrub
+    void AddTail(float X, float Y, float Size) { TailsAt.Add(FVector(X, Y, Size)); }
+    TArray<FVector> TailsAt, TailsBuilt; int32 Tails = 0;
     void BuildMesa(int32 Index, FMapSurf& S);
     void BuildFar();
     void BuildRuins();
@@ -167,6 +175,12 @@ private:
     void BuildCastleWoods();   // (2026-12-23, DesertCastle.cpp)
     // (2026-12-23, DesertEast6.cpp) E6, the frozen world: snow, ice underfoot, the channel that slides him, the snowfall
     void BuildEast6();
+    void BuildEast7();   // (2026-12-24, DesertEast7.cpp) E7, nine worlds: the line of moves through them, their creatures, the awning's throw
+    void WakeEast7();
+    void TickEast7(float Dt);
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> E7Awning;
+    UPROPERTY() TObjectPtr<class USoundBase> E7FlapSound;
+    int32 E7Hops = 0, E7Climbs = 0, E7Grips = 0, E7Trees = 0, E7Plants = 0, E7Props = 0, E7Life = 0, E7Bounces = 0; float E7Squash = 0.f, E7PrevFeet = 0.f; FVector E7PrevAt = FVector::ZeroVector;
     void TickEast6(float Dt);
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Snowfall;
     UPROPERTY() TObjectPtr<class ADesertDragon> Dragon;                 // (2026-12-24)

@@ -63,7 +63,7 @@ FVector DesertRespawn(const FVector& World)
     {
         float Most = -1e9f;
         // (12-22) a death in E5's courtyard (a knight) is not put back up on the battlements over it
-        const bool bYard = Desert::InCourt(L.X, L.Y) || (L.X > Desert::E6X0 && L.Y < -300.f);   // (E6's long way round: not up onto the glacier)
+        const bool bYard = Desert::InCourt(L.X, L.Y) || (L.X > Desert::E6X0 && L.X < Desert::E6X1 && L.Y < -300.f);   // (E6's long way round: not up onto the glacier)
         for (int32 I = 1; I < Desert::Spots().Num(); ++I) { const float X = Desert::Spots()[I].At.X; if (bYard && Desert::Spots()[I].Z > Desert::E5G + 100.f) continue; if (X > 19000.f && X <= L.X + 300.f && X > Most) { Most = X; Near = I; } }
         if (Most > -1e9f) return DesertSpotWorld(Near);
     }
@@ -362,29 +362,102 @@ void ADesertSetting::Build()
     Steps.Add([this]() { BuildEast1(); });   // (2026-12-17, slice 3: DesertEast.cpp) E1, the first tear
     Steps.Add([this]() { BuildEast2(); });   // (2026-12-17) E2, the jungle wedge
     Steps.Add([this]() { BuildEast3(); });   // (2026-12-19) E3, the Feywild mass
+    Steps.Add([this]() { BuildTails(); });   // (2026-12-24) behind everything the wind meets, the opening's and E1-E3's
     Steps.Add([this]() { BuildEast4(); });
     Steps.Add([this]() { BuildEast5(); });   // (2026-12-22) E5, the courtyard
     Steps.Add([this]() { BuildEast6(); });   // (2026-12-23) E6, the frozen world
+    Steps.Add([this]() { BuildEast7(); });   // (2026-12-24) E7, nine worlds
     Steps.Add([this]() { BuildVeils(); });   // (2026-12-23) the oil slick round all the other worlds' pieces
     Steps.Add([this]() { BuildLight(); });
 }
 
 // ---------------------------------------------------------------- the sand
+// (2026-12-24, DESERT-SAND-IDEAS 13) what the sand is at a point, for its material; white is plain sand. R falls at a brink, B in a hollow
+// or a flat the wind has scoured (its lag gravel); G is the tails' (BuildTails). Heights 3 m to the west, east, south and north.
+static FColor SandTone(float Z, float Zw, float Ze, float Zs, float Zn, float Up)
+{
+    const float K = Z - .5f * (Zw + Ze), Ky = .5f * (Zs + Zn) - Z;
+    const float Crest = K > 260.f ? 0.f : FMath::SmoothStep(18.f, 75.f, K);   // (more is a torn edge, not a brink)
+    const float Hollow = FMath::SmoothStep(2.f, 14.f, FMath::Max(-K, 0.f) + .5f * FMath::Max(Ky, 0.f)) * FMath::SmoothStep(.93f, .98f, Up) * (K < -260.f ? 0.f : 1.f);
+    return FColor(uint8(255.f * (1.f - Crest)), 255, uint8(255.f * (1.f - Hollow)), 255);
+}
+
+// (2026-12-24, idea 14) the wind's mark: behind every boulder and bush a tapering tongue of pale sand, laid where the grains drop out of
+// the wind. Real relief, a few to 45 cm high, so the low sun draws it; its rim sunk just under the sand (which is met as the mesh has it,
+// 1.5 m triangles, not as the function has it).
+void ADesertSetting::BuildTails()
+{
+    TMap<FIntPoint, float> Known;
+    auto Node = [&](int32 I, int32 J) { const FIntPoint K(I, J); if (const float* Z = Known.Find(K)) return *Z; return Known.Add(K, Desert::SandZ(SandX0 + I * Cell, SandY0 + J * Cell)); };
+    auto Mesh = [&](float X, float Y)
+    {
+        const float Fx = (X - SandX0) / Cell, Fy = (Y - SandY0) / Cell; const int32 I = FMath::FloorToInt(Fx), J = FMath::FloorToInt(Fy); const float U = Fx - I, V = Fy - J;
+        const float A = Node(I, J), C = Node(I + 1, J + 1);
+        return U >= V ? A + (Node(I + 1, J) - A) * U + (C - Node(I + 1, J)) * V : A + (C - Node(I, J + 1)) * U + (Node(I, J + 1) - A) * V;
+    };
+    const FVector2D W = Desert::Wind(), Q(-W.Y, W.X); FRandomStream R(24122026);
+    constexpr int32 Nl = 12, Nw = 8; FMapSurf S;
+    for (const FVector& T : TailsAt)
+    {
+        const float Size = T.Z, Len = Size * R.FRandRange(5.f, 8.5f), Half = Size * R.FRandRange(.85f, 1.05f), High = FMath::Min(45.f, Size * R.FRandRange(.34f, .44f)), Bend = R.FRandRange(-.35f, .35f) * Half;
+        const FVector2D C(T.X, T.Y), End = C + W * Len;
+        bool bBad = false;
+        for (float K = 0.f; K <= 1.01f && !bBad; K += .25f)
+        {
+            const FVector2D P = C + W * Len * K; const float E = 150.f, Z = Mesh(P.X, P.Y);
+            const float Gw = (Mesh(P.X + W.X * E, P.Y + W.Y * E) - Z) / E, Gq = (Mesh(P.X + Q.X * E, P.Y + Q.Y * E) - Z) / E;
+            bBad = FMath::Abs(Gw) > .3f || FMath::Abs(Gq) > .3f || Desert::PoolBank(P.X, P.Y) > .02f || FMath::Max(Desert::Walk(P.X, P.Y), Desert::EastWalk(P.X, P.Y)) < -900.f
+                || (P.X > -2600.f && P.X < 2600.f && P.Y > 8300.f && P.Y < 12900.f)   // (the camp bank's finer triangles)
+                || (P.X > 22000.f && (Desert::Tear(P.X, P.Y) > .02f || Desert::SlabTop(P.X, P.Y) > -1e5f || Desert::Jungle(P.X, P.Y) > .05f || Desert::Fey(P.X, P.Y) > .05f));
+        }
+        if (bBad) continue;
+        auto Rise = [&](float L, float V)   // over the sand (cm): L -.12 .. 1 along it, V -1 .. 1 across
+        {
+            const float Lk = FMath::Max(L, 0.f), Along = FMath::SmoothStep(-.12f, .06f, L) * FMath::Pow(1.f - Lk, 1.35f), Vk = FMath::Abs(V);
+            return High * Along * FMath::Pow(FMath::Max(1.f - Vk, 0.f), 1.15f) * (1.f + .25f * Vk) - 2.5f * FMath::SmoothStep(.8f, 1.f, FMath::Max(Vk, FMath::Max(L, L < 0.f ? 1.f + L * .0f - (L + .12f) / .12f : 0.f)));
+        };
+        auto At = [&](float L, float V)
+        {
+            const float Wide = Half * (1.f - .8f * FMath::Max(L, 0.f)); const FVector2D P = C + W * (L * Len) + Q * (V * Wide + Bend * FMath::Square(FMath::Max(L, 0.f)) * 2.f + Half * .12f * FMath::Sin(L * 9.f + T.X));
+            return FVector(P.X, P.Y, Mesh(P.X, P.Y) + Rise(L, V));
+        };
+        const int32 First = S.V.Num();
+        for (int32 I = 0; I <= Nl; ++I) for (int32 J = 0; J <= Nw; ++J)
+        {
+            const float L = FMath::Lerp(-.12f, 1.f, float(I) / Nl), V = -1.f + 2.f * J / Nw, El = .02f, Ev = .06f;
+            const FVector P = At(L, V); FVector N = FVector::CrossProduct(At(L + El, V) - At(L - El, V), At(L, FMath::Min(V + Ev, 1.f)) - At(L, FMath::Max(V - Ev, -1.f))).GetSafeNormal(); if (N.Z < 0.f) N = -N;
+            // the rim takes the sand's own normal, and none of the tail's pallor: no line where they meet
+            const float E = Cell; const FVector Ng = FVector(Mesh(P.X - E, P.Y) - Mesh(P.X + E, P.Y), Mesh(P.X, P.Y - E) - Mesh(P.X, P.Y + E), 2.f * E).GetSafeNormal();
+            const float In = FMath::SmoothStep(0.f, .45f, 1.f - FMath::Abs(V)) * FMath::SmoothStep(0.f, .25f, 1.f - L) * FMath::SmoothStep(-.12f, 0.f, L);
+            S.Vert(P, FMath::Lerp(Ng, N, In).GetSafeNormal(), FVector2D(P.X, P.Y) / 100.f, FColor(255, uint8(255.f * (1.f - In)), 255, 255));
+        }
+        for (int32 I = 0; I < Nl; ++I) for (int32 J = 0; J < Nw; ++J)
+        {
+            const int32 A = First + I * (Nw + 1) + J, B = A + 1, D = A + Nw + 1, Cc = D + 1;
+            S.TriFacing(A, B, Cc, FVector::UpVector); S.TriFacing(A, Cc, D, FVector::UpVector);
+        }
+        ++Tails; TailsBuilt.Add(T);
+    }
+    if (S.T.Num()) Emit(TEXT("DesertTails"), S, TEXT("M_DesertWindSand"), true, false)->ComponentTags.Add(TEXT("Sand"));
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TAILS asked=%d built=%d triangles=%d"), TailsAt.Num(), Tails, S.T.Num() / 3);
+    TailsAt.Empty();
+}
+
 void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
 {
     const int32 I0 = Cx * ChunkCells, J0 = Cy * ChunkCells; const float X0 = SandX0 + I0 * Cell, Y0 = SandY0 + J0 * Cell, Span = ChunkCells * Cell;
     // nothing to build where the whole square lies deep under the rock
     float Most = -1e9f; for (int32 A = 0; A <= 4; ++A) for (int32 B = 0; B <= 4; ++B) { const float Px = X0 + Span * A / 4.f, Py = Y0 + Span * B / 4.f; Most = FMath::Max(Most, FMath::Max(Desert::Walk(Px, Py), Desert::EastWalk(Px, Py))); }
     if (Most < -7500.f) return;
-    constexpr int32 Np = ChunkCells + 1; TArray<float> Z; Z.SetNum((Np + 2) * (Np + 2));
-    auto At = [&](int32 I, int32 J) -> float& { return Z[(J + 1) * (Np + 2) + (I + 1)]; };
-    for (int32 J = -1; J <= Np; ++J) for (int32 I = -1; I <= Np; ++I) At(I, J) = Desert::SandZ(X0 + I * Cell, Y0 + J * Cell);
+    constexpr int32 Np = ChunkCells + 1; TArray<float> Z; Z.SetNum((Np + 6) * (Np + 6));
+    auto At = [&](int32 I, int32 J) -> float& { return Z[(J + 3) * (Np + 6) + (I + 3)]; };
+    for (int32 J = -3; J <= Np + 2; ++J) for (int32 I = -3; I <= Np + 2; ++I) At(I, J) = Desert::SandZ(X0 + I * Cell, Y0 + J * Cell);
     FMapSurf S; S.V.Reserve(Np * Np);
     for (int32 J = 0; J < Np; ++J) for (int32 I = 0; I < Np; ++I)
     {
         const FVector P(X0 + I * Cell, Y0 + J * Cell, At(I, J));
         const FVector N = FVector(At(I - 1, J) - At(I + 1, J), At(I, J - 1) - At(I, J + 1), 2.f * Cell).GetSafeNormal();
-        S.Vert(P, N, FVector2D(P.X, P.Y) / 100.f, FColor::White);
+        S.Vert(P, N, FVector2D(P.X, P.Y) / 100.f, SandTone(At(I, J), At(I - 2, J), At(I + 2, J), At(I, J - 2), At(I, J + 2), N.Z));
     }
     // (slice 3) no sand over the Astral tear: a cell with any corner past its edge is left out (the torn crust's ledge covers the gap)
     TArray<uint8> Torn; Torn.SetNumZeroed(Np * Np);
@@ -392,9 +465,32 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
     // The 1.5 m grid made the shadow on the camp bank break into large triangles.
     // Subdivide only here, sharing edge midpoints across cells. Keep the outer
     // edge coarse so it joins the original grid without cracks.
-    const auto OnBank = [](float X, float Y)
+    // (2026-12-24) And wherever he can go near a dune's brink or foot: there the coarse grid cut the dunes' long shadows into corners.
+    // (Told from the grid's own heights, so the squares either side of a chunk's edge agree.)
+    const auto Bends = [&](int32 I, int32 J)
+    {
+        const float K = FMath::Abs(At(I, J) - .5f * (At(I - 2, J) + At(I + 2, J))); return K > 22.f && K < 260.f;
+    };
+    const auto OnBank = [&](float X, float Y)
     {
         return X >= -2400.f && X <= 2400.f && Y >= 8500.f && Y <= 12700.f;
+    };
+    const auto Fine = [&](int32 I, int32 J)   // a cell cut in sixteen: 37 cm triangles
+    {
+        const float X = X0 + (I + .5f) * Cell, Y = Y0 + (J + .5f) * Cell;
+        return X < 9500.f && !OnBank(X, Y) && (Bends(I, J) || Bends(I + 1, J) || Bends(I, J + 1) || Bends(I + 1, J + 1)) && Desert::Walk(X, Y) > -300.f;
+    };
+    TMap<FIntPoint, int32> FineVertices;
+    // one of its points: its height the sand's own, except along an edge its coarse neighbour shares, which stays straight (no crack)
+    auto FineVert = [&](int32 I, int32 J, int32 U, int32 V, bool bStraight)
+    {
+        const FIntPoint Key(I * 4 + U, J * 4 + V); if (const int32* Had = FineVertices.Find(Key)) return *Had;
+        const int32 A = J * Np + I, B = A + 1, C = A + Np + 1, D = A + Np; const float Fu = U * .25f, Fv = V * .25f, W[4] = {(1.f - Fu) * (1.f - Fv), Fu * (1.f - Fv), Fu * Fv, (1.f - Fu) * Fv};
+        if ((U == 0 || U == 4) && (V == 0 || V == 4)) return U == 0 ? (V == 0 ? A : D) : (V == 0 ? B : C);
+        const int32 K[4] = {A, B, C, D}; FVector P(0.f), N(0.f); float Cr = 0.f, Cb = 0.f;
+        for (int32 Q = 0; Q < 4; ++Q) { P += S.V[K[Q]] * W[Q]; N += S.N[K[Q]] * W[Q]; Cr += S.C[K[Q]].R * W[Q]; Cb += S.C[K[Q]].B * W[Q]; }
+        if (!bStraight) P.Z = Desert::SandZ(P.X, P.Y);
+        const int32 Id = S.Vert(P, N.GetSafeNormal(), FVector2D(P.X, P.Y) / 100.f, FColor(uint8(Cr), 255, uint8(Cb), 255)); FineVertices.Add(Key, Id); return Id;
     };
     TMap<FIntPoint, int32> BankVertices;
     auto BankVert = [&](int32 I, int32 J)
@@ -406,7 +502,8 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
         // checkerboard of alternating hard and soft normals at grazing angles.
         const FVector N(Desert::SandZ(X-Cell,Y) - Desert::SandZ(X+Cell,Y),
                         Desert::SandZ(X,Y-Cell) - Desert::SandZ(X,Y+Cell), 2.f * Cell);
-        const int32 Id = S.Vert(FVector(X,Y,Desert::SandZ(X,Y)), N.GetSafeNormal(), FVector2D(X,Y) / 100.f, FColor::White);
+        const FVector Nn = N.GetSafeNormal(); const float Zc = Desert::SandZ(X,Y);
+        const int32 Id = S.Vert(FVector(X,Y,Zc), Nn, FVector2D(X,Y) / 100.f, SandTone(Zc, Desert::SandZ(X-2*Cell,Y), Desert::SandZ(X+2*Cell,Y), Desert::SandZ(X,Y-2*Cell), Desert::SandZ(X,Y+2*Cell), Nn.Z));
         BankVertices.Add(Key, Id);
         return Id;
     };
@@ -415,6 +512,20 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
         const int32 A = J * Np + I, B = A + 1, C = A + Np + 1, D = A + Np;
         if (Torn[A] | Torn[B] | Torn[C] | Torn[D]) continue;
         const float X = X0 + (I + .5f) * Cell, Y = Y0 + (J + .5f) * Cell;
+        if (Fine(I, J))
+        {
+            const bool bBrink = 2.f * (At(I, J) + At(I + 1, J)) > At(I - 2, J) + At(I + 2, J) + At(I - 1, J) + At(I + 3, J);
+            const bool Lo[2] = {!Fine(I - 1, J), !Fine(I, J - 1)}, Hi[2] = {!Fine(I + 1, J), !Fine(I, J + 1)}; int32 Q[5][5];
+            for (int32 V = 0; V <= 4; ++V) for (int32 U = 0; U <= 4; ++U) Q[V][U] = FineVert(I, J, U, V, (U == 0 && Lo[0]) || (U == 4 && Hi[0]) || (V == 0 && Lo[1]) || (V == 4 && Hi[1]));
+            for (int32 V = 0; V < 4; ++V) for (int32 U = 0; U < 4; ++U)
+            {
+                // cut along the brink (or the foot), not across it: its shadow's edge then runs clean
+                const int32 A1 = Q[V][U], B1 = Q[V][U + 1], C1 = Q[V + 1][U + 1], D1 = Q[V + 1][U]; const float K = float(S.V[A1].Z + S.V[C1].Z - S.V[B1].Z - S.V[D1].Z);
+                if ((K > 0.f) == bBrink) { S.TriFacing(A1, B1, C1, FVector::UpVector); S.TriFacing(A1, C1, D1, FVector::UpVector); }
+                else { S.TriFacing(A1, B1, D1, FVector::UpVector); S.TriFacing(B1, C1, D1, FVector::UpVector); }
+            }
+            continue;
+        }
         if (OnBank(X,Y))
         {
             const int32 U = I * 2 + 1, V = J * 2 + 1, Center = BankVert(U,V);
@@ -600,7 +711,7 @@ void ADesertSetting::BuildMesa(int32 Index, FMapSurf& S)
                     S.Tan[Vi] = FProcMeshTangent(Turn.RotateVector(FVector::CrossProduct(
                         FMath::Abs(N.Z) > .95 ? FVector::RightVector : FVector::UpVector, N).GetSafeNormal()), false);
                 }
-                ++Boulders;
+                ++Boulders; if (Size > 28.f) AddTail(Loc.X, Loc.Y, FMath::Min(Size, 150.f));
             }
         }
     }
@@ -621,10 +732,11 @@ void ADesertSetting::BuildFar()
     auto H = [&](float X, float Y)
     {
         float Z = Desert::DuneTrain(X * .35f, Y * .35f, 5600.f, 900.f, 2.f) * 2.6f + 4200.f * (Desert::Fbm(X / 90000.f, Y / 90000.f) - .5f) + 400.f;
-        for (const FPlat& P : Plats) { const float D = FVector2D::Distance(P.C, FVector2D(X, Y)) / P.R; if (D < 1.25f) Z = FMath::Max(Z, P.H * (1.f - FMath::SmoothStep(.86f, 1.f, D + .05f * Desert::Noise(X / 4000.f, Y / 4000.f))) + Z * .2f); }
+        for (const FPlat& P : Plats) { if (FVector2D::Distance(P.C, FVector2D(145000.f, 1800.f)) < 130000.f) continue;   // (12-24: from E7 this grid's triangles made pyramids of them)
+            const float D = FVector2D::Distance(P.C, FVector2D(X, Y)) / P.R; if (D < 1.25f) Z = FMath::Max(Z, P.H * (1.f - FMath::SmoothStep(.86f, 1.f, D + .05f * Desert::Noise(X / 4000.f, Y / 4000.f))) + Z * .2f); }
         // (slice 3) sunk deep under E1 and its rim (its own sand is there, and the tear looks down past it into the Astral)
         if (X > 15000.f && X < 86000.f) { const float E = Desert::EastWalk(X, Y); if (E > -9000.f) Z = FMath::Lerp(Z, -4500.f, FMath::SmoothStep(-6500.f, -4500.f, E)); }
-        if (X > 77000.f && X < 148000.f && FMath::Abs(Y - Desert::E4Lane) < 21000.f) Z = -4800.f;   // (12-22: and E5)
+        if (X > 77000.f && X < 166000.f && FMath::Abs(Y - Desert::E4Lane) < 21000.f) Z = -4800.f;   // (12-22: and E5)
         return Z;
     };
     FMapSurf S; TArray<int32> Grid;
@@ -745,6 +857,7 @@ void ADesertSetting::Tick(float Dt)
     TickEast4();
     TickEast5();
     TickEast6(Dt);
+    TickEast7(Dt);
     TickOasis(Dt);
 }
 

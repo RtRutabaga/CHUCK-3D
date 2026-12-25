@@ -501,7 +501,7 @@ void ADesertSetting::BuildEast1()
             }
             ++E1Bushes;
         };
-        for (int32 I = 0; I < E1ScrubN; ++I) { const float X = E1Scrub[I][0], Y = E1Scrub[I][1]; if (Desert::Tear(X, Y) < .2f) Bush(X, Y, R.FRandRange(45.f, 70.f)); }
+        for (int32 I = 0; I < E1ScrubN; ++I) { const float X = E1Scrub[I][0], Y = E1Scrub[I][1]; AddTail(X, Y, 34.f); if (Desert::Tear(X, Y) < .2f) Bush(X, Y, R.FRandRange(45.f, 70.f)); }
         // the map's ',' cells: sparse dry grass and the odd small bush
         for (int32 I = 0; I < E1GrassN; ++I) { const float X = E1Grass[I][0] + R.FRandRange(-80.f, 80.f), Y = E1Grass[I][1] + R.FRandRange(-80.f, 80.f); if (I % 3 == 0 && Desert::Tear(X, Y) < .2f) Bush(X, Y, R.FRandRange(22.f, 38.f)); }
         UProceduralMeshComponent* M = Emit(TEXT("DesertE1Scrub"), Sc, TEXT("M_DesertPaint"), false, true); M->SetCullDistance(16000.f);
@@ -724,7 +724,7 @@ void ADesertSetting::BuildEast2()
                 if (R.FRand() < .7f) Stone(Sc, Tip, FVector(Size * .1f, Size * .1f, Size * .07f), R.FRandRange(0.f, 9.f), Dry);
             }
         };
-        for (int32 I = 0; I < E2ScrubN; ++I) { const float X = E2Scrub[I][0], Y = E2Scrub[I][1]; if (Desert::Tear(X, Y) < .2f) Bush(X, Y, R.FRandRange(45.f, 70.f)); }
+        for (int32 I = 0; I < E2ScrubN; ++I) { const float X = E2Scrub[I][0], Y = E2Scrub[I][1]; AddTail(X, Y, 34.f); if (Desert::Tear(X, Y) < .2f) Bush(X, Y, R.FRandRange(45.f, 70.f)); }
         for (int32 I = 0; I < E2GrassN; ++I) { const float X = E2Grass[I][0] + R.FRandRange(-80.f, 80.f), Y = E2Grass[I][1] + R.FRandRange(-80.f, 80.f); if (I % 3 == 0 && Desert::Tear(X, Y) < .2f) Bush(X, Y, R.FRandRange(22.f, 38.f)); }
         UProceduralMeshComponent* M = Emit(TEXT("DesertE2Scrub"), Sc, TEXT("M_DesertPaint"), false, true); M->SetCullDistance(16000.f);
     }

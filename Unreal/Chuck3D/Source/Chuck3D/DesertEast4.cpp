@@ -42,8 +42,10 @@ namespace
     }
 }
 
+bool DesertLava7(const FVector& L);   // DesertEast7.cpp
 bool DesertLavaSwallows(const FVector& Feet)
 {
+    if (InDesert(Feet) && DesertLava7(DesertLocal(Feet))) return true;
     if (Feet.Z > E4Lava + 8 || !InDesert(Feet)) return false;
     const FVector P = DesertLocal(Feet);
     if (P.Y < South || P.Y > North || P.X < 87500 || P.X > 96000) return false;

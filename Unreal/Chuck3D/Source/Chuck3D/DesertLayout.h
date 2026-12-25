@@ -198,6 +198,10 @@ namespace Desert
     float E6Z(float X, float Y);
     float E6Ground(float X, float Y);
     float E6ChuteY(float X);
+    // (2026-12-24, DesertEast7.cpp) E7, nine worlds: its ground from the frozen range's pass on; the mast's top, the jungle's ledge, the
+    // awning, the shop's roof
+    constexpr float E7X0 = 136900.f, E7X1 = 153600.f, E7Y0 = -3400.f, E7Y1 = 7000.f, E7G = 900.f, E7Top = 1350.f, E7Ledge = 1340.f, E7Awn = 1080.f, E7Roof = 1500.f;
+    float E7Z(float X, float Y);
     constexpr float E5EastX1 = 117000.f;                               // the east patch's end (E6 follows)
     // (2026-12-23, DesertCastle.cpp) the woodland the court came with: how much of it is at a point (0 the desert's sand .. 1), the
     // raggedness of its torn edges, and the castle's island over the Astral
@@ -336,6 +340,7 @@ namespace Desert
             M.Add({FVector(CourtX1, CourtY1, CourtTowerTop + E5RoofRise), false});   // (12-23) its slate roof
             M.Add({FVector(111500.f, -9500.f, 3600.f), false});
             M.Add({FVector(126000.f, 9700.f, 4600.f), false}); M.Add({FVector(135200.f, 5000.f, 4600.f), false});       // (E6) the frozen world's peaks
+            M.Add({FVector(143150.f, 1400.f, 2660.f), false}); M.Add({FVector(145500.f, 1420.f, 2800.f), false}); M.Add({FVector(149400.f, 1250.f, 2240.f), false});   // (E7) the city block, the mast, the shop's gable
             M.Add({FVector(-15500.f, -5200.f, 0.f), true});        // the oasis's southern Astral edge
             M.Add({FVector(-7400.f, -15500.f, 0.f), true});        // the ruins' western and southern edges
             M.Add({FVector(0.f, -21000.f, 0.f), true});
@@ -366,6 +371,8 @@ namespace Desert
             {TEXT("DesertE5Deck"), TEXT("Desert Ship Deck"), FVector2D(110400.f, E4Lane), 0.f, E5DeckTop},   // past the yard, on the deck
             {TEXT("DesertE6"), TEXT("Desert Frozen World"), FVector2D(117700.f, E4Lane), 0.f, E5G},   // (2026-12-23, E6)
             {TEXT("DesertE6Ice"), TEXT("Desert Glacier"), FVector2D(120650.f, 2300.f), 30.f, E6Top + 8.f},   // on the glacier, before the ice channel
+            {TEXT("DesertE7"), TEXT("Desert Nine Worlds"), FVector2D(137300.f, E4Lane), 0.f, E7G},   // (2026-12-24, E7)
+            {TEXT("DesertE7Ship"), TEXT("Desert Mast"), FVector2D(144050.f, E4Lane + 60.f), 0.f, E7G},   // past the wall run, before the ratlines
         };
         return All;
     }

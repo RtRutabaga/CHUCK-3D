@@ -89,7 +89,7 @@ void ADesertSetting::BuildScrub()
     const FColor Twig = Lin(104, 86, 64, false), Dry = Lin(132, 118, 74, false), Grey = Lin(150, 140, 120, false);
     auto Bush = [&](float X, float Y, float Size)
     {
-        const float Z = Ground(X, Y) - 4.f; const int32 Stems = R.RandRange(7, 12);
+        const float Z = Ground(X, Y) - 4.f; const int32 Stems = R.RandRange(7, 12); AddTail(X, Y, Size * .6f);
         for (int32 K = 0; K < Stems; ++K)
         {
             const float A = R.FRandRange(0.f, UE_TWO_PI), Out = R.FRandRange(.35f, 1.f), Up = R.FRandRange(.5f, 1.f);
@@ -464,6 +464,7 @@ void ADesertSetting::SpawnLife()
     Life.Reset(); FRandomStream R(71216);
     WakeEast4();
     WakeEast5();
+    WakeEast7();
     auto Feet = [&](float X, float Y) { return DesertWorld(FVector(X, Y, Ground(X, Y))); };
     // the orcs: kept to the canyon; the three nearest a fire asleep on the sand, the rest standing
     {
