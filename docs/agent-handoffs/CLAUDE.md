@@ -2,6 +2,24 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 25 (night) — Collided Desert: the blast and the flight home (Claude)
+
+- **Asked:** "Start the blast" (build order item 8).
+- **Source:** on 6ba486cc, built as 3d534af9; d4164df6 corrects one check and is the promoted build. **Contract:** no change to Chuck's rig,
+  scale, clips or control. New: `UChuckGameInstance`, which gives every level load fresh timers and climbing lists.
+- **Blast and flight:** `DesertBlast.cpp`. The blast comes at the trio's held clock (180 s). 162 pieces of nine worlds stream past in the 2D
+  scene's leaving order, then the Astral alone, then the docks loaded afresh under white. Cigarettes and Sanity are carried. Esc skips either
+  half. He stands at the pier's end, not by Bobert's barrel as in 2D: that corner is too tight for the camera. Built from assets already in
+  the project; nothing downloaded. New sky material `M_DesertAstralSky`. `-ChuckDesertBlast` = the blast alone; add `-ChuckBlastSkip` for Esc.
+- **Music:** SW_DesertTrio loops in the arena (region 82); the arrival track plays over the flight; the docks' own track follows.
+- **Lessons:** the loud fight stole the song's voice, so the desert's tracks have priority 100; a second level load in one run keeps static
+  state unless it is reset; a new music track changes the exact count in the docks' smoke check.
+- **Validation:** full desert test failures=0, seen=0, 50 fps (before the priority change); arena through to the docks failures=0 after it.
+  Package: all 73 steps, no retries (`Local/verify-package-20261225-142303.log`); promoted as DesertBlast.
+- **Remaining flaws:** not played by hand; sounds not listened to; the arena's beats wait for the user's voice lines; the 2D fight's second
+  track (`desert_trio_pressure`) is not in 3D. Older, not fixed: `M_Metal` and `M_Leather` lack the instancing flag, so some instanced docks
+  props may draw a default material. `run` and `motion-ShipArrival` failed once each on the earlier package, cause not looked into.
+
 ## December 25 (day) — Collided Desert: the trio's arena (Claude)
 
 - **Asked:** "Going to bed so when you're ready go ahead and start on the next part too" (the next part: build order item 7).
@@ -20,7 +38,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   older random failures: `wizard_seal` failed the same way on December 22, and the mound touched a hedge in 2 of the last 25 runs
   (also December 19).
 - **Remaining flaws:** not played by hand; sounds not listened to; no arrow or rock has hit Chuck in a test, so those hits are unproven;
-  the dragon may pass wide when he stands near the heroes, who are protected; the beats are silent until the user's lines and music arrive.
+  the dragon may pass wide when he stands near the heroes, who are protected; the beats are silent until the user's voice lines arrive.
 
 ## December 25 — Collided Desert: E8, the archipelago (Claude)
 

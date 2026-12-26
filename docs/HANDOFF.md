@@ -4,9 +4,15 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 25 (night), Claude, launcher = DesertBlast (d4164df6).** Slice 8, the last of the desert: the blast ends the trio's fight,
+  Chuck flies between the nine worlds as they leave one by one, and he comes home to the docks, loaded afresh, at the pier's end. The
+  user's trio track now loops through the arena (it had been imported since December 17 with nothing playing it). Package: all 73 steps
+  passed without a retry. An earlier package (3d534af9) failed `smoke` only because the check expected 30 music tracks and there are now
+  31; `run` and `motion-ShipArrival` needed a retry in that one. Not played by hand, sounds not listened to. Flaws are in
+  `docs/agent-handoffs/CLAUDE.md`. All eight slices of `docs/regions/COLLIDED-DESERT.md` are built; phase 14 needs its own approved plan.
 - **December 25 (day), Claude, launcher = DesertTrio (ba14d30a).** The trio's arena on the far shore: a floor of nine worlds, the orc
   horde, archers and a catapult, the red dragon's three passes, the rift and the churn, all on one clock. The story beats are silent
-  placeholders until the user's lines and music arrive. Also fixed: a long frame on arrival could fling Chuck 20-150 m across the dunes
+  placeholders until the user's voice lines arrive. Also fixed: a long frame on arrival could fling Chuck 20-150 m across the dunes
   (since about December 23, so probably in DesertIsles too). Full editor desert test 0 failures at 50 fps. Package: all 73 steps passed,
   `hero` (the wizard's seal) and `feyLife` (the maze mound brushed a hedge) on a retry; both had failed at random in earlier builds too.
   Not played by hand, sounds not listened to. Flaws are in `docs/agent-handoffs/CLAUDE.md`. Next in the desert: slice 8, the blast and the
