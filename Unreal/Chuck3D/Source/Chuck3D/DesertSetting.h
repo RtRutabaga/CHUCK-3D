@@ -10,6 +10,9 @@ class UAudioComponent;
 class USoundBase;
 struct FMapSurf;
 
+/** (2026-12-27, DesertProps.cpp) the dock's barrel, centre and long axis in Parent's space (90 cm long at scale 1). */
+class UStaticMeshComponent* PlaceDockBarrel(class AActor* Owner, class USceneComponent* Parent, const FVector& Centre, const FVector& Axis, float Turn = 0.f, float Scale = 1.f, bool bSolid = true);
+
 /**
  * The Collided Desert (Claude, 2026-12-16; docs/regions/COLLIDED-DESERT.md), the 2D game's Phase 13, slice 1: the opening desert in the
  * late afternoon. A basin of dunes (their slipfaces east, away from the wind) ringed by buttes and mesas of layered sandstone, with
@@ -103,6 +106,8 @@ public:
     int32 GetE1Columns() const { return E1Columns; }
     int32 GetE1Bushes() const { return E1Bushes; }
     int32 GetGoneMesas() const;
+    int32 GetCapsSolid() const { return CapsSolid; }
+    int32 GetCapsHollow() const { return CapsHollow; }
     // (2026-12-17, E2) the jungle wedge
     int32 GetE2Torn() const { return E2Torn; }
     int32 GetE2Trees() const { return E2Trees; }
@@ -164,6 +169,8 @@ private:
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> FlyMeshes;
     int32 OasisPapyrus = 0, OasisLilies = 0, OasisShrubs = 0, OasisTufts = 0;
     void BuildRuinHouse();
+    void SolidCaps();   // (2026-12-27, DesertProps.cpp) the large mushrooms' collision
+    int32 CapsSolid = 0, CapsHollow = 0;
     void BuildEast1();
     void BuildEast2();
     void BuildEast3();

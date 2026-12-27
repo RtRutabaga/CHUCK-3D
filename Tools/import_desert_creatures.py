@@ -27,7 +27,7 @@ def instance(name, mesh_key, detail, detail_cm, params):
     mi = unreal.load_asset(f'{DEST}/{name}') or TOOLS.create_asset(name, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mi.set_editor_property('parent', MASTER)
     LIB.set_material_instance_texture_parameter_value(mi, 'Detail', unreal.load_asset(detail))
-    LIB.set_material_instance_scalar_parameter_value(mi, 'Tiling', UV[mesh_key]['uv_cm'] / detail_cm)
+    LIB.set_material_instance_scalar_parameter_value(mi, 'Tiling', (100. if mesh_key == 'SK_Orc' else UV[mesh_key]['uv_cm']) / detail_cm)
     for k, v in params.items():
         if isinstance(v, tuple): LIB.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(*v, 1))
         else: LIB.set_material_instance_scalar_parameter_value(mi, k, v)
@@ -41,6 +41,13 @@ def orc_instance(): return instance('MI_Orc', 'SK_Orc', BONE_N, 5., {'Gamma': 2.
 
 
 def set_slots(mesh, mat):
+    if isinstance(mat, dict):   # by the slot's name
+        mats = mesh.get_editor_property('materials')
+        for i, m in enumerate(mats):
+            slot = str(m.get_editor_property('material_slot_name')).split('.')[0]
+            if slot not in mat: raise RuntimeError(f'unexpected slot {slot}')
+            m.material_interface = mat[slot]; mats[i] = m
+        mesh.set_editor_property('materials', mats); return
     key = 'materials' if isinstance(mesh, unreal.SkeletalMesh) else 'static_materials'
     mats = mesh.get_editor_property(key)
     for i, m in enumerate(mats):
@@ -136,5 +143,35 @@ def import_one(name, mat):
     unreal.log(f'CHUCK_DESERT_CREATURE_IMPORTED {name} extent=({box.x:.0f},{box.y:.0f},{box.z:.0f}) lod_ok={lod_ok}')
 
 
-if wanted('SK_Orc'): import_one('SK_Orc', orc_instance())
+# (2026-12-27) the orcs of Tools/build_desert_orcs.py: the townspeople's skin, eye and cloth masters (Tools/import_npc_humans.py,
+# loaded for its functions), each slot its own instance; what is bone keeps the creatures' vertex-colour material.
+ORCS = json.loads((SOURCE / 'orcs.json').read_text()) if (SOURCE / 'orcs.json').exists() else {}
+
+
+# (the desert's low sun is orange: the skin as painted read as mustard in it, so it is held back in the red here)
+ORC_SKIN = (.82, .94, .9)
+
+
+def orc_slots(name, slots, kit):
+    out = {}
+    for slot, i in slots.items():
+        if i['type'] == 'bone': out[slot] = orc_instance()
+        elif i['type'] == 'fabric':
+            diff, arm, nor = kit.fabric_textures(i['fabric'], kit.CLOTH)
+            out[slot] = kit.instance(f'MI_Orc_{slot}', DEST, unreal.load_asset(f'{kit.DEST}/M_HumanFabric'), {'Diffuse': diff, 'ARM': arm, 'Normal': nor}, i['tint'], i['gain'])
+        else:
+            tex = kit.texture(SOURCE / i['texture'], DEST); parent = unreal.load_asset(f"{kit.DEST}/{'M_HumanSkin' if i['type'] == 'skin' else 'M_HumanEye'}")
+            out[slot] = kit.instance(f'MI_Orc_{slot}', DEST, parent, {'Diffuse': tex}, ORC_SKIN if i['type'] == 'skin' else i.get('tint'), vectors={'SubsurfaceColor': (.3, .5, .3)} if i['type'] == 'skin' else None)
+            if i['type'] == 'skin':
+                for k, v in (('Roughness', .5), ('Scatter', .12), ('DetailStrength', 1.)): LIB.set_material_instance_scalar_parameter_value(out[slot], k, v)
+                ASSETS.save_loaded_asset(out[slot], only_if_is_dirty=False)
+    return out
+
+
+if any(wanted(n) for n in ORCS):
+    import importlib.util, os
+    os.environ['CHUCK_HUMANS_ONLY'] = 'none'
+    _s = importlib.util.spec_from_file_location('npc_import', ROOT / 'Tools/import_npc_humans.py'); kit = importlib.util.module_from_spec(_s); _s.loader.exec_module(kit)
+    for n, info in ORCS.items():
+        if wanted(n): import_one(n, orc_slots(n, info['slots'], kit))
 if wanted('SK_Knight'): import_one('SK_Knight', knight_master())

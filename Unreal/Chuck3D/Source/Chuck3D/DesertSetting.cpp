@@ -372,6 +372,7 @@ void ADesertSetting::Build()
     Steps.Add([this]() { BuildEast6(); });   // (2026-12-23) E6, the frozen world
     Steps.Add([this]() { BuildEast7(); });   // (2026-12-24) E7, nine worlds
     Steps.Add([this]() { BuildEast8(); });   // (2026-12-25) E8, the archipelago
+    Steps.Add([this]() { SolidCaps(); });   // (2026-12-27: DesertProps.cpp)
     Steps.Add([this]() { ADesertTrio::Spawn(this); });   // (2026-12-25: DesertTrio.cpp) the floor before the rift, the last fight
     Steps.Add([this]() { BuildVeils(); });   // (2026-12-23) the oil slick round all the other worlds' pieces
     Steps.Add([this]() { BuildLight(); });

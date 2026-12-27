@@ -149,7 +149,7 @@ void ATempleSkeleton::BeginPlay()
     {
         // (2026-11-16) A lemure or the Pit Fiend: its own body on this rig (Tools/build_phleg_creatures.py), its own size,
         // lit by Phlegethos's light (channel 1 is the temple's torches).
-        const TCHAR* Path = IsFiend() ? TEXT("/Game/Art/Phlegethos/Creatures/SK_PitFiend.SK_PitFiend") : IsRedcap() ? TEXT("/Game/Art/Feywild/Creatures/SK_Redcap.SK_Redcap") : IsOrc() ? TEXT("/Game/Art/Desert/Creatures/SK_Orc.SK_Orc") : IsKnight() ? TEXT("/Game/Art/Desert/Creatures/SK_Knight.SK_Knight") : Post.Kind == 5 ? nullptr : TEXT("/Game/Art/Phlegethos/Creatures/SK_Lemure.SK_Lemure");
+        const TCHAR* Path = IsFiend() ? TEXT("/Game/Art/Phlegethos/Creatures/SK_PitFiend.SK_PitFiend") : IsRedcap() ? TEXT("/Game/Art/Feywild/Creatures/SK_Redcap.SK_Redcap") : IsOrc() ? (Post.bAxe ? TEXT("/Game/Art/Desert/Creatures/SK_OrcAxe.SK_OrcAxe") : TEXT("/Game/Art/Desert/Creatures/SK_Orc.SK_Orc")) : IsKnight() ? TEXT("/Game/Art/Desert/Creatures/SK_Knight.SK_Knight") : Post.Kind == 5 ? nullptr : TEXT("/Game/Art/Phlegethos/Creatures/SK_Lemure.SK_Lemure");
         if (USkeletalMesh* Body = Path ? LoadObject<USkeletalMesh>(nullptr, Path) : nullptr) GetMesh()->SetSkinnedAssetAndUpdate(Body);
         GetMesh()->SetLightingChannels(true, false, false);
         SetActorScale3D(FVector(KindScale()));
@@ -215,6 +215,16 @@ void ATempleSkeleton::BeginPlay()
             GetMesh()->SetRelativeRotation(FRotator(0, -BodyForward.Rotation().Yaw, 0));
         }
     }
+    if (IsKnight())
+        if (const USkeletalMesh* M = Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()))   // (2026-12-27) where the sword is in his right hand: as the fiend's mace, from four joints (creatures.json)
+        {
+            const FReferenceSkeleton& Ref = M->GetRefSkeleton(); static const TCHAR* Joints[] = {TEXT("hand_r"), TEXT("upperarm_r"), TEXT("pelvis"), TEXT("ball_r")};
+            const double Wg[] = {0.91739, 0.16948, -0.20989, 0.12303}, Wt[] = {-9.97797, 15.61686, -12.51713, 7.87824}; FVector G(0), Tp(0); double Sg = 0, St = 0; bool bAll = true;
+            for (int32 I = 0; I < 4; ++I) { const int32 J = Ref.FindBoneIndex(Joints[I]); if (J == INDEX_NONE) { bAll = false; break; } const FVector P = RefComponentSpace(Ref, J).GetLocation(); G += P * Wg[I]; Tp += P * Wt[I]; Sg += Wg[I]; St += Wt[I]; }
+            const int32 C = Ref.FindBoneIndex(TEXT("spine_03"));
+            if (bAll && C != INDEX_NONE) { SwordBone = Ref.FindBoneIndex(TEXT("hand_r")); const FTransform X = RefComponentSpace(Ref, SwordBone); GripLocal = X.InverseTransformPosition(G / Sg); TipLocal = X.InverseTransformPosition(Tp / St); ChestRest = RefComponentSpace(Ref, C).GetLocation(); }
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_KNIGHT_SWORD bone=%d length=%.1f"), SwordBone, FVector::Dist(G / Sg, Tp / St));
+        }
     if (IsKnight())   // (2026-12-23) the city people's walk (CMU 16_15) and stand, not the skeletons' stiff ones
     {
         if (KnightWalk) { Clips.Add(TEXT("Walk"), KnightWalk); WalkStride = SkeletonClipData::WalkKnightSpeed * SkeletonClipData::WalkKnightLength; }
@@ -373,6 +383,7 @@ FVector ATempleSkeleton::ClampToLeash(const FVector& World) const
 bool ATempleSkeleton::CanReach(const AChuckCharacter* Chuck) const
 {
     if (!Chuck || Chuck->IsAstral() || Chuck->IsSwinging() || Chuck->IsSwingLeaping()) return false;
+    if (Chuck->IsDowned() && Chuck->GetDownedBy() != this) return false;   // (on his back under another's sword)
     const float ChuckFeet = static_cast<float>(Chuck->GetActorLocation().Z) - Chuck->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
     // (the Pit Fiend's feet on the wastes' rough ground: a little more give)
     return FMath::Abs(ChuckFeet - FeetZ()) < 45.f + 30.f * (KindScale() - 1.f) * (KindScale() > 1.f) && InLeash(Chuck->GetActorLocation(), 70.f);
@@ -454,7 +465,7 @@ void ATempleSkeleton::ResetToPost()
     Move->StopMovementImmediately();
     Move->SetMovementMode(MOVE_Walking);
     GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-    HitsTaken = 0; Lost = 0; OutOfReach = 0; AttackReadyAt = 0; Attack = EAttack::None; Forced = EAttack::None; LastStrikeGap = 1e9f;
+    bFinishing = false; FinishPhase = 0; HitsTaken = 0; Lost = 0; OutOfReach = 0; AttackReadyAt = 0; Attack = EAttack::None; Forced = EAttack::None; LastStrikeGap = 1e9f;
     LastLocation = GetActorLocation();
     if (Post.bDormant) SetState(EState::Dormant);
     else { SetState(EState::Guard); Animator.Play(TEXT("Idle"), true, 1.f, true, 0.f); }
@@ -504,6 +515,95 @@ void ATempleSkeleton::TickCarry(AChuckCharacter* Chuck, float DeltaSeconds)
     Chuck->SetLegHold(Hand, static_cast<float>(GetActorRotation().Yaw) + 180.f, DeltaSeconds);
     if (!bPitching && CarryClock >= CarryLift) { bPitching = true; Animator.Play(TEXT("Throw"), false, ThrowRate, true, .2f); }
     if (bPitching && Animator.Playing() == FName(TEXT("Throw")) && Animator.Time() >= SkeletonClipData::ThrowStrike) ThrowChuck(Chuck, ThrowSpeed);
+}
+
+// (2026-12-27, the user: "have the knights not intersect their sword through their body") His right arm holds the sword clear of him
+// over whatever clip his body plays: upright off his right hip on his round, levelled a little as he comes on, out to the side as he
+// kicks or strikes with the other fist; and raised and driven down by TickFinish.
+void ATempleSkeleton::TickSword(float DeltaSeconds)
+{
+    if (SwordBone == INDEX_NONE) return;
+    FArmsPose& A = Animator.Arms; const FTransform Act(GetActorRotation(), GetActorLocation() - FVector(0, 0, HalfHeightNow())), Comp = GetMesh()->GetComponentTransform();
+    const bool bStab = bFinishing && FinishPhase > 0; float Lean = 0.f, Left = 0.f;
+    if (bStab)
+    {
+        // (the goals are the grip's; the wrist stands off it by what it does now)
+        const FVector Off = GetSwordGrip() - GetMesh()->GetBoneLocation(TEXT("hand_r")); SwordHand = Act.InverseTransformPosition(SwordGoal - Off.GetClampedToMaxSize(12.f)); SwordDir = Act.InverseTransformVectorNoScale(SwordGoalDir);
+        Lean = FinishPhase == 1 ? 6.f : FinishPhase < 4 ? 40.f : 12.f; Left = FinishPhase < 4 ? 1.f : 0.f;
+    }
+    else
+    {
+        FVector H(24.f, 34.f, 102.f), D(.4f, .34f, .85f);
+        if (State == EState::Attack) { H = FVector(4.f, 47.f, 114.f); D = FVector(-.05f, .62f, .78f); }
+        else if (State == EState::Chase || State == EState::Recover) { H = FVector(33.f, 30.f, 108.f); D = FVector(.62f, .22f, .75f); }
+        SwordHand = FMath::VInterpTo(SwordHand, H, DeltaSeconds, 8.f); SwordDir = FMath::VInterpTo(SwordDir, D, DeltaSeconds, 8.f);
+    }
+    SwordLean = FMath::FInterpTo(SwordLean, Lean, DeltaSeconds, FinishPhase == 2 || FinishPhase == 3 ? 26.f : 7.f); SwordLeft = FMath::FInterpTo(SwordLeft, Left, DeltaSeconds, 9.f); SwordFollow = bStab ? 0.f : FMath::FInterpTo(SwordFollow, .8f, DeltaSeconds, 5.f);
+    auto Dir = [&](const FVector& V) { return Comp.InverseTransformVectorNoScale(Act.TransformVectorNoScale(V)); };
+    A.Weight[1] = bStab ? 1.f : .94f; A.Goal[1] = Comp.InverseTransformPosition(Act.TransformPosition(SwordHand)); A.Pole[1] = Dir(FVector(-.45f, .75f, -.45f)) * 45.f; A.HaftLocal = (TipLocal - GripLocal).GetSafeNormal(); A.HaftDir = Dir(SwordDir.GetSafeNormal()); A.ChestRest = ChestRest; A.Follow = SwordFollow; A.Lean = SwordLean;
+    A.Weight[0] = SwordLeft; const FVector Gr = GetSwordGrip(), Bl = (GetSwordTip() - Gr).GetSafeNormal(); A.Goal[0] = Comp.InverseTransformPosition(Gr - Bl * 9.f - Act.TransformVectorNoScale(FVector(3.f, 5.f, 0.f))); A.Pole[0] = Dir(FVector(-.3f, -.8f, -.4f)) * 45.f;
+}
+
+float ATempleSkeleton::GetSwordClearance() const
+{
+    if (SwordBone == INDEX_NONE) return -99.f;
+    const FVector G = GetSwordGrip(), Tp = GetSwordTip(), S0 = FMath::Lerp(G, Tp, .09); auto B = [&](const TCHAR* N) { return GetMesh()->GetBoneLocation(N); };
+    float Best = 1e9f; auto Part = [&](const FVector& P0, const FVector& P1, float R) { FVector A, C; FMath::SegmentDistToSegmentSafe(S0, Tp, P0, P1, A, C); Best = FMath::Min(Best, static_cast<float>(FVector::Dist(A, C)) - R - 1.5f); };
+    Part(B(TEXT("pelvis")), B(TEXT("spine_03")), 19.f); Part(B(TEXT("neck_01")), B(TEXT("head")) + FVector(0, 0, 14.f), 12.5f);
+    for (const TCHAR* S : {TEXT("l"), TEXT("r")}) { auto N = [&](const TCHAR* Stem) { return B(*FString::Printf(TEXT("%s_%s"), Stem, S)); }; Part(N(TEXT("thigh")), N(TEXT("calf")), 9.5f); Part(N(TEXT("calf")), N(TEXT("foot")), 7.f); Part(N(TEXT("upperarm")), N(TEXT("lowerarm")), 7.5f); }
+    if (SwordLeft < .05f) Part(B(TEXT("lowerarm_l")), B(TEXT("hand_l")), 6.f);
+    return Best;
+}
+
+void ATempleSkeleton::EndFinish(AChuckCharacter* Chuck)
+{
+    if (Chuck && Chuck->IsLyingDown() && Chuck->GetDownedBy() == this) Chuck->LetUp();
+    bFinishing = false; FinishPhase = 0; AttackReadyAt = GetWorld()->GetTimeSeconds() + PauseMax; Animator.Play(TEXT("Idle"), true, 1.f, false, .3f); SetState(EState::Recover);
+}
+
+void ATempleSkeleton::TickFinish(AChuckCharacter* Chuck, float DeltaSeconds)
+{
+    auto* Move = GetCharacterMovement(); FinishClock += DeltaSeconds; PhaseClock += DeltaSeconds; Animator.SetJaw(0.f);
+    const bool bHis = Chuck && Chuck->IsDowned() && Chuck->GetDownedBy() == this;
+    if (FinishPhase < 3 && (!bHis || FinishClock > 5.f)) { UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_KNIGHT_FINISH given_up phase=%d his=%d"), FinishPhase, bHis); EndFinish(Chuck); return; }
+    const FVector Here = GetActorLocation(); constexpr float Stand = 64.f, Len = 94.f;
+    if (FinishPhase == 0)
+    {
+        const FVector C = Chuck->GetDownedChest(), To(C.X - Here.X, C.Y - Here.Y, 0.f); const float Off = static_cast<float>(To.Size()) - Stand, Turned = static_cast<float>(FVector::DotProduct(To.GetSafeNormal(), GetActorForwardVector()));
+        Face(To, 240.f, DeltaSeconds); Move->MaxWalkSpeed = Off > 0.f ? 150.f : 70.f;
+        if (FMath::Abs(Off) > 7.f) AddMovementInput(To.GetSafeNormal() * (Off > 0.f ? 1.f : -1.f), FMath::Clamp(FMath::Abs(Off) / 25.f, .35f, 1.f));
+        const float Speed = static_cast<float>(GetVelocity().Size2D()); Animator.Locomote(Speed);
+        if (Chuck->IsLyingDown() && Turned > .985f && (FMath::Abs(Off) <= 7.f || (FinishClock > 2.f && Off < 26.f)) && Speed < 45.f)
+        {
+            FinishPhase = 1; PhaseClock = 0.f; Move->StopMovementImmediately(); Animator.Play(TEXT("Idle"), true, 1.f, false, .25f); StartGrip = GetSwordGrip(); StartDir = (GetSwordTip() - StartGrip).GetSafeNormal(); Sound(RiseSounds, .7f);
+        }
+        return;
+    }
+    Move->MaxWalkSpeed = 0.f;
+    // the line of the thrust, through his chest and into the ground under him
+    if (FinishPhase < 3) { const FVector C = Chuck->GetDownedChest(), Fw = FVector(C.X - Here.X, C.Y - Here.Y, 0.f).GetSafeNormal(); SwordGoalDir = (Fw * .25f - FVector::UpVector * .968f).GetSafeNormal(); ThrowDir = C + SwordGoalDir * (13.f - Len); }
+    const FVector Home = ThrowDir, High = Home - SwordGoalDir * 52.f, Down = SwordGoalDir;
+    if (FinishPhase == 1)
+    {
+        const float K = FMath::SmoothStep(0.f, .6f, PhaseClock); SwordGoal = FMath::Lerp(StartGrip, High, double(K)) + GetActorForwardVector() * (14.f * FMath::Sin(PI * K));
+        const FVector Out = GetActorForwardVector() * .9f + GetActorRightVector() * .35f; const FVector Mid = K < .5f ? FMath::Lerp(StartDir, Out, double(K * 2.f)) : FMath::Lerp(Out, Down, double(K * 2.f - 1.f)); SwordGoalDir = Mid.GetSafeNormal();   // (the point swung over in front of him, never back through him)
+        if (PhaseClock > .82f) { FinishPhase = 2; PhaseClock = 0.f; Sound(SwingSounds, 1.f); }
+    }
+    else if (FinishPhase == 2)
+    {
+        const float K = FMath::Clamp(PhaseClock / .13f, 0.f, 1.f); SwordGoal = FMath::Lerp(High, Home, double(K * K));
+        if (K >= 1.f)
+        {
+            Chuck->RunThrough(); ++Finishes; FinishPhase = 3; PhaseClock = 0.f;
+            if (USoundBase* S = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_ZombieClawHit_01.SFX_ZombieClawHit_01"))) UGameplayStatics::PlaySoundAtLocation(this, S, Chuck->GetActorLocation(), 1.f, .8f, 0.f, Attenuation);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_KNIGHT_FINISH run_through=1 tip_off=%.1f after=%.2f"), FMath::PointDistToSegment(Chuck->GetDownedChest(), GetSwordGrip(), GetSwordTip()), FinishClock);
+        }
+    }
+    else if (FinishPhase == 3) { SwordGoal = Home; if (PhaseClock > 1.1f) { FinishPhase = 4; PhaseClock = 0.f; } }
+    else
+    {
+        const float K = FMath::SmoothStep(0.f, .45f, PhaseClock); SwordGoal = FMath::Lerp(Home, High, double(K)); if (PhaseClock > .55f) EndFinish(Chuck);
+    }
 }
 
 void ATempleSkeleton::ThrowChuck(AChuckCharacter* Chuck, float Speed)
@@ -574,7 +674,8 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     if (IsFiend()) TickFiend(DeltaSeconds, static_cast<float>(GetVelocity().Size2D()));
     Animator.SetTimeScale(GetWorld()->GetTimeSeconds() < HitStopUntil ? .03f : 1.f);
     const bool bLocoState = State == EState::Chase || State == EState::Return || ((IsFiend() || IsKnight()) && (State == EState::Guard || State == EState::Recover));   // (12-23: a knight's round was left out: its legs stood still as it went)
-    Animator.Tick(DeltaSeconds, bLocoState ? Travelled + TurnStep : 0.f);
+    if (IsKnight()) TickSword(DeltaSeconds);
+    Animator.Tick(DeltaSeconds, bLocoState || (bFinishing && FinishPhase == 0) ? Travelled + TurnStep : 0.f);
     if (MaceBone != INDEX_NONE) TickMace();
     if (IsFortressFiend())
     {
@@ -716,8 +817,10 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
         if (Kind == EAttack::None && GetWorld()->GetTimeSeconds() >= AttackReadyAt)
         {
             if (IsFiend()) Kind = Dist < 58.f * Sc ? EAttack::Swat : Dist < 90.f * Sc ? (Random.FRand() < .4f ? EAttack::Kick : EAttack::Smash) : Dist < 125.f * Sc ? EAttack::Smash : EAttack::None;
+            else if (IsKnight()) Kind = Dist < 46.f ? EAttack::Swat : Dist < 98.f ? EAttack::Kick : EAttack::None;   // (2026-12-27, the user: "don't have the knights pick and throw chuck")
             else Kind = Dist < 58.f * Sc ? EAttack::Swat : Dist < 98.f * Sc ? (Random.FRand() < .6f ? EAttack::Kick : EAttack::Grab) : EAttack::None;
         }
+        if (IsKnight() && Kind == EAttack::Grab) Kind = EAttack::Kick;
         const float Ready = (Kind == EAttack::Swat ? 62.f : Kind == EAttack::Kick ? 100.f : Kind == EAttack::Grab ? 100.f : Kind == EAttack::Smash ? 125.f : 0.f) * Sc;
         if (bReach && Kind != EAttack::None && Dist < Ready && Facing > .55f) { Forced = EAttack::None; StartAttack(Kind); break; }
         if (bReach && Dist < 70.f * Sc) { Move->MaxWalkSpeed = 0; Face(ToChuck, 220.f, DeltaSeconds); Animator.Locomote(LocoSpeed); break; }
@@ -729,6 +832,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     {
         Move->MaxWalkSpeed = 0;
         if (Attack == EAttack::Smash) { TickSmash(Chuck, DeltaSeconds); break; }
+        if (bFinishing && (FinishClock > 0.f || Animator.Time() > Spec(Attack).Strike + .3f)) { TickFinish(Chuck, DeltaSeconds); break; }
         const FAttackSpec& S = Spec(Attack);
         const float T = Animator.Time();
         // (The Pit Fiend's stamp and swat shake the ground where they land; the stamp's blast knocks him off his feet.)
@@ -804,6 +908,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
                         }
                         Sound(HitSounds, .9f);
                     }
+                    else if (IsKnight() && Attack == EAttack::Kick && Chuck->KnockDown(this, Here, S.Damage)) { bLanded = bFinishing = true; FinishPhase = 0; FinishClock = PhaseClock = 0.f; Sound(HitSounds, .8f); }
                     else bLanded = Chuck->TakeBite(Here, IsFiend() ? FiendBlow : S.Damage, Attack == EAttack::Kick);
                     if (bLanded) ++Landed[static_cast<int32>(Attack)];
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_TEMPLE_SKELETON_STRIKE attack=%s landed=%d gap=%.1f clip_t=%.2f sanity=%d"), AttackName(Attack), bLanded ? 1 : 0, Gap, T, Chuck->GetSanity());

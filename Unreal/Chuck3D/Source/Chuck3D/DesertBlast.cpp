@@ -1,5 +1,6 @@
 // The blast that ends the desert, the flight between worlds, and him back on the docks (Claude, 2026-12-25; DesertBlast.h).
 #include "DesertBlast.h"
+#include "DesertMend.h"
 #include "DesertSetting.h"
 #include "DesertSiege.h"
 #include "DesertTrio.h"
@@ -42,7 +43,7 @@ namespace DesertBlastData
     const TCHAR* const BlHome = TEXT("/Game/Maps/WaterdeepDocks");
     // the 2D scene's order (city, Chult, Feywild, Phlegethos, ship, courtyard, frost, the desert last), the temple beside its jungle;
     // the numbers are DesertTrio.cpp's worlds. A world stops coming LeaveFrom + N * LeaveEvery seconds into the flight.
-    constexpr int32 BlWorlds = 9; constexpr int32 BlLeave[BlWorlds] = {3, 8, 7, 1, 4, 5, 6, 0, 2}; constexpr float BlLeaveFrom = 3.6f, BlLeaveEvery = .68f;
+    constexpr int32 BlWorlds = 9; constexpr int32 BlLeave[BlWorlds] = {3, 8, 7, 1, 4, 5, 6, 0, 2}; constexpr float BlLeaveFrom = 3.2f, BlLeaveEvery = .6f;
     constexpr float BlFront = 16000.f, BlBehind = -4200.f;
     const FVector BlAt(185000.f, 2100.f, 150000.f);   // (over the arena, desert-local: far above anything, still the desert's own space)
     // what goes across the load with him
@@ -52,7 +53,9 @@ namespace DesertBlastData
     bool BlTest() { return FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertTest")); }
     struct FBlShot { float At; const TCHAR* Name; };
     const FBlShot BlShots[] = {{.5f, TEXT("v00_Lifted")}, {1.5f, TEXT("v01_Parting")}, {2.6f, TEXT("v02_Apart")}, {3.55f, TEXT("v03_Blast")}, {5.6f, TEXT("v04_Flight")}, {7.4f, TEXT("v05_Flight2")}, {8.8f, TEXT("v06_Side")}, {10.4f, TEXT("v07_Side2")},
-        {11.8f, TEXT("v08_Ahead")}, {13.6f, TEXT("v09_Ahead2")}, {15.f, TEXT("v10_Alone")}, {17.6f, TEXT("v11_Stars")}, {18.8f, TEXT("v12_White")}};
+        {11.8f, TEXT("v08_Ahead")}, {13.6f, TEXT("v09_Ahead2")}, {15.2f, TEXT("v10_Broken")}, {18.4f, TEXT("v11_Broken2")}, {20.6f, TEXT("v20_City")}, {21.9f, TEXT("v20_City2")}, {24.5f, TEXT("v20_City3")}, {26.4f, TEXT("v21_Temple")}, {27.8f, TEXT("v21_Temple2")}, {30.4f, TEXT("v21_Temple3")},
+        {32.3f, TEXT("v22_Chult")}, {33.7f, TEXT("v22_Chult2")}, {36.4f, TEXT("v22_Chult3")}, {38.1f, TEXT("v23_Fey")}, {39.3f, TEXT("v23_Fey2")}, {41.6f, TEXT("v23_Fey3")}, {43.3f, TEXT("v24_Hell")}, {44.6f, TEXT("v24_Hell2")}, {46.9f, TEXT("v24_Hell3")}, {48.6f, TEXT("v25_Ship")}, {49.8f, TEXT("v25_Ship2")}, {52.1f, TEXT("v25_Ship3")},
+        {53.8f, TEXT("v26_Castle")}, {54.9f, TEXT("v26_Castle2")}, {57.1f, TEXT("v26_Castle3")}, {58.7f, TEXT("v27_Frost")}, {59.7f, TEXT("v27_Frost2")}, {61.7f, TEXT("v27_Frost3")}, {63.4f, TEXT("v28_Desert")}, {64.7f, TEXT("v28_Desert2")}, {67.1f, TEXT("v28_Desert3")}, {68.6f, TEXT("v30_Whole")}, {71.6f, TEXT("v31_Leaving")}, {74.f, TEXT("v32_LastLeaves")}, {76.5f, TEXT("v33_Home")}, {78.4f, TEXT("v34_Home2")}, {80.2f, TEXT("v35_White")}};
     const FBlShot BlHomeShots[] = {{2.f, TEXT("w00_Opening")}, {4.4f, TEXT("w01_Docks")}, {7.f, TEXT("w02_LookLeft")}, {8.6f, TEXT("w03_LookRight")}, {11.2f, TEXT("w04_Drag")}, {13.4f, TEXT("w05_Smoke")}};
     int32 BlNpcs() { int32 N = 0; for (const auto& P : ADockNPC::All()) N += P.IsValid(); return N; }
 }
@@ -107,7 +110,7 @@ ADesertBlast* ADesertBlast::StartBlast(AChuckCharacter* Chuck, ADesertTrio* Trio
     for (UAudioComponent* A : {S->Song.Get(), S->Air.Get()}) if (A) { A->bOverridePriority = true; A->Priority = 100.f; }   // (the fight is loud: without this the engine drops the music for a voice)
     Trio->BreakApart(DesertLocal(S->From));
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_BLAST_START at=%s lens_clear=%.2f song=%d air=%d"), *DesertLocal(S->From).ToCompactString(), Best, S->Song != nullptr, S->Air != nullptr);
-    S->Lens(0.f); return S;
+    S->Mend = ADesertMend::Ready(Trio->GetOwner()); S->Lens(0.f); return S;
 }
 
 ADesertBlast* ADesertBlast::StartReturn(AChuckCharacter* Chuck)
@@ -150,11 +153,11 @@ float ADesertBlast::WhiteNow() const
 
 FVector ADesertBlast::Him() const { const AChuckCharacter* C = Chuck.Get(); return C ? C->GetMesh()->GetComponentLocation() + C->GetMesh()->GetComponentQuat().RotateVector(FVector(0, 0, 32.f)) : FVector::ZeroVector; }
 
-void ADesertBlast::Aim(const FVector& At, const FVector& To, float FocalMM, float FStop, float Roll)
+void ADesertBlast::Aim(const FVector& At, const FVector& To, float FocalMM, float FStop, float Roll, float Focus)
 {
     UCameraComponent* L = Camera->GetCameraComponent(); FRotator R = (To - At).Rotation(); R.Roll = Roll; Camera->SetActorLocationAndRotation(At, R); L->SetFieldOfView(FMath::RadiansToDegrees(2.f * FMath::Atan(36.f / (2.f * FocalMM))));
     FPostProcessSettings& P = L->PostProcessSettings; L->PostProcessBlendWeight = 1.f; P.bOverride_DepthOfFieldFstop = true; P.DepthOfFieldFstop = FStop; P.bOverride_DepthOfFieldSensorWidth = true; P.DepthOfFieldSensorWidth = 36.f;
-    P.bOverride_DepthOfFieldFocalDistance = true; P.DepthOfFieldFocalDistance = FMath::Max(10.f, float(FVector::Dist(At, Him())));
+    P.bOverride_DepthOfFieldFocalDistance = true; P.DepthOfFieldFocalDistance = FMath::Max(10.f, Focus > 0.f ? Focus : float(FVector::Dist(At, Him())));
 }
 
 // ---------------------------------------------------------------------------- the flight
@@ -181,7 +184,7 @@ void ADesertBlast::BuildFlight()
 // a line past him for a piece: near, never through him nor through the lens (beside him to the south); late, only beyond him
 void ADesertBlast::Lane(FPiece& P, float T)
 {
-    const bool bLate = T > Alone - Flight - 3.4f; const float Rb = P.R * P.Size;
+    const bool bLate = T > ADesertMend::Start - Flight - 3.4f; const float Rb = P.R * P.Size;
     for (int32 K = 0; K < 24; ++K)
     {
         const float A = Rand.FRandRange(0.f, UE_TWO_PI), D = Rb + 260.f + 3000.f * FMath::Pow(Rand.FRand(), 1.5f) + (P.R > 600.f ? 700.f : 0.f); P.Y = D * FMath::Cos(A); P.Z = D * FMath::Sin(A) * .8f;
@@ -220,6 +223,7 @@ void ADesertBlast::PoseBlast(float Dt)
         if (T > Blast) { const float S = T - Blast; At += (-East * 3600.f + FVector(0, 0, 900.f)) * S; R.Pitch += 520.f * S; }
         C->SetActorLocationAndRotation(At, R); if (C->Base != EClip::FallFlail) C->SetClip(EClip::FallFlail, 0, .35f); else C->BaseTime += Dt * .8f; return;
     }
+    if (T >= ADesertMend::Start && Mend.IsValid()) { FVector At; FRotator R; Mend->Him(T, At, R); C->SetActorLocationAndRotation(At, R); if (C->Base != EClip::JumpLoop) C->SetClip(EClip::JumpLoop, 0, .5f); C->BaseTime += Dt * .22f; return; }
     // over and over, then belly down with his head the way he goes, slowly rolling; when nothing rushes any more, only drifting
     const float S = T - Flight, Calm = BlEase(BlSpan(S, 9.f, 13.f)), Over = 1.f - BlEase(BlSpan(S, .4f, 3.1f));
     C->SetActorLocationAndRotation(DesertWorld(BlAt) + FVector(26.f * FMath::Sin(S * .8f), 34.f * FMath::Sin(S * .55f), 22.f * FMath::Sin(S * 1.1f)), FRotator(-90.f + 7.f * FMath::Sin(S * .9f) + 14.f * Calm, 0.f, (24.f * FMath::Sin(S * .6f) + 8.f * FMath::Sin(S * 1.9f)) * (1.f - .5f * Calm)));
@@ -250,12 +254,12 @@ void ADesertBlast::Lens(float Dt)
         else { const AChuckCharacter* K = Chuck.Get(); const FVector Head = K ? K->GetMesh()->GetSocketLocation(TEXT("socket_cigarette")) : C, F = K ? K->GetActorForwardVector() : FVector::ForwardVector; At = Head + F * (92.f + 2.5f * (T - Drag)) + FVector(F.Y, -F.X, 0.f) * 50.f + FVector(0, 0, 7.f); To = Head + FVector(0, 0, 1.f); Focal = 45.f; Stop = 2.4f; }
         Aim(At, To, Focal, Stop); return;
     }
+    if (ADesertMend* Md = Mend.Get()) { float Focus = 0.f; if (Md->Lens(T, C, At, To, Focal, Stop, Roll, Focus)) { Aim(At, To, Focal, Stop, Roll, Focus); return; } }
     if (T < Wide) { At = LowLens + FVector(0, 0, 70.f * BlEase(T / Wide)); To = C + (East * 700.f + FVector(0, 0, 60.f)) * .35f; Focal = 24.f; Stop = 5.6f; }
     else if (T < Flight) { const float U = BlSpan(T, Wide, Flight); At = DesertWorld(FVector(FMath::Lerp(177500.f, 176900.f, U), -900.f, 2700.f)); To = DesertWorld(FVector(181300.f, 2150.f, 1250.f)); Focal = 22.f; Stop = 16.f; }
     else if (T < Side) { const float U = BlSpan(T, Flight, Side); At = C + FVector(FMath::Lerp(-330.f, -470.f, U), -110.f, 125.f); To = C + FVector(1300.f, 60.f, -90.f); Focal = 20.f; Stop = 11.f; Roll = FMath::Lerp(-7.f, 4.f, BlEase(U)); }
     else if (T < Ahead) { const float U = BlSpan(T, Side, Ahead); At = C + FVector(FMath::Lerp(-80.f, 110.f, U), -500.f, 55.f); To = C + FVector(110.f, 0, 0); Focal = 26.f; Stop = 6.f; }
-    else if (T < Alone) { At = C + FVector(500.f, -150.f, 95.f); To = C + FVector(0, 0, 8.f); Focal = 28.f; Stop = 8.f; Roll = 3.f; }
-    else { const float U = BlEase(BlSpan(T, Alone, Leave)); At = C + FVector(-120.f - 200.f * U, -620.f - 1250.f * U, 70.f + 170.f * U); To = C + FVector(180.f * U, 0, 60.f * U); Focal = 28.f; Stop = 11.f; }
+    else { At = C + FVector(500.f, -150.f, 95.f); To = C + FVector(0, 0, 8.f); Focal = 28.f; Stop = 8.f; Roll = 3.f; }
     // the ground going, then the blast
     const float Sh = T < Flight ? 3.5f * BlSpan(T, 0.f, 1.2f) * (T < Wide ? 1.f : 6.f) + (T > Blast ? 90.f * FMath::Exp(-(T - Blast) * 3.f) : 0.f) : 5.f * (1.f - BlSpan(T, Flight, Flight + 7.f));
     At += FVector(FMath::Sin(T * 91.f), FMath::Sin(T * 77.f + 1.f), FMath::Sin(T * 113.f + 2.f)) * Sh; Aim(At, To, Focal, Stop, Roll);
@@ -274,12 +278,14 @@ void ADesertBlast::Events(float A, float B)
     }
     else
     {
-        for (float K : {Wide, Flight, Side, Ahead, Alone}) if (At(K)) { if (K == Wide && PC) PC->SetViewTarget(Camera); if (M) M->SetGameCameraCutThisFrame(); }
+        TArray<float> Cut = {Wide, Flight, Side, Ahead}; ADesertMend::Cuts(Cut); for (float K : Cut) if (At(K)) { if (K == Wide && PC) PC->SetViewTarget(Camera); if (M) M->SetGameCameraCutThisFrame(); }
         if (At(.05f)) Play(TEXT("SFX_SealSurge_00"), .9f, .7f); if (At(.3f)) Play(TEXT("SFX_EarthRumble_01"), 1.f, .8f); if (At(1.9f)) Play(TEXT("SFX_EarthRumble_03"), 1.f, .7f);
         if (At(Wide)) if (ADesertTrio* T = Trio.Get()) if (AActor* Sg = T->GetSiege()) { Sg->SetActorHiddenInGame(true); Sg->SetActorTickEnabled(false); }
         if (At(Blast)) { if (ADesertTrio* T = Trio.Get()) T->Blow(); Play(TEXT("SFX_SealBreak_00"), 1.f, .6f); Play(TEXT("SFX_BeholderConeBlast_00"), 1.f, .55f); if (Song) Song->FadeIn(.6f, .55f, 0.f); if (Air) Air->FadeIn(1.f, .7f); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_BLAST_BLOW at=%.2f song=%d"), B, Song && Song->IsPlaying()); }
         if (At(White + .15f)) BuildFlight();
-        if (At(Alone - 1.5f) && Air) Air->FadeOut(4.f, 0.f);
+        if (At(ADesertMend::Start)) for (FPiece& P : Pieces) if (!P.bGone && P.C) { P.bGone = true; P.C->SetVisibility(false, true); }   // (a cut: the last stragglers are behind it)
+        if (At(ADesertMend::Last)) { Glow->SetRelativeLocation(BlAt + FVector(260.f, -30.f, 40.f)); Glow->SetLightColor(FLinearColor(1.f, .8f, .55f)); }
+        if (At(ADesertMend::Start - 1.5f) && Air) Air->FadeOut(4.f, 0.f);
     }
     if (BlTest())
     {
@@ -294,14 +300,17 @@ void ADesertBlast::Tick(float DeltaSeconds)
     // (the return waits under its white until the fresh level is drawing smoothly: a few frames, however long each takes)
     static const bool bSkipTest = FParse::Param(FCommandLine::Get(), TEXT("ChuckBlastSkip")); if (bSkipTest && !bReturn && Clock > 6.f) Skip();   // (tests: Esc part way through the flight)
     if (bReturn && Clock < Open && Frames < 40) DeltaSeconds = FMath::Min(DeltaSeconds, Open / 40.f);
+    if (!bReturn && Clock > Flight + .5f) { WorstFrame = FMath::Max(WorstFrame, DeltaSeconds); Slow += DeltaSeconds > .05f; }
     const float Dt = FMath::Min(DeltaSeconds, .1f), Before = Clock; Clock += Dt; Events(Before, Clock);
-    if (!bReturn && Clock >= Flight) TickPieces(Dt, Clock - Flight);
+    if (!bReturn && Clock >= Flight && Clock < ADesertMend::Start + 1.f) TickPieces(Dt, Clock - Flight);
+    if (!bReturn && Mend.IsValid() && Clock >= White) Mend->Stage(Clock, Before, Camera->GetActorLocation());
+    if (!bReturn && Clock > ADesertMend::Last && Glow) Glow->SetIntensity(26.f + 150.f * BlEase(BlSpan(Clock, ADesertMend::Last, Out + .8f)));
     if (bReturn) PoseReturn(Dt); else PoseBlast(Dt); Lens(Dt); ShowWhite(WhiteNow());
     if (bReturn) { if (Clock >= (bSkipping ? Open + .9f : End)) FinishReturn(); return; }
     if (Clock >= Leave || (bSkipping && Clock - SkipAt >= .5f))
     {
         bHome = true; int32 Left = 0; for (const FPiece& P : Pieces) Left += !P.bGone;
-        UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_BLAST_END at=%.2f skipped=%d pieces=%d left=%d frames=%d fps=%.1f song=%d"), Clock, bSkipping, Pieces.Num(), Left, Frames, Frames / FMath::Max(.1, FPlatformTime::Seconds() - Began), Song && Song->IsPlaying());
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_BLAST_END at=%.2f skipped=%d pieces=%d left=%d frames=%d fps=%.1f slow=%d worst_ms=%.0f mended=%d gone=%d locked=%d/%d missing=%d song=%d"), Clock, bSkipping, Pieces.Num(), Left, Frames, Frames / FMath::Max(.1, FPlatformTime::Seconds() - Began), Slow, WorstFrame * 1000.f, Mend.IsValid() ? Mend->GetMended() : 0, Mend.IsValid() ? Mend->GetGone() : 0, Mend.IsValid() ? Mend->GetLocked() : 0, Mend.IsValid() ? Mend->GetPieces() : -1, Mend.IsValid() ? Mend->GetMissing() : -1, Song && Song->IsPlaying());
         GoHome(GetWorld(), C, bSkipping ? nullptr : Song.Get(), bSkipping);
     }
 }

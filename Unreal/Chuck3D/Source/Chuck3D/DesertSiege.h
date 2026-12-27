@@ -92,6 +92,8 @@ private:
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Wheels;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Frame;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arm;
+    UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> CatSolid;   // (2026-12-27) what of it can be walked into and climbed: its bed, posts, braces, wheels, bars; the last the arm's
+    void SolidCatapult(AChuckCharacter* Chuck); bool bCatSolid = false;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> LaneMesh;
     UPROPERTY() TMap<FName, TObjectPtr<UObject>> Assets;
     UPROPERTY() TObjectPtr<ADesertRedDragon> Dragon;

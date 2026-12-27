@@ -246,12 +246,26 @@ bool FSkeletonAnimProxy::Evaluate(FPoseContext& Output)
     {
         const FArmsPose& A = Params.Arms; Turn(CS.Pose, Find(Bones, TEXT("spine_01")), Side, A.Lean * .5f); Turn(CS.Pose, Find(Bones, TEXT("spine_02")), Side, A.Lean * .5f);
         static const TCHAR* ArmBones[2][3] = {{TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l")}, {TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r")}};
-        for (int32 I = 0; I < 2; ++I)
+        const FCompactPoseBoneIndex Chest = Find(Bones, TEXT("spine_03")); const FVector Sway = A.Follow > 0.f && Chest != INDEX_NONE ? (At(CS.Pose, Chest) - A.ChestRest) * double(A.Follow) : FVector::ZeroVector;
+        for (int32 I = 1; I >= 0; --I)
         {
             const FCompactPoseBoneIndex U = Find(Bones, ArmBones[I][0]), L = Find(Bones, ArmBones[I][1]), H = Find(Bones, ArmBones[I][2]); if (A.Weight[I] < .01f || U == INDEX_NONE || L == INDEX_NONE || H == INDEX_NONE) continue;
             // (the hand keeps its set on the forearm: it goes round with it)
-            const FTransform TL = CS.Pose.GetComponentSpaceTransform(L), TH = CS.Pose.GetComponentSpaceTransform(H); const FVector Goal = FMath::Lerp(TH.GetLocation(), A.Goal[I], double(A.Weight[I])), Pole = TL.GetLocation() + A.Pole[I]; Reach(CS.Pose, U, L, H, Goal, Pole, TH.GetRotation());
-            FTransform TN = CS.Pose.GetComponentSpaceTransform(H); TN.SetRotation(CS.Pose.GetComponentSpaceTransform(L).GetRotation() * TL.GetRotation().Inverse() * TH.GetRotation()); SetCS(CS.Pose, H, TN);
+            const FTransform TL = CS.Pose.GetComponentSpaceTransform(L), TH = CS.Pose.GetComponentSpaceTransform(H); const FVector Goal = FMath::Lerp(TH.GetLocation(), A.Goal[I] + (I ? Sway : FVector::ZeroVector), double(A.Weight[I])), Pole = TL.GetLocation() + A.Pole[I]; Reach(CS.Pose, U, L, H, Goal, Pole, TH.GetRotation());
+            FTransform TN = CS.Pose.GetComponentSpaceTransform(H); TN.SetRotation(CS.Pose.GetComponentSpaceTransform(L).GetRotation() * TL.GetRotation().Inverse() * TH.GetRotation());
+            if (I == 1 && !A.HaftDir.IsNearlyZero() && !A.HaftLocal.IsNearlyZero())
+            {
+                // the wrist as it is at rest on the forearm, then rolled about the forearm to bring what it holds round toward its
+                // line, and the rest of the way bent at the wrist, no further than a wrist goes
+                const FQuat Was = TN.GetRotation(), Fore = CS.Pose.GetComponentSpaceTransform(L).GetRotation(); TN.SetRotation(Fore * Bones.GetRefPoseTransform(H).GetRotation());
+                const FVector Ax = (TN.GetLocation() - At(CS.Pose, L)).GetSafeNormal(), Want = A.HaftDir.GetSafeNormal(), Has = TN.TransformVector(A.HaftLocal).GetSafeNormal();
+                const FVector Hp = (Has - Ax * (Has | Ax)).GetSafeNormal(), Wp = (Want - Ax * (Want | Ax)).GetSafeNormal(); FQuat Q = FQuat::Identity;
+                if (!Hp.IsNearlyZero() && !Wp.IsNearlyZero()) Q = FQuat(Ax, FMath::Atan2((Hp ^ Wp) | Ax, Hp | Wp));
+                const FVector Now = Q.RotateVector(Has), Bend = (Now ^ Want); const double Off = FMath::Acos(FMath::Clamp(Now | Want, -1., 1.));
+                if (!Bend.IsNearlyZero()) Q = FQuat(Bend.GetSafeNormal(), FMath::Min(Off, 1.05)) * Q;
+                TN.SetRotation(FQuat::Slerp(Was, Q * TN.GetRotation(), A.Weight[I]));
+            }
+            SetCS(CS.Pose, H, TN);
         }
     }
     if (Params.HeadScale < .999f)

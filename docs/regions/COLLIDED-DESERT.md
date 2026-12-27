@@ -311,7 +311,7 @@ a shelf between Chuck and the rift the wizard is opening in the east.
   (`desert_trio_pressure`) at the "early" beat; the user has not asked for
   that one here.
 
-**Ending:** "Where he belongs!", then the blast.
+**Ending:** "Where he belongs!", then the blast (built 12-25, lengthened 12-27: see "The return, longer").
 - The collided terrain separates around him.
 - In a flight cutscene, fragments of every world rush past and fall away
   (the culmination of the game's world-transition sequences).
@@ -412,6 +412,20 @@ rain-cut runnels in the rock.
   him. He stands at the pier's end where the title found him (the 2D scene has him by Bobert's barrel; in 3D that corner is too
   tight for a lens), looks left, right and back, takes a drag, and is playable with the docks' own music.
 - `ChuckGameInstance.h` gives each loaded level its own timers and climbing lists; keep no raw asset pointer in a `static`.
+
+**The return, longer (2026-12-27, the user's request):** `DesertMend.h/.cpp`; the desert half is now 80.4 s (it was 19.4), so the arrival
+track plays to near its end. After the flight the nine worlds hang broken before him in the Astral. Each in turn has the picture for about
+five seconds: its pieces fly in and lock, the last break shuts in a ring of light, and its life comes back. In the 2D scene's leaving
+order: city (windows light), temple (braziers), Chult (trees, waterfall), Feywild (oak and toadstools), Phlegethos (lava), ship (afloat,
+sails drop), castle (sword banners), frost (spires of ice), desert (arch, oasis, palms). Then all nine hang whole, leave one by one, and the light
+of home grows on him before the white. Chuck is small in every picture, watching. Esc still skips.
+- It is made while the trio fight goes on (`ADesertMend::Ready` at the midpoint beat): shapes on another thread, then about 1.5 ms a frame.
+- Everything is a function of the blast's clock. Shots, cuts and each world's light are tables at the top of `DesertMend.cpp`.
+
+**Fixes of 2026-12-27 (the user's list):** the wreck's timbers no longer shimmer; its barrels are the docks' own (`DesertProps.cpp`); large
+mushrooms and the catapult are solid; knights carry their swords clear of the body, and a kick that lands floors Chuck on his back for a
+sword through him (one hit; no more picking up and throwing); orcs are rebuilt on the human kit (`Tools/build_desert_orcs.py`), half with
+axes, half with bones.
 
 Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug

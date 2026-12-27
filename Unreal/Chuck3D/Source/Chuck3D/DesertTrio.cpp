@@ -1,6 +1,7 @@
 // Collided Desert, the final trio encounter (Claude, 2026-12-25; DesertTrio.h). The floor and its clock are here; the fight on it is
 // the temple's battle on a third site (the second half of this file: ATempleSanctumBattle's desert members).
 #include "DesertTrio.h"
+#include "DesertMend.h"
 #include "DesertSetting.h"
 #include "DesertLayout.h"
 #include "DesertSiege.h"
@@ -177,7 +178,7 @@ void ADesertTrio::Dress(int32 I, bool bBig)
         else for (int32 K = 0; K < 3; ++K) S.Box(At(5.f), {R.FRandRange(9.f, 26.f), R.FRandRange(8.f, 14.f), 6.f}, R.FRandRange(0.f, 180.f), FColor(128, 126, 120, 255)); break;
     case THell: for (int32 K = 0; K < (bBig ? 14 : 5); ++K) { const float Hx = 34.f, H = bBig ? R.FRandRange(80.f, 340.f) * (1.f - .02f * K) : R.FRandRange(5.f, 20.f); const FVector O = bBig ? FVector((K % 4 - 1.5f) * Hx * 1.74f + (K / 4 % 2) * Hx * .87f, (K / 4 - 1.5f) * Hx * 1.5f, 0.f) : At(); const FVector2D Pf[] = {{0, H}, {Hx * .93f, H}, {Hx, H - 4.f}, {Hx * 1.02f, -14.f}}; S.Lathe(O, Pf, 6, FColor(154, 86, 20)); } break;
     case TShip:
-        if (bBig) { const FVector2D Pf[] = {{0, 420}, {21, 412}, {25, 200}, {28, 0}}; const int32 B = S.V.Num(); S.LatheSmooth({0, 0, 0}, Pf, 18, Oak, 3); Tilt(B, {0, 0, 0}, FRotator(9, R.FRandRange(0.f, 360.f), 4)); S.Box({0, 0, 14}, {52, 52, 14}, 10.f, Oak); const FVector2D Cask[] = {{0, 84}, {27, 84}, {35, 42}, {27, 0}}; S.LatheSmooth({96, -40, 0}, Cask, 18, Oak, 4); }
+        if (bBig) { const FVector2D Pf[] = {{0, 420}, {21, 412}, {25, 200}, {28, 0}}; const int32 B = S.V.Num(); S.LatheSmooth({0, 0, 0}, Pf, 18, Oak, 3); Tilt(B, {0, 0, 0}, FRotator(9, R.FRandRange(0.f, 360.f), 4)); S.Box({0, 0, 14}, {52, 52, 14}, 10.f, Oak); PlaceDockBarrel(this, D, {96, -40, 45}, Up, 53.f * I); }
         else for (int32 K = 0; K < 3; ++K) { const int32 B = S.V.Num(); const FVector O = At(4.f); S.Box(O, {R.FRandRange(40.f, 95.f), 11.f, 2.6f}, R.FRandRange(0.f, 180.f), Oak); Tilt(B, O, FRotator(R.FRandRange(-3.f, 3.f), 0, R.FRandRange(-4.f, 4.f))); } break;
     case TCastle:
         if (bBig) { for (int32 K = 0; K < 5; ++K) { const float H = 250.f - 34.f * FMath::Abs(K - 2) - 50.f * R.FRand(); S.Box({-130.f + 65.f * K, 0, H * .5f}, {32.5f, 34.f, H * .5f}, 0.f, Ashlar); } for (int32 K = 0; K < 5; ++K) S.Box({R.FRandRange(-150.f, 150.f), (K % 2 ? 1.f : -1.f) * R.FRandRange(60.f, 110.f), 13}, {26, 17, 13}, R.FRandRange(0.f, 90.f), Ashlar); }
@@ -375,6 +376,7 @@ void ADesertTrio::OnBeat(int32 K, int32 TrUnder)
 {
     static const TCHAR* const Names[BeatCount] = {TEXT("opening"), TEXT("early"), TEXT("midpoint"), TEXT("climax"), TEXT("found_it"), TEXT("resolution"), TEXT("caught")};
     if (K && RumbleSounds.Num()) { PlayAt(RumbleSounds[K % RumbleSounds.Num()], TrRiftAt + FVector(-3500, 0, 0), 1.3f, .85f); BeholderShake(GetWorld(), DesertWorld(FVector(TrRiftAt.X - 5000., 2100., TrTop)), .3f + .08f * K, 9000.f, 1); }
+    if (K == 2) ADesertMend::Ready(GetOwner());   // (the way home, made ready while they fight: a few pieces a frame)
     if (K >= 2 && K <= 4) Advance(K, TrUnder); if (K == 4) NextChurn = Clock + .8f;
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TRIO_BEAT %s clock=%.1f plates=%d west=%d east=%d churns=%d fallen=%d"), Names[K], Clock, GetCells(), EatenWest, EatenEast, Churns, Battle.IsValid() ? Battle->GetFallen() : 0);
 }
@@ -465,7 +467,7 @@ void ATempleSanctumBattle::SpawnDesertCast()
     }
     for (int32 K = 0; K < HordePool; ++K)
     {
-        FTempleSkeletonPost Post; Post.Kind = 4; Post.Space = TEXT("desert_trio"); Post.bDormant = true; Post.Feet = DesertWorld(FVector(TrReturnAt.X + K * 3.f, TrReturnAt.Y, TrTop + 20.f)); Post.Leash = FBox2D(FVector2D(TrX0, TrY0), FVector2D(TrX0 + 7500., TrY0 + 5000.));
+        FTempleSkeletonPost Post; Post.Kind = 4; Post.bAxe = K % 2 == 1; Post.Space = TEXT("desert_trio"); Post.bDormant = true; Post.Feet = DesertWorld(FVector(TrReturnAt.X + K * 3.f, TrReturnAt.Y, TrTop + 20.f)); Post.Leash = FBox2D(FVector2D(TrX0, TrY0), FVector2D(TrX0 + 7500., TrY0 + 5000.));
         if (ATempleSkeleton* S = ATempleSkeleton::SpawnAt(World, Post)) { S->SetSanctum(this); S->Park(); Pool.Add(S); }
     }
     TArray<AActor*> Lit = {this}; for (const auto& H : Heroes) if (H.IsValid()) Lit.Add(H.Get()); if (TheSeal.IsValid()) Lit.Add(TheSeal.Get());

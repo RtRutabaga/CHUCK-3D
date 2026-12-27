@@ -304,7 +304,7 @@ if __name__ == '__main__':
     # --only orc|knight (2026-12-22): rebuild just one, so the other's FBX stays byte for byte as it was
     ONLY = arg('--only')
     rig = P.rig_build()
-    if ONLY in (None, 'orc'): build('SK_Orc', orc_body, orc_look, rig)
+    if ONLY == 'orc-old': build('SK_Orc', orc_body, orc_look, rig)
     if ONLY in (None, 'knight'):
         if ONLY is None:
             import bpy

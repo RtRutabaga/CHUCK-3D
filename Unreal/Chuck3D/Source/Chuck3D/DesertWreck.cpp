@@ -32,6 +32,10 @@ namespace
     // M_DesertWreck: UV.x cm along the grain, UV.y planks across (whole numbers their edges), colour a tint, alpha a plank's width / 100
     const FColor Topside(150, 128, 104, 82), Wale(66, 56, 48, 82), Under_(112, 108, 98, 82), Band(168, 126, 72, 82), DeckP(178, 164, 142, 75), Raw(255, 222, 170, 60), Rib(118, 98, 78, 52), Spar(172, 146, 112, 100), Inside(116, 100, 84, 82);
     int32 GPlank = 0;
+    // (2026-12-27, the user: "the broken ship in collided desert has shimmering timbers") A plank's number, 0..57: the engine keeps a procedural
+    // mesh's UVs in half floats, whose steps pass 1 above 1024 and 2 above 2048. Numbered to 4000 as they were, a plank's two edges fell on one
+    // number, and the shader took it for one plank or its neighbour as the picture shook. Under 64 the steps are a thirty-second of a plank.
+    int32 NextPlank() { return int32(Rnd(float(++GPlank), 3.7f) * 57.99f); }
 
     void Quad4(FMapSurf& S, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FVector& N, float U0, float U1, int32 Id, const FColor& Col)
     {
@@ -39,11 +43,11 @@ namespace
         S.TriFacing(I, I + 1, I + 2, N); S.TriFacing(I, I + 2, I + 3, N);
     }
     // A squared timber from A to B (desert frame), half W wide and H high; its ends raw broken wood.
-    void Beam(FMapSurf& S, const FVector& A, const FVector& B, const FVector& UpHint, float W, float H, const FColor& Col)
+    void Beam(FMapSurf& S, const FVector& A, const FVector& B, const FVector& UpHint, float W, float H, const FColor& Col, int32 Known = -1, float U0 = 0.f)
     {
-        const FVector X = (B - A).GetSafeNormal(), Y = FVector::CrossProduct(UpHint, X).GetSafeNormal() * W, Z = FVector::CrossProduct(X, Y).GetSafeNormal() * H; const float L = FVector::Dist(A, B); const int32 Id = (GPlank += 5) % 4000;
-        Quad4(S, A - Y + Z, B - Y + Z, B + Y + Z, A + Y + Z, Z.GetSafeNormal(), 0, L, Id, Col); Quad4(S, A - Y - Z, B - Y - Z, B + Y - Z, A + Y - Z, -Z.GetSafeNormal(), 0, L, Id + 1, Col);
-        Quad4(S, A + Y - Z, B + Y - Z, B + Y + Z, A + Y + Z, Y.GetSafeNormal(), 0, L, Id + 2, Col); Quad4(S, A - Y - Z, B - Y - Z, B - Y + Z, A - Y + Z, -Y.GetSafeNormal(), 0, L, Id + 3, Col);
+        const FVector X = (B - A).GetSafeNormal(), Y = FVector::CrossProduct(UpHint, X).GetSafeNormal() * W, Z = FVector::CrossProduct(X, Y).GetSafeNormal() * H; const float L = U0 + FVector::Dist(A, B); const int32 Id = Known >= 0 ? Known : NextPlank();
+        Quad4(S, A - Y + Z, B - Y + Z, B + Y + Z, A + Y + Z, Z.GetSafeNormal(), U0, L, Id, Col); Quad4(S, A - Y - Z, B - Y - Z, B + Y - Z, A + Y - Z, -Z.GetSafeNormal(), U0, L, Id + 1, Col);
+        Quad4(S, A + Y - Z, B + Y - Z, B + Y + Z, A + Y + Z, Y.GetSafeNormal(), U0, L, Id + 2, Col); Quad4(S, A - Y - Z, B - Y - Z, B - Y + Z, A - Y + Z, -Y.GetSafeNormal(), U0, L, Id + 3, Col);
         const FColor E(FMath::Min(255, Col.R + 60), FMath::Min(255, Col.G + 50), FMath::Min(255, Col.B + 36), Col.A);
         Quad4(S, A - Y - Z, A - Y + Z, A + Y + Z, A + Y - Z, -X, 0, 2 * H, Id + 4, E); Quad4(S, B - Y - Z, B - Y + Z, B + Y + Z, B + Y - Z, X, 0, 2 * H, Id + 4, E);
     }
@@ -51,11 +55,11 @@ namespace
     void Round(FMapSurf& S, const FVector& A, const FVector& B, float R0, float R1, const FColor& Col, bool bSnapA, bool bSnapB, float Seed)
     {
         constexpr int32 N = 14; const FVector X = (B - A).GetSafeNormal(), Y = FVector::CrossProduct(FMath::Abs(X.Z) > .8f ? FVector::ForwardVector : FVector::UpVector, X).GetSafeNormal(), Z = FVector::CrossProduct(X, Y);
-        const float L = FVector::Dist(A, B); const int32 Segs = FMath::Max(1, FMath::CeilToInt(L / 160.f)), Id = (GPlank += 3) % 4000, Base = S.V.Num();
+        const float L = FVector::Dist(A, B); const double Round_ = UE_TWO_PI * FMath::Max(R0, R1) / 100.;   /* (the wood at its own size round it, in staves a metre wide; it was one plank drawn all the way round) */ const int32 Segs = FMath::Max(1, FMath::CeilToInt(L / 160.f)), Id = NextPlank(), Base = S.V.Num();
         for (int32 I = 0; I <= Segs; ++I) for (int32 J = 0; J <= N; ++J)
         {
             const float T = float(I) / Segs, An = UE_TWO_PI * J / N, Rr = FMath::Lerp(R0, R1, T); const FVector Nn = Y * FMath::Cos(An) + Z * FMath::Sin(An);
-            S.Vert(FMath::Lerp(A, B, double(T)) + Nn * Rr, Nn, {T * L, Id + J / double(N)}, Col);
+            S.Vert(FMath::Lerp(A, B, double(T)) + Nn * Rr, Nn, {T * L, Id + J / double(N) * Round_}, FColor(Col.R, Col.G, Col.B, 255));
         }
         for (int32 I = 0; I < Segs; ++I) for (int32 J = 0; J < N; ++J) { const int32 P = Base + I * (N + 1) + J; const FVector Nn = S.N[P] + S.N[P + 1]; S.TriFacing(P, P + 1, P + N + 2, Nn); S.TriFacing(P, P + N + 2, P + N + 1, Nn); }
         for (int32 E = 0; E < 2; ++E)
@@ -79,7 +83,7 @@ namespace
     {
         if (X1 - X0 < 12.f) return;
         TArray<float> Xs; Xs.Add(X0); if (bSnap0) Xs.Add(X0 + 16.f); for (const float X : Stations()) if (X > Xs.Last() + 5.f && X < X1 - (bSnap1 ? 21.f : 5.f)) Xs.Add(X); if (bSnap1) Xs.Add(X1 - 16.f); Xs.Add(X1);
-        const int32 Id = (GPlank += 4) % 4000, N = Xs.Num(), Base = S.V.Num(); const float Bite0 = Rnd(X0, Z0), Bite1 = Rnd(X1, Z0 + 5.f);
+        const int32 Id = NextPlank(), N = Xs.Num(), Base = S.V.Num(); const float Bite0 = Rnd(X0, Z0), Bite1 = Rnd(X1, Z0 + 5.f);
         const FColor Back(uint8(Col.R * .8f), uint8(Col.G * .78f), uint8(Col.B * .76f), Col.A);
         for (int32 I = 0; I < N; ++I)
         {
@@ -198,11 +202,12 @@ void ADesertSetting::BuildWreck()
             {
                 const float Past = Broken < 0 ? (Xa + 90.f - X) : (X - Xb + 90.f); float TopZ_ = X < QuarterFore ? 715.f : 596.f; if (Past > 0.f) TopZ_ = FMath::Lerp(230.f, 640.f, Rnd(X, Sd));
                 if (Broken < 0 && Sd < 0.f && X > SmashX0 && X < SmashX1) TopZ_ = DeckZ - 26.f;
-                const float B = Bottom(X) + 4.f; constexpr int32 N = 9; FVector Last;
+                const float B = Bottom(X) + 4.f; constexpr int32 N = 9; FVector Last = FVector::ZeroVector; const int32 Id = NextPlank(); float Run = 0.f;   // (one timber: its pieces overlap a little, so they carry the same wood)
                 for (int32 K = 0; K <= N; ++K)
                 {
                     const float Z = FMath::Lerp(B, TopZ_, float(K) / N); const FVector P = H.P(X, Sd * FMath::Max(0.f, ShipOuterHalf(X, Z) - 16.f), Z);
-                    if (K && !(Broken < 0 && Sd < 0.f && X > StoveX0 - 5.f && X < StoveX1 + 5.f && Z > StoveZ0 - 20.f && Z < StoveZ1 + 60.f)) Beam(Guts, Last, P + (P - Last) * .04f, H.D(FVector::ForwardVector), 9.f * H.S, 8.f * H.S, Rib);
+                    if (K && !(Broken < 0 && Sd < 0.f && X > StoveX0 - 5.f && X < StoveX1 + 5.f && Z > StoveZ0 - 20.f && Z < StoveZ1 + 60.f)) Beam(Guts, Last, P + (P - Last) * .04f, H.D(FVector::ForwardVector), 9.f * H.S, 8.f * H.S, Rib, Id, Run);
+                    if (K) Run += FVector::Dist(Last, P);
                     Last = P;
                 }
             }
@@ -335,16 +340,10 @@ void ADesertSetting::BuildWreck()
         for (int32 I = 0; I < G.V.Num(); ++I) Iron.Vert(At + Along * 105.f + Uph * 50.f + Q.RotateVector(G.V[I]), Q.RotateVector(G.N[I]), G.UV[I], G.C[I]); for (const int32 T : G.T) Iron.T.Add(Base + T);
     };
     Gun(F.P(300.f, -355.f, DeckZ), F.D(FVector(.35f, -.94f, 0.f)), F.D(Up)); Gun(F.P(820.f, 330.f, DeckZ) + F.D(Up) * 34.f, F.D(FVector(.8f, .6f, 0.f)), F.D(FVector(.5f, -.7f, .5f).GetSafeNormal()));
-    auto Cask = [&](FMapSurf& S, const FVector& At, const FVector& Ax, float Sc)
-    {
-        FVector Yy, Zz; Ax.FindBestAxisVectors(Yy, Zz); constexpr int32 N = 14, M = 6; const int32 Base = S.V.Num(), Id = (GPlank += 20) % 3900;
-        for (int32 I = 0; I <= M; ++I) for (int32 J = 0; J <= N; ++J) { const float T = float(I) / M, A = UE_TWO_PI * J / N, Rr = (24.f + 8.f * FMath::Sin(PI * T)) * Sc; const FVector Nn = Yy * FMath::Cos(A) + Zz * FMath::Sin(A); S.Vert(At + Ax * ((T - .5f) * 84.f * Sc) + Nn * Rr, Nn, {T * 84.f, Id + double(J)}, FColor(150, 118, 84, 34)); }
-        for (int32 I = 0; I < M; ++I) for (int32 J = 0; J < N; ++J) { const int32 P = Base + I * (N + 1) + J; const FVector Nn = S.N[P] + S.N[P + 1]; S.TriFacing(P, P + 1, P + N + 2, Nn); S.TriFacing(P, P + N + 2, P + N + 1, Nn); }
-        for (const float E : {-1.f, 1.f}) for (int32 J = 0; J < N; ++J) { const float A0 = UE_TWO_PI * J / N, A1 = UE_TWO_PI * (J + 1) / N; const FVector C = At + Ax * (E * 39.f * Sc); S.Face(C, C + (Yy * FMath::Cos(A0) + Zz * FMath::Sin(A0)) * 24.f * Sc, C + (Yy * FMath::Cos(A1) + Zz * FMath::Sin(A1)) * 24.f * Sc, C, Ax * E, FColor(150, 118, 84, 34), 60.f); }
-    };
-    Cask(Hull, F.P(150.f, -395.f, DeckZ + 21.f), F.D(FVector::ForwardVector), 1.f); Cask(Hull, F.P(225.f, -398.f, DeckZ + 21.f), F.D(FVector(.96f, .28f, 0)), 1.f); Cask(Hull, F.P(1420.f, -190.f, DeckZ + 21.f), F.D(FVector(.7f, .7f, 0)), 1.f);
+    int32 Casks = 0; auto Cask = [&](const FVector& At, const FVector& Ax, bool bSolid) { PlaceDockBarrel(this, RootComponent, At, Ax, 47.f * Casks++, 1.f, bSolid); };   // (2026-12-27: the dock's own barrels)
+    Cask(F.P(150.f, -395.f, DeckZ + 21.f), F.D(FVector::ForwardVector), true); Cask(F.P(225.f, -398.f, DeckZ + 21.f), F.D(FVector(.96f, .28f, 0)), true); Cask(F.P(1420.f, -190.f, DeckZ + 21.f), F.D(FVector(.7f, .7f, 0)), true);
     // between decks: her stores slid to the low side
-    for (int32 K = 0; K < 9; ++K) { const float X = -120.f + K * 105.f, Y = -ShipInnerHalf(X, LowerZ + 30.f) + 42.f + 36.f * (K % 2); if (K % 3 == 2) Cask(Hull, F.P(X, Y, LowerZ + 28.f), F.D(Up), 1.f); else Cask(Hull, F.P(X, Y, LowerZ + 21.f), F.D(FVector(.94f, .34f * (K % 2 ? 1 : -1), 0)), 1.f); }
+    for (int32 K = 0; K < 9; ++K) { const float X = -120.f + K * 105.f, Y = -ShipInnerHalf(X, LowerZ + 30.f) + 42.f + 36.f * (K % 2); if (K % 3 == 2) Cask(F.P(X, Y, LowerZ + 30.f), F.D(Up), true); else Cask(F.P(X, Y, LowerZ + 21.f), F.D(FVector(.94f, .34f * (K % 2 ? 1 : -1), 0)), true); }
     for (int32 K = 0; K < 5; ++K) { const FVector P = F.P(60.f + K * 170.f, 210.f + 60.f * (K % 2), LowerZ + 19.f), Ax = F.D(FVector(.97f, .24f * (K % 2 ? 1 : -1), 0)); Beam(Hull, P - Ax * 32.f, P + Ax * 32.f, F.D(Up), 30.f, 28.f, Topside); }
     // what broke off her on the sand: strakes, a rib, casks, the anchor on its cable
     for (int32 K = 0; K < 34; ++K)
@@ -352,7 +351,7 @@ void ADesertSetting::BuildWreck()
         const float Sd = K % 2 ? 1.f : -1.f, X = R.FRandRange(110960.f, 113400.f), Y = E4Lane + Sd * R.FRandRange(660.f, 1500.f); if (Y < 60.f || (Sd < 0.f && FMath::Abs(X - Edge.X) < 260.f && Y > 700.f) || (X > 110850.f && X < 111260.f && Sd < 0.f)) continue;
         const float A = R.FRandRange(0.f, UE_PI), L = R.FRandRange(50.f, 230.f); const FVector Ax(FMath::Cos(A), FMath::Sin(A), R.FRandRange(-.1f, .16f)), P(X, Y, E5G + WreckBerm(X, Y) + R.FRandRange(3.f, 12.f)); Beam(Guts, P - Ax * L * .5f, P + Ax * L * .5f, Up, R.FRandRange(8.f, 16.f), 3.4f, K % 4 ? Topside : Raw);
     }
-    Cask(Hull, FVector(112350.f, 780.f, E5G + 24.f), FVector(.8f, .6f, .1f).GetSafeNormal(), 1.f); Cask(Hull, FVector(112900.f, 2650.f, E5G + 20.f), FVector(.3f, .95f, -.1f).GetSafeNormal(), 1.f); Cask(Hull, FVector(111900.f, 2760.f, E5G + 30.f), Up, 1.f);
+    Cask(FVector(112350.f, 780.f, E5G + 24.f), FVector(.8f, .6f, .1f).GetSafeNormal(), true); Cask(FVector(112900.f, 2650.f, E5G + 20.f), FVector(.3f, .95f, -.1f).GetSafeNormal(), true); Cask(FVector(111900.f, 2760.f, E5G + 30.f), Up, true);
     {
         const FVector O(112560.f, 2560.f, E5G + 26.f), Ax = FVector(.86f, .42f, .2f).GetSafeNormal(), Sd = FVector::CrossProduct(Up, Ax).GetSafeNormal(), Uz = FVector::CrossProduct(Ax, Sd); const FColor Rust(98, 58, 38, 0); FVector Last;
         auto Bar = [&](const FVector& A, const FVector& B, float W) { const FVector X = (B - A).GetSafeNormal(), Yy = FVector::CrossProduct(FMath::Abs(X.Z) > .9f ? FVector::ForwardVector : Up, X).GetSafeNormal() * W, Zz = FVector::CrossProduct(X, Yy).GetSafeNormal() * W; for (const float S : {-1.f, 1.f}) { Iron.Face(A + Yy * S - Zz, B + Yy * S - Zz, B + Yy * S + Zz, A + Yy * S + Zz, Yy.GetSafeNormal() * S, Rust); Iron.Face(A + Zz * S - Yy, B + Zz * S - Yy, B + Zz * S + Yy, A + Zz * S + Yy, Zz.GetSafeNormal() * S, Rust); } };
@@ -392,7 +391,7 @@ void ADesertSetting::BuildWreck()
     for (int32 K = 0; K < 74; ++K)
     {
         const FVector P(R.FRandRange(107500.f, 110500.f), R.FRandRange(-2700.f, 3300.f), R.FRandRange(-500.f, 1250.f)); if (FMath::Abs(P.Y - E4Lane) < 760.f && P.Z > 500.f) continue;
-        const FVector Ax = R.GetUnitVector(); if (K % 9 == 4) { Cask(Far, P, Ax, 1.f); continue; }
+        const FVector Ax = R.GetUnitVector(); if (K % 9 == 4) { Cask(P, Ax, false); continue; }
         const float L = R.FRandRange(60.f, 330.f); Beam(Far, P - Ax * L * .5f, P + Ax * L * .5f, R.GetUnitVector(), K % 5 ? R.FRandRange(9.f, 16.f) : 13.f, K % 5 ? 4.f : 12.f, K % 5 ? (K % 3 ? Topside : Under_) : Rib);
     }
 
@@ -410,4 +409,61 @@ void ADesertSetting::BuildWreck()
     FMapSurf Rp; Rp.V = Ropes.V; Rp.N = Ropes.N; Rp.T = Ropes.T; Rp.UV = Ropes.UV; Rp.Tan = Ropes.Tan; Rp.C.Init(FColor::White, Ropes.V.Num()); Emit(TEXT("E5Rigging"), Rp, TEXT("/Game/Art/Materials/M_Rope.M_Rope"), false, true);
     if (UProceduralMeshComponent* H = Emit(TEXT("E5Decks"), Ghost, TEXT("M_DesertWreck"), true, false)) H->SetVisibility(false);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_WRECK hull=%d timbers=%d stern=%d ropes=%d sail_edge=%s hole=%s"), Hull.T.Num() / 3, Guts.T.Num() / 3, Far.T.Num() / 3, Ropes.T.Num() / 3, *Edge.ToString(), *F.P(1050.f, -ShipOuterHalf(1050.f, LowerZ), LowerZ).ToString());
+}
+
+// (2026-12-27, DesertMend.cpp) The same ship whole, in the pieces she comes back together from: her own lines and planking, afloat (the
+// waterline at Z 0, her bow to +X, at S of her size). Wood: a mesh for each piece. Sails: each hung from its yard at SailAt (its own frame).
+namespace Desert
+{
+    void MendShip(float S, TArray<FMapSurf>& Wood, TArray<FMapSurf>& Sails, TArray<FVector>& SailAt)
+    {
+        using namespace Ship; const FHulk H{FVector::ZeroVector, FVector(75.f, 0.f, WaterZ), FQuat::Identity, S}; const FVector Up = FVector::UpVector;
+        const float Cut[] = {SternX + 2.f, -1190.f, -780.f, -360.f, 60.f, 480.f, 900.f, 1330.f, BowX - .5f}; constexpr int32 Ns = UE_ARRAY_COUNT(Cut) - 1; Wood.SetNum(Ns * 5 + 3);
+        constexpr float Wide = 22.f;
+        for (int32 G = 0; G < Ns; ++G)
+        {
+            const float A = Cut[G], B = Cut[G + 1];
+            for (int32 Sd = 0; Sd < 2; ++Sd) for (float Z = 0.f; Z < QuarterTopZ; Z += Wide)
+            {
+                float X1 = B; if (Z >= WaistTopZ - 4.f) X1 = FMath::Min(X1, QuarterFore); const float Mid = Z + Wide * .5f, K = .86f + .28f * Rnd(Z + 9.f, float(Sd)); const bool bWale = FMath::Abs(Mid - (LowerZ - 20.f)) < 12.f || FMath::Abs(Mid - (DeckZ + 6.f)) < 12.f;
+                FColor C = bWale ? Wale : Mid < 285.f ? Under_ : Mid > DeckZ - 40.f ? Band : Topside; C = FColor(uint8(FMath::Min(255.f, C.R * K)), uint8(FMath::Min(255.f, C.G * K)), uint8(FMath::Min(255.f, C.B * K)), 82);
+                Strake(H, Wood[G * 5 + Sd + (Mid > 330.f ? 2 : 0)], Sd ? 1.f : -1.f, Z, Z + Wide - .3f, A, X1, bWale ? 5.f : 0.f, C, false, false);
+            }
+            FMapSurf& D = Wood[G * 5 + 4]; auto Deck = [&](float Z, float Xa, float Xb)   // the deck's planks, and the beams under them
+            {
+                for (int32 K = -23; K < 23; ++K)
+                {
+                    const float Y0 = K * 20.f, Y1 = Y0 + 19.5f, Far = FMath::Max(FMath::Abs(Y0), FMath::Abs(Y1)); float P = Xa, Q = Xb; while (Q > P && ShipInnerHalf(Q, Z) < Far - 8.f) Q -= 6.f; while (P < Q && ShipInnerHalf(P, Z) < Far - 8.f) P += 6.f; if (Q - P < 20.f) continue;
+                    const float T = .84f + .28f * Rnd(K, Z + G); Beam(D, H.P(P, (Y0 + Y1) * .5f, Z - 3.f), H.P(Q, (Y0 + Y1) * .5f, Z - 3.f), Up, 9.7f * S, 3.f * S, FColor(uint8(DeckP.R * T), uint8(DeckP.G * T), uint8(DeckP.B * T), DeckP.A));
+                }
+                for (float X = Xa + 20.f; X < Xb; X += 90.f) { const float Hw = ShipInnerHalf(X, Z - 14.f) - 4.f; if (Hw > 20.f) Beam(D, H.P(X, -Hw, Z - 15.f), H.P(X, Hw, Z - 15.f), Up, 8.f * S, 9.f * S, Rib); }
+            };
+            if (A < QuarterFore) Deck(QuarterZ, A, FMath::Min(B, QuarterFore)); if (B > QuarterFore) Deck(DeckZ, FMath::Max(A, QuarterFore), FMath::Min(B, 1700.f));
+            for (const float Sd : {-1.f, 1.f})   // her rail
+            {
+                auto Side_ = [&](float X, float Z) { return H.P(X, Sd * (ShipOuterHalf(X, Z) - 9.f), Z); }; FMapSurf& R = Wood[G * 5 + (Sd > 0.f ? 3 : 2)];
+                for (float X = A + 20.f; X < FMath::Min(B, 1700.f); X += 74.f) { const bool bQ = X < QuarterFore; Beam(R, Side_(X, (bQ ? QuarterTopZ : DeckZ) - 4.f), Side_(X, (bQ ? QuarterRailZ : RailZ) - 8.f), FVector::ForwardVector, 6.f * S, 6.f * S, Topside); }
+                for (float X = A; X < B - 1.f; X += 60.f) { const float Xe = FMath::Min(X + 60.f, B), Rz = X < QuarterFore ? QuarterRailZ : RailZ; Beam(R, Side_(X, Rz - 4.f), Side_(Xe, Rz - 4.f), Up, 13.f * S, 4.5f * S, Band); }
+            }
+        }
+        // the transom, the break of the quarterdeck, and the stem
+        for (float Z = 130.f; Z < QuarterRailZ - 12.f; Z += Wide) { const float Hw = ShipOuterHalf(SternX + 3.f, Z + 10.f); if (Hw > 10.f) Beam(Wood[0], H.P(SternX + 3.f, -Hw, Z + 11.f), H.P(SternX + 3.f, Hw, Z + 11.f), Up, 6.f * S, 10.8f * S, Z > DeckZ ? Band : Topside); }
+        for (float Z = DeckZ; Z < QuarterZ - 8.f; Z += Wide) { const float Hw = ShipInnerHalf(QuarterFore, Z + 10.f); Beam(Wood[9], H.P(QuarterFore, -Hw, Z + 11.f), H.P(QuarterFore, Hw, Z + 11.f), Up, 5.f * S, 10.8f * S, Inside); }
+        Beam(Wood[(Ns - 1) * 5 + 1], H.P(1744.f, 0, 236.f), H.P(1762.f, 0, 700.f), FVector::ForwardVector, 13.f * S, 15.f * S, Wale);
+        // her masts with their yards and shrouds, and the bowsprit
+        const float Mx[2] = {MainMastX, ForeMastX}, Top[2] = {2420.f, 2230.f}, Yd[2][2] = {{1530.f, 2260.f}, {1430.f, 2080.f}}, Foot[2][2] = {{800.f, 1590.f}, {790.f, 1490.f}}, Half[2][2] = {{620.f, 430.f}, {560.f, 390.f}};
+        for (int32 M = 0; M < 2; ++M)
+        {
+            FMapSurf& W = Wood[Ns * 5 + M]; Round(W, H.P(Mx[M], 0, DeckZ - 60.f), H.P(Mx[M], 0, Top[M]), MastR * S, 13.f * S, Spar, false, false, 3.f + M); Round(W, H.P(Mx[M], 0, Yd[M][0] + 60.f), H.P(Mx[M], 0, Yd[M][0] + 72.f), 120.f * S, 120.f * S, Rib, false, false, 8.f);
+            for (int32 K = 0; K < 2; ++K)
+            {
+                const FVector C = H.P(Mx[M] + 44.f, 0, Yd[M][K]); const float Hf = Half[M][K] * S; for (const float Sd : {-1.f, 1.f}) Round(W, C, C + FVector(0, Sd * Hf, 0), 15.f * S, 7.f * S, Spar, false, false, 5.f + K);
+                const float Drop = (Yd[M][K] - Foot[M][K]) * S, Wf = K ? 1.35f : 1.05f; FMapSurf& Sl = Sails.AddDefaulted_GetRef(); SailAt.Add(C + FVector(14.f * S, 0, -10.f * S));
+                Canvas(Sl, 22, 18, [&](float U, float V) { const float Q = 2.f * U - 1.f; return FVector((40.f + 190.f * FMath::Sin(PI * FMath::Clamp(V * .92f + .04f, 0.f, 1.f))) * S * (1.f - .55f * Q * Q) * FMath::Min(1.f, .2f + V * 3.f), Q * Hf * .94f * FMath::Lerp(1.f, Wf, V), -V * Drop + 60.f * S * V * V * (1.f - Q * Q)); }, [](float, float) { return true; }, FVector2D(Hf * 2.f, Drop));
+            }
+            for (const float Sd : {-1.f, 1.f}) for (int32 K = 0; K < 5; ++K) { const float X = Mx[M] - 90.f + 45.f * K; Round(W, H.P(X, Sd * (ShipOuterHalf(X, RailZ) + 6.f), RailZ), H.P(Mx[M], Sd * 60.f, Yd[M][0] + 60.f), 2.6f * S, 2.6f * S, Wale, false, false, 1.f); if (K < 3) Round(W, H.P(Mx[M] - 40.f + 40.f * K, Sd * 116.f, Yd[M][0] + 72.f), H.P(Mx[M], 0, Top[M] - 60.f), 2.2f * S, 2.2f * S, Wale, false, false, 1.f); }
+        }
+        FMapSurf& Bw = Wood[Ns * 5 + 2]; const FVector Bs = H.P(1500.f, 0, DeckZ - 8.f), Be = Bs + FVector(1050.f, 0, 410.f) * S; Round(Bw, Bs, Be, 27.f * S, 13.f * S, Spar, false, false, 7.f);
+        Round(Bw, Be, H.P(ForeMastX, 0, Top[1] - 40.f), 3.f * S, 3.f * S, Wale, false, false, 1.f); Round(Bw, FMath::Lerp(Bs, Be, .6), H.P(ForeMastX, 0, Yd[1][0] + 60.f), 3.f * S, 3.f * S, Wale, false, false, 1.f); Round(Bw, H.P(ForeMastX, 0, Yd[1][0] + 60.f), H.P(MainMastX, 0, Yd[0][1]), 2.6f * S, 2.6f * S, Wale, false, false, 1.f);
+    }
 }

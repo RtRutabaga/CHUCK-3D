@@ -370,6 +370,23 @@ public:
     bool Blasted(const FVector& From, float Speed, float Up);
     int32 GetBlasts() const { return Blasts; }
     bool IsThrown() const { return Gait == EGait::Thrown; }
+    /** (2026-12-27, the user: "if the knights land a kick on chuck have it knock chuck on his back then have the knight drive his
+     *  sword through the prone chuck one-hitting him") Kicked off his feet by By, away from From: over backward in one short
+     *  flight, flat on his back with his head away from it, stirring there until By runs him through (RunThrough) or lets him
+     *  be (LetUp, or six seconds): then he sits up and gets to his feet. What saves him from a hold saves him from this. */
+    bool KnockDown(AActor* By, const FVector& From, int32 Amount);
+    /** The sword through him as he lies: all his sanity, whatever he had; the Astral takes him from the ground. */
+    void RunThrough();
+    void LetUp() { if (IsDowned()) bDownLetUp = true; }
+    /** On his back, or on the way down to it. */
+    bool IsDowned() const { return bDowned && Gait == EGait::Thrown; }
+    /** Flat on the ground, still alive. */
+    bool IsLyingDown() const { return IsDowned() && ThrownPhase == EThrown::Down && !bPendingVanish; }
+    AActor* GetDownedBy() const { return DownBy.Get(); }
+    /** His chest as he lies (world). */
+    FVector GetDownedChest() const;
+    int32 GetKnockDowns() const { return KnockDowns; }
+    int32 GetRunThroughs() const { return RunThroughs; }
     /** Out of his control (2026-12-06, the user: a roll pressed in a lemure fight left him "floating on my side"): held,
      *  or flung, tumbling, crash-landing or slammed against a wall. No roll, jump, slash or talk starts, none is
      *  buffered to go off after, and a hit only costs Sanity (no stumble that would swap the gait from under him). */
@@ -731,7 +748,9 @@ private:
     bool bHeldVanish = false;
     float JumpMountUntil = -1.f; int32 JumpMounts = 0;
     int32 TimesHeld = 0, Throws = 0, CrashLands = 0, WallSlams = 0, Blasts = 0, BlockedInputs = 0, BodyTurnsCleared = 0;
-    enum class EThrown : uint8 { Flight, Crash, Slam };
+    enum class EThrown : uint8 { Flight, Crash, Slam, Down, Up };
+    bool bDowned = false, bDownLetUp = false; TWeakObjectPtr<AActor> DownBy; float DownSink = 0.f, DownJolt = 0.f; FQuat DownQuat = FQuat::Identity; int32 KnockDowns = 0, RunThroughs = 0;
+    static constexpr float DownLie = 10.5f;   // cm, the middle of him over the ground as he lies on his back
     EThrown ThrownPhase = EThrown::Flight;
     bool bLegHeld = false, bBodyQuatLive = false, bMouthHeld = false;
     float MouthYawPrev = 0.f, MouthWhip = 0.f, MouthWhipVel = 0.f, MouthDt = 1.f / 60.f; FVector MouthAt = FVector::ZeroVector, MouthPrev = FVector::ZeroVector; bool bMouthFirst = true;
@@ -744,6 +763,7 @@ private:
     static constexpr float WallSlamSlide1 = .5f;
     static constexpr float MaxLegThrowSpeed = 950.f;   // cm/s along the throw
     void UpdateThrown(float DeltaSeconds);
+    void ClearDowned();
     void BeginCrashLand();
     void BeginWallSlam(const FHitResult& Wall);
     void UpdateHeld(float DeltaSeconds);

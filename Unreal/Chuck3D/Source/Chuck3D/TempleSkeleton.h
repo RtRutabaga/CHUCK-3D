@@ -56,6 +56,13 @@ public:
 
     /** Struck by Chuck's slash sweeping along Swing: a flinch (it wakes if lying), or on the tenth, it falls (and stays down). */
     void TakeSlash(const FVector& Swing);
+    /** The knight's sword (world): the middle of its grip and its point; how near its blade comes to his own body (cm, < 0 inside). */
+    FVector GetSwordGrip() const { return SwordBone == INDEX_NONE ? FVector::ZeroVector : GetMesh()->GetBoneTransform(SwordBone).TransformPosition(GripLocal); }
+    FVector GetSwordTip() const { return SwordBone == INDEX_NONE ? FVector::ZeroVector : GetMesh()->GetBoneTransform(SwordBone).TransformPosition(TipLocal); }
+    float GetSwordClearance() const;
+    bool IsFinishing() const { return bFinishing; }
+    int32 GetFinishPhase() const { return FinishPhase; }
+    int32 GetFinishes() const { return Finishes; }
     /** Tests: back to its post as it began (lying or standing), unhurt. */
     void ResetToPost();
     /** (2026-11-24, the user: the redcaps too dark, the maze's above all) A redcap's soft fill, Candelas, from in front and above,
@@ -360,6 +367,13 @@ private:
     bool bCarrying = false, bPitching = false; float CarryClock = 0.f; int32 Throws = 0;
     FVector ThrowDir = FVector::ForwardVector;
     void TickCarry(AChuckCharacter* Chuck, float DeltaSeconds);
+    // (2026-12-27) The knight's sword arm: carried clear of him whatever his legs do (TickSword); and, his kick landed, the walk up to
+    // the one on his back, the sword raised in both fists and driven down through him (TickFinish).
+    void TickSword(float DeltaSeconds);
+    void TickFinish(AChuckCharacter* Chuck, float DeltaSeconds);
+    void EndFinish(AChuckCharacter* Chuck);
+    bool bFinishing = false; int32 FinishPhase = 0, Finishes = 0; float FinishClock = 0.f, PhaseClock = 0.f, SwordLean = 0.f, SwordLeft = 0.f, SwordFollow = .8f;
+    int32 SwordBone = INDEX_NONE; FVector GripLocal = FVector::ZeroVector, TipLocal = FVector::ZeroVector, ChestRest = FVector::ZeroVector, SwordHand = FVector(24.f, 34.f, 102.f), SwordDir = FVector(.4f, .34f, .85f), SwordGoal = FVector::ZeroVector, SwordGoalDir = FVector::ZeroVector, StartGrip = FVector::ZeroVector, StartDir = FVector::ZeroVector;
     void ThrowChuck(AChuckCharacter* Chuck, float Speed);
     FRandomStream Random;
     FVector LastLocation = FVector::ZeroVector;

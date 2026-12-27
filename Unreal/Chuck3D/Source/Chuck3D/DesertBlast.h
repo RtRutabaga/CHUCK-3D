@@ -8,6 +8,7 @@ class ACameraActor;
 class ADesertTrio;
 class UAudioComponent;
 class UPointLightComponent;
+class ADesertMend;
 
 /**
  * The blast and the flight home (Claude, 2026-12-25; docs/regions/COLLIDED-DESERT.md "Ending"; the 2D game's PHASE-13.md sections 13-14
@@ -15,8 +16,9 @@ class UPointLightComponent;
  *
  *  1. Wherever he stands when the last line has been said, he is lifted off the floor toward the rift while the plates part around him;
  *     from far off, the whole of the collided ground coming apart; the blast, white.
- *  2. Out of the white, a flight between worlds: pieces of all nine rush past him, and the worlds leave one at a time in the 2D game's
- *     order, the desert last, until there is only the starry Astral and nothing rushes. White again.
+ *  2. Out of the white, a flight between worlds: pieces of all nine rush past him and fall away.
+ *     Then (2026-12-27, DesertMend.h) the nine worlds, broken, before him; each in turn comes together, and lives again; whole, they leave
+ *     one at a time in the 2D game's order, the desert last, and there is a light ahead. White again.
  *  3. Under the white the docks are loaded afresh (a clean morning, nothing hidden or left over), and it opens on him at the pier's end, where the title found him: he
  *     looks round, takes a drag, and is playable. What comes after is phase 14.
  *
@@ -46,9 +48,9 @@ public:
     static constexpr float Flight = 4.5f;     // it opens on the flight
     static constexpr float Side = 8.0f;
     static constexpr float Ahead = 11.2f;
-    static constexpr float Alone = 14.2f;     // the lens draws away from him
-    static constexpr float Out = 18.0f;       // white again
-    static constexpr float Leave = 19.4f;
+    // (from ADesertMend::Start, 14.2, to Out the worlds mend: DesertMend.h)
+    static constexpr float Out = 78.8f;       // white again
+    static constexpr float Leave = 80.4f;
     // The return's.
     static constexpr float Open = 1.0f;
     static constexpr float OpenBy = 3.0f;
@@ -61,6 +63,7 @@ private:
     struct FPiece { USceneComponent* C = nullptr; int32 World = 0; float R = 300.f, X = 0.f, Y = 0.f, Z = 0.f, Pace = 1.f, Size = 1.f; FRotator Spin = FRotator::ZeroRotator; bool bLarge = false; bool bGone = false; };
     TWeakObjectPtr<AChuckCharacter> Chuck;
     TWeakObjectPtr<ADesertTrio> Trio;
+    TWeakObjectPtr<ADesertMend> Mend;
     UPROPERTY() TObjectPtr<ACameraActor> Camera;
     UPROPERTY() TObjectPtr<UAudioComponent> Song;
     UPROPERTY() TObjectPtr<UAudioComponent> Air;
@@ -69,7 +72,7 @@ private:
     FRandomStream Rand;
     bool bReturn = false, bSkipping = false, bDone = false, bHome = false, bOwnsSong = true;
     float Clock = 0.f, SkipAt = 0.f, SkipWhite = 0.f, ShakeAt = -10.f, Yaw0 = 0.f;
-    int32 Exhaled = 0, Streamed = 0, Frames = 0, NextShot = 0;
+    int32 Exhaled = 0, Streamed = 0, Frames = 0, NextShot = 0, Slow = 0; float WorstFrame = 0.f;
     FVector From = FVector::ZeroVector, East = FVector::ForwardVector, LowLens = FVector::ZeroVector, Feet = FVector::ZeroVector;
     double Began = 0.;
 
@@ -80,7 +83,7 @@ private:
     void PoseBlast(float Dt);
     void PoseReturn(float Dt);
     void Lens(float Dt);
-    void Aim(const FVector& At, const FVector& To, float FocalMM, float FStop, float Roll = 0.f);
+    void Aim(const FVector& At, const FVector& To, float FocalMM, float FStop, float Roll = 0.f, float Focus = 0.f);
     float WhiteNow() const;
     FVector Him() const;
     void FinishReturn();

@@ -220,7 +220,7 @@ void ADesertSetting::BuildEast7()
         for (int32 K = 0; K < 16; ++K)
         {
             const float Cx = R.FRandRange(143900.f, 145950.f), Cy = R.FRand() < .5f ? R.FRandRange(500.f, 1050.f) : R.FRandRange(2350.f, 3300.f); if (World7(Cx, Cy) != WShip || !OnGround7(Cx, Cy)) continue; const float Z = E7Z(Cx, Cy) - 6.f, S = R.FRandRange(26.f, 44.f);
-            if (K % 2) Wood.Box(FVector(Cx, Cy, Z + S), FVector(S), R.FRandRange(0.f, 90.f), Oak); else { const FVector2D Pc[] = {{0.f, S * 2.2f}, {S * .72f, S * 2.2f}, {S * .92f, S * 1.1f}, {S * .72f, 0.f}}; Wood.LatheSmooth(FVector(Cx, Cy, Z), Pc, 16, Oak, 4); } ++E7Props;
+            if (K % 2) Wood.Box(FVector(Cx, Cy, Z + S), FVector(S), R.FRandRange(0.f, 90.f), Oak); else PlaceDockBarrel(this, RootComponent, FVector(Cx, Cy, Z + S * 1.2f), Up, Cx * 3.f, S / 37.5f); ++E7Props;
         }
     }
 
@@ -339,7 +339,7 @@ void ADesertSetting::BuildEast7()
         for (int32 K = 0; K < 5; ++K) { C[K] = Ism(Names[K], false, 9000.f); Tall[K] = C[K] ? FMath::Max(1.f, float(C[K]->GetStaticMesh()->GetBoundingBox().GetSize().Z)) : 1.f; }
         for (int32 K = 0; K < 210; ++K)
         {
-            const float X = R.FRandRange(E7X0, 139400.f), Y = R.FRandRange(E7Y0 + 100.f, 3400.f); if (World7(X, Y) != WFey || !OnGround7(X, Y) || FMath::Abs(Y - E4Lane) < 230.f) continue; const int32 T = K % 7 < 3 ? K % 3 : 3 + K % 2; const float H = T < 3 ? R.FRandRange(40.f, 210.f) : R.FRandRange(30.f, 90.f);
+            const float X = R.FRandRange(E7X0, 139400.f), Y = R.FRandRange(E7Y0 + 100.f, 3400.f); if (World7(X, Y) != WFey || !OnGround7(X, Y) || FMath::Abs(Y - E4Lane) < 230.f) continue; const int32 T = K % 7 < 3 ? K % 3 : 3 + K % 2; float H = T < 3 ? R.FRandRange(40.f, 210.f) : R.FRandRange(30.f, 90.f); if (T < 3 && FMath::Abs(Y - E4Lane) < 400.f) H = FMath::Min(H, 66.f);   // (12-27: the large ones are solid, and stand clear of the way)
             Put(C[T], FVector(X, Y, E7Z(X, Y) - 5.f), H / Tall[T], FRotator(0, R.FRandRange(0.f, 360.f), 0)); if (T < 3 && H > 165.f) Lamp({X, Y, E7G + H * .7f}, T == 0 ? FLinearColor(1.f, .62f, .25f) : T == 1 ? FLinearColor(.3f, .7f, 1.f) : FLinearColor(.7f, .35f, 1.f), 6.f, 380.f); ++E7Plants;
         }
     }

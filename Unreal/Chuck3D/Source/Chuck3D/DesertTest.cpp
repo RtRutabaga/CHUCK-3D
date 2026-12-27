@@ -2,6 +2,8 @@
 // cabin's portal and comes down the arrival dune's slipface; the sightline audit (nothing of the collision to be seen from anywhere he
 // can stand in the opening desert); a walk from the hub out to each of the four ways; stills of the place in its late light.
 #include "DesertSetting.h"
+#include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "DesertDragon.h"
 #include "DesertTrio.h"
 #include "DesertSiege.h"
@@ -625,6 +627,8 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             };
             TArray<ATempleSkeleton*> Knights;
             for (TActorIterator<ATempleSkeleton> It(World); It; ++It) if (It->IsKnight() && DesertLocal(It->GetActorLocation()).X < Desert::E6X0) Knights.Add(*It);   // (E7 has a knight of its own)
+            static float SwordNear = 1e9f; static FString SwordNearIn;   // (12-27: the nearest any knight's blade has come to his own body, and doing what)
+            if (W->Step == 1 || W->Step == 2 || W->Step == 22) for (ATempleSkeleton* K : Knights) { const float C = K->GetSwordClearance(); if (T > .5 && C < SwordNear) { SwordNear = C; SwordNearIn = FString::Printf(TEXT("step%d_state%d_phase%d"), W->Step, int32(K->GetState()), K->GetFinishPhase()); } }
             const bool Ground = Chuck->GetCharacterMovement()->IsMovingOnGround();
             if (!D || D->GetMissing() || T > 70.) { Finish(false, TEXT("timeout")); return; }
             if (Now - W->Stuck > .5) { W->Stuck = Now; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E5 step=%d t=%.1f at=%s gait=%s"), W->Step, T, *L.ToCompactString(), Chuck->GetGaitName()); }
@@ -645,9 +649,27 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 else if (T > 2.4) { Shot(Views[I].Name); ++W->Leg; W->At = Now; }
                 break;
             }
+            case 21:   // (2026-12-27, -ChuckDesertShimmer) the wreck from six places, the camera still, a run of frames each: what flickers between them (Local/shimmer.py)
+            {
+                struct FView { FVector At; float Yaw, Pitch; };
+                static const FView Views[] = {{{113300.f, 150.f, G5}, 140.f, 2.f}, {{112300.f, 3500.f, G5}, -130.f, 2.f}, {{106880.f, 700.f, Desert::CourtWalk}, 18.f, -4.f}, {{110950.f, 1850.f, 1005.f}, 180.f, 2.f}, {{109950.f, 1960.f, Desert::E5DeckTop + 10.f}, 0.f, -4.f}, {{110100.f, 1700.f, 1040.f}, 5.f, 2.f}};
+                static const bool bWhy = FParse::Param(FCommandLine::Get(), TEXT("ChuckShimmerWhy"));   // (and again without its shadows, in another material, without contact shadows)
+                static int32 Count = 0; const int32 Modes = bWhy ? 4 : 1, V = W->Leg / Modes, M = W->Leg % Modes;
+                if (V >= UE_ARRAY_COUNT(Views)) { Quit(TEXT("shimmer=1")); return; }
+                if (!W->bShot)
+                {
+                    W->bShot = true; Count = 0; W->At = Now; ATempleSkeleton::bDesertCalm = true; Stop(); if (M == 0) Put(Views[V].At, Views[V].Yaw); Look(Views[V].Yaw, Views[V].Pitch);
+                    TArray<UProceduralMeshComponent*> Ms; const_cast<ADesertSetting*>(D)->GetComponents(Ms);
+                    for (UProceduralMeshComponent* C : Ms) if (const FString N = C->GetName(); N == TEXT("E5Hull") || N == TEXT("E5Timbers") || N == TEXT("E5Mast") || N == TEXT("E5Stern"))
+                    { C->SetCastShadow(M != 1); C->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, M == 2 ? TEXT("/Game/Art/Desert/M_DesertCourt.M_DesertCourt") : TEXT("/Game/Art/Desert/M_DesertWreck.M_DesertWreck"))); }
+                    if (bWhy) World->Exec(World, M == 3 ? TEXT("r.ContactShadows 0") : TEXT("r.ContactShadows 1"));
+                }
+                else if (T > (M == 0 ? 3. : 1.5) + Count * .17) { Shot(FString::Printf(TEXT("Shimmer/v%d_m%d_f%d"), V, M, Count)); if (++Count >= 8) { ++W->Leg; W->bShot = false; } }
+                break;
+            }
             case 0:   // what was built; the knights let go to walk their rounds, Chuck outside the gate
             {
-                { static bool bToured = false; if (bOnly && !bToured) { bToured = true; Step(20); break; } }
+                { static bool bToured = false; if (bOnly && !bToured) { bToured = true; Step(FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertShimmer")) ? 21 : 20); break; } }
                 {
                     const int32 Regions = D->GetVeilRegions();
                     W->Areas += FString::Printf(TEXT(" veils=%d veil_regions=%d e5_swords=%d e5_trees=%d e5_ivy=%d"), D->GetVeils(), Regions, D->GetE5Swords(), D->GetE5Trees(), D->GetE5Ivy());
@@ -695,6 +717,27 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 ATempleSkeleton* K = Chaser ? Chaser : Knights[0]; for (int32 N = 0; N < 6; ++N) K->TakeSlash(FVector(0, 1, 0));
                 const bool bImmune = !K->IsDead() && K->GetKnightScratches() >= 6;
                 W->Areas += FString::Printf(TEXT(" e5_scratch_immune=%d"), bImmune); W->Failures += !bImmune;
+                for (ATempleSkeleton* Q : Knights) Q->ResetToPost(); W->Pick = K; Step(22); break;
+            }
+            case 22:   // (2026-12-27, the user) he stands where he is: a kick puts him on his back, the sword goes through him, and that is all his sanity; never a hold nor a throw; the sword clear of every knight all the while
+            {
+                ATempleSkeleton* K = nullptr; for (ATempleSkeleton* Q : Knights) if (Q == W->Pick) K = Q; if (!K) { Finish(false, TEXT("knight")); return; }
+                static int32 Ran = 0, Sanity0 = 0; static FVector Lay; static bool bLay = false; static float Alone = 0.f;
+                if (!W->bShot)   // (4 m before him, in the open yard)
+                {
+                    W->bShot = true; W->Leg = 0; Ran = Chuck->GetRunThroughs(); bLay = false; Alone = 0.f; ATempleSkeleton::bDesertCalm = false; const FVector Kq = DesertLocal(K->GetActorLocation()); FVector In = (FVector(103700.f, 2300.f, 0.f) - FVector(Kq.X, Kq.Y, 0.f)).GetSafeNormal2D(); FVector At = Kq + In * 400.f; At.Z = G5; Put(At, (Kq - At).Rotation().Yaw); Sanity0 = Chuck->GetSanity(); break;
+                }
+                const bool bDown = Chuck->IsDowned(); AActor* By = Chuck->GetDownedBy(); ATempleSkeleton* F = nullptr; for (ATempleSkeleton* Q : Knights) if (Q == By) F = Q; const int32 Ph = F ? F->GetFinishPhase() : 0;
+                if (bDown && F) { const FVector Ln = (F->GetActorLocation() - Chuck->GetActorLocation()).GetSafeNormal2D(); Look(Ln.Rotation().Yaw + (Ln.Y > 0 ? 78.f : -78.f), -10.f); } else if (!Chuck->GetRunThroughs()) Look((K->GetActorLocation() - Chuck->GetActorLocation()).Rotation().Yaw + 35.f, -4.f);
+                if (Chuck->IsLyingDown() && !bLay) { bLay = true; Lay = L; }
+                static const TCHAR* Names[] = {TEXT("96c_E5Kicked"), TEXT("96d_E5OnHisBack"), TEXT("96e_E5SwordRaised"), TEXT("96f_E5RunThrough"), TEXT("96g_E5Held")}; static double Lit = 0.; static int32 Seen = -1; if (Seen != W->Leg) { Seen = W->Leg; Lit = 0.; }
+                const bool bDue = W->Leg == 0 ? bDown : W->Leg == 1 ? Chuck->IsLyingDown() : W->Leg == 2 ? Ph == 1 : W->Leg == 3 ? Chuck->GetRunThroughs() > Ran : W->Leg == 4 ? Ph == 3 : false; if (bDue && Lit == 0.) Lit = Now;
+                static const double After[] = {.18, .5, .6, .06, .5}; if (Lit > 0. && Now - Lit > After[FMath::Min(W->Leg, 4)] && W->Leg < 5) { Shot(Names[W->Leg]); ++W->Leg; }
+                if (Chuck->GetRunThroughs() > Ran && !bDown && Ground && Chuck->GetSanity() == AChuckCharacter::MaxSanity) Alone += World->GetDeltaSeconds();
+                if (Alone < 1.f && T < 30.) break;
+                int32 Threw = 0, Held = 0; for (ATempleSkeleton* Q : Knights) { Threw += Q->GetThrows(); Held += Q->GetAttacks(ATempleSkeleton::EAttack::Grab); }
+                W->Areas += FString::Printf(TEXT(" e5_floored=%d e5_run_through=%d e5_back=%d e5_no_throw=%d e5_sword_clear=%.0f"), Chuck->GetKnockDowns() > 0, Chuck->GetRunThroughs() - Ran, Alone >= 1.f, !Threw && !Held, SwordNear); W->Failures += Chuck->GetRunThroughs() - Ran != 1 || Alone < 1.f || Threw || Held || SwordNear < 0.f;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_KNIGHT_TRIAL floored=%d through=%d sanity=%d lay=%s now=%s sword_near=%.1f in=%s t=%.1f"), Chuck->GetKnockDowns(), Chuck->GetRunThroughs() - Ran, Sanity0, *Lay.ToCompactString(), *L.ToCompactString(), SwordNear, *SwordNearIn, T);
                 ATempleSkeleton::bDesertCalm = true; for (ATempleSkeleton* Q : Knights) Q->ResetToPost();
                 Stop(); Put({101400.f, 1800.f, G5}, 0.f); Step(3); break;
             }
@@ -1054,7 +1097,11 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             }
             case 3:   // stood on the first: it carries him, and he does not walk
             {
-                const FVector Rel = L - Desert::E8Drift(0, D->GetE8Clock()); if (T < .8) { Rel0 = Rel; break; } Worst = FMath::Max(Worst, float(FVector::Dist2D(Rel, Rel0))); if (T < 5.) break;
+                const FVector Rel = L - Desert::E8Drift(0, D->GetE8Clock()); static float TurnYaw = 0.f; static FVector TurnRel; static bool bStood = false; if (T < .8) { Rel0 = Rel; bStood = false; break; }
+                if (T < 5.) { Worst = FMath::Max(Worst, float(FVector::Dist2D(Rel, Rel0))); break; }
+                if (!bStood) { bStood = true; TurnRel = Rel; TurnYaw = Chuck->GetActorRotation().Yaw; }   // (then a turn about on the spot: it carries him through that too)
+                Chuck->SetTestHoldWorld(T < 5.12 ? -FRotator(0, TurnYaw, 0).Vector() : FVector::ZeroVector); if (T < 6.6) break;
+                const float Slip = float(FVector::Dist2D(Rel, TurnRel)); const bool bTurn = Slip < 14.f && FMath::Abs(FMath::FindDeltaAngleDegrees(TurnYaw, float(Chuck->GetActorRotation().Yaw))) > 60.f; W->Areas += FString::Printf(TEXT(" e8_turn=%d turn_slip=%.1f"), bTurn, Slip); if (!bTurn) { Finish(false, TEXT("turn")); return; }
                 const bool bCarry = Worst < 6.f && FCString::Strcmp(Chuck->GetGaitName(), TEXT("Idle")) == 0; W->Areas += FString::Printf(TEXT(" e8_carry=%d slip=%.1f"), bCarry, Worst); if (!bCarry) { Finish(false, TEXT("carry")); return; } Step(2);
                 break;
             }

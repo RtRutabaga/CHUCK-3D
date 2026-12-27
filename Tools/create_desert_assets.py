@@ -780,12 +780,12 @@ float px=max(fwidth(UV.x),fwidth(UV.y)*w);                                      
 float e=min(f,1.-f)*w,seam=(1.-smoothstep(.3,1.5+px*.5,e))*saturate(2.2/max(px,1.));
 float jt=(1.-smoothstep(.3,1.2+px*.5,min(fr,1.-fr)*L))*saturate(2./max(px,1.));
 float3 c=d*VC*2.15*lerp(.74,1.18,h2);
-float3 n0=normalize(Vn);float big=F.B(P.xy/300.),fine=F.N(P.xy/7.);
+float3 n0=normalize(Vn);float big=F.B(P.xy/300.),fine=lerp(.5,F.N(P.xy/7.),saturate(3./max(px,.1)));
 c*=lerp(.8,1.08,F.N(float2(UV.x/60.,P.z/26.)));
 c*=1.-.78*max(seam,jt);
 float sand=smoothstep(.8,.97,n0.z)*smoothstep(.6,.86,big*.85+fine*.14+.22*seam);
 c=lerp(c,float3(.56,.36,.2)*lerp(.88,1.06,fine),sand*.72);
-float ed=(f<.5?1.:-1.)*seam*.7;
+float ed=(f<.5?1.:-1.)*seam*.7*saturate(1./max(px,.1));                       // (12-27: and their bevels, sooner)
 TN=normalize(float3(nm.y*.9*(1.-sand),(nm.x*.9+ed)*(1.-sand),1.));
 return c;
 """
@@ -942,6 +942,45 @@ def red_dragon(m, part):
     out(const(m, {'Horn': .42, 'Membrane': .5, 'Eye': .08}[part]), P.MP_ROUGHNESS); out(const(m, .5), P.MP_SPECULAR)
 
 
+# (2026-12-27, the worlds mending: DesertMend.cpp) Pieces of the nine worlds that fly home and lock together. Everything is read in the
+# mesh's own frame (LocalPosition, local normal), so a piece carries its surface with it as it tumbles and the surface runs on across a
+# mended break. Two photographs by the vertex alpha (0 the first, 1 the second), tinted by the colour (.5 as photographed). UV.x: a broken
+# face, which glows with the Astral's oil while the world is apart (Glow); UV.y: a window or lamp, lit once Lit passes that number.
+MEND = NOISE + r"""
+float3 n=normalize(LN),w=pow(abs(n),5.);w/=dot(w,1.);float2 px=P.yz*float2(1,-1),py=P.xz*float2(1,-1),pz=P.xy;
+#define MT(T,S,K) (Texture2DSample(T,T##Sampler,px/S).K*w.x+Texture2DSample(T,T##Sampler,py/S).K*w.y+Texture2DSample(T,T##Sampler,pz/S).K*w.z)
+float2 q=float2(P.x+P.y*.3,P.y+P.z);float big=F.B(q/310.),fine=F.N(q/23.);
+float k=smoothstep(.32,.68,VA+(fine-.5)*.36*step(.01,VA)*step(VA,.99));
+float3 c=lerp(MT(D,TA,rgb),MT(D2,TB,rgb),k)*VC*2.*lerp(.84,1.1,big);
+float2 a=lerp(Texture2DSample(NM,NMSampler,px/TA).rg,Texture2DSample(NM2,NM2Sampler,px/TB).rg,k)*2-1,b=lerp(Texture2DSample(NM,NMSampler,py/TA).rg,Texture2DSample(NM2,NM2Sampler,py/TB).rg,k)*2-1,e=lerp(Texture2DSample(NM,NMSampler,pz/TA).rg,Texture2DSample(NM2,NM2Sampler,pz/TB).rg,k)*2-1;
+WNl=normalize(n+(float3(0,a.x,-a.y)*w.x+float3(b.x,0,-b.y)*w.y+float3(e.x,e.y,0)*w.z)*.8);
+float lamp=step(.02,UV.y),on=smoothstep(UV.y-.04,UV.y+.04,Lit*1.1);
+c=lerp(c,float3(.018,.022,.03),lamp);Rough=lerp(.86,.2,lamp);
+float h=F.B(q/170.+T*.11)*1.6+T*.07;float3 oil=.5+.5*cos(6.283*(h+float3(0.,.36,.62)));
+float vein=pow(saturate(1.-abs(F.B(q/95.+3.+T*.05)*2.-1.)),4.);
+float3 g=lerp(float3(1.,.5,.16),oil*oil*float3(1.,.5,1.25),.7)*(.12+1.9*vein);
+Em=saturate(UV.x)*Glow*g*.62+lamp*on*VC*VC*1.15;c*=1.-.75*saturate(UV.x)*saturate(Glow);
+return c;
+"""
+
+
+def mend(m):
+    m.set_editor_property('tangent_space_normal', False)
+    ln = node(m, unreal.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL); link(node(m, unreal.MaterialExpressionVertexNormalWS), ln, '')
+    def tp(name, tex, normal=False): return node(m, unreal.MaterialExpressionTextureObjectParameter, parameter_name=name, texture=unreal.load_asset(f'{TEXDIR}/T_{tex}'), sampler_type=ST.SAMPLERTYPE_NORMAL if normal else ST.SAMPLERTYPE_COLOR)
+    v = vc(m)
+    c = custom(m, MEND, {'P': node(m, unreal.MaterialExpressionLocalPosition), 'LN': ln, 'VC': v, 'VA': (v, 'A'), 'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'T': node(m, unreal.MaterialExpressionTime), 'D': tp('D', 'rock_face_diff'), 'NM': tp('NM', 'rock_face_nor_dx', True),
+                         'D2': tp('D2', 'rock_face_diff'), 'NM2': tp('NM2', 'rock_face_nor_dx', True), 'TA': scalar(m, 'TA', 300.), 'TB': scalar(m, 'TB', 500.), 'Glow': scalar(m, 'Glow', 0.), 'Lit': scalar(m, 'Lit', 0.)}, extra=[('Rough', F1), ('WNl', F3), ('Em', F3)])
+    back = node(m, unreal.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD); link(c, back, '', 'WNl')
+    out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_EMISSIVE_COLOR, 'Em'); out(back, P.MP_NORMAL); out(const(m, .3), P.MP_SPECULAR)
+
+
+# light in the air: motes, the flash where a piece locks home, the seams as they close. Vertex colour, its alpha the strength; soft to the quad's edges.
+def mend_glow(m):
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_ADDITIVE); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True); m.set_editor_property('use_translucency_vertex_fog', False)
+    v = vc(m); out(custom(m, 'float r=saturate(1.-length(UV*2.-1.));return VC*VA*Glow*(r*r*.9+pow(r,9.)*3.);', {'VC': v, 'VA': (v, 'A'), 'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'Glow': scalar(m, 'Glow', 3.)}), P.MP_EMISSIVE_COLOR)
+
+
 for name in ('aerial_beach_01', 'worn_rock_natural_01', 'rock_face'):
     for role in ('diff', 'nor_dx', 'rough'): photo(name, role)
 for name, fn in (('M_DesertSand', sand), ('M_DesertRock', rock), ('M_DesertSky', sky), ('M_DesertPaint', paint), ('M_DesertTurf', turf), ('M_DesertWater', water),
@@ -962,6 +1001,8 @@ material('M_DesertAstral', astral)
 material('M_DesertRift', rift)
 material('M_DesertAstralSky', astral_sky)
 material('M_DesertBanner', banner)
+material('M_MendPiece', mend)
+material('M_MendGlow', mend_glow)
 material('M_DesertScorch', scorch)
 material('M_DragonPuff', dragon_puff)
 for part in ('Skin', 'Horn', 'Membrane', 'Eye'): material(f'M_RedDragon{part}', lambda m, part=part: red_dragon(m, part))

@@ -1,0 +1,238 @@
+{
+ "SK_Orc": {
+  "slots": {
+   "Leather": {
+    "type": "fabric",
+    "fabric": "brown_leather",
+    "tint": [
+     0.042,
+     0.026,
+     0.016
+    ],
+    "tile_cm": 40.0,
+    "gain": 26.931
+   },
+   "Fur": {
+    "type": "fabric",
+    "fabric": "wool_boucle",
+    "tint": [
+     0.075,
+     0.05,
+     0.032
+    ],
+    "tile_cm": 35.2,
+    "gain": 4.937
+   },
+   "Hide": {
+    "type": "fabric",
+    "fabric": "brown_leather",
+    "tint": [
+     0.12,
+     0.078,
+     0.045
+    ],
+    "tile_cm": 40.0,
+    "gain": 26.931
+   },
+   "Linen": {
+    "type": "fabric",
+    "fabric": "rough_linen",
+    "tint": [
+     0.15,
+     0.115,
+     0.075
+    ],
+    "tile_cm": 27.1,
+    "gain": 2.523
+   },
+   "Skin": {
+    "type": "skin",
+    "texture": "Textures/orc_skin_diffuse.png",
+    "subsurface": [
+     0.7,
+     0.62,
+     0.3
+    ]
+   },
+   "Eye": {
+    "type": "eye",
+    "texture": "Textures/orc_eye.png"
+   },
+   "Bone": {
+    "type": "bone"
+   },
+   "Hair": {
+    "type": "fabric",
+    "fabric": "wool_boucle",
+    "tint": [
+     0.02,
+     0.015,
+     0.012
+    ],
+    "tile_cm": 35.2,
+    "gain": 4.937
+   },
+   "Iron": {
+    "type": "fabric",
+    "fabric": "metal_plate_02",
+    "tint": [
+     0.14,
+     0.135,
+     0.13
+    ],
+    "tile_cm": 200.0,
+    "gain": 14.226
+   }
+  }
+ },
+ "SK_OrcAxe": {
+  "slots": {
+   "Wool": {
+    "type": "fabric",
+    "fabric": "caban",
+    "tint": [
+     0.05,
+     0.038,
+     0.027
+    ],
+    "tile_cm": 27.4,
+    "gain": 4.437
+   },
+   "Hide": {
+    "type": "fabric",
+    "fabric": "brown_leather",
+    "tint": [
+     0.12,
+     0.078,
+     0.045
+    ],
+    "tile_cm": 40.0,
+    "gain": 26.931
+   },
+   "Leather": {
+    "type": "fabric",
+    "fabric": "brown_leather",
+    "tint": [
+     0.042,
+     0.026,
+     0.016
+    ],
+    "tile_cm": 40.0,
+    "gain": 26.931
+   },
+   "Iron": {
+    "type": "fabric",
+    "fabric": "metal_plate_02",
+    "tint": [
+     0.14,
+     0.135,
+     0.13
+    ],
+    "tile_cm": 200.0,
+    "gain": 14.226
+   },
+   "Skin": {
+    "type": "skin",
+    "texture": "Textures/orc_skin_diffuse.png",
+    "subsurface": [
+     0.7,
+     0.62,
+     0.3
+    ]
+   },
+   "Eye": {
+    "type": "eye",
+    "texture": "Textures/orc_eye.png"
+   },
+   "Bone": {
+    "type": "bone"
+   },
+   "Haft": {
+    "type": "fabric",
+    "fabric": "brown_leather",
+    "tint": [
+     0.1,
+     0.058,
+     0.03
+    ],
+    "tile_cm": 40.0,
+    "gain": 26.931
+   },
+   "Edge": {
+    "type": "fabric",
+    "fabric": "metal_plate_02",
+    "tint": [
+     0.42,
+     0.42,
+     0.42
+    ],
+    "tile_cm": 200.0,
+    "gain": 14.226
+   }
+  }
+ },
+ "SK_OrcBow": {
+  "slots": {
+   "Wool": {
+    "type": "fabric",
+    "fabric": "caban",
+    "tint": [
+     0.05,
+     0.038,
+     0.027
+    ],
+    "tile_cm": 27.4,
+    "gain": 4.437
+   },
+   "Hide": {
+    "type": "fabric",
+    "fabric": "brown_leather",
+    "tint": [
+     0.12,
+     0.078,
+     0.045
+    ],
+    "tile_cm": 40.0,
+    "gain": 26.931
+   },
+   "Leather": {
+    "type": "fabric",
+    "fabric": "brown_leather",
+    "tint": [
+     0.042,
+     0.026,
+     0.016
+    ],
+    "tile_cm": 40.0,
+    "gain": 26.931
+   },
+   "Iron": {
+    "type": "fabric",
+    "fabric": "metal_plate_02",
+    "tint": [
+     0.14,
+     0.135,
+     0.13
+    ],
+    "tile_cm": 200.0,
+    "gain": 14.226
+   },
+   "Skin": {
+    "type": "skin",
+    "texture": "Textures/orc_skin_diffuse.png",
+    "subsurface": [
+     0.7,
+     0.62,
+     0.3
+    ]
+   },
+   "Eye": {
+    "type": "eye",
+    "texture": "Textures/orc_eye.png"
+   },
+   "Bone": {
+    "type": "bone"
+   }
+  }
+ }
+}

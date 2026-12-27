@@ -744,7 +744,7 @@ if (!(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures
 if (Select-String -LiteralPath $desertLog -Pattern 'because it would form a cycle' -Quiet) { throw "Desert tick dependency loop. Inspect $desertLog" }
 # (2026-12-22) E5: the courtyard built, the knights walk their rounds, one comes for him, a scratch skids off; in at the gate, up the
 # banner, the walls and a tower, along the ship's yard over the tear, the deck, down the sail; a fall off the yard back on the battlements.
-if (!(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* veil_regions=8 .* e5_knights=5 .* e5_climbs=2 e5_patrol=[45] e5_strides=[45] e5_notice=1 e5_chase_legs=\d+ e5_scratch_immune=1 e5_banner=1 e5_walls=1 e5_spar=1 e5_sail=1 e5_down=1 e5_cross=1 e5_spar_fall=1 e5_ok=1 .*e6_built=1 .*e6_snowfall=1 e6_climb=1 e6_slide=1 .*e6_dragon=1 .*e6_quick=1 .*e6_long=1 .*longer=1 e6_ok=1 e7_built=1 e7_life=6 e7_pass=1 e7_hops=5 e7_wall=1 e7_climb=1 e7_vines=1 .*e7_bounce=1 e7_line=1 e7_back=1 e7_fall=1 e7_lava=1 e7_ok=1 e8_built=1 e8_causeway=1 e8_carry=1 slip=\d+\.\d e8_adrift=1 e8_wind=1 e8_wall=1 e8_leaf=1 e8_leap=1 e8_last=1 e8_line=1 e8_climb=1 e8_grove=1 e8_deck=1 e8_fall=1 e8_short=1 e8_ok=1' -Quiet)) {
+if (!(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* veil_regions=8 .* e5_knights=5 .* e5_climbs=2 e5_patrol=[45] e5_strides=[45] e5_notice=1 e5_chase_legs=\d+ e5_scratch_immune=1 e5_floored=1 e5_run_through=1 e5_back=1 e5_no_throw=1 e5_sword_clear=\d+ e5_banner=1 e5_walls=1 e5_spar=1 e5_sail=1 e5_down=1 e5_cross=1 e5_spar_fall=1 e5_ok=1 .*e6_built=1 .*e6_snowfall=1 e6_climb=1 e6_slide=1 .*e6_dragon=1 .*e6_quick=1 .*e6_long=1 .*longer=1 e6_ok=1 e7_built=1 e7_life=6 e7_pass=1 e7_hops=5 e7_wall=1 e7_climb=1 e7_vines=1 .*e7_bounce=1 e7_line=1 e7_back=1 e7_fall=1 e7_lava=1 e7_ok=1 e8_built=1 e8_causeway=1 e8_turn=1 turn_slip=\d+\.\d e8_carry=1 slip=\d+\.\d e8_adrift=1 e8_wind=1 e8_wall=1 e8_leaf=1 e8_leap=1 e8_last=1 e8_line=1 e8_climb=1 e8_grove=1 e8_deck=1 e8_fall=1 e8_short=1 e8_ok=1' -Quiet)) {
     throw "Desert courtyard (E5), frozen world (E6) or nine worlds (E7) crossing failed. Inspect $desertLog"
 }
 if($desertProcess.ExitCode -or
@@ -762,7 +762,7 @@ if($trioProcess.ExitCode -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* missing=0 .* trio_built=1 trio_start=1 trio_touch=1 trio_front=1 trio_death=1 trio_rift=1 siege_burnt_him=1 siege_dodge=1 trio_shelf=1 trio_taken=1 trio_churn=1 trio_fight=1 trio_hold=1 .* siege_ok=1 .* trio_again=1 trio_blast=1 trio_ok=1' -Quiet) -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_MUSIC_REGION desert_trio=1 score=1' -Quiet) -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_BLAST_FLIGHT pieces=162 worlds=9 ' -Quiet) -or
-   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_BLAST_END .* skipped=0 pieces=162 left=0 .* song=1' -Quiet) -or
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_BLAST_END .* skipped=0 pieces=162 left=0 .* mended=9 gone=9 locked=(\d+)/\1 missing=0 song=1' -Quiet) -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DOCKS_RETURN_START skipped=0 .* song=1 ' -Quiet) -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DOCKS_RETURN_TEST failures=0 ' -Quiet)) {
     throw "The desert's last fight, the blast or the return to the docks failed. Inspect $trioLog"

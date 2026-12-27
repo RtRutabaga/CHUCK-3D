@@ -2,6 +2,23 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 27 — Collided Desert: the user's fix list and the longer return (Claude)
+
+- **Asked:** ship timbers' shimmer; the docks' barrels instead of the new ones; solid large mushrooms and catapult; knights' swords clear of
+  their bodies; a landed kick floors Chuck and the knight runs him through (no throw); half the orcs with axes and all better looking;
+  the return to Waterdeep longer, showing the worlds repair themselves.
+- **Contract:** no change to Chuck's rig, scale or controls. New on him: `KnockDown`, `RunThrough`, `LetUp` (used only by the knights).
+- **Return:** `DesertMend.*`, clocked by `DesertBlast.*`; 80.4 s instead of 19.4. Look and design: "The return, longer" in
+  `docs/regions/COLLIDED-DESERT.md`. Materials `M_MendPiece`, `M_MendGlow`. Built from assets in the project; nothing downloaded.
+- **Orcs:** `Tools/build_desert_orcs.py` (human kit, three meshes: bone, axe, bow) and `Tools/import_desert_creatures.py`
+  (`-chuckdesertonly=SK_Orc,...`). That import rewrites `Characters/Humans/Fabrics` with the same pictures: restore them with git.
+- **Also fixed (older):** Chuck slid off a drifting piece in E8 when he turned on the spot (any act done standing switched his movement, and
+  so the carry, off). The test now turns him about on one (`e8_turn`).
+- **Validation (editor):** full desert test failures=0, seen=0, 50 fps; arena through the return to the docks failures=0, 603 of 603 pieces
+  locked, song playing at the end, 57 fps; Esc skip failures=0; E8 three times over. Stills reviewed.
+- **Remaining flaws:** not played by hand; sounds not listened to. In the return: a few dark slivers in Chult's cliff, the water a flat bright
+  blue, the city's street plain. Feywild's own caps outside the desert were not changed.
+
 ## December 25 (night) — Collided Desert: the blast and the flight home (Claude)
 
 - **Asked:** "Start the blast" (build order item 8).

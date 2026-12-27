@@ -13,6 +13,7 @@
 #include "TempleSkeleton.h"
 #include "ProceduralMeshComponent.h"
 #include "Animation/AnimSequence.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -75,7 +76,7 @@ void ADesertSiege::Build()
     using namespace SiegeData; Rand.Initialize(20261225); auto* Wood = Load<UMaterialInterface>(TEXT("/Game/Art/Desert/M_DesertCourt.M_DesertCourt")); auto* Stone = Load<UMaterialInterface>(TEXT("/Game/Art/Desert/M_DesertWeatheredRock.M_DesertWeatheredRock")); auto* Scorch = Load<UMaterialInterface>(TEXT("/Game/Art/Desert/M_DesertScorch.M_DesertScorch"));
     auto Proc = [this](const TCHAR* Name, int32 K, USceneComponent* On, bool bShadow = true) { auto* P = NewObject<UProceduralMeshComponent>(this, *FString::Printf(TEXT("%s%d"), Name, K)); P->SetupAttachment(On); P->SetMobility(EComponentMobility::Movable); P->SetCollisionEnabled(ECollisionEnabled::NoCollision); P->SetCastShadow(bShadow); P->bUseAsyncCooking = false; P->RegisterComponent(); return P; };
     // ---- the men: orcs' bodies on the skeletons' rig, the townspeople's walk and stand
-    auto* Body = Load<USkeletalMesh>(TEXT("/Game/Art/Desert/Creatures/SK_Orc.SK_Orc")); TMap<FName, UAnimSequence*> Clips; const FString Dir = TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_");
+    auto* Body = Load<USkeletalMesh>(TEXT("/Game/Art/Desert/Creatures/SK_OrcBow.SK_OrcBow")); TMap<FName, UAnimSequence*> Clips; const FString Dir = TEXT("/Game/Characters/Skeleton/Animations/AS_Skeleton_");
     for (const auto& C : {TPair<const TCHAR*, const TCHAR*>(TEXT("Walk"), TEXT("WalkKnight")), TPair<const TCHAR*, const TCHAR*>(TEXT("Idle"), TEXT("IdleKnight")), TPair<const TCHAR*, const TCHAR*>(TEXT("Collapse"), TEXT("Collapse"))}) Clips.Add(C.Key, Load<UAnimSequence>(*(Dir + C.Value + TEXT(".AS_Skeleton_") + C.Value)));
     FVector Forward = FVector::ForwardVector;
     if (Body)
@@ -94,6 +95,11 @@ void ADesertSiege::Build()
     Frame = Proc(TEXT("SiegeCatapult"), 0, RootComponent); Arm = Proc(TEXT("SiegeArm"), 0, Frame); Arm->SetRelativeLocation(PivotAt);
     for (int32 K = 0; K < 4; ++K) { auto* W = Proc(TEXT("SiegeWheel"), K, Frame); W->SetRelativeLocation(FVector(K < 2 ? 82.f : -92.f, K % 2 ? 78.f : -78.f, 36.f)); Wheels.Add(W); }
     BuildCatapult(false);
+    // (2026-12-27, the user: "give the catapult collision object") the same timbers as boxes, riding with it
+    auto Solid = [this](USceneComponent* On, const FVector& A, const FVector& B, float W, float H) { auto* X = NewObject<UBoxComponent>(this, *FString::Printf(TEXT("SiegeSolid%d"), CatSolid.Num())); X->SetupAttachment(On); X->SetMobility(EComponentMobility::Movable); X->SetBoxExtent(FVector(FMath::Max(1.f, float(FVector::Dist(A, B)) * .5f), W, H)); X->SetCollisionProfileName(TEXT("BlockAll")); X->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); X->SetCollisionEnabled(ECollisionEnabled::NoCollision); X->SetCanEverAffectNavigation(false); X->SetRelativeLocationAndRotation((A + B) * .5, FRotationMatrix::MakeFromX((B - A).GetSafeNormal()).Rotator()); X->SetHiddenInGame(true); X->RegisterComponent(); CatSolid.Add(X); };
+    Solid(Frame, {-141, 0, 29}, {133, 0, 29}, 67.f, 29.f);                                                                       // (its bed, down to the floor: he does not fit under it)
+    for (const float Sd : {-1.f, 1.f}) { Solid(Frame, {26, 58 * Sd, 56}, {26, 58 * Sd, 214}, 9.f, 10.f); Solid(Frame, {-112, 58 * Sd, 58}, {20, 58 * Sd, 192}, 7.f, 8.f); Solid(Frame, {118, 58 * Sd, 56}, {32, 58 * Sd, 168}, 7.f, 7.f); for (const float X : {82.f, -92.f}) Solid(Frame, {X - 30.f, 78 * Sd, 34}, {X + 30.f, 78 * Sd, 34}, 9.f, 34.f); }
+    Solid(Frame, {-18, -56, 118}, {-18, 56, 118}, 13.f, 13.f); Solid(Frame, {-155, -46, 66}, {-155, 46, 66}, 18.f, 21.f); Solid(Frame, {26, -66, 196}, {26, 66, 196}, 9.f, 10.f); Solid(Arm, {-ArmLong, 0, 0}, {28, 0, 0}, 9.f, 10.f);
     for (int32 K = 0; K < RockPool; ++K)
     {
         Rocks.AddDefaulted(); auto* M = Proc(TEXT("SiegeRock"), K, RootComponent); FMapSurf S; Lump(S, RockR, 3.7f * K + 1.3f, FColor(208, 190, 170, 255), .34f); Put(M, S, Stone); RockMeshes.Add(M);
@@ -136,6 +142,14 @@ void ADesertSiege::BuildCatapult(bool bBurnt)
     }
 }
 
+// solid from the moment it stands clear of him; the arm only while it lies still, the cross-bar and one wheel only until it burns
+void ADesertSiege::SolidCatapult(AChuckCharacter* Chuck)
+{
+    if (!bCatOut || !Chuck || CatSolid.Num() < 15) return;
+    if (!bCatSolid) { const FVector L = FRotator(0, CatYaw, 0).UnrotateVector(DesertLocal(Chuck->GetActorLocation()) - CatAt); if (FMath::Abs(L.X) < 205.f && FMath::Abs(L.Y) < 120.f && L.Z < 270.f) return; bCatSolid = true; }
+    for (int32 K = 0; K < CatSolid.Num(); ++K) { const bool bOn = K == CatSolid.Num() - 1 ? !bWreck && ArmAngle < 2.f : K == CatSolid.Num() - 2 ? !bWreck : !(K == 9 && bWreck); const auto Want = bOn ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision; if (CatSolid[K]->GetCollisionEnabled() != Want) CatSolid[K]->SetCollisionEnabled(Want); }
+}
+
 FVector ADesertSiege::CatToLocal(const FVector& P) const { return CatAt + FRotator(0, CatYaw, 0).RotateVector(P); }
 void ADesertSiege::Play(USoundBase* S, const FVector& L, float Volume, float Pitch) { if (S) UGameplayStatics::PlaySoundAtLocation(this, S, DesertWorld(L), FRotator::ZeroRotator, Volume, Pitch, 0.f, Far); }
 int32 ADesertSiege::TakeFlame() { return FreeFlames.Num() ? FreeFlames.Pop() : -1; }
@@ -152,7 +166,7 @@ void ADesertSiege::Reset()
     }
     for (int32 I = 0; I < Flying.Num(); ++I) { Flying[I] = FShot(); ShotMeshes[I]->SetVisibility(false); } for (int32 I = 0; I < Rocks.Num(); ++I) { Rocks[I] = FRock(); RockMeshes[I]->SetVisibility(false); RockShades[I]->SetVisibility(false); }
     for (FPatch& Q : Patches) for (int32& S : Q.Slot) FreeFlame(S); Patches.Reset(); LaneMesh->ClearAllMeshSections(); for (int32 I = 0; I < Balls.Num(); ++I) { FreeFlame(Balls[I].Slot); Balls[I] = FBall(); BallMeshes[I]->SetVisibility(false); }
-    for (int32& S : WreckFlames) FreeFlame(S); if (bWreck) BuildCatapult(false); bWreck = bCatOut = false; bRockLoaded = true; CatAt = FVector(CatFrom, FloorTop); CatYaw = CatYaw0; ArmAngle = 0.f; NextRock = 0.f; WreckTime = 0.f; Frame->SetVisibility(false, true);
+    for (int32& S : WreckFlames) FreeFlame(S); if (bWreck) BuildCatapult(false); bWreck = bCatOut = bCatSolid = false; for (UBoxComponent* B : CatSolid) B->SetCollisionEnabled(ECollisionEnabled::NoCollision); bRockLoaded = true; CatAt = FVector(CatFrom, FloorTop); CatYaw = CatYaw0; ArmAngle = 0.f; NextRock = 0.f; WreckTime = 0.f; Frame->SetVisibility(false, true);
     if (Dragon) Dragon->Vanish(); LaneOf = 0; VolleyOf = 0; Volleys = 0; Posted = Shots = RocksThrown = RocksRolled = BallsSpat = Burned = FireHits = BallHits = RockHits = ArrowHits = 0; for (UPointLightComponent* L : FireLights) L->SetIntensity(0.f);
 }
 
@@ -272,6 +286,7 @@ void ADesertSiege::TickCatapult(float Dt, float Clock, AChuckCharacter* Chuck)
 {
     using namespace SiegeData; ADesertTrio* T = Trio.Get(); if (Clock < CatapultAt) return;
     if (!bCatOut) { bCatOut = true; Frame->SetVisibility(true, true); T->TearFlash(3); NextRock = 0.f; NextCreak = 0.f; }
+    SolidCatapult(Chuck);
     if (bWreck)
     {
         WreckTime += Dt; for (int32 K = 0; K < 3; ++K) if (WreckFlames[K] >= 0) { if (WreckTime > 9.f + K * 4.f) FreeFlame(WreckFlames[K]); else SetFlame(WreckFlames[K], CatToLocal(FVector(-90.f + 80.f * K, K == 1 ? 40.f : -34.f, 44.f - 6.f * FMath::Max(0.f, WreckTime - 5.f)))); } return;

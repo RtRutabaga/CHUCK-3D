@@ -387,11 +387,7 @@ void ADesertSetting::BuildEast5()
     }
     Block(Stone, 105700.f, 700.f, G, 106200.f, 900.f, G + 70.f, AshlarDark);                       // the horse trough
     Block(Props, 105716.f, 716.f, G + 62.f, 106184.f, 884.f, G + 63.f, FColor(60, 70, 70, 0));
-    auto Barrel = [&](const FVector& At, float S)
-    {
-        const FVector2D Prof[] = {{0, 0}, {26 * S, 0}, {30 * S, -18 * S}, {32 * S, -40 * S}, {30 * S, -62 * S}, {26 * S, -80 * S}, {0, -80 * S}};
-        Timber.Lathe(At + FVector(0, 0, 80.f * S), Prof, 12, Oaken); ++E5Props;
-    };
+    auto Barrel = [&](const FVector& At, float S) { PlaceDockBarrel(this, RootComponent, At + FVector(0, 0, 45.f * S), Up, At.X * 3.f, S); ++E5Props; };   // (2026-12-27: the dock's own)
     // a stack of split logs (12-23: it was a bale of hay)
     auto Logs = [&](const FVector& At, float Yaw)
     {

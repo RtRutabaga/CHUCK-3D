@@ -2555,9 +2555,82 @@ bool AChuckCharacter::Blasted(const FVector& From, float Speed, float Up)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_BLASTED velocity=%s"), *V.ToCompactString());
     return true;
 }
+bool AChuckCharacter::KnockDown(AActor* By, const FVector& From, int32 Amount)
+{
+    const float Now = GetWorld()->GetTimeSeconds();
+    if (!By || Now < BiteImmuneUntil || IsAstral() || IsDodging() || Gait == EGait::Hang || Gait == EGait::Climb || Gait == EGait::WallRun) return false;
+    if (IsHelpless() || IsRiding() || Gait == EGait::Swing || Gait == EGait::SwingLeap || Gait == EGait::JellyHang || Gait == EGait::Crawl || Gait == EGait::Vault || Gait == EGait::Ladder || bCutscene || bSceneHold) return false;
+    auto* Movement = GetCharacterMovement();
+    if (IsSprinting()) EndSprint(false);
+    LayerTime = FadingLayerTime = -1; SlashHitAt = -1; bSlashQueued = bSlashHeld = false; RunWeight = SprintWeight = 0; BodyPitch = 0; WallSideTilt = 0;
+    DodgeBufferedAt = AirJumpPressedAt = -1e3f; JumpMountUntil = -1.f; bWallJumpFlight = bRunJump = bSprintLeap = false; WallCoyoteUntil = -1; TalkingTo.Reset();
+    ++BitesTaken; Sanity = FMath::Max(1, Sanity - Amount);   // (the kick alone never takes the last of it: the sword does)
+    FVector D = (GetActorLocation() - From).GetSafeNormal2D(); if (D.IsNearlyZero()) D = -GetActorForwardVector();
+    // Over backward: he faces the one who kicked him, and his head goes down away from it.
+    SetActorRotation(FRotator(0, (-D).Rotation().Yaw, 0));
+    DownQuat = FQuat(FVector::CrossProduct(FVector::UpVector, D).GetSafeNormal(), UE_HALF_PI);
+    BodyQuat = BodyQuatFrom = FQuat::Identity; bBodyQuatLive = true; bLegHeld = bMouthHeld = bRideThrown = false;
+    const FVector V = D * 290.f + FVector(0, 0, 215.f);
+    Movement->SetMovementMode(MOVE_Falling); Movement->Velocity = V;
+    Gait = EGait::Thrown; ThrownPhase = EThrown::Flight; ThrownClock = 0; ThrowPrevVel = V;
+    bDowned = true; bDownLetUp = false; DownBy = By; DownSink = DownJolt = 0.f;
+    SetClip(EClip::Tumble, 0, .1f);
+    PreviousMotionLocation = GetActorLocation();
+    ++KnockDowns;
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_KNOCKED_DOWN by=%s sanity=%d"), *GetNameSafe(By), Sanity);
+    return true;
+}
+FVector AChuckCharacter::GetDownedChest() const
+{
+    return GetActorLocation() - FVector(0, 0, DownSink) + BodyQuat.RotateVector(FVector(0, 0, 5.5f));
+}
+void AChuckCharacter::ClearDowned()
+{
+    if (!bDowned) return;
+    bDowned = bDownLetUp = bBodyQuatLive = false; DownSink = DownJolt = 0.f; DownBy.Reset(); BodyQuat = FQuat::Identity;
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - MeshDrop), FRotator::ZeroRotator);
+}
+void AChuckCharacter::RunThrough()
+{
+    if (!IsLyingDown()) return;
+    ++BitesTaken; ++RunThroughs; Sanity = 0; DownJolt = 1.f;
+    bPendingVanish = true; PendingVanishAt = GetWorld()->GetTimeSeconds() + .8f;   // (pinned a moment; then the light takes him where he lies)
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_RUN_THROUGH at=%s"), *GetActorLocation().ToCompactString());
+}
 void AChuckCharacter::UpdateThrown(float DeltaSeconds)
 {
     ThrownClock += DeltaSeconds;
+    if (bDowned)   // (2026-12-27) kicked over onto his back
+    {
+        auto* Move = GetCharacterMovement(); const float Deep = FMath::Max(0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - DownLie);
+        if (ThrownPhase == EThrown::Flight)
+        {
+            BaseTime += DeltaSeconds;
+            const float K = FMath::SmoothStep(0.f, .36f, ThrownClock); BodyQuat = FQuat::Slerp(FQuat::Identity, DownQuat, K); DownSink = Deep * .6f * K;
+            if ((Move->IsMovingOnGround() && ThrownClock > .08f) || ThrownClock > 4.f)
+            {
+                ThrownPhase = EThrown::Down; ThrownClock = 0; BodyQuatFrom = BodyQuat; ThrowSkid = Move->Velocity.GetSafeNormal2D() * FMath::Min(150.f, static_cast<float>(Move->Velocity.Size2D()));
+                Move->SetMovementMode(MOVE_Walking); Move->StopMovementImmediately(); PlaySfx(LandSounds, ESfx::Land, LandVolume * 1.7f);
+            }
+        }
+        else if (ThrownPhase == EThrown::Down)
+        {
+            // winded: the limbs stir and settle; the sword through him jolts them once, then nothing
+            if (!bPendingVanish) BaseTime += DeltaSeconds * (.12f + .5f * FMath::Exp(-ThrownClock * 3.f)); else BaseTime += DeltaSeconds * 2.2f * DownJolt;
+            DownJolt = FMath::Max(0.f, DownJolt - DeltaSeconds * 5.f);
+            const float K = FMath::SmoothStep(0.f, .1f, ThrownClock), Bounce = 5.f * FMath::Sin(PI * FMath::Clamp((ThrownClock - .06f) / .2f, 0.f, 1.f)); BodyQuat = FQuat::Slerp(BodyQuatFrom, DownQuat, K);
+            DownSink = FMath::Lerp(Deep * .6f, Deep, K) - Bounce - 2.5f * DownJolt;
+            ThrowSkid *= FMath::Exp(-9.f * DeltaSeconds); if (!ThrowSkid.IsNearlyZero(2.f)) { FHitResult Hit; AddActorWorldOffset(ThrowSkid * DeltaSeconds, true, &Hit); if (Hit.bBlockingHit) ThrowSkid = FVector::ZeroVector; }
+            Move->Velocity = FVector::ZeroVector;
+            if (!bPendingVanish && ((bDownLetUp && ThrownClock > .6f) || !DownBy.IsValid() || ThrownClock > 6.f)) { ThrownPhase = EThrown::Up; ThrownClock = 0; BodyQuatFrom = BodyQuat; SetClip(EClip::WallSlam, 1.2f, .3f); }   // (let be: he sits up, then the wall slam's getting to his feet)
+        }
+        else
+        {
+            BaseTime += DeltaSeconds; Move->Velocity = FVector::ZeroVector; const float K = FMath::SmoothStep(0.f, .4f, ThrownClock); BodyQuat = FQuat::Slerp(BodyQuatFrom, FQuat::Identity, K); DownSink = Deep * (1.f - K);
+            if (BaseTime >= Clips[static_cast<int32>(EClip::WallSlam)]->GetPlayLength() - .05f) { bBodyQuatLive = bDowned = false; DownSink = 0.f; BiteImmuneUntil = GetWorld()->GetTimeSeconds() + 1.f; Gait = EGait::Idle; SetClip(EClip::Idle, 0, .25f); Move->SetMovementMode(MOVE_Walking); }
+        }
+        return;
+    }
     auto* Movement = GetCharacterMovement();
     BaseTime += DeltaSeconds;
     switch (ThrownPhase)
@@ -2909,7 +2982,7 @@ void AChuckCharacter::BeginVanish()
     LayerTime = FadingLayerTime = -1; SlashHitAt = -1; bSlashQueued = bSlashHeld = false; RunWeight = 0;
     // He sinks down into the light: the summon played backward from standing
     // (or, limp in a zombie's hands, he fades from them as he hangs).
-    if (!bHeldVanish) SetClip(EClip::Summon, Clips[static_cast<int32>(EClip::Summon)]->GetPlayLength(), .2f);
+    if (!bHeldVanish && !bDowned) SetClip(EClip::Summon, Clips[static_cast<int32>(EClip::Summon)]->GetPlayLength(), .2f);
     const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
     AAstralSummon::Start(GetWorld(), Feet, false);
 }
@@ -2921,6 +2994,7 @@ void AChuckCharacter::UpdateAstral(float DeltaSeconds)
     {
     case EAstral::Vanishing:
         if (bHeldVanish) BaseTime += DeltaSeconds;
+        else if (bDowned) {}   // (run through: he lies where he is as the light takes him)
         else BaseTime = FMath::Max(0.f, Length - AstralClock * 2.2f);
         if (AstralClock >= AAstralSummon::VanishPeak && !bAstralHidden) SetAstralHidden(true);
         if (AstralClock >= .8f && !bAstralFaded) { CameraFade(0.f, 1.f, .6f); bAstralFaded = true; }
@@ -2928,7 +3002,7 @@ void AChuckCharacter::UpdateAstral(float DeltaSeconds)
         {
             // Return to this area's entrance, whole again.
             AstralPhase = EAstral::Away; AstralClock = 0;
-            bHeldVanish = false; HeldBy.Reset(); HeldLimp = 0; HeldBiteAt = -1;
+            bHeldVanish = false; HeldBy.Reset(); HeldLimp = 0; HeldBiteAt = -1; ClearDowned();
             const FVector Return=GetAreaStartLocation();
             ViewYaw = AreaStartYaw(Return);
             SetActorLocationAndRotation(Return, FRotator(0,ViewYaw,0), false, nullptr, ETeleportType::TeleportPhysics);
@@ -3110,12 +3184,15 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     const bool bAirborne = Movement->IsFalling();
     const float Speed = GetVelocity().Size2D();
     const bool bInput = Movement->GetCurrentAcceleration().SizeSquared2D() > 1.f;
-    const FVector Location = GetActorLocation();
+    FVector Location = GetActorLocation();
     // (2026-12-25) Ground that moves under him (the desert's pieces adrift, tagged "Drift") carries him: not a stride of his.
     {
-        const UPrimitiveComponent* Under = bAirborne ? nullptr : Movement->CurrentFloor.HitResult.GetComponent();
+        // (2026-12-27: a turn on the spot, or anything else done standing, takes him off his movement and its floor; the piece slid out from under him)
+        const UPrimitiveComponent* Last_ = Movement->MovementMode == MOVE_None && Gait != EGait::Held && Gait != EGait::Thrown ? DriftUnder.Get() : nullptr;
+        const bool bRooted = Last_ && FMath::Abs(Location.Z - Last_->Bounds.Origin.Z) < 160.f && FVector::Dist2D(Location, Last_->Bounds.Origin) < Last_->Bounds.SphereRadius;
+        const UPrimitiveComponent* Under = bAirborne ? nullptr : bRooted ? Last_ : Movement->CurrentFloor.HitResult.GetComponent();
         if (Under && !Under->ComponentHasTag(TEXT("Drift"))) Under = nullptr;
-        if (Under && DriftUnder.Get() == Under) { const FVector Went = Under->GetComponentLocation() - DriftWas; Anim->Params.Carried += Went; PreviousMotionLocation += Went; }
+        if (Under && DriftUnder.Get() == Under) { const FVector Went = Under->GetComponentLocation() - DriftWas; if (bRooted) { AddActorWorldOffset(Went); Location = GetActorLocation(); } Anim->Params.Carried += Went; PreviousMotionLocation += Went; }
         DriftUnder = Under; if (Under) DriftWas = Under->GetComponentLocation();
     }
     float Travel = FVector::Dist2D(Location, PreviousMotionLocation);
@@ -4112,14 +4189,15 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     else BodyPitch = 0;
     // Held by the leg and thrown (2026-11-12): the whole body turned about his centre.
     // Only ever in a hold or a throw: any other gait with it still on (some move cut in) is set upright at once.
-    if (bBodyQuatLive && Gait != EGait::Held && Gait != EGait::Thrown)
+    if (bDowned && Gait != EGait::Thrown && !(Gait == EGait::Astral && AstralPhase == EAstral::Vanishing)) ClearDowned();
+    if (bBodyQuatLive && !bDowned && Gait != EGait::Held && Gait != EGait::Thrown)
     {
         UE_LOG(LogTemp, Warning, TEXT("CHUCK_BODY_TURN_CLEARED gait=%s"), GetGaitName());
         bBodyQuatLive = false; BodyQuat = FQuat::Identity; ++BodyTurnsCleared;
         GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - MeshDrop), FRotator::ZeroRotator);
     }
     if (bBodyQuatLive)
-        GetMesh()->SetWorldLocationAndRotation(GetActorLocation() + BodyQuat.RotateVector(FVector(0, 0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - MeshDrop)), BodyQuat * GetActorQuat());
+        GetMesh()->SetWorldLocationAndRotation(GetActorLocation() - FVector(0, 0, bDowned ? DownSink : 0.f) + BodyQuat.RotateVector(FVector(0, 0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - MeshDrop)), BodyQuat * GetActorQuat());
     const FChuckAnimResult Last = Anim->GetResult();
     const float MeshZ = CapsuleBottom - MeshDrop;
     float Lowest = 0;

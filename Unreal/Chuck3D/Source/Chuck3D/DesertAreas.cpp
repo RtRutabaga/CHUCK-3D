@@ -475,7 +475,7 @@ void ADesertSetting::SpawnLife()
         Order.Sort([&](int32 A, int32 B) { return FireGap(A) < FireGap(B); });
         for (int32 K = 0; K < Order.Num(); ++K)
         {
-            const int32 I = Order[K]; FTempleSkeletonPost Post; Post.Kind = 4; Post.Space = TEXT("desert_camp"); Post.bDormant = K < 3;
+            const int32 I = Order[K]; FTempleSkeletonPost Post; Post.Kind = 4; Post.bAxe = K % 2 == 1; Post.Space = TEXT("desert_camp"); Post.bDormant = K < 3;
             Post.Feet = Feet(CampOrc[I][0], CampOrc[I][1]); Post.Yaw = R.FRandRange(0.f, 360.f); Post.Leash = Camp;
             if (ATempleSkeleton* O = ATempleSkeleton::SpawnAt(World, Post)) { Life.Add(O); ++Orcs; }
         }

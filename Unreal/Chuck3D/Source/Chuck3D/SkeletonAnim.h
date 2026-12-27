@@ -56,6 +56,10 @@ struct FArmsPose
     FVector Goal[2] = {FVector::ZeroVector, FVector::ZeroVector};
     FVector Pole[2] = {FVector::ZeroVector, FVector::ZeroVector};   // which way the elbow goes, from where the clip has it
     float Lean = 0.f;                        // deg, the spine bent forward
+    // (2026-12-27, the knights: "not intersect their sword through their body") what the right hand holds: its direction in that
+    // hand's own space, and where it is to point (component space; zero: as the clip has it). Goal[1] moves with the chest by Follow.
+    FVector HaftLocal = FVector::ZeroVector, HaftDir = FVector::ZeroVector, ChestRest = FVector::ZeroVector;
+    float Follow = 0.f;
 };
 
 struct FSkeletonAnimParams
