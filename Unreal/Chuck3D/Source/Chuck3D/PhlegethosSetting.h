@@ -51,7 +51,8 @@ namespace Phleg
         {9069, -10, 52, 70, false}, {9197, 70, 46, 60, false}, {9337, 0, 58, 25, true}, {9466, -80, 68, 25, false},
         {9598, -20, 62, 125, false}, {9745, 40, 55, 125, false}, {9912, 0, 75, 110, false},
         // (the slabs' gap: 9987..10427 is lava between the walls; a chained side wall run crosses it)
-        {10496, 0, 95, 110, false}, {10653, -80, 50, 80, true}, {10787, -10, 48, 60, false}, {10917, 70, 52, 40, true}, {11065, 10, 55, 20, false}, {11201, -70, 50, 0, true}, {11337, 0, 50, -10, false}, {11467, 80, 55, 10, true}, {11607, 20, 50, 30, false}, {11754, -50, 60, 10, false}, {11925, 10, 70, 0, false}};
+        // (2026-12-28: the third column past it was at 10787, 48 wide: off the second wall he could drop between it and the one before)
+        {10496, 0, 95, 110, false}, {10653, -80, 50, 80, true}, {10770, -10, 56, 60, false}, {10917, 70, 52, 40, true}, {11065, 10, 55, 20, false}, {11201, -70, 50, 0, true}, {11337, 0, 50, -10, false}, {11467, 80, 55, 10, true}, {11607, 20, 50, 30, false}, {11754, -50, 60, 10, false}, {11925, 10, 70, 0, false}};
     constexpr float SlabX0 = 9840, SlabX1 = 10520, SlabHalfGap = 90, SlabThick = 45, SlabTop = G + 380;
     constexpr float LakeShoreX = 12200;   // the far shore (the gorge's start platform)
     constexpr float SinkDelay = .55f, SinkSpeed = 80.f;

@@ -520,9 +520,11 @@ void ReviewPhlegethos(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             else if (Run->Sub == 1) { Push(FVector(1, (WallY - P.Y) / 60.f, 0)); if (Ground && P.X > A.X + A.R * .72f - 14) { Chuck->JumpPressed(); Run->Sub = 2; Run->At = Now; } }
             else
             {
-                Push(FVector(1, 0, 0));
+                // Off the second wall he steers in, down onto the third column past the gap, as a player would (2026-12-28: held
+                // straight on, he came down on the rim of the second or just past it, and the trial failed one run in four).
+                Push(FVector(1, Run->Sub == 5 && !Chuck->IsWallSideRunning() && P.X > B.X ? 1 : 0, 0));
                 if (Run->Sub == 2 && Chuck->IsWallSideRunning()) { Shot(TEXT("SlabFirst")); Run->Sub = 3; }
-                if (Run->Sub == 3 && Chuck->IsWallSideRunning() && P.X > A.X + A.R + 150) { Chuck->JumpPressed(); Run->Sub = 4; }
+                if (Run->Sub == 3 && Chuck->IsWallSideRunning() && P.X > A.X + A.R + 190) { Chuck->JumpPressed(); Run->Sub = 4; }
                 if (Run->Sub == 4 && Chuck->GetWallChains() > Run->Chains0) { Shot(TEXT("SlabSecond")); Run->Sub = 5; }
                 // Down off the wall onto the column beyond (or, carried on, the one after it): alive and on a column top.
                 if (Ground && P.X > B.X - B.R && Now - Run->At > .3f)
