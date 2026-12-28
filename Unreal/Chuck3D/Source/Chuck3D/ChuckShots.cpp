@@ -39,6 +39,8 @@ namespace
     }
 }
 
+extern ENGINE_API float GAverageMS;
+
 bool ChuckShots::Start(AHUD* Hud)
 {
     FString File;
@@ -127,7 +129,7 @@ bool ChuckShots::Start(AHUD* Hud)
         World->GetTimerManager().SetTimer(Snap, [Folder, Shot]()
         {
             FScreenshotRequest::RequestScreenshot(Folder / Shot.Name + TEXT(".png"), false, false);
-            UE_LOG(LogTemp, Display, TEXT("CHUCK_SHOT %s eye=%s aim=%s"), *Shot.Name, *Shot.Eye.ToString(), *Shot.Aim.ToString());
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_SHOT %s eye=%s aim=%s avg_ms=%.1f"), *Shot.Name, *Shot.Eye.ToString(), *Shot.Aim.ToString(), GAverageMS);
         }, Clock, false);
     }
     FTimerHandle Quit;

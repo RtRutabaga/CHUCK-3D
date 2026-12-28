@@ -11,6 +11,7 @@
 #include "DockGameMode.h"
 #include "DockNPC.h"
 #include "DockReturn.h"
+#include "DockMidday.h"
 #include "ProceduralMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -320,12 +321,12 @@ void ADesertBlast::FinishReturn()
     if (bDone) return; bDone = true; ShowWhite(0.f); AChuckCharacter* C = Chuck.Get(); UWorld* World = GetWorld(); if (Song && !bSkipping && !Song->IsPlaying()) Song = nullptr;
     if (GEngine && GEngine->GameViewport) GEngine->GameViewport->SetSuppressTransitionMessage(false);
     if (C) C->EndDocksReturn(Feet + FVector(0, 0, 36.f), Yaw0); if (auto* Mode = World->GetAuthGameMode<ADockGameMode>()) Mode->PlayDocks();
-    const FBlCarry& Q = BlCarry(); const int32 Climbs = GetChuckClimbables().Num(), Grips = GetChuckSwingGrips().Num(), Npcs = BlNpcs(); const bool bClean = CheckDockReturn(World, false);
+    const FBlCarry& Q = BlCarry(); const int32 Climbs = GetChuckClimbables().Num(), Grips = GetChuckSwingGrips().Num(), Npcs = BlNpcs(); const bool bClean = CheckDockMidday(World);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DOCKS_RETURN_END clean=%d skipped=%d exhales=%d climbs=%d/%d grips=%d/%d npcs=%d/%d cigarettes=%d sanity=%d frames=%d seconds=%.1f"), bClean, bSkipping, Exhaled, Climbs, Q.Climbs, Grips, Q.Grips, Npcs, Q.Npcs, C ? C->GetCigarettes() : -1, C ? C->GetSanity() : -1, Frames, FPlatformTime::Seconds() - Began);
     if (Camera) Camera->SetLifeSpan(3.f); SetActorTickEnabled(false); SetLifeSpan(30.f);
     if (!BlTest() || !C) return;
     // the test's last part: he has his own legs again, on the boards, in a level like the first one
-    struct FEnd { FTimerHandle H; float T = 0.f; FVector At; int32 Step = 0; }; auto W = MakeShared<FEnd>(); W->At = C->GetActorLocation(); const bool bSame = Climbs == Q.Climbs && Grips == Q.Grips && Npcs == Q.Npcs;
+    struct FEnd { FTimerHandle H; float T = 0.f; FVector At; int32 Step = 0; }; auto W = MakeShared<FEnd>(); W->At = C->GetActorLocation(); const bool bSame = Climbs == Q.Climbs && Grips == Q.Grips && Npcs > Q.Npcs;
     World->GetTimerManager().SetTimer(W->H, [W, World, bClean, bSame, Wk = TWeakObjectPtr<AChuckCharacter>(C)]()
     {
         AChuckCharacter* K = Wk.Get(); if (!K) return; W->T += World->GetDeltaSeconds();

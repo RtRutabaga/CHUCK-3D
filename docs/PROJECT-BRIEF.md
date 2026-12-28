@@ -57,7 +57,7 @@ The order follows the 2D phases. "Done" means a playable, verified build exists.
 | 11 | The rainy city | Plan approved 2026-12-08 ([regions/CITY.md](regions/CITY.md)); Zephyros' throw into it and the night arrival street built; the night city, sewer and day city next |
 | 12 | The cabin | Started at the user's request 2026-12-13 ([regions/CABIN.md](regions/CABIN.md)): the real cabin and its grounds on a starlit night; the activation and its Astral parkour wait for the user's plan |
 | 13 | The collided desert | — |
-| 14 | Return to Waterdeep | Partly anticipated by the evening docks state |
+| 14 | Return to Waterdeep | Built 2026-12-28 ([regions/WATERDEEP-RETURN.md](regions/WATERDEEP-RETURN.md)): the docks at midday, a new ward behind the plaza gate (working name Castle Ward), Bobert awake in its alley, the end credits, then free play; the new lines and the district's name wait for the user |
 
 ## How a region gets built
 

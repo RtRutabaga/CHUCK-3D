@@ -1,7 +1,9 @@
 #include "DockPlaza.h"
+#include "DockSurface.h"
 #include "DockSigns.h"
 #include "DockFire.h"
 #include "DockForge.h"
+#include "DockQuarter.h"
 #include "SewerSlide.h"
 #include "DockReturn.h"
 #include "DockNPC.h"
@@ -42,7 +44,7 @@ void BuildDockPlaza(UWorld* World)
         {
             Batch=NewObject<UInstancedStaticMeshComponent>(Owner);
             Batch->SetupAttachment(Root); Batch->SetStaticMesh(Mesh);
-            Batch->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Art/Materials/M_%s.M_%s"),Material,Material)));
+            Batch->SetMaterial(0,DockSurface(Material));
             Batch->SetCollisionProfileName(Solid?TEXT("BlockAll"):TEXT("NoCollision"));
             Batch->SetVisibility(!Hidden);
             Batch->RegisterComponent();
@@ -188,7 +190,10 @@ void BuildDockPlaza(UWorld* World)
         for(float Z : {17.f,77.f}) Shape(F+FVector(209*FMath::Cos(A),209*FMath::Sin(A),Z),FVector(43,32,6),TEXT("Stone"),false,nullptr,FRotator(0,FMath::RadiansToDegrees(A)+90,0));
     }
     // Enclosing walls and a closed district gate, loosely echoing the 2D plaza.
-    Shape(FVector(200,-4380,230),FVector(3200,70,460),TEXT("Stone"),true);
+    // (2026-12-28) the gate is a real opening now, X 62..458 and 410 high; its leaves are shut at the start, open on the return
+    Shape(FVector(-669,-4380,230),FVector(1462,70,460),TEXT("Stone"),true);
+    Shape(FVector(1129,-4380,230),FVector(1342,70,460),TEXT("Stone"),true);
+    Shape(FVector(260,-4380,435),FVector(396,70,50),TEXT("Stone"),true);
     for(float X : {-1380.f,1780.f}) Shape(FVector(X,-3330,230),FVector(70,2100,460),TEXT("Stone"),true);
     for(float X=-1360;X<=1780;X+=140) Shape(FVector(X,-4380,485),FVector(78,88,65),TEXT("Stone"),true);
     for(float Y=-4300;Y<=-2300;Y+=140) for(float X : {-1380.f,1780.f})
@@ -207,9 +212,22 @@ void BuildDockPlaza(UWorld* World)
         for(float DX : {-90.f,90.f}) for(float DY : {-100.f,100.f})
             Shape(FVector(X+DX,-4270+DY,720),FVector(70,70,80),TEXT("Stone"),true);
     }
-    Shape(FVector(260,-4336,205),FVector(395,16,410),TEXT("Dark"),true);
-    for(float X=84;X<=440;X+=28) Shape(FVector(X,-4317,205),FVector(11,12,410),TEXT("Wood"));
-    for(float Z : {60.f,160.f,270.f,375.f}) Shape(FVector(260,-4309,Z),FVector(385,14,10),TEXT("Dark"));
+    const bool Open=IsWaterdeepReturn(World);
+    if(!Open)
+    {
+        Shape(FVector(260,-4336,205),FVector(395,16,410),TEXT("Dark"),true);
+        for(float X=84;X<=440;X+=28) Shape(FVector(X,-4317,205),FVector(11,12,410),TEXT("Wood"));
+        for(float Z : {60.f,160.f,270.f,375.f}) Shape(FVector(260,-4309,Z),FVector(385,14,10),TEXT("Dark"));
+    }
+    else for(float S : {-1.f,1.f})
+    {
+        // each leaf swung back into the street beyond, a little short of square
+        const FRotator R(0,S*-84,0); const FVector Hinge(260+S*194,-4424,205);
+        auto Leaf=[&](float Along,float Out,float Z){return Hinge+R.RotateVector(FVector(-S*Along,Out,Z));};
+        Shape(Leaf(98,0,0),FVector(196,14,406),TEXT("Dark"),true,nullptr,R);
+        for(float X=14;X<196;X+=24) for(float O : {-10.f,10.f}) Shape(Leaf(X,O,0),FVector(20,8,400),int32(X/24)%3?TEXT("Wood"):TEXT("WoodLight"),false,nullptr,R);
+        for(float Z : {-145.f,-45.f,65.f,170.f}) for(float O : {-15.f,15.f}) Shape(Leaf(98,O,Z),FVector(192,4,11),TEXT("Metal"),false,nullptr,R);
+    }
     // Iron gate straps and worn hanging standards break up the large tower faces.
     for(float X : {-60.f,580.f})
     {
@@ -226,7 +244,7 @@ void BuildDockPlaza(UWorld* World)
         }
         Beam(FVector(X-63,-4130,551),FVector(X+63,-4130,551),7,TEXT("Dark"));
     }
-    for(float X : {100.f,420.f}) for(float Z : {60.f,160.f,270.f,375.f})
+    if(!Open) for(float X : {100.f,420.f}) for(float Z : {60.f,160.f,270.f,375.f})
         Shape(FVector(X,-4298,Z),FVector(7,5,7),TEXT("WoodLight"),false,Sphere);
     // Small barred sewer arch set into the east wall: solid backing, no transition/interaction.
     Shape(FVector(1737,-3450,122),FVector(24,252,244),TEXT("Dark"),true);

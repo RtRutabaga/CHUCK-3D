@@ -21,7 +21,11 @@
 #include "DockSigns.h"
 #include "ProceduralMeshComponent.h"
 #include "DockSetting.h"
+#include "DockSurface.h"
 #include "DockPlaza.h"
+#include "DockQuarter.h"
+#include "DockMidday.h"
+#include "DockEnding.h"
 #include "DockSewer.h"
 #include "SewerLife.h"
 #include "SewerSlide.h"
@@ -123,7 +127,7 @@ void ADockGameMode::StartPlay()
 {
     UWorld* World = GetWorld();
     // Non-spatial background music, unaffected by Chuck's position or resets.
-    auto* Music=LoadObject<USoundWave>(nullptr,TEXT("/Game/Art/Audio/SW_WaterdeepDocks.SW_WaterdeepDocks"));
+    auto* Music=LoadObject<USoundWave>(nullptr,IsWaterdeepReturn(World)?TEXT("/Game/Art/Audio/SW_WaterdeepNight.SW_WaterdeepNight"):TEXT("/Game/Art/Audio/SW_WaterdeepDocks.SW_WaterdeepDocks"));   // (2026-12-28, the user: the night track on the return)
     const bool TestMusic=FParse::Param(FCommandLine::Get(),TEXT("ChuckSmokeTest"));
     auto* MusicComponent=Music ? UGameplayStatics::CreateSound2D(World,Music,1.f,1.f,0.f,nullptr,false,false) : nullptr;
     auto* SewerScore=LoadObject<USoundWave>(nullptr,TEXT("/Game/Art/Audio/SW_Sewer.SW_Sewer"));
@@ -636,8 +640,7 @@ void ADockGameMode::StartPlay()
         return Actor;
     };
     auto Material = [](const TCHAR* Name) {
-        if(auto* Art=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Art/Materials/M_%s.M_%s"),Name,Name))) return Art;
-        return LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Common/Materials/M_%s.M_%s"),Name,Name));
+        return DockSurface(Name);
     };
     auto Shape = [&](const TCHAR* Name,FVector Position,FVector Size,const TCHAR* Color,UStaticMesh* Mesh=nullptr,bool Collision=true) {
         auto* Actor = World->SpawnActor<AStaticMeshActor>(Position,FRotator::ZeroRotator);
@@ -666,17 +669,31 @@ void ADockGameMode::StartPlay()
         Actor->SetRootComponent(Surface); Surface->RegisterComponent(); Surface->SetWorldLocation(P);
         TArray<FVector> V,N; TArray<int32> Tri; TArray<FVector2D> UV;
         TArray<FLinearColor> Colors; TArray<FProcMeshTangent> Tangents;
-        const int32 NX=FMath::CeilToInt(Size.X/2000.f), NY=FMath::CeilToInt(Size.Y/2000.f);
+        // (2026-12-28) The waves move the surface: vertices 90 cm apart round the docks, wider and wider out to sea, on lines
+        // that every sheet shares, so neighbouring sheets meet at the same points and no crack opens between them.
+        auto Lines=[](double Lo,double Hi,double Near0,double Near1)
+        {
+            TArray<double> L; L.Add(Lo);
+            auto Put=[&](double At){ if(At>Lo+1 && At<Hi-1) L.Add(At); };
+            TArray<double> Out; double Step=90; for(double D=Step;D<250000;Step=FMath::Min(Step*1.22,4000.),D+=Step) Out.Add(D);
+            for(int32 I=Out.Num()-1;I>=0;--I) Put(Near0-Out[I]);
+            for(double At=Near0;At<=Near1;At+=90) Put(At);
+            const double Last=Near0+90*FMath::FloorToDouble((Near1-Near0)/90);
+            for(double D : Out) Put(Last+D);
+            L.Add(Hi); return L;
+        };
+        const TArray<double> LX=Lines(P.X-Size.X*.5,P.X+Size.X*.5,-2600,5000),LY=Lines(P.Y-Size.Y*.5,P.Y+Size.Y*.5,-6000,6200);
+        const int32 NX=LX.Num()-1, NY=LY.Num()-1;
         for(int32 Y=0;Y<=NY;++Y) for(int32 X=0;X<=NX;++X)
         {
-            const FVector Point(-Size.X*.5f+Size.X*X/NX,-Size.Y*.5f+Size.Y*Y/NY,0);
+            const FVector Point(LX[X]-P.X,LY[Y]-P.Y,0);
             V.Add(Point); N.Add(FVector::UpVector);
             UV.Add(FVector2D(P.X+Point.X,P.Y+Point.Y)/100.f); Tangents.Add(FProcMeshTangent(1,0,0));
         }
         for(int32 Y=0;Y<NY;++Y) for(int32 X=0;X<NX;++X)
         {
             const int32 A=Y*(NX+1)+X, B=A+1, C=A+NX+1, D=C+1;
-            Tri.Append({A,B,D,A,D,C});
+            Tri.Append({A,D,B,A,C,D});   // (2026-12-28: facing up; the new water has one side)
         }
         Surface->CreateMeshSection_LinearColor(0,V,Tri,N,UV,Colors,Tangents,false);
         Surface->SetMaterial(0,Material(TEXT("HarborWater")));
@@ -997,13 +1014,14 @@ void ADockGameMode::StartPlay()
         }
         Shape(TEXT("FarChimney"),FVector(3540,CenterY+70,Height+38),FVector(32,34,115),TEXT("Stone"),nullptr,false);
         for(float Z=90; Z<Height-80; Z+=85) for(float Offset : {-65.f,0.f,65.f})
-            Shape(TEXT("FarWindow"),FVector(3373,CenterY+Offset,Z),FVector(3,27,43),TEXT("Dark"),nullptr,false);
+            Shape(TEXT("FarWindow"),FVector(3373,CenterY+Offset,Z),FVector(3,27,43),TEXT("Glass"),nullptr,false);
     }
     Shape(TEXT("FarHarborWall"),FVector(3440,0,-8),FVector(170,4850,94),TEXT("Stone"),nullptr,false);
     if(BoatMesh) Prop(TEXT("HarborBoatArt"),FVector(980,600,-60),BoatMesh);
     if(RopeMesh) Prop(TEXT("RopeCoilArt"),FVector(425,56,0),RopeMesh);
     BuildDockSetting(World);
     BuildDockPlaza(World);
+    BuildDockQuarter(World);   // (2026-12-28) Castle Ward, behind the plaza's gate
     // Shreddable grass tufts (after all collision exists: planted by ground traces).
     AGrassTuft::SpawnDockGrass(World);
     AClayJar::SpawnDockJars(World);
@@ -1049,6 +1067,7 @@ void ADockGameMode::StartPlay()
     StartDockTutorialReview(World);
     FinishDockFire(World);
     FinishDockTimber(World);
+    if(IsWaterdeepReturn(World)) BuildDockMidday(World);   // (2026-12-28) home from the desert
     ReviewDockTradeSigns(World);
     auto* Start = World->SpawnActor<APlayerStart>(AChuckCharacter::StartLocation(),FRotator::ZeroRotator);
     (void)Start;
@@ -1060,6 +1079,8 @@ void ADockGameMode::StartPlay()
     const FString MenuStart=UGameplayStatics::ParseOption(OptionsString,TEXT("ChuckStart"));
     NoteFirstDocks();   // (DesertBlast.cpp)
     if(!MenuStart.IsEmpty()) StartFromMenu(MenuStart);
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckWardTest"))) StartWardTest(World);
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckEndingTest"))) StartDockEndingTest(World);
     if(ADesertBlast::IsReturn(World)) return;   // (2026-12-25: his return from the desert, in its own fresh level; what follows is the tests' and captures', begun in the first)
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckChultTest")))
     {
@@ -4794,6 +4815,7 @@ void ADockHUD::DrawHUD()
     Super::DrawHUD();
     auto* Chuck = Cast<AChuckCharacter>(GetOwningPawn());
     if(!Chuck || !Canvas) return;
+    if(ADockEnding::Draw(this,Canvas)) return;   // (2026-12-28: the fade, the credits)
     if(bTitleScene) return;   // (2026-12-03: the title shows the docks alone, no play HUD)
     if(Chuck->IsInFallCutscene() || AShipEscape::IsLetterboxed(GetWorld()))
     {

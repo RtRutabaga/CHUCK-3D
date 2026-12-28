@@ -1,0 +1,15 @@
+# (2026-12-28) Castle Ward (docs/regions/WATERDEEP-RETURN.md). Tools/Take-Shots.ps1 Tools/shots/waterdeep-ward.txt -Extra -ChuckReturned
+wait 10
+fov 80
+shot GateStreet 260 -4300 150  260 -6200 260
+shot StreetWest 420 -4900 140  -60 -5500 320
+shot Square 330 -6120 220  60 -7500 420
+shot SquareWest 700 -7300 160  -1300 -6500 420
+shot Bobert -455 -5560 130  -470 -6060 110
+shot LanternRow -430 -4470 120  -430 -5500 520
+shot SeaTerrace 1445 -4480 150  1420 -6500 180
+shot MageTower -700 -6700 260  -1330 -6010 900
+shot BellTower 200 -7000 300  630 -7940 1300
+shot TerraceGarden -1080 -7350 330  -2000 -6500 330
+shot Above 1500 -4500 2100  -500 -7000 100
+shot FromBells 630 -7830 2175  -100 -4000 200

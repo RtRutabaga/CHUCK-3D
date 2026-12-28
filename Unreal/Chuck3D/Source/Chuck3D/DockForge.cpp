@@ -1,4 +1,5 @@
 #include "DockForge.h"
+#include "DockSurface.h"
 #include "DockFire.h"
 #include "DockReturn.h"
 #include "SewerSlide.h"
@@ -26,7 +27,7 @@ void BuildDockForge(AActor* Owner)
     auto* Cylinder=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     auto* Sphere=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     auto Material=[](const TCHAR* Name)
-    {return LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Art/Materials/M_%s.M_%s"),Name,Name));};
+    {return DockSurface(Name);};
     TMap<FString,UInstancedStaticMeshComponent*> Batches;
     auto Shape=[&](FVector P,FVector Size,const TCHAR* Mat,bool Solid=false,UStaticMesh* Asset=nullptr,FRotator R=FRotator::ZeroRotator)
     {

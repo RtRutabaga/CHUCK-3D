@@ -1,4 +1,5 @@
 #include "DockWeathering.h"
+#include "DockSurface.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -24,7 +25,7 @@ void BuildDockWeathering(UWorld* World)
     Stems->SetCollisionEnabled(ECollisionEnabled::NoCollision); Stems->RegisterComponent();
     auto* RenderEdges=NewObject<UInstancedStaticMeshComponent>(Owner); RenderEdges->SetupAttachment(Root);
     RenderEdges->SetStaticMesh(Stems->GetStaticMesh());
-    RenderEdges->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Art/Materials/M_WeatheredPlaster.M_WeatheredPlaster")));
+    RenderEdges->SetMaterial(0,DockSurface(TEXT("WeatheredPlaster")));
     RenderEdges->SetCollisionEnabled(ECollisionEnabled::NoCollision); RenderEdges->RegisterComponent();
     TArray<FVector> Leaves,Normals,Chips,ChipNormals; TArray<int32> Faces,ChipFaces;
     TArray<FVector2D> UV,ChipUV; TArray<FLinearColor> Colors,ChipColors;
@@ -104,7 +105,7 @@ void BuildDockWeathering(UWorld* World)
     {
         auto* M=NewObject<UProceduralMeshComponent>(Owner); M->SetupAttachment(Root); M->SetCollisionEnabled(ECollisionEnabled::NoCollision); M->RegisterComponent();
         M->CreateMeshSection_LinearColor(0,V,I,N,Tex,C,TArray<FProcMeshTangent>(),false);
-        M->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Art/Materials/M_%s.M_%s"),Material,Material)));
+        M->SetMaterial(0,DockSurface(Material));
     };
     Mesh(TEXT("DockIvy"),Leaves,Faces,Normals,UV,Colors);
     Mesh(TEXT("Stone"),Chips,ChipFaces,ChipNormals,ChipUV,ChipColors);

@@ -22,6 +22,7 @@ public:
     UPROPERTY() bool bEvening = false;
     UPROPERTY() int32 Cigarettes = 0;
     UPROPERTY() int32 Sanity = 5;
+    UPROPERTY() int32 Deaths = 0;     // (2026-12-28) for the credits (ADockEnding::Deaths)
     UPROPERTY() FDateTime SavedAt;
 };
 

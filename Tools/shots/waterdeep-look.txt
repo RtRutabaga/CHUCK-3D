@@ -1,0 +1,15 @@
+# (2026-12-28) Waterdeep's sea, stone and buildings (docs/regions/WATERDEEP-RETURN.md). Tools/Take-Shots.ps1 Tools/shots/waterdeep-look.txt
+wait 10
+fov 80
+shot Quay 420 -330 150  -150 330 130
+shot Sea 640 -160 125  1700 900 -60
+shot DockStreet -1080 -900 120  -1330 300 190
+shot Market 530 -1170 200  -340 -1300 145
+shot PlazaGate 260 -2750 170  260 -4340 330
+shot Fountain -170 -2800 110  500 -3600 150
+shot Court -700 2150 170  -1500 1500 260
+shot BigPier 750 3080 160  2300 3300 60
+shot Aerial 2200 -3400 1900  -600 -600 80
+shot RoofWest -770 2830 1250  -10000 2830 1400
+shot RoofSouth -770 2830 1250  2000 -16000 0
+shot GateBeyond 260 -3600 1100  260 -9000 500

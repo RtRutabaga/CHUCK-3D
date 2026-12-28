@@ -33,6 +33,7 @@
 #include "CityAlligator.h"
 #include "AstralSummon.h"
 #include "DockNPC.h"
+#include "DockEnding.h"
 #include "FallCutscene.h"
 #include "FeyRiverScene.h"
 #include "FeyAscension.h"
@@ -1381,6 +1382,7 @@ bool AChuckCharacter::TryHangHop()
             FHitResult Still;
             const FVector At(Center.X, Center.Y, Z + Up);
             if (!GetWorld()->LineTraceSingleByChannel(Still, At, At - HangNormal * (FaceDist + 4.f), ECC_Visibility, Query)) { bEnds = true; break; }
+            if (Still.Distance < FaceDist - 4.f) { bEnds = true; break; }   // (2026-12-28) something nearer begins here (a gutter out from its wall): looked at next, as a face of its own
             TopZ = Z + Up;
         }
         if (!bEnds) continue;
@@ -2822,7 +2824,8 @@ void AChuckCharacter::Interact()
         {
             // (2026-12-09) Someone with something else to say next time (the city's homeless man).
             if (TalkingTo->LaterLines.Num()) { TalkingTo->Lines = TalkingTo->LaterLines; TalkingTo->LaterLines.Reset(); }
-            TalkingTo.Reset(); TalkLine = 0;
+            ADockNPC* Said = TalkingTo.Get(); TalkingTo.Reset(); TalkLine = 0;
+            if (Said && Said->ActorHasTag(TEXT("BobertAwake"))) ADockEnding::Begin(this, Said);   // (2026-12-28: the end, and the credits)
         }
         return;
     }
@@ -3116,7 +3119,7 @@ void AChuckCharacter::UpdateAstral(float DeltaSeconds)
             AstralPhase = EAstral::None;
             Gait = EGait::Idle; SetClip(EClip::Idle, 0, .25f);
             GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-            ++Respawns;
+            ++Respawns; ++ADockEnding::Deaths;
         }
         break;
     default:

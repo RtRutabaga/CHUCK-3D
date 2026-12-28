@@ -1,4 +1,5 @@
 #include "DockSetting.h"
+#include "DockSurface.h"
 #include "DockSigns.h"
 #include "DockVista.h"
 #include "DockWeathering.h"
@@ -45,9 +46,7 @@ void BuildDockSetting(UWorld* World)
             Batch=NewObject<UInstancedStaticMeshComponent>(Owner);
             Batch->SetupAttachment(Root);
             Batch->SetStaticMesh(Cube);
-            auto* Mat=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Art/Materials/M_%s.M_%s"),Surface,Surface));
-            if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Common/Materials/M_%s.M_%s"),Surface,Surface));
-            Batch->SetMaterial(0,Mat);
+            Batch->SetMaterial(0,DockSurface(Surface));
             Batch->SetCollisionProfileName(Collision?TEXT("BlockAll"):TEXT("NoCollision"));
             Batch->SetVisibility(Visible);
             Batch->RegisterComponent();
@@ -131,6 +130,10 @@ void BuildDockSetting(UWorld* World)
     TArray<FVector> SolidChimneys;
     auto House=[&](FVector P,FVector Size,const TCHAR* Surface,bool Solid=true)
     {
+        // (2026-12-28) Each plastered house its own colour and age, each roof its own slates, shingles or tiles.
+        const bool bPlastered=FCString::Strcmp(Surface,TEXT("Plaster"))==0;
+        if(bPlastered) Surface=DockHousePlaster(P);
+        const TCHAR* Tiles=DockHouseRoof(P);
         Box(P+FVector(0,0,Size.Z*.5f),Size,Surface,Solid);
         Box(P+FVector(0,0,24),FVector(Size.X+8,Size.Y+8,48),TEXT("Stone"),false);
         for(float X : {-Size.X*.5f,Size.X*.5f}) for(float Y : {-Size.Y*.5f,Size.Y*.5f})
@@ -141,7 +144,7 @@ void BuildDockSetting(UWorld* World)
         const float Rise=Size.X*.288675f;
         for(float Side : {-1.f,1.f})
             Box(P+FVector(Side*Size.X*.25f,0,Size.Z+Rise*.5f),
-                FVector(Size.X*.57735f+24,Size.Y+40,12),TEXT("Roof"),Solid,FRotator(-Side*30,0,0));
+                FVector(Size.X*.57735f+24,Size.Y+40,12),Tiles,Solid,FRotator(-Side*30,0,0));
         // Hidden: the roof space under the slopes is solid, so the boarded gable
         // ends (visual only) can't be climbed or fallen through into an attic.
         if(Solid)
@@ -162,6 +165,29 @@ void BuildDockSetting(UWorld* World)
         Box(P+FVector(0,0,Size.Z+Rise),FVector(14,Size.Y+48,14),TEXT("Dark"));
         Box(P+FVector(-Size.X*.25f,Size.Y*.2f,Size.Z+Rise*.65f),FVector(45,48,150),TEXT("Stone"),Solid);
         if(Solid) SolidChimneys.Add(P+FVector(-Size.X*.25f,Size.Y*.2f,Size.Z+Rise*.65f));
+        // (2026-12-28) Half-timbering on the plastered storeys (studs, and a brace each way), bargeboards on the gables, a
+        // gutter board at the eaves and a corbelled chimney top with pots: flush dressing, no new collision.
+        for(float Z0=210;bPlastered && Z0<Size.Z-120;Z0+=230)
+        {
+            const float Z1=FMath::Min(Z0+230.f,Size.Z),H=Z1-Z0-10;
+            for(float Side : {-1.f,1.f}) for(int32 Axis=0;Axis<2;++Axis)
+            {
+                const float W=Axis?Size.X:Size.Y,Face=Side*((Axis?Size.Y:Size.X)*.5f+1.5f);
+                auto At=[&](float U,float Zz){return P+(Axis?FVector(U,Face,Zz):FVector(Face,U,Zz));};
+                for(float U : {-.42f,-.12f,.12f,.42f}) Box(At(U*W,Z0+5+H*.5f),Axis?FVector(9,5,H):FVector(5,9,H),TEXT("Wood"));
+                for(float S : {-1.f,1.f}) Beam(At(S*W*.485f,Z0+8),At(S*W*.43f,Z1-8),6,TEXT("Wood"));
+            }
+        }
+        for(float Side : {-1.f,1.f})
+        {
+            for(float End : {-1.f,1.f})
+                Beam(P+FVector(Side*(Size.X*.5f+10),End*(Size.Y*.5f+19),Size.Z-7),P+FVector(0,End*(Size.Y*.5f+19),Size.Z+Rise-1),8,TEXT("Wood"));
+            Box(P+FVector(Side*(Size.X*.5f+9),0,Size.Z-10),FVector(4,Size.Y+36,8),TEXT("Dark"));
+        }
+        {
+            const FVector Stack=P+FVector(-Size.X*.25f,Size.Y*.2f,Size.Z+Rise*.65f+75);
+            for(float X : {-11.f,11.f}) { Box(Stack+FVector(X,0,8),FVector(12,12,16),TEXT("RoofTile")); Box(Stack+FVector(X,0,17),FVector(15,15,3),TEXT("Dark")); }
+        }
         // Closed doors and shuttered windows on both street-facing sides.
         for(float Side : {-1.f,1.f})
         {
@@ -169,7 +195,7 @@ void BuildDockSetting(UWorld* World)
             for(float Z=155; Z<Size.Z-25; Z+=220) for(float Y : {-Size.Y*.3f,Size.Y*.3f})
             {
                 Box(P+FVector(Side*(Size.X*.5f+3),Y,Z),FVector(6,66,90),TEXT("Wood"));
-                Box(P+FVector(Side*(Size.X*.5f+7),Y,Z),FVector(3,42,68),TEXT("Dark"));
+                Box(P+FVector(Side*(Size.X*.5f+7),Y,Z),FVector(3,42,68),TEXT("Glass"));
                 Box(P+FVector(Side*(Size.X*.5f+10),Y,Z-46),FVector(22,80,8),TEXT("Stone"));
                 Box(P+FVector(Side*(Size.X*.5f+9),Y,Z),FVector(3,4,70),TEXT("WoodLight"));
             }
@@ -178,7 +204,7 @@ void BuildDockSetting(UWorld* World)
             for(float X : {-Size.X*.28f,Size.X*.28f}) for(float Z=155;Z<Size.Z-25;Z+=220)
             {
                 Box(P+FVector(X,Side*(Size.Y*.5f+3),Z),FVector(66,6,90),TEXT("Wood"));
-                Box(P+FVector(X,Side*(Size.Y*.5f+7),Z),FVector(42,3,68),TEXT("Dark"));
+                Box(P+FVector(X,Side*(Size.Y*.5f+7),Z),FVector(42,3,68),TEXT("Glass"));
                 Box(P+FVector(X,Side*(Size.Y*.5f+9),Z-46),FVector(80,22,8),TEXT("Stone"));
             }
         }
@@ -193,7 +219,7 @@ void BuildDockSetting(UWorld* World)
                 for(int32 I=0;I<7;++I)
                 {
                     const float Y=-Size.Y*.44f+I*Size.Y*.145f;
-                    Box(P+FVector(Face,Y,17+(I%2)*4),FVector(5,Size.Y*.13f,26),TEXT("Stone"));
+                    const float Top=30+(I%2)*4; Box(P+FVector(Face,Y,Top*.5f-1),FVector(5,Size.Y*.13f,Top+2),TEXT("Stone"));   // (2026-12-28: down to the paving; they hung 4 to 8 cm over it)
                 }
                 for(float Y=-36;Y<=36;Y+=18)
                     Box(P+FVector(Face,Y,100),FVector(3,15,194),((Age+int32(Y))%3)?TEXT("Wood"):TEXT("WoodLight"));
@@ -225,7 +251,7 @@ void BuildDockSetting(UWorld* World)
             {
                 const float X=Size.X*(.16f+.055f*I),Y=Size.Y*(-.3f+.2f*I);
                 const float Z=Size.Z+Rise-X*.57735f+9;
-                Box(P+FVector(X,Y,Z),FVector(43,54,2),I==1?TEXT("Wood"):TEXT("Roof"),false,FRotator(-30,0,0));
+                Box(P+FVector(X,Y,Z),FVector(43,54,2),I==1?TEXT("Wood"):Tiles,false,FRotator(-30,0,0));
             }
         }
     };

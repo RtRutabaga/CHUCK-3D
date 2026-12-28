@@ -1,0 +1,92 @@
+# Waterdeep, better looking, and the return at midday — plan
+
+Region 14 (2D Phase 14). Directed by the user on 2026-12-28; their message is the approval to begin. Status is at the end.
+
+## What the user asked for
+
+1. Waterdeep looks better, above all the sea, the buildings and the stone. Free resources may be downloaded.
+2. The return map: midday, bright sun. The sewer's own grate is closed (not cemented). More people walk about the docks. A ship lies at the big dock across from the sewer. A fisherman fishes there.
+3. The gates to the rest of the city are open, onto a new area. It exists in the starting map too, behind the closed gate, with an invisible wall along the real one so he can't climb over.
+4. The new area has closed, guarded walls of its own at its other edges, so the town seems bigger still.
+5. It is less run down than the docks: better house fronts, flower baskets in the windows, a kinder medieval fantasy feel after D&D's Waterdeep.
+6. Humans, dwarves, gnomes, halflings and elves live there, standing, walking and working where they believably would.
+7. A parkour paradise made of buildings, not an obstacle course. Some have lamps like the docks'. Some are really tall, with a high view.
+8. The distant vista is worth climbing up to see.
+9. The Waterdeep night soundtrack plays on the return map.
+10. (Second message) Bobert is awake, standing in an alley of the new area. Dougmond, by the tavern, will tell Chuck that Bobert was looking for him and was off to meet a customer in the district. Talking to Bobert leads to end credits like the 2D game's. After them the player may go on running around Waterdeep.
+
+**Waiting for the user:** all new lines (Dougmond's, Bobert's, townsfolk's, fisherman's) and the district's name in Dougmond's line. Nothing is written for them. Until then the new people say nothing. Bobert uses the 2D game's own lines, so that the ending can be played.
+
+## The district
+
+Working name **Castle Ward**: in D&D's Waterdeep it lies next to the Dock Ward, under Mount Waterdeep and the castle, and is the well-kept ward of guildhalls, inns and gardens. Only signs and code use the name, so it is easy to change.
+
+Footprint: X -2300..1500, Y -4415..-8900 (38 x 45 m), ground z = 0, beyond the plaza's gate (X 60..460, Y -4336).
+
+| Place | Where | What it is |
+| --- | --- | --- |
+| Gate Street | X 10..510, Y -4415..-6200 | Shops with jettied upper floors, awnings, hanging signs, window boxes |
+| Bell Square | X -700..1100, Y -6200..-7700 | Market square: statue, trees, stalls, benches |
+| Bell tower | square's far side | The tallest climb, about 26 m, open gallery at the top |
+| Upper Terrace | X -2300..-900, Y -5600..-7600 | 150 cm up, by steps: guildhall, garden, arcade |
+| Lantern Row | between two rows west of Gate Street | 120 cm lane of ring lamps, as at the docks |
+| Bobert's alley | off the lane behind the bakery | Dead end, crates, washing overhead |
+| Sea Terrace | X 1100..1500 | Low houses and a balcony walk over the harbour |
+| Mage's tower | north-west | Second high point, round, with a winding ledge |
+| Outer walls | X -2300, X 1500 (low, over the sea), Y -8900 | Closed gates with guards. Invisible walls above |
+
+### Parkour
+
+Everything he climbs is part of a building: sills, jetties, balconies, string courses, buttresses, awnings, stacked barrels, washing beams. Distances are ones already proven (steps to 40 cm walked up; ledges a wall run apart; running gaps to 1.1 m; sprint leaps to 2.4 m; ring lamps 125 to 146 cm; chimney lanes 100 to 120 cm). There are at least two ways up to the roofs from every street, a roof loop round the square, and a safe way down.
+
+## States
+
+| | Morning / evening | Return |
+| --- | --- | --- |
+| Gate to the ward | closed, guarded, invisible wall over the plaza's wall | open, guards to either side |
+| Ward | built, its people asleep (not spawned) | open, peopled |
+| Sewer grate | as now | closed |
+| Light | as now | high sun, blue sky, white clouds, teal sea; wall torches out |
+| Ship at the big pier | none | moored, with gangplank and cargo |
+| Bobert | asleep in the barrel | barrel empty; he stands in the alley |
+| Music | as now | SW_WaterdeepNight |
+
+`ADesertBlast::IsReturn(World)` is the switch. One layout serves every state.
+
+## The ending
+
+As in the 2D game: Bobert talks; the view fades slowly to black (6 s) and holds (3 s); the cast rolls in the order Chuck met them, each with the 2D game's one line, over views; the docks once more; the numbers; THE END. It names no one who made the game. There is no cat in the 3D game (the user, 2026-12-28), so the 2D ending's last shot of the cat and the cat's line in the cast are left out. Holding the talk button runs it faster. Then he is back in the alley, free to run about; talking to Bobert again doesn't replay it unasked. The 2D credits' "play again" choice is dropped, since the user wants free roam.
+
+## Look
+
+CC0 only, from Poly Haven (`Tools/Fetch-Waterdeep.ps1`, manifest with hashes). Stone picks paving on top faces and masonry on sides. Plaster has age and damp. Roofs are real slates and tiles. The sea has moving waves, depth colour and foam at walls. The vista gets real roofs, trees, Mount Waterdeep with its castle, city walls, towers and ships in the bay.
+
+## Checks
+
+- Existing smoke, menu, return, plaza and vista checks keep passing (updated only where the design changed).
+- New trial of the ward: gate closed and unclimbable at the start; open on the return; every route up, the lamp lane, both high points; no way out over the outer walls; Bobert, the credits, and play afterwards.
+- Stills from `Tools/shots/waterdeep-look.txt`, before and after.
+- Frame time in the square and from the bell tower, against the docks before this work.
+
+## Status
+
+- 2026-12-28: built. Code: `DockQuarter.*` (the ward), `DockMidday.*` (the return's light, grate, ship), `DockTownsfolk.*` (its people),
+  `DockEnding.*` (Bobert's talk and the credits), `DockVista.cpp` (the distance), `DockSurface.*` (materials by name). Assets:
+  `Tools/create_waterdeep_assets.py`, `build_waterdeep_kit.py`, `build_waterdeep_far.py`, `import_waterdeep_kit.py`,
+  `make_credit_stills.py`, `import_credits.py`.
+- To see it without playing the desert: `-ChuckReturned`. Tests: `-ChuckWardTest` (with and without `-ChuckReturned`), `-ChuckEndingTest`.
+
+### As built, where it differs from the plan
+
+- The bell tower stands about 29 m with its spire; the bell floor, the highest place he can stand, is at 21 m. Its corner stones are 55 cm
+  apart, each within reach of the last from a hang. Above them: a chimney between two buttresses, a gallery and iron rungs.
+- The houses' window guards, flower boxes, hoods and carved beams make a chain of holds up every front that has windows. Jump at a window
+  from a step back; a hold juts out over whoever stands right under it.
+- The tavern is shut at midday. The wall lamps and torches of the docks are out; the smithy's fire burns.
+- The three guards' and market woman's first-morning lines are silenced on the return, since they speak of a shut gate and an open sewer.
+- Deaths are counted for the credits' numbers and kept in the save. New Game starts them at nought.
+
+### Waiting for the user
+
+- Dougmond's line, Bobert's new lines (he speaks the 2D game's), lines for the ward's people and the fisherman.
+- The district's name.

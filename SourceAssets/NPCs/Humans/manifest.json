@@ -5690,6 +5690,2378 @@
      }
     }
    }
+  },
+  "WardElfLord": {
+   "fbx": "WardElfLord/SK_WardElfLord.fbx",
+   "height_cm": 184,
+   "tris": 77303,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.62,
+      0.6,
+      0.54
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Jerkin": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.2,
+      0.19,
+      0.15
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.07,
+      0.075,
+      0.09
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.05,
+      0.035,
+      0.022
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Coat": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.05,
+      0.1,
+      0.19
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Coatskirt": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.05,
+      0.1,
+      0.19
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.46199999999999997,
+      0.392,
+      0.252
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_lightskinned_male_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/bluegreen_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.29700000000000004,
+      0.25200000000000006,
+      0.162
+     ]
+    }
+   },
+   "mouth_cm": [
+    16.6,
+    0.0,
+    166.0
+   ],
+   "grooms": {
+    "HairJaw": {
+     "abc": "WardElfLord/GR_WardElfLord_HairJaw.abc",
+     "bone": "jaw",
+     "strands": 165,
+     "colour": [
+      0.66,
+      0.56,
+      0.36
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       12.49,
+       2.87,
+       164.24
+      ],
+      "min": [
+       10.88,
+       2.11,
+       163.41
+      ],
+      "max": [
+       13.56,
+       3.59,
+       165.25
+      ]
+     }
+    },
+    "Hair": {
+     "abc": "WardElfLord/GR_WardElfLord_Hair.abc",
+     "bone": "head",
+     "strands": 22994,
+     "colour": [
+      0.66,
+      0.56,
+      0.36
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       2.87,
+       0.47,
+       176.66
+      ],
+      "min": [
+       -4.52,
+       -8.06,
+       163.82
+      ],
+      "max": [
+       14.32,
+       8.14,
+       184.17
+      ]
+     }
+    }
+   }
+  },
+  "WardElfLady": {
+   "fbx": "WardElfLady/SK_WardElfLady.fbx",
+   "height_cm": 176,
+   "tris": 60471,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.62,
+      0.58,
+      0.48
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Bodice": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.12,
+      0.2,
+      0.12
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Skirt": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.14,
+      0.23,
+      0.14
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.3,
+      0.2,
+      0.07
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.013999999999999999,
+      0.0098,
+      0.007699999999999999
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_darkskinned_female_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/brown_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow008.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes03_fine.png",
+     "tint": [
+      0.03,
+      0.03,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.3,
+    0.0,
+    159.0
+   ],
+   "grooms": {
+    "HairJaw": {
+     "abc": "WardElfLady/GR_WardElfLady_HairJaw.abc",
+     "bone": "jaw",
+     "strands": 176,
+     "colour": [
+      0.02,
+      0.014,
+      0.011
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       10.8,
+       2.75,
+       157.15
+      ],
+      "min": [
+       8.79,
+       1.89,
+       156.32
+      ],
+      "max": [
+       12.02,
+       3.79,
+       158.23
+      ]
+     }
+    },
+    "Hair": {
+     "abc": "WardElfLady/GR_WardElfLady_Hair.abc",
+     "bone": "head",
+     "strands": 22906,
+     "colour": [
+      0.02,
+      0.014,
+      0.011
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       1.44,
+       0.49,
+       168.36
+      ],
+      "min": [
+       -5.53,
+       -7.89,
+       155.96
+      ],
+      "max": [
+       11.8,
+       7.99,
+       176.21
+      ]
+     }
+    }
+   }
+  },
+  "WardDwarfMerchant": {
+   "fbx": "WardDwarfMerchant/SK_WardDwarfMerchant.fbx",
+   "height_cm": 132,
+   "tris": 78360,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.6,
+      0.56,
+      0.46
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Jerkin": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.36,
+      0.25,
+      0.07
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.06,
+      0.045,
+      0.035
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.05,
+      0.032,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Coat": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.05,
+      0.11,
+      0.06
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Coatskirt": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.05,
+      0.11,
+      0.06
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.294,
+      0.189,
+      0.077
+     ]
+    },
+    "BeardShade": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.378,
+      0.24300000000000002,
+      0.099
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/middleage_lightskinned_male_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/blue_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.189,
+      0.12150000000000001,
+      0.0495
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.1,
+    0.0,
+    115.3
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "WardDwarfMerchant/GR_WardDwarfMerchant_Hair.abc",
+     "bone": "head",
+     "strands": 41752,
+     "colour": [
+      0.42,
+      0.27,
+      0.11
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       1.95,
+       0.56,
+       127.24
+      ],
+      "min": [
+       -5.28,
+       -8.1,
+       116.74
+      ],
+      "max": [
+       14.25,
+       8.07,
+       132.95
+      ]
+     }
+    },
+    "Beard": {
+     "abc": "WardDwarfMerchant/GR_WardDwarfMerchant_Beard.abc",
+     "bone": "head",
+     "strands": 4591,
+     "colour": [
+      0.42,
+      0.27,
+      0.11
+     ],
+     "root": 0.5,
+     "grey": 0.0,
+     "grey_colour": [
+      0.4,
+      0.38,
+      0.35
+     ],
+     "roughness": 0.5,
+     "specular": 0.3,
+     "roots_cm": {
+      "mean": [
+       10.12,
+       0.21,
+       116.28
+      ],
+      "min": [
+       6.37,
+       -7.29,
+       111.69
+      ],
+      "max": [
+       15.18,
+       7.27,
+       120.6
+      ]
+     }
+    },
+    "BeardJaw": {
+     "abc": "WardDwarfMerchant/GR_WardDwarfMerchant_BeardJaw.abc",
+     "bone": "jaw",
+     "strands": 10041,
+     "colour": [
+      0.42,
+      0.27,
+      0.11
+     ],
+     "root": 0.5,
+     "grey": 0.0,
+     "grey_colour": [
+      0.4,
+      0.38,
+      0.35
+     ],
+     "roughness": 0.5,
+     "specular": 0.3,
+     "roots_cm": {
+      "mean": [
+       12.08,
+       -0.11,
+       111.99
+      ],
+      "min": [
+       7.47,
+       -6.3,
+       109.99
+      ],
+      "max": [
+       14.6,
+       6.18,
+       114.65
+      ]
+     }
+    }
+   }
+  },
+  "WardDwarfWoman": {
+   "fbx": "WardDwarfWoman/SK_WardDwarfWoman.fbx",
+   "height_cm": 128,
+   "tris": 59506,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.6,
+      0.56,
+      0.47
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Bodice": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.24,
+      0.07,
+      0.035
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Skirt": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.2,
+      0.06,
+      0.032
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Apron": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.62,
+      0.59,
+      0.52
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.27999999999999997,
+      0.08399999999999999,
+      0.0245
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/middleage_lightskinned_female_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/green_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow008.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes03_fine.png",
+     "tint": [
+      0.18000000000000002,
+      0.054,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.9,
+    0.0,
+    111.6
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "WardDwarfWoman/GR_WardDwarfWoman_Hair.abc",
+     "bone": "head",
+     "strands": 20467,
+     "colour": [
+      0.4,
+      0.12,
+      0.035
+     ],
+     "root": 0.3,
+     "grey": 0.0,
+     "grey_colour": [
+      0.5,
+      0.5,
+      0.48
+     ],
+     "roughness": 0.5,
+     "specular": 0.5,
+     "roots_cm": {
+      "mean": [
+       1.81,
+       0.55,
+       122.44
+      ],
+      "min": [
+       -4.79,
+       -8.66,
+       111.2
+      ],
+      "max": [
+       13.78,
+       8.57,
+       129.05
+      ]
+     }
+    },
+    "Braid": {
+     "abc": "WardDwarfWoman/GR_WardDwarfWoman_Braid.abc",
+     "bone": "head",
+     "strands": 1290,
+     "colour": [
+      0.4,
+      0.12,
+      0.035
+     ],
+     "root": 0.3,
+     "grey": 0.0,
+     "grey_colour": [
+      0.5,
+      0.5,
+      0.48
+     ],
+     "roughness": 0.5,
+     "specular": 0.5,
+     "roots_cm": {
+      "mean": [
+       -4.92,
+       0.02,
+       109.27
+      ],
+      "min": [
+       -6.46,
+       -2.15,
+       108.28
+      ],
+      "max": [
+       -3.13,
+       2.39,
+       110.27
+      ]
+     }
+    }
+   }
+  },
+  "WardGnomeMan": {
+   "fbx": "WardGnomeMan/SK_WardGnomeMan.fbx",
+   "height_cm": 98,
+   "tris": 61075,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.58,
+      0.54,
+      0.44
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Vest": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.13,
+      0.06,
+      0.17
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.1,
+      0.075,
+      0.05
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.05,
+      0.034,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.35,
+      0.13999999999999999,
+      0.034999999999999996
+     ]
+    },
+    "BeardShade": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.09000000000000001,
+      0.06300000000000001,
+      0.045000000000000005
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/middleage_lightskinned_male_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/bluegreen_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.225,
+      0.09000000000000001,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    11.4,
+    0.0,
+    85.2
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "WardGnomeMan/GR_WardGnomeMan_Hair.abc",
+     "bone": "head",
+     "strands": 59376,
+     "colour": [
+      0.5,
+      0.2,
+      0.05
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       1.44,
+       0.46,
+       94.03
+      ],
+      "min": [
+       -3.87,
+       -6.3,
+       85.8
+      ],
+      "max": [
+       10.57,
+       6.28,
+       98.68
+      ]
+     }
+    },
+    "Beard": {
+     "abc": "WardGnomeMan/GR_WardGnomeMan_Beard.abc",
+     "bone": "head",
+     "strands": 328,
+     "colour": [
+      0.1,
+      0.07,
+      0.05
+     ],
+     "root": 0.6,
+     "grey": 0.0,
+     "grey_colour": [
+      0.5,
+      0.5,
+      0.48
+     ],
+     "roughness": 0.5,
+     "specular": 0.5,
+     "roots_cm": {
+      "mean": [
+       10.58,
+       0.73,
+       85.84
+      ],
+      "min": [
+       10.14,
+       -2.39,
+       85.48
+      ],
+      "max": [
+       10.92,
+       2.38,
+       86.16
+      ]
+     }
+    }
+   }
+  },
+  "WardGnomeWoman": {
+   "fbx": "WardGnomeWoman/SK_WardGnomeWoman.fbx",
+   "height_cm": 95,
+   "tris": 59258,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.62,
+      0.6,
+      0.52
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Bodice": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.08,
+      0.14,
+      0.28
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Skirt": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.09,
+      0.15,
+      0.3
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.32,
+      0.22,
+      0.08
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.48999999999999994,
+      0.42,
+      0.294
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_lightskinned_female_diffuse2.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/blue_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow008.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes03_fine.png",
+     "tint": [
+      0.315,
+      0.27,
+      0.189
+     ]
+    }
+   },
+   "mouth_cm": [
+    11.2,
+    0.0,
+    82.6
+   ],
+   "grooms": {
+    "HairJaw": {
+     "abc": "WardGnomeWoman/GR_WardGnomeWoman_HairJaw.abc",
+     "bone": "jaw",
+     "strands": 145,
+     "colour": [
+      0.7,
+      0.6,
+      0.42
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       8.27,
+       2.18,
+       81.01
+      ],
+      "min": [
+       7.05,
+       1.52,
+       80.48
+      ],
+      "max": [
+       9.07,
+       2.62,
+       81.6
+      ]
+     }
+    },
+    "Hair": {
+     "abc": "WardGnomeWoman/GR_WardGnomeWoman_Hair.abc",
+     "bone": "head",
+     "strands": 22957,
+     "colour": [
+      0.7,
+      0.6,
+      0.42
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       1.3,
+       0.36,
+       89.56
+      ],
+      "min": [
+       -3.74,
+       -6.13,
+       80.15
+      ],
+      "max": [
+       9.35,
+       6.21,
+       95.21
+      ]
+     }
+    }
+   }
+  },
+  "WardHalflingMan": {
+   "fbx": "WardHalflingMan/SK_WardHalflingMan.fbx",
+   "height_cm": 94,
+   "tris": 60735,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.62,
+      0.58,
+      0.48
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Vest": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.36,
+      0.23,
+      0.05
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.09,
+      0.1,
+      0.06
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.05,
+      0.034,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.077,
+      0.041999999999999996,
+      0.020999999999999998
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_lightskinned_male_diffuse2.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/brown_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.0495,
+      0.03,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    10.6,
+    0.0,
+    82.4
+   ],
+   "grooms": {
+    "HairJaw": {
+     "abc": "WardHalflingMan/GR_WardHalflingMan_HairJaw.abc",
+     "bone": "jaw",
+     "strands": 166,
+     "colour": [
+      0.11,
+      0.06,
+      0.03
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       8.06,
+       1.95,
+       81.36
+      ],
+      "min": [
+       6.99,
+       1.38,
+       80.78
+      ],
+      "max": [
+       8.82,
+       2.47,
+       82.07
+      ]
+     }
+    },
+    "Hair": {
+     "abc": "WardHalflingMan/GR_WardHalflingMan_Hair.abc",
+     "bone": "head",
+     "strands": 22728,
+     "colour": [
+      0.11,
+      0.06,
+      0.03
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       1.87,
+       0.31,
+       89.42
+      ],
+      "min": [
+       -2.95,
+       -5.05,
+       81.01
+      ],
+      "max": [
+       9.42,
+       5.12,
+       94.19
+      ]
+     }
+    }
+   }
+  },
+  "WardHalflingWoman": {
+   "fbx": "WardHalflingWoman/SK_WardHalflingWoman.fbx",
+   "height_cm": 91,
+   "tris": 58556,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.62,
+      0.58,
+      0.5
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Bodice": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.3,
+      0.09,
+      0.11
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Skirt": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.27,
+      0.08,
+      0.1
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Apron": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.6,
+      0.57,
+      0.5
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.013999999999999999,
+      0.0098,
+      0.007699999999999999
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/middleage_darkskinned_female_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/brown_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow008.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes03_fine.png",
+     "tint": [
+      0.03,
+      0.03,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    10.0,
+    0.0,
+    80.0
+   ],
+   "grooms": {
+    "HairJaw": {
+     "abc": "WardHalflingWoman/GR_WardHalflingWoman_HairJaw.abc",
+     "bone": "jaw",
+     "strands": 176,
+     "colour": [
+      0.02,
+      0.014,
+      0.011
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       7.08,
+       1.9,
+       78.8
+      ],
+      "min": [
+       5.76,
+       1.26,
+       78.23
+      ],
+      "max": [
+       7.93,
+       2.64,
+       79.57
+      ]
+     }
+    },
+    "Hair": {
+     "abc": "WardHalflingWoman/GR_WardHalflingWoman_Hair.abc",
+     "bone": "head",
+     "strands": 22485,
+     "colour": [
+      0.02,
+      0.014,
+      0.011
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       0.94,
+       0.32,
+       86.09
+      ],
+      "min": [
+       -3.59,
+       -5.1,
+       77.9
+      ],
+      "max": [
+       7.78,
+       5.16,
+       91.21
+      ]
+     }
+    }
+   }
+  },
+  "WardGentleman": {
+   "fbx": "WardGentleman/SK_WardGentleman.fbx",
+   "height_cm": 178,
+   "tris": 73987,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.66,
+      0.63,
+      0.56
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Jerkin": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.3,
+      0.24,
+      0.12
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.05,
+      0.045,
+      0.05
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.04,
+      0.027,
+      0.018
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.03,
+      0.021,
+      0.015
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Coat": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.15,
+      0.035,
+      0.09
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Coatskirt": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.15,
+      0.035,
+      0.09
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.012599999999999998,
+      0.0098,
+      0.0084
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/middleage_lightskinned_male_diffuse2.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/brown_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.03,
+      0.03,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.9,
+    0.0,
+    160.3
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "WardGentleman/GR_WardGentleman_Hair.abc",
+     "bone": "head",
+     "strands": 41789,
+     "colour": [
+      0.018,
+      0.014,
+      0.012
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       1.31,
+       0.59,
+       172.28
+      ],
+      "min": [
+       -6.59,
+       -8.29,
+       160.74
+      ],
+      "max": [
+       14.22,
+       8.25,
+       178.91
+      ]
+     }
+    }
+   }
+  },
+  "WardLady": {
+   "fbx": "WardLady/SK_WardLady.fbx",
+   "height_cm": 169,
+   "tris": 58655,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.64,
+      0.6,
+      0.52
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Bodice": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.24,
+      0.03,
+      0.05
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Skirt": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.22,
+      0.03,
+      0.048
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.34,
+      0.23,
+      0.08
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.091,
+      0.049,
+      0.0245
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_lightskinned_female_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/green_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow008.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes03_fine.png",
+     "tint": [
+      0.0585,
+      0.03150000000000001,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.3,
+    0.0,
+    152.5
+   ],
+   "grooms": {
+    "HairJaw": {
+     "abc": "WardLady/GR_WardLady_HairJaw.abc",
+     "bone": "jaw",
+     "strands": 176,
+     "colour": [
+      0.13,
+      0.07,
+      0.035
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       10.9,
+       2.83,
+       150.57
+      ],
+      "min": [
+       8.92,
+       1.93,
+       149.72
+      ],
+      "max": [
+       12.15,
+       3.89,
+       151.73
+      ]
+     }
+    },
+    "Hair": {
+     "abc": "WardLady/GR_WardLady_Hair.abc",
+     "bone": "head",
+     "strands": 22871,
+     "colour": [
+      0.13,
+      0.07,
+      0.035
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       1.91,
+       0.47,
+       161.57
+      ],
+      "min": [
+       -5.12,
+       -7.59,
+       149.43
+      ],
+      "max": [
+       12.77,
+       7.68,
+       169.27
+      ]
+     }
+    }
+   }
+  },
+  "WardApprentice": {
+   "fbx": "WardApprentice/SK_WardApprentice.fbx",
+   "height_cm": 177,
+   "tris": 61198,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.6,
+      0.57,
+      0.48
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Vest": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.14,
+      0.085,
+      0.045
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.08,
+      0.09,
+      0.1
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.05,
+      0.034,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.252,
+      0.16799999999999998,
+      0.077
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/young_lightskinned_male_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/blue_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.162,
+      0.108,
+      0.0495
+     ]
+    }
+   },
+   "mouth_cm": [
+    17.5,
+    0.0,
+    158.5
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "WardApprentice/GR_WardApprentice_Hair.abc",
+     "bone": "head",
+     "strands": 41769,
+     "colour": [
+      0.36,
+      0.24,
+      0.11
+     ],
+     "root": 0.55,
+     "grey": 0.0,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       2.74,
+       0.64,
+       171.01
+      ],
+      "min": [
+       -5.25,
+       -9.02,
+       159.66
+      ],
+      "max": [
+       16.35,
+       8.98,
+       178.01
+      ]
+     }
+    }
+   }
+  },
+  "WardFisherman": {
+   "fbx": "WardFisherman/SK_WardFisherman.fbx",
+   "height_cm": 175,
+   "tris": 65809,
+   "slots": {
+    "Shirt": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.3,
+      0.33,
+      0.35
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Jerkin": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.13,
+      0.11,
+      0.05
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Trousers": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.07,
+      0.075,
+      0.085
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Belt": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.05,
+      0.034,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Boots": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.045,
+      0.03,
+      0.02
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Cap": {
+     "type": "fabric",
+     "fabric": "wool_boucle",
+     "tint": [
+      0.1,
+      0.045,
+      0.03
+     ],
+     "tile_cm": 35.2,
+     "gain": 4.937
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.24499999999999997,
+      0.238,
+      0.22399999999999998
+     ]
+    },
+    "BeardShade": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.315,
+      0.30600000000000005,
+      0.28800000000000003
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/old_lightskinned_male_diffuse.png"
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/blue_eye_soft.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010.png"
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.1575,
+      0.15300000000000002,
+      0.14400000000000002
+     ]
+    }
+   },
+   "mouth_cm": [
+    15.4,
+    0.0,
+    156.1
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "WardFisherman/GR_WardFisherman_Hair.abc",
+     "bone": "head",
+     "strands": 6938,
+     "colour": [
+      0.35,
+      0.34,
+      0.32
+     ],
+     "root": 0.55,
+     "grey": 0.3,
+     "grey_colour": [
+      0.3,
+      0.29,
+      0.27
+     ],
+     "roughness": 0.5,
+     "specular": 0.33,
+     "roots_cm": {
+      "mean": [
+       1.45,
+       0.97,
+       162.16
+      ],
+      "min": [
+       -4.59,
+       -8.09,
+       157.74
+      ],
+      "max": [
+       13.97,
+       8.07,
+       168.04
+      ]
+     }
+    },
+    "Beard": {
+     "abc": "WardFisherman/GR_WardFisherman_Beard.abc",
+     "bone": "head",
+     "strands": 5112,
+     "colour": [
+      0.35,
+      0.34,
+      0.32
+     ],
+     "root": 0.5,
+     "grey": 0.3,
+     "grey_colour": [
+      0.4,
+      0.38,
+      0.35
+     ],
+     "roughness": 0.5,
+     "specular": 0.3,
+     "roots_cm": {
+      "mean": [
+       10.39,
+       0.18,
+       157.09
+      ],
+      "min": [
+       6.18,
+       -7.2,
+       152.77
+      ],
+      "max": [
+       15.45,
+       7.21,
+       161.36
+      ]
+     }
+    },
+    "BeardJaw": {
+     "abc": "WardFisherman/GR_WardFisherman_BeardJaw.abc",
+     "bone": "jaw",
+     "strands": 10081,
+     "colour": [
+      0.35,
+      0.34,
+      0.32
+     ],
+     "root": 0.5,
+     "grey": 0.3,
+     "grey_colour": [
+      0.4,
+      0.38,
+      0.35
+     ],
+     "roughness": 0.5,
+     "specular": 0.3,
+     "roots_cm": {
+      "mean": [
+       12.12,
+       -0.11,
+       152.7
+      ],
+      "min": [
+       7.31,
+       -5.87,
+       150.6
+      ],
+      "max": [
+       15.42,
+       5.74,
+       156.42
+      ]
+     }
+    }
+   }
   }
  },
  "generator": "Tools/build_npc_humans.py",

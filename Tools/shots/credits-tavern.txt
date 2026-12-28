@@ -1,0 +1,7 @@
+# The tavern's picture for the credits (Tools/make_credit_stills.py).
+evening
+wait 8
+fov 78
+shot Room 250 430 185  -110 850 95
+shot Room2 -270 430 175  60 850 95
+shot Room3 250 700 165  -260 760 95

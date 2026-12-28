@@ -104,7 +104,7 @@ How to read the "catch" column:
 | Chult | the small trees on the pyramid terraces and the temple's back corners (15) had none | solid |
 | Ship | none (the crates and barrels are held by the hidden boxes) | — |
 | Waterdeep | the cellar shelves' plaster crocks (18) are walk-through | **open, the user's call:** solid crocks would change how Chuck climbs the pantry shelves |
-| Waterdeep | 117 floating pieces, mostly the house fronts' repair masonry (thin stone plates 12 cm off the wall and 4–8 cm off the ground, `DockSetting.cpp` "lower masonry courses"); also stone blocks on a roof 5–10 cm over the stone under them, wooden rails and beams, forge iron, shop bottles | **open:** a triage list (`Saved/Audit/Waterdeep-findings.csv`); some are false alarms where the support has no collision and no box near enough, some are real but small |
+| Waterdeep | (36 since 2026-12-28, when the masonry plates were run down to the paving) 117 floating pieces, mostly the house fronts' repair masonry (thin stone plates 12 cm off the wall and 4–8 cm off the ground, `DockSetting.cpp` "lower masonry courses"); also stone blocks on a roof 5–10 cm over the stone under them, wooden rails and beams, forge iron, shop bottles | **open:** a triage list (`Saved/Audit/Waterdeep-findings.csv`); some are false alarms where the support has no collision and no box near enough, some are real but small |
 | Chult | four vista ferns hang in the void 44 m down | allowed with the vista; not seen in play |
 
 Limits: a support that is a spline mesh or a landscape holds props only through its collision; "reachable" is not known, so unreachable places need an allow line; oriented boxes are looser than the meshes, so a prop near (not on) a support passes.

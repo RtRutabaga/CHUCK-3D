@@ -13,6 +13,7 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "SewerSlide.h"
+#include "DockMidday.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
 #include "UnrealClient.h"
@@ -21,6 +22,7 @@ void AddDockFlame(AActor* Owner,FVector Base,float Width,float Height)
 {
     // Since 2026-10-27 every fire is drawn by AChuckFlames (flipbook flame sheets, sparks and smoke; ChuckFlames.h),
     // in place of three crossed cards of M_TorchFlame.
+    if(IsDockFlameOut(Owner,Base)) return;   // (2026-12-28: midday, on his return)
     if(Owner) if(AChuckFlames* Flames=AChuckFlames::Get(Owner->GetWorld())) Flames->Add(Owner,Base,Width,Height);
 }
 

@@ -1,4 +1,5 @@
 #include "DockReturn.h"
+#include "DockMidday.h"
 #include "SewerSlide.h"
 #include "ChuckCharacter.h"
 #include "DockNPC.h"
@@ -69,18 +70,9 @@ void BuildDockReturn(UWorld* World)
         if(!HasExitedDockSewer() || State->ActorHasTag(TEXT("DockEvening"))) return;
         // Claude marks this while the slide view is black, before the pier fade-in.
         State->Tags.Add(TEXT("DockEvening"));
+        ShutSewerHatch(World);
         for(TActorIterator<AActor> It(World);It;++It)
         {
-            if(It->ActorHasTag(TEXT("SewerHatchLid")))
-            {
-                It->SetActorRotation(FRotator::ZeroRotator);
-                TArray<UStaticMeshComponent*> Parts;It->GetComponents(Parts);
-                for(auto* P : Parts)
-                {
-                    if(P->ComponentHasTag(TEXT("OpenHatchStay"))) {P->SetHiddenInGame(true);P->SetCollisionProfileName(TEXT("NoCollision"));}
-                    if(P->ComponentHasTag(TEXT("ClosedHatchFloor"))) P->SetCollisionProfileName(TEXT("BlockAll"));
-                }
-            }
             if(It->ActorHasTag(TEXT("Door")))
             {It->SetActorLocation(FVector(-23,395,105));It->SetActorRotation(FRotator(0,90,0));}
             if(It->ActorHasTag(TEXT("DoorLatch")))

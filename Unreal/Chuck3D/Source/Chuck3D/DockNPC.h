@@ -44,7 +44,10 @@ enum class EDockHuman : uint8 { Worker, Guard, MarketWoman, GuardWoman, SideGuar
     // (2026-12-12, the user: half the businesswomen Caucasian, half the businessmen Asian) the same suits on other people
     BusinessmanAsian, BusinesswomanCaucasian,
     // (2026-12-13) the day city's: the plaza's lady in red, Animal Control and the police (CityDayLife.cpp; D6's too)
-    LadyInRed, AnimalControl, PoliceOfficer, Count };
+    LadyInRed, AnimalControl, PoliceOfficer,
+    // (2026-12-28) Waterdeep on his return (DockTownsfolk.cpp): Castle Ward's people, the fisherman, and Bobert out of his barrel
+    WardElfLord, WardElfLady, WardDwarfMerchant, WardDwarfWoman, WardGnomeMan, WardGnomeWoman, WardHalflingMan, WardHalflingWoman, WardGentleman, WardLady, WardApprentice, WardFisherman,
+    BobertAwake, Count };
 
 /** A fencer's sword positions (2026-11-03). ShipCrew.cpp sets them out in time; DockNPCPirate.inl makes each a fist and blade.
  *  Wind-ups (Chamber*, SwingHigh) the blade sweeps through; blows (Cut*, Thrust, BeatAside, BindPress) land on his partner's

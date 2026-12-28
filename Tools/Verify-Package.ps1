@@ -132,7 +132,7 @@ function Complete-Steps([switch]$Partial) {
 # Both planted probes must be found (the audit is not blind), and neither count may rise above the region's known
 # findings, listed in the catalog; lower is better (lower the number here when a finding is fixed). Intended cases go in
 # Unreal/Chuck3D/Content/Data/Audit/Allow.txt with a reason, not here.
-$worldAudit=[ordered]@{ Waterdeep=@{Gaps=18;Floating=117}; Chult=@{Gaps=0;Floating=0}; ShipArrival=@{Gaps=0;Floating=0} }
+$worldAudit=[ordered]@{ Waterdeep=@{Gaps=18;Floating=36}; Chult=@{Gaps=0;Floating=0}; ShipArrival=@{Gaps=0;Floating=0} }
 foreach($region in $worldAudit.Keys) { Step ('world-'+$region) -Arg $region {param($region)
     $auditLog=Join-Path $evidence ('verify-world-audit-'+$region+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
     $auditProcess=Start-Game @(('-ChuckWorldAudit='+$region),'-windowed','-ResX=1280','-ResY=720',('-abslog="'+$auditLog+'"'))
@@ -1043,6 +1043,29 @@ $idleLog=Join-Path $evidence ('verify-idle-'+(Get-Date -Format 'yyyyMMdd-HHmmss'
 $idleProcess=Start-Game @('-ChuckIdleTest','-ChuckIdleAfter=2','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$idleLog+'"'))
 if ($idleProcess.ExitCode -or !(Select-String -LiteralPath $idleLog -Pattern 'CHUCK_IDLE_TEST_COMPLETE failures=0' -Quiet)) {
     throw "Idle verification failed. Inspect $idleLog"
+}
+}
+Step 'ward' {
+# (2026-12-28) Castle Ward (DockQuarterTest.cpp): on the return its ways up at the controls; at the start shut, no gap in its edges.
+$wardLog=Join-Path $evidence ('verify-ward-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$wardProcess=Start-Game @('-ChuckWardTest','-ChuckReturned','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$wardLog+'"'))
+if ($wardProcess.ExitCode -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_EDGES open=1 swept=[1-9][0-9]{3,} gaps=0' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_TEST_COMPLETE failures=0 reached=5 of=5' -Quiet)) {
+    throw "Ward verification failed. Inspect $wardLog"
+}
+}
+Step 'wardshut' {
+$shutLog=Join-Path $evidence ('verify-wardshut-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$shutProcess=Start-Game @('-ChuckWardTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$shutLog+'"'))
+if ($shutProcess.ExitCode -or !(Select-String -LiteralPath $shutLog -Pattern 'CHUCK_WARD_EDGES open=0 swept=[1-9][0-9]{3,} gaps=0' -Quiet)) {
+    throw "Shut ward verification failed. Inspect $shutLog"
+}
+}
+Step 'credits' {
+# (2026-12-28) The return at midday, Bobert, the credits to THE END, and free to run about after (DockEnding.cpp).
+$endLog=Join-Path $evidence ('verify-ending-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$endProcess=Start-Game @('-ChuckEndingTest','-ChuckReturned','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$endLog+'"'))
+if ($endProcess.ExitCode -or !(Select-String -LiteralPath $endLog -Pattern 'CHUCK_ENDING_TEST_COMPLETE failures=0' -Quiet) -or (Select-String -LiteralPath $endLog -Pattern 'CHUCK_(ENDING|MIDDAY)_MISSING' -Quiet)) {
+    throw "Ending verification failed. Inspect $endLog"
 }
 }
 Step 'smoke' {

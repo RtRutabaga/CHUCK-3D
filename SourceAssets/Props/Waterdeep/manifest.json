@@ -1,0 +1,1119 @@
+{
+  "license": "CC0-1.0",
+  "downloaded": "2026-12-28 (Claude, at the user's request)",
+  "files": [
+    {
+      "file": "Textures/rustic_stone_wall_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rustic_stone_wall/rustic_stone_wall_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/rustic_stone_wall",
+      "bytes": 3525377,
+      "sha256": "7f562fdf6b685e15a736f18b34b8f435f04a1065d2734a85ea1b9d9847f860dc"
+    },
+    {
+      "file": "Textures/rustic_stone_wall_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rustic_stone_wall/rustic_stone_wall_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/rustic_stone_wall",
+      "bytes": 4740365,
+      "sha256": "338d3c724228002ccea14b031682e4922fe335f22bc2a5d16095d18b5621c03d"
+    },
+    {
+      "file": "Textures/rustic_stone_wall_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rustic_stone_wall/rustic_stone_wall_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/rustic_stone_wall",
+      "bytes": 3108662,
+      "sha256": "67f6ff7195435da7f0d95fa7320842e570e67b5942e35eb02cd4eec3adcb6a35"
+    },
+    {
+      "file": "Textures/white_sandstone_blocks_02_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_sandstone_blocks_02/white_sandstone_blocks_02_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/white_sandstone_blocks_02",
+      "bytes": 3780151,
+      "sha256": "a6bf9a91fcd5221dfa6ea458740916b03cdc9ce56796779471c8f400c6937dd3"
+    },
+    {
+      "file": "Textures/white_sandstone_blocks_02_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_sandstone_blocks_02/white_sandstone_blocks_02_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/white_sandstone_blocks_02",
+      "bytes": 3129253,
+      "sha256": "45fbc6c3157f7b23988a23eb3bc3ea12beba06acf9aa2f8a1dabf9cae1f9402a"
+    },
+    {
+      "file": "Textures/white_sandstone_blocks_02_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_sandstone_blocks_02/white_sandstone_blocks_02_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/white_sandstone_blocks_02",
+      "bytes": 2856173,
+      "sha256": "f068fd8176fbe8979a4b49da324cdeafa5fd5d5107f8bff36335cd5295346d68"
+    },
+    {
+      "file": "Textures/medieval_blocks_05_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_blocks_05/medieval_blocks_05_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/medieval_blocks_05",
+      "bytes": 2461352,
+      "sha256": "50e63a7fbf6fe0440a7707ea32b7c34528c235906a8e20060027bc24fb94d965"
+    },
+    {
+      "file": "Textures/medieval_blocks_05_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_blocks_05/medieval_blocks_05_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/medieval_blocks_05",
+      "bytes": 3959720,
+      "sha256": "9b22488cb3c37b9083257d22b8f945bc9ce90a68e87588ed8964e80f08eba292"
+    },
+    {
+      "file": "Textures/medieval_blocks_05_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_blocks_05/medieval_blocks_05_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/medieval_blocks_05",
+      "bytes": 667549,
+      "sha256": "c3378a3f55828a2a182dc158df0185f6b37aab5423b46883ef5f9dea9515129e"
+    },
+    {
+      "file": "Textures/cobblestone_floor_08_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_08/cobblestone_floor_08_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/cobblestone_floor_08",
+      "bytes": 2289909,
+      "sha256": "9aaf7db7f660f03d0c5c129c11e83caa828fb8bca63f8cd5154d450ffc4c340f"
+    },
+    {
+      "file": "Textures/cobblestone_floor_08_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_08/cobblestone_floor_08_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/cobblestone_floor_08",
+      "bytes": 4022387,
+      "sha256": "5940965fd9e468b40916fde03634f6ef39a77e7a23c9f4d4c7bcd2bb94e0e111"
+    },
+    {
+      "file": "Textures/cobblestone_floor_08_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_08/cobblestone_floor_08_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/cobblestone_floor_08",
+      "bytes": 805558,
+      "sha256": "c963cb6e73960e0a0562a2650d13fc6a259ef57e85945ed3b47d502697df4c03"
+    },
+    {
+      "file": "Textures/cobblestone_square_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/cobblestone_square",
+      "bytes": 2585506,
+      "sha256": "bd411110b889e54902e2a8afbc53f8ee63471970881986ccc55d301502fa9893"
+    },
+    {
+      "file": "Textures/cobblestone_square_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/cobblestone_square",
+      "bytes": 1667472,
+      "sha256": "17821ccb6739aa4e8c135d5548d8f8f68846028c1f1da642404d266ecc47a20b"
+    },
+    {
+      "file": "Textures/cobblestone_square_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/cobblestone_square",
+      "bytes": 1157801,
+      "sha256": "24be35ab5aea6b70d717d72400b3b7e2a3dd836b6b57c05464a23d3f78a023cf"
+    },
+    {
+      "file": "Textures/roof_slates_03_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_03/roof_slates_03_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/roof_slates_03",
+      "bytes": 2083015,
+      "sha256": "955eb467fc609e4509c2354f0b88755ffa137dac352b651efed95026f4a6aa5c"
+    },
+    {
+      "file": "Textures/roof_slates_03_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_03/roof_slates_03_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/roof_slates_03",
+      "bytes": 2769887,
+      "sha256": "6cc31ba1f6b30234929b465d71ab0922315bb26f70589247c686ac27dc18b049"
+    },
+    {
+      "file": "Textures/roof_slates_03_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_03/roof_slates_03_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/roof_slates_03",
+      "bytes": 3128318,
+      "sha256": "d3bae518a1eb1473dc1d6636a5c9c9358e3869739de6d50453ddd9de18a98023"
+    },
+    {
+      "file": "Textures/clay_roof_tiles_03_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_03/clay_roof_tiles_03_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/clay_roof_tiles_03",
+      "bytes": 3737900,
+      "sha256": "9b9543b06de984f8b55a986978e7bd5ae40964ac3c0c592710381e1c3ce8bf12"
+    },
+    {
+      "file": "Textures/clay_roof_tiles_03_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_03/clay_roof_tiles_03_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/clay_roof_tiles_03",
+      "bytes": 4056708,
+      "sha256": "e8888dfb2197d00a521591fcaefb97b6e365ba2bf1c68aa87b76098d7365a0a1"
+    },
+    {
+      "file": "Textures/clay_roof_tiles_03_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_03/clay_roof_tiles_03_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/clay_roof_tiles_03",
+      "bytes": 2251616,
+      "sha256": "1736d9980306a7a9b857238252a94d3213a7bc763e925adb79d702d81446198d"
+    },
+    {
+      "file": "Textures/roof_slates_02_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_02/roof_slates_02_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/roof_slates_02",
+      "bytes": 1838933,
+      "sha256": "5be7e739997e9f5560b07ee42f335d7ad70213359d48cbffc9c04ad129e9a2c4"
+    },
+    {
+      "file": "Textures/roof_slates_02_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_02/roof_slates_02_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/roof_slates_02",
+      "bytes": 2850394,
+      "sha256": "02485e197cc3874333c4866829ea166c5dd085d9314eb15ee7f83a806b732632"
+    },
+    {
+      "file": "Textures/roof_slates_02_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_02/roof_slates_02_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/roof_slates_02",
+      "bytes": 788012,
+      "sha256": "2696f42f9d3d021ce32fa7999bbb0b1e33dab673a5df2a334214526d1d456193"
+    },
+    {
+      "file": "Textures/painted_plaster_wall_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/painted_plaster_wall",
+      "bytes": 3132937,
+      "sha256": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be"
+    },
+    {
+      "file": "Textures/painted_plaster_wall_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/painted_plaster_wall",
+      "bytes": 4057940,
+      "sha256": "258ed862e80c033b52171786483cb4be7bf9d6e3e1cb8fc3b8ed15a18d3c58c8"
+    },
+    {
+      "file": "Textures/painted_plaster_wall_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/painted_plaster_wall",
+      "bytes": 2159906,
+      "sha256": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5"
+    },
+    {
+      "file": "Textures/worn_mossy_plasterwall_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_mossy_plasterwall/worn_mossy_plasterwall_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/worn_mossy_plasterwall",
+      "bytes": 3987892,
+      "sha256": "b55a5ac7b045d64d7615c30cc47d8c2f630127877ddf686585722c178fab4b4c"
+    },
+    {
+      "file": "Textures/worn_mossy_plasterwall_nor_dx_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_mossy_plasterwall/worn_mossy_plasterwall_nor_dx_2k.jpg",
+      "provider": "https://polyhaven.com/a/worn_mossy_plasterwall",
+      "bytes": 3875710,
+      "sha256": "866477fbaac0fbdc5c550e4c26edca1b8ece6cf77fe46e8a021833dce1e81cb4"
+    },
+    {
+      "file": "Textures/worn_mossy_plasterwall_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_mossy_plasterwall/worn_mossy_plasterwall_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/worn_mossy_plasterwall",
+      "bytes": 2997553,
+      "sha256": "d0e7a47562b1263ba0ca9943aa2831c6f40c553c9bd19516bfab733c0ded4105"
+    },
+    {
+      "file": "Models/dutch_ship_medium/dutch_ship_medium.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/dutch_ship_medium/dutch_ship_medium_2k.gltf",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 7494,
+      "sha256": "bdab86733b6bf72ebf52adae62addbe904bc8367058f03df8381fcbccbf0638e"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_rigging_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_rigging_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 1926834,
+      "sha256": "b3992d44700770a124085d165d41c925cd0fb21da4d8bca65f3ee5b7cd203c61"
+    },
+    {
+      "file": "Models/dutch_ship_medium/dutch_ship_medium.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/dutch_ship_medium/dutch_ship_medium.bin",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 2480380,
+      "sha256": "7ff5d886d3baea1f60afdc17c50b99029d7abca159db10212c89c95e39c5437e"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_hull_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_hull_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 2945586,
+      "sha256": "a82695a4d093723de3f9f29e9b8f809b43ed54d4401b0e4046caae9e10d2f192"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_hull_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_hull_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 3666864,
+      "sha256": "84dff5d5a002bb6e06767594864e2fae1107a1a3880550c477f406a860104868"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_rigging_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_rigging_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 2058601,
+      "sha256": "5e300de802699affe8c9585ef154f4e2425aa383512411e02ad7fe5e48a85fc5"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_rigging_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_rigging_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 2198962,
+      "sha256": "129c4173d1e1911d8e5989676aa2b1de5878ec0cb4b43fecf96fda4a7c473784"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_sails_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_sails_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 3334525,
+      "sha256": "8652602222249156553913adbc837656198b1bbb016f32ce4194cc02460f29ef"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_hull_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_hull_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 3901702,
+      "sha256": "9b85322cac6c81e755d53a16e072cc08f0ee5d7898eeb8f9ac2da8f9982ec23b"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_sails_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_sails_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 2506529,
+      "sha256": "9458ce6469aae5f8de32f1167252c63fd463564b93d9c9588033484545574c92"
+    },
+    {
+      "file": "Models/dutch_ship_medium/textures/dutch_ship_medium_sails_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_medium/dutch_ship_medium_sails_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_medium",
+      "bytes": 2656547,
+      "sha256": "09264e16a5a7628cf46159e55ba608389aa28f581b1c0a235f97fa1e29a32049"
+    },
+    {
+      "file": "Models/ship_pinnace/ship_pinnace.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/ship_pinnace/ship_pinnace_2k.gltf",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 17175,
+      "sha256": "604cf8a4022c082c1a307695d08130f5112444e597d079c2af874937417ad9de"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_hull_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_hull_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2675855,
+      "sha256": "d971e91c610d541b751208bf8a014c7302c8ea2aabf7130e6dc218c59156dd6f"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_details_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_details_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2200920,
+      "sha256": "79432b3f97615467f3a959f812aaa26598db6d454fca1c0630784da291c5f63e"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_details_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_details_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 3398274,
+      "sha256": "0cb94a1148db5cbc7d87339161b1b9411de082d7abaa3e89df1f11cbea0ec75b"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_interior_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_interior_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2722014,
+      "sha256": "e9397da36017e22acc6f4a0d10b90fbce5cce4e9b4c0bb081a9ae463a509abd3"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_hull_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_hull_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2131324,
+      "sha256": "c01c6e618077c3e32f4dada6893f1046be7a026b9a1fa67e3555518f7b030650"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_aft_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_aft_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2329237,
+      "sha256": "66348a42a8941a22bcf523be9901d5b18fbede6df2b051375b4cd0017323164c"
+    },
+    {
+      "file": "Models/ship_pinnace/ship_pinnace.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/ship_pinnace/ship_pinnace.bin",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 7127428,
+      "sha256": "2066c551c756ca1bef9a03d8b2f7ee980b56f69eddf1682531899e9bcf2539db"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_interior_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_interior_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 1753161,
+      "sha256": "e37910e0ea9c48426550746f6ed6e40fa34fa0c93a5acdb7ab20cb0cc4921adb"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_aft_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_aft_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2632186,
+      "sha256": "9050e1ad1e35056ceb57cfdffeae85fbe5d75efad9ff591bb4dd6dfe92bca136"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_details_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_details_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2502873,
+      "sha256": "bdfc4eb70955cef0259174a075b77ebc708cf18a02509a1b2ba1c2320740def1"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_deck_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_deck_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 3135239,
+      "sha256": "ce1e58dfdf5e8d3de0907ac1fdf1c0bd1ef60e883c5a2399386a45734d029d23"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_deck_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_deck_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 1705580,
+      "sha256": "cc70f67dae1316c352c000f8ebe0f591893108cde1083a43ec405e6d880125dc"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_deck_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_deck_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 3035662,
+      "sha256": "3b21a1f7cf468fdff12aac36059e6cb964c5eb4d3c726d0d542b9411f7585f39"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_aft_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_aft_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 1809290,
+      "sha256": "ffe12462c8477e1872e2563ab5ad2ccc2d190c15a8fe4159a3a2f46895628111"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_rigging_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_rigging_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2623891,
+      "sha256": "113ae9d50ab152e85c32ff3b23d05c70755616fc8a8a2eb07dc804e7d6fe226c"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_sails_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_sails_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2714575,
+      "sha256": "447b3fefe98bcbafc59c8319e8c0b5e8860da470af971e19b94bb0618048555d"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_sails_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_sails_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2513397,
+      "sha256": "adde7983c04994839391071126b8eb8ae3631ba5ae0df8ba9c00478220489600"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_rigging_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_rigging_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 3000379,
+      "sha256": "0b370b5cbddb7f521a769730bf4d002bb96ffa3c91cf16680f2d791277b47884"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_sails_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_sails_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 3313641,
+      "sha256": "b44c8533b54f7f0325db289fdc76e5ecaf2e75f84da7d14040152b0836c45d46"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_hull_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_hull_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2408241,
+      "sha256": "d3c97a6bf09a318f4f7046104a0461e9d197b6128f970d35705d57881ac32a05"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_interior_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_interior_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2711026,
+      "sha256": "c0113996fdf9d973e0ed77283b07ce4ad83bd1243b242ea4f2ed85b27624c775"
+    },
+    {
+      "file": "Models/ship_pinnace/textures/ship_pinnace_rigging_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ship_pinnace/ship_pinnace_rigging_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/ship_pinnace",
+      "bytes": 2711138,
+      "sha256": "06fdf1bc077dcfcf18739e4122c423683e4f7b6984818dc251ea46f1e0ec60a4"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/dutch_ship_large_01.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/dutch_ship_large_01/dutch_ship_large_01_2k.gltf",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 7540,
+      "sha256": "7a9e9f84a1d5f5989ce9759a39f252b181eb29b2d1ee9704a9975559d606a0cf"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_rigging_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_rigging_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 1926834,
+      "sha256": "b3992d44700770a124085d165d41c925cd0fb21da4d8bca65f3ee5b7cd203c61"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_rigging_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_rigging_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 2058601,
+      "sha256": "5e300de802699affe8c9585ef154f4e2425aa383512411e02ad7fe5e48a85fc5"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_hull_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_hull_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 3666864,
+      "sha256": "84dff5d5a002bb6e06767594864e2fae1107a1a3880550c477f406a860104868"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_sails_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_sails_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 2506529,
+      "sha256": "9458ce6469aae5f8de32f1167252c63fd463564b93d9c9588033484545574c92"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_sails_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_sails_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 2656547,
+      "sha256": "09264e16a5a7628cf46159e55ba608389aa28f581b1c0a235f97fa1e29a32049"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/dutch_ship_large_01.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/dutch_ship_large_01/dutch_ship_large_01.bin",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 4541920,
+      "sha256": "b5e8a7007b2522e5a438e2a072324003ca41cb5c198ee0e99202edb824dba07b"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_hull_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_hull_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 3901702,
+      "sha256": "9b85322cac6c81e755d53a16e072cc08f0ee5d7898eeb8f9ac2da8f9982ec23b"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_hull_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_hull_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 2945586,
+      "sha256": "a82695a4d093723de3f9f29e9b8f809b43ed54d4401b0e4046caae9e10d2f192"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_rigging_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_rigging_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 2198962,
+      "sha256": "129c4173d1e1911d8e5989676aa2b1de5878ec0cb4b43fecf96fda4a7c473784"
+    },
+    {
+      "file": "Models/dutch_ship_large_01/textures/dutch_ship_large_01_sails_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dutch_ship_large_01/dutch_ship_large_01_sails_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/dutch_ship_large_01",
+      "bytes": 3334525,
+      "sha256": "8652602222249156553913adbc837656198b1bbb016f32ce4194cc02460f29ef"
+    },
+    {
+      "file": "Models/periwinkle_plant/periwinkle_plant.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/periwinkle_plant/periwinkle_plant_2k.gltf",
+      "provider": "https://polyhaven.com/a/periwinkle_plant",
+      "bytes": 15189,
+      "sha256": "cda329e19910e9db4ba9917fbd011747932e56c200caa6a857ceccceeaa0ffc2"
+    },
+    {
+      "file": "Models/periwinkle_plant/textures/periwinkle_plant_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/periwinkle_plant/periwinkle_plant_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/periwinkle_plant",
+      "bytes": 1321652,
+      "sha256": "79de7d76a4c25fc2676fb831abe850420c10834539557da895fa9299a237df05"
+    },
+    {
+      "file": "Models/periwinkle_plant/textures/periwinkle_plant_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/periwinkle_plant/periwinkle_plant_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/periwinkle_plant",
+      "bytes": 1025276,
+      "sha256": "015ae7b001fa72a2be9a4297590e30d9e29ec4d686ca1f19d8a313671ac3d137"
+    },
+    {
+      "file": "Models/periwinkle_plant/textures/periwinkle_plant_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/periwinkle_plant/periwinkle_plant_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/periwinkle_plant",
+      "bytes": 923660,
+      "sha256": "af1d10211821e872a98f4496c40311bdd84793b96ca7b5b09ec782d0bf057f22"
+    },
+    {
+      "file": "Models/periwinkle_plant/periwinkle_plant.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/periwinkle_plant/periwinkle_plant.bin",
+      "provider": "https://polyhaven.com/a/periwinkle_plant",
+      "bytes": 1859752,
+      "sha256": "f039855d84d59f764838285c2b041a5cf255d103afc856e219a62482826d9655"
+    },
+    {
+      "file": "Models/flower_gazania/flower_gazania.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/flower_gazania/flower_gazania_2k.gltf",
+      "provider": "https://polyhaven.com/a/flower_gazania",
+      "bytes": 19686,
+      "sha256": "a92ff97fd582aed5ad14450febf834cc034d5e134d95c77f1586254b6be0c4e4"
+    },
+    {
+      "file": "Models/flower_gazania/textures/flower_gazania_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_gazania/flower_gazania_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/flower_gazania",
+      "bytes": 1313843,
+      "sha256": "46f0a1a7dde2c3f7e9fb09f674bea7841484a3b21c1b184daccd441256741080"
+    },
+    {
+      "file": "Models/flower_gazania/flower_gazania.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/flower_gazania/flower_gazania.bin",
+      "provider": "https://polyhaven.com/a/flower_gazania",
+      "bytes": 848136,
+      "sha256": "a3864c51fce2dacb01629a0c364730e5988ac5a7a937acc0e2635c946d786797"
+    },
+    {
+      "file": "Models/flower_gazania/textures/flower_gazania_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_gazania/flower_gazania_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/flower_gazania",
+      "bytes": 2297432,
+      "sha256": "afe21f44b21d2a51b54f699e88df80c552f16e64d6dd4569c7416c76b40a3153"
+    },
+    {
+      "file": "Models/flower_gazania/textures/flower_gazania_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_gazania/flower_gazania_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/flower_gazania",
+      "bytes": 2997513,
+      "sha256": "76acffaebc7197d807b2481021a6077b3c20d079574545af94b0157443afd37a"
+    },
+    {
+      "file": "Models/flower_heliophila/flower_heliophila.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/flower_heliophila/flower_heliophila_2k.gltf",
+      "provider": "https://polyhaven.com/a/flower_heliophila",
+      "bytes": 5983,
+      "sha256": "56273c2d26e71bd065bebe9940b038af23221e9ab533454707233e83cd6fc59e"
+    },
+    {
+      "file": "Models/flower_heliophila/textures/flower_heliophila_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_heliophila/flower_heliophila_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/flower_heliophila",
+      "bytes": 1054550,
+      "sha256": "f05085bc8559fd44624b36d111c5a6961229a179614c8753ceedada258dae120"
+    },
+    {
+      "file": "Models/flower_heliophila/textures/flower_heliophila_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_heliophila/flower_heliophila_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/flower_heliophila",
+      "bytes": 1779614,
+      "sha256": "c81eb7f890c12cdccdfcfff39da4dbba4fa1681779ad1aebdc859e13202d6b57"
+    },
+    {
+      "file": "Models/flower_heliophila/textures/flower_heliophila_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_heliophila/flower_heliophila_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/flower_heliophila",
+      "bytes": 1365768,
+      "sha256": "80af69d85d79635b360ed00e080ca2ad7cd9f7d2921bf7f156eaf4d3ce2807f4"
+    },
+    {
+      "file": "Models/flower_heliophila/flower_heliophila.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/flower_heliophila/flower_heliophila.bin",
+      "provider": "https://polyhaven.com/a/flower_heliophila",
+      "bytes": 2519780,
+      "sha256": "dd5cba0ea1890ed9dc2e13e109551cefd069fe47bb34f8deb2b302af76b2bab1"
+    },
+    {
+      "file": "Models/planter_box_02/planter_box_02.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/planter_box_02/planter_box_02_2k.gltf",
+      "provider": "https://polyhaven.com/a/planter_box_02",
+      "bytes": 2787,
+      "sha256": "40f9e68b8dc14a2498a3a67034403facd512c161fc43099ba2384d23781f07a5"
+    },
+    {
+      "file": "Models/planter_box_02/textures/planter_box_02_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_box_02/planter_box_02_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/planter_box_02",
+      "bytes": 2846697,
+      "sha256": "6386b4f26df314a9222a06646c5a905e8d966774bc123ad476efa4e1b96c8306"
+    },
+    {
+      "file": "Models/planter_box_02/textures/planter_box_02_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_box_02/planter_box_02_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/planter_box_02",
+      "bytes": 2264519,
+      "sha256": "2976b90094d6e0a3d36d2264d27326210be426fd56278899c781c1691711c041"
+    },
+    {
+      "file": "Models/planter_box_02/textures/planter_box_02_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_box_02/planter_box_02_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/planter_box_02",
+      "bytes": 2577372,
+      "sha256": "a6cb9e6b3866a7591fcbe740d4cd40cef02fd85178545da8692a2a8c5ecf728e"
+    },
+    {
+      "file": "Models/planter_box_02/planter_box_02.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/planter_box_02/planter_box_02.bin",
+      "provider": "https://polyhaven.com/a/planter_box_02",
+      "bytes": 359296,
+      "sha256": "eedaf12238996e02f5aa8e44515ec8746cc1bac19cb3480a5914a7b4ea20dcda"
+    },
+    {
+      "file": "Models/potted_plant_01/potted_plant_01.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/potted_plant_01/potted_plant_01_2k.gltf",
+      "provider": "https://polyhaven.com/a/potted_plant_01",
+      "bytes": 7969,
+      "sha256": "41357028b8a7861c596cadc51c8793448c18c42e8d84d834ebe7993b5b30c924"
+    },
+    {
+      "file": "Models/potted_plant_01/textures/potted_plant_01_pot_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_01/potted_plant_01_pot_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_01",
+      "bytes": 745276,
+      "sha256": "5c85fa6020e1b5a84ea1e6da84261e4fb6f0a94bf48cd6d56fa603de234336fa"
+    },
+    {
+      "file": "Models/potted_plant_01/textures/potted_plant_01_leaves_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_01/potted_plant_01_leaves_rough_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_01",
+      "bytes": 348164,
+      "sha256": "77c990375720dcdfd801592c9f0546bc5a2ec99a825879945225080ba291d694"
+    },
+    {
+      "file": "Models/potted_plant_01/potted_plant_01.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/potted_plant_01/potted_plant_01.bin",
+      "provider": "https://polyhaven.com/a/potted_plant_01",
+      "bytes": 5345188,
+      "sha256": "a8dd1f7ce75f50dc25bbedc20809da02ee4193815c155b883a329925fa5548f7"
+    },
+    {
+      "file": "Models/potted_plant_01/textures/potted_plant_01_leaves_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_01/potted_plant_01_leaves_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_01",
+      "bytes": 400273,
+      "sha256": "6ff5a44117b77a0ad570a333aea71f04ee735ed9cab9668936f8775da1614c6b"
+    },
+    {
+      "file": "Models/potted_plant_01/textures/potted_plant_01_pot_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_01/potted_plant_01_pot_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_01",
+      "bytes": 827724,
+      "sha256": "22792283d310a057553e7428739be073720a492c2a288440ab690124462de1e3"
+    },
+    {
+      "file": "Models/potted_plant_01/textures/potted_plant_01_leaves_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_01/potted_plant_01_leaves_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_01",
+      "bytes": 764246,
+      "sha256": "8cde55f644e9092bcaa7976b005c6df1b452714f1e1c57ede8abb8b7c8bb4a1a"
+    },
+    {
+      "file": "Models/potted_plant_01/textures/potted_plant_01_pot_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_01/potted_plant_01_pot_rough_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_01",
+      "bytes": 610864,
+      "sha256": "95154a5693f70802d36691cc284e378e173c56d416506c187725c08a96260503"
+    },
+    {
+      "file": "Models/potted_plant_02/potted_plant_02.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/potted_plant_02/potted_plant_02_2k.gltf",
+      "provider": "https://polyhaven.com/a/potted_plant_02",
+      "bytes": 6653,
+      "sha256": "80ab49cb61737244f50b805ddde3dd64e461b2a244817f8882e95a97c916d158"
+    },
+    {
+      "file": "Models/potted_plant_02/textures/potted_plant_02_leaves_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_leaves_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_02",
+      "bytes": 584084,
+      "sha256": "f70de9a4b735b740e79d4e7720a47eae5e2bb4a289880cdae5905d156223bd7d"
+    },
+    {
+      "file": "Models/potted_plant_02/textures/potted_plant_02_leaves_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_leaves_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_02",
+      "bytes": 481780,
+      "sha256": "2ae648b12ea457fb720f9adc6f8dc9feb8d5409e43f3b9f2ce7f089b3eef12f6"
+    },
+    {
+      "file": "Models/potted_plant_02/textures/potted_plant_02_pot_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_pot_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_02",
+      "bytes": 596006,
+      "sha256": "21672040b5de49e7dae07452431b4fe5cf401494f5ab5157b5f54a146cc68383"
+    },
+    {
+      "file": "Models/potted_plant_02/potted_plant_02.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/potted_plant_02/potted_plant_02.bin",
+      "provider": "https://polyhaven.com/a/potted_plant_02",
+      "bytes": 1852244,
+      "sha256": "9c9812482c78a59789ed32fa842b4cbd9365e09c900c31ebb998e5efe627fe97"
+    },
+    {
+      "file": "Models/potted_plant_02/textures/potted_plant_02_leaves_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_leaves_rough_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_02",
+      "bytes": 435284,
+      "sha256": "399e61a82069b3e344cece76c128f84a664dd44719331450877b671906e01e27"
+    },
+    {
+      "file": "Models/potted_plant_02/textures/potted_plant_02_pot_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_pot_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_02",
+      "bytes": 494387,
+      "sha256": "8e8c2e96de90e793712a9db8a6cea7a38f7fd5ec489b8134b586a42ebbbfcb11"
+    },
+    {
+      "file": "Models/potted_plant_02/textures/potted_plant_02_pot_rough_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_pot_rough_2k.jpg",
+      "provider": "https://polyhaven.com/a/potted_plant_02",
+      "bytes": 426559,
+      "sha256": "c1f341bfa5e610dab2fd31aad4068fa20cf957b098912da5949bca996d7649bf"
+    },
+    {
+      "file": "Models/gothic_statue/gothic_statue.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/gothic_statue/gothic_statue_2k.gltf",
+      "provider": "https://polyhaven.com/a/gothic_statue",
+      "bytes": 2900,
+      "sha256": "589beb2aea6ab11eb3016f95f273acfabe1fdf436d3c6c5a7ad08662c937db75"
+    },
+    {
+      "file": "Models/gothic_statue/textures/gothic_statue_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/gothic_statue/gothic_statue_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/gothic_statue",
+      "bytes": 3282839,
+      "sha256": "e9f75e0ad1c472b439a4cd66f64b3a1d917c01c718fe1ac8ccb24bf839bac41a"
+    },
+    {
+      "file": "Models/gothic_statue/textures/gothic_statue_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/gothic_statue/gothic_statue_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/gothic_statue",
+      "bytes": 3663305,
+      "sha256": "afdc45a14314f4f51e690e974d7ac5918f8509e50da3df2b8aef2b7020b3b959"
+    },
+    {
+      "file": "Models/gothic_statue/textures/gothic_statue_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/gothic_statue/gothic_statue_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/gothic_statue",
+      "bytes": 3258126,
+      "sha256": "82e9c16943259aef27bef8f59a5bf296d645ba5e5c95248cc445c95e69845c4e"
+    },
+    {
+      "file": "Models/gothic_statue/gothic_statue.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/gothic_statue/gothic_statue.bin",
+      "provider": "https://polyhaven.com/a/gothic_statue",
+      "bytes": 912484,
+      "sha256": "8608701ecff6b56e9fd9cddd130541f831ff8131a7758d54e7964af3d0152b9c"
+    },
+    {
+      "file": "Models/large_castle_door/large_castle_door.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/large_castle_door/large_castle_door_2k.gltf",
+      "provider": "https://polyhaven.com/a/large_castle_door",
+      "bytes": 6111,
+      "sha256": "c9622dd67a5f58c821eee2817c719c04c0eb595d01b121da503a3afdf9b5b4d9"
+    },
+    {
+      "file": "Models/large_castle_door/textures/large_castle_door_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/large_castle_door",
+      "bytes": 3105682,
+      "sha256": "ca2d7cc8071fd7c57ddbd4b71892bbfa775e0d6cc9b65e70f7eda0398f707302"
+    },
+    {
+      "file": "Models/large_castle_door/large_castle_door.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/large_castle_door/large_castle_door.bin",
+      "provider": "https://polyhaven.com/a/large_castle_door",
+      "bytes": 422436,
+      "sha256": "7db2eb9d2b81207a30c849ba5de0f2c25085add88e437bc69764ce792758ff76"
+    },
+    {
+      "file": "Models/large_castle_door/textures/large_castle_door_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/large_castle_door",
+      "bytes": 4281351,
+      "sha256": "333e55f9fccdf8778c8aa94d1d8d296ce8bce50c8055e6f385545dac1e622fbd"
+    },
+    {
+      "file": "Models/large_castle_door/textures/large_castle_door_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/large_castle_door",
+      "bytes": 3723833,
+      "sha256": "038a66752c095bf4bf5f4b24849cf4bd1ae58ac4718edda37b7ee1fbfd1a33bc"
+    },
+    {
+      "file": "Models/jacaranda_tree/jacaranda_tree.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/jacaranda_tree/jacaranda_tree_2k.gltf",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 9526,
+      "sha256": "5c98732eae5a139f3883eca22766c7a523f37c2629cea1d74fd16e43cbf8a472"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_branches_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_branches_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 2437750,
+      "sha256": "e4cac77b4f35ad47ba4fcdb9061f91acf3318d9889dd259cb5e6e132b0ab60c7"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_branches_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_branches_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 1483476,
+      "sha256": "0c558fe09ce7e74e211ed181607be323f299724caf131af8605cc91b11335b66"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_branches_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_branches_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 1523257,
+      "sha256": "a39d8291ba54adf1ca42f15abe2f622d0ac59fb13c87087a0fabc755b91dfee8"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_trunk_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_trunk_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 4050519,
+      "sha256": "bb7b2c4914c139bc61c9ac5e0e1fd1c4b38f781351ead433a1e93dd886c732d6"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_trunk_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_trunk_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 3397103,
+      "sha256": "d3ab4fd9f3d6237a4e7c3d2b7ac0fde9f34a8d09c3aee443c0a3e1a033ce7d96"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_trunk_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_trunk_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 3444454,
+      "sha256": "c98dfe0951bcc1fe40ecbf12bf893c3d6bd37fd06c2d450ebc6f9be6239e2b62"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_leaves_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_leaves_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 2162002,
+      "sha256": "b5515c611ae7faa6245a0f1a056d50905118366e7ebf1aacb9e220160c7b989f"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_leaves_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_leaves_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 1608661,
+      "sha256": "8915643cdd8b4eb8abb3020bc3a3c2c239daccee0d4adbe3194935439f693d8e"
+    },
+    {
+      "file": "Models/jacaranda_tree/textures/jacaranda_tree_leaves_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_leaves_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 1184148,
+      "sha256": "f3847a854562c8ac49d2d35ac8b08ca4d20c879c0f38bf25d414f777a0afe729"
+    },
+    {
+      "file": "Models/jacaranda_tree/jacaranda_tree.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/jacaranda_tree/jacaranda_tree.bin",
+      "provider": "https://polyhaven.com/a/jacaranda_tree",
+      "bytes": 208307808,
+      "sha256": "4310d1e25db8ac63d6d345afc8154a1df7e85b301dfad228be66d85d6c52bbfc"
+    },
+    {
+      "file": "Models/wicker_basket_01/wicker_basket_01.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wicker_basket_01/wicker_basket_01_2k.gltf",
+      "provider": "https://polyhaven.com/a/wicker_basket_01",
+      "bytes": 2792,
+      "sha256": "bd02a364acb48039355642f69349f63d0fe9c635a33b4a57c44e6e24d672cb35"
+    },
+    {
+      "file": "Models/wicker_basket_01/textures/wicker_basket_01_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wicker_basket_01/wicker_basket_01_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/wicker_basket_01",
+      "bytes": 2893672,
+      "sha256": "b1932ee1cd909fde89d4cd73b69b33d9c62b9bebf10063a37133461164f9e672"
+    },
+    {
+      "file": "Models/wicker_basket_01/wicker_basket_01.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wicker_basket_01/wicker_basket_01.bin",
+      "provider": "https://polyhaven.com/a/wicker_basket_01",
+      "bytes": 624920,
+      "sha256": "8e96025ffcdc64a7e75d1aa980f2491b1219912a4554272cd1e192a966c399f8"
+    },
+    {
+      "file": "Models/wicker_basket_01/textures/wicker_basket_01_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wicker_basket_01/wicker_basket_01_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/wicker_basket_01",
+      "bytes": 2229761,
+      "sha256": "74eb1bd455ff66f6dd00abe26fa5ad9669a5b67217f394be981d9b04d3e9e774"
+    },
+    {
+      "file": "Models/wicker_basket_01/textures/wicker_basket_01_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wicker_basket_01/wicker_basket_01_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/wicker_basket_01",
+      "bytes": 2606521,
+      "sha256": "ffc48a6f829f36d6baf7461cbe8d0b71971893315840d93c0e50f3c8b95a9dce"
+    },
+    {
+      "file": "Models/wicker_basket_02/wicker_basket_02.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wicker_basket_02/wicker_basket_02_2k.gltf",
+      "provider": "https://polyhaven.com/a/wicker_basket_02",
+      "bytes": 4497,
+      "sha256": "13187108ca221090b025a6924db5202e46a4672b5e58ccdc011280f61fc9ae3d"
+    },
+    {
+      "file": "Models/wicker_basket_02/textures/wicker_basket_02_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wicker_basket_02/wicker_basket_02_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/wicker_basket_02",
+      "bytes": 3228747,
+      "sha256": "909dea21d2662bd3e0331573ec576ea77f883478fa7a65a095e64361d0bdc293"
+    },
+    {
+      "file": "Models/wicker_basket_02/textures/wicker_basket_02_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wicker_basket_02/wicker_basket_02_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/wicker_basket_02",
+      "bytes": 3858123,
+      "sha256": "8c75197b9d892e001bd6b6a7b2220892645cf4cbdf32481bd7979e9bece00106"
+    },
+    {
+      "file": "Models/wicker_basket_02/wicker_basket_02.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wicker_basket_02/wicker_basket_02.bin",
+      "provider": "https://polyhaven.com/a/wicker_basket_02",
+      "bytes": 432572,
+      "sha256": "bd92d61a377879fa28c2bdb18fd0b0a42c42c7333c04e324f346b68689655fdb"
+    },
+    {
+      "file": "Models/wicker_basket_02/textures/wicker_basket_02_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wicker_basket_02/wicker_basket_02_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/wicker_basket_02",
+      "bytes": 2702823,
+      "sha256": "4db62f8fbb877fdfadd2f57c15ddbcfe7629d0383f66a3b0c81d8d983ce63c78"
+    },
+    {
+      "file": "Models/wine_barrel_01/wine_barrel_01.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wine_barrel_01/wine_barrel_01_2k.gltf",
+      "provider": "https://polyhaven.com/a/wine_barrel_01",
+      "bytes": 6673,
+      "sha256": "cfff0c36ffde5ba24adf1ea499a7219a9369b870b7214d0bd1b554d758c279c9"
+    },
+    {
+      "file": "Models/wine_barrel_01/textures/wine_barrel_01_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wine_barrel_01/wine_barrel_01_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/wine_barrel_01",
+      "bytes": 579968,
+      "sha256": "a8902e757c8fe2a80a851bf419906da641fd3829f5f21e5c6cd13016ee13180b"
+    },
+    {
+      "file": "Models/wine_barrel_01/wine_barrel_01.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wine_barrel_01/wine_barrel_01.bin",
+      "provider": "https://polyhaven.com/a/wine_barrel_01",
+      "bytes": 385912,
+      "sha256": "d827c31afed824b923ea9168462c93ab3ad3a88c4a68b155bd35efb1a02cbf00"
+    },
+    {
+      "file": "Models/wine_barrel_01/textures/wine_barrel_01_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wine_barrel_01/wine_barrel_01_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/wine_barrel_01",
+      "bytes": 531442,
+      "sha256": "a241d134de243f3f52e12e883eeeda881a4604d17486a94b7b994b33de08eacb"
+    },
+    {
+      "file": "Models/wine_barrel_01/textures/wine_barrel_01_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wine_barrel_01/wine_barrel_01_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/wine_barrel_01",
+      "bytes": 728748,
+      "sha256": "6a76da96d9bbe957fcab8021fc2710bf153eb98d22ff1439fa5093c7c90a7fdb"
+    },
+    {
+      "file": "Models/wooden_bucket_01/wooden_bucket_01.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_bucket_01/wooden_bucket_01_2k.gltf",
+      "provider": "https://polyhaven.com/a/wooden_bucket_01",
+      "bytes": 4248,
+      "sha256": "00fbe1118716d6dff68b08b88a2b630b458e0fae219fc4c183aecc0612367538"
+    },
+    {
+      "file": "Models/wooden_bucket_01/textures/wooden_bucket_01_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bucket_01/wooden_bucket_01_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/wooden_bucket_01",
+      "bytes": 2656660,
+      "sha256": "81c56fadd487ed6ee106f2c02fda074851df3935a3780862e7237f2832475179"
+    },
+    {
+      "file": "Models/wooden_bucket_01/textures/wooden_bucket_01_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bucket_01/wooden_bucket_01_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/wooden_bucket_01",
+      "bytes": 2926119,
+      "sha256": "842de72ec1638dc1cca8656dccef0bf4aa7455d08acb49da297fee2e0247599f"
+    },
+    {
+      "file": "Models/wooden_bucket_01/wooden_bucket_01.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_bucket_01/wooden_bucket_01.bin",
+      "provider": "https://polyhaven.com/a/wooden_bucket_01",
+      "bytes": 158408,
+      "sha256": "7dbce867270cbb1efe7b0970ebeb9b0d40dd53bcb62f57bfa541c04726ed4b7e"
+    },
+    {
+      "file": "Models/wooden_bucket_01/textures/wooden_bucket_01_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bucket_01/wooden_bucket_01_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/wooden_bucket_01",
+      "bytes": 2758514,
+      "sha256": "7db02f629d749be87377661df227d4872472c566dec0592ca7e447a95f7305d3"
+    },
+    {
+      "file": "Models/painted_wooden_bench/painted_wooden_bench.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/painted_wooden_bench/painted_wooden_bench_2k.gltf",
+      "provider": "https://polyhaven.com/a/painted_wooden_bench",
+      "bytes": 2835,
+      "sha256": "0321bf315d23f82d925353728632e32dad4d7fee8b75f58c3cc3a249635e96a3"
+    },
+    {
+      "file": "Models/painted_wooden_bench/textures/painted_wooden_bench_arm_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_bench/painted_wooden_bench_arm_2k.jpg",
+      "provider": "https://polyhaven.com/a/painted_wooden_bench",
+      "bytes": 2232819,
+      "sha256": "fb51834034b251cba6b37387ca962fbf4181a0d63a5c747a3aa7460903582ed8"
+    },
+    {
+      "file": "Models/painted_wooden_bench/textures/painted_wooden_bench_nor_gl_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_bench/painted_wooden_bench_nor_gl_2k.jpg",
+      "provider": "https://polyhaven.com/a/painted_wooden_bench",
+      "bytes": 3522953,
+      "sha256": "bb1992b136c436feb585fca9731d9e8f26e7397ed45a7e93efd1e5f6f68e3d36"
+    },
+    {
+      "file": "Models/painted_wooden_bench/textures/painted_wooden_bench_diff_2k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_bench/painted_wooden_bench_diff_2k.jpg",
+      "provider": "https://polyhaven.com/a/painted_wooden_bench",
+      "bytes": 2210706,
+      "sha256": "1a0d4439212e01daad3437511defd9551db16f4d076129a73d5d6b2028b9cc57"
+    },
+    {
+      "file": "Models/painted_wooden_bench/painted_wooden_bench.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_bench/painted_wooden_bench.bin",
+      "provider": "https://polyhaven.com/a/painted_wooden_bench",
+      "bytes": 25444,
+      "sha256": "5799bcb20924105cccd6424de8cdb8e67eb57fddc19c395befeac634a7b2e013"
+    },
+    {
+      "file": "Skies/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/4k/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "provider": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "bytes": 75640460,
+      "sha256": "c63773fc7392f0fcac48edc48e1fd72afd79b1e1033c9618c7b0dc3f19313a16"
+    },
+    {
+      "file": "Skies/kloppenheim_06_puresky_4k.exr",
+      "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/4k/kloppenheim_06_puresky_4k.exr",
+      "provider": "https://polyhaven.com/a/kloppenheim_06_puresky",
+      "bytes": 73949801,
+      "sha256": "0afc1fb008d04094d6a4f65906ea89c5743f4168faab73aee71dd2fbd4a9eb3b"
+    }
+  ]
+}

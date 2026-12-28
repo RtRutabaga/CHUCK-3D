@@ -1,4 +1,5 @@
 #include "DockTavern.h"
+#include "DockSurface.h"
 #include "DockPantry.h"
 #include "ChuckCharacter.h"
 #include "Engine/World.h"
@@ -34,7 +35,7 @@ void BuildDockTavern(UWorld* World)
         {
             Batch=NewObject<UInstancedStaticMeshComponent>(Owner);Batch->SetupAttachment(Root);
             Batch->SetStaticMesh(Round?Cylinder:Cube);
-            auto* Material=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Art/Materials/M_%s.M_%s"),Surface,Surface));
+            auto* Material=DockSurface(Surface);
             if(!Material) Material=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Common/Materials/M_%s.M_%s"),Surface,Surface));
             Batch->SetMaterial(0,Material);Batch->SetCollisionProfileName(Solid?TEXT("BlockAll"):TEXT("NoCollision"));Batch->RegisterComponent();
         }

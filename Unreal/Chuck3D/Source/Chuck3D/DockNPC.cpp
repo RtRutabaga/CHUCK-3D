@@ -90,7 +90,20 @@ namespace
         TEXT("/Game/Characters/Humans/Businesswoman/SK_Businesswoman.SK_Businesswoman"), TEXT("/Game/Characters/Humans/HomelessMan/SK_HomelessMan.SK_HomelessMan"),
         TEXT("/Game/Characters/Humans/BusinessmanAsian/SK_BusinessmanAsian.SK_BusinessmanAsian"), TEXT("/Game/Characters/Humans/BusinesswomanCaucasian/SK_BusinesswomanCaucasian.SK_BusinesswomanCaucasian"),
         TEXT("/Game/Characters/Humans/LadyInRed/SK_LadyInRed.SK_LadyInRed"), TEXT("/Game/Characters/Humans/AnimalControl/SK_AnimalControl.SK_AnimalControl"),
-        TEXT("/Game/Characters/Humans/PoliceOfficer/SK_PoliceOfficer.SK_PoliceOfficer") };
+        TEXT("/Game/Characters/Humans/PoliceOfficer/SK_PoliceOfficer.SK_PoliceOfficer"),
+        TEXT("/Game/Characters/Humans/WardElfLord/SK_WardElfLord.SK_WardElfLord"),
+        TEXT("/Game/Characters/Humans/WardElfLady/SK_WardElfLady.SK_WardElfLady"),
+        TEXT("/Game/Characters/Humans/WardDwarfMerchant/SK_WardDwarfMerchant.SK_WardDwarfMerchant"),
+        TEXT("/Game/Characters/Humans/WardDwarfWoman/SK_WardDwarfWoman.SK_WardDwarfWoman"),
+        TEXT("/Game/Characters/Humans/WardGnomeMan/SK_WardGnomeMan.SK_WardGnomeMan"),
+        TEXT("/Game/Characters/Humans/WardGnomeWoman/SK_WardGnomeWoman.SK_WardGnomeWoman"),
+        TEXT("/Game/Characters/Humans/WardHalflingMan/SK_WardHalflingMan.SK_WardHalflingMan"),
+        TEXT("/Game/Characters/Humans/WardHalflingWoman/SK_WardHalflingWoman.SK_WardHalflingWoman"),
+        TEXT("/Game/Characters/Humans/WardGentleman/SK_WardGentleman.SK_WardGentleman"),
+        TEXT("/Game/Characters/Humans/WardLady/SK_WardLady.SK_WardLady"),
+        TEXT("/Game/Characters/Humans/WardApprentice/SK_WardApprentice.SK_WardApprentice"),
+        TEXT("/Game/Characters/Humans/WardFisherman/SK_WardFisherman.SK_WardFisherman"),
+        TEXT("/Game/Characters/Humans/Bobert/SK_Bobert.SK_Bobert") };
     static_assert(UE_ARRAY_COUNT(MeshPaths) == static_cast<int32>(EDockHuman::Count), "a mesh path for every human");
     // The sailor's pipe (component space: his feet, X forward, Y right). His
     // mouth on the model (SourceAssets/NPCs/Humans/manifest.json Sailor

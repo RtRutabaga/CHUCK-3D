@@ -622,6 +622,7 @@ private:
     friend class ACityThrow;
     friend class ADesertArrival;
     friend class ADesertBlast;
+    friend class ADockEnding;    // (2026-12-28: his smoke beside Bobert)
     friend class APhlegBleed;   // (2026-12-04: his clip in the river's drowning and the surge)
     friend class AFeyBog;       // (2026-12-04: dragged under by the bog's hands)
     bool bDemoEnded = false;

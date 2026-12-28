@@ -29,7 +29,8 @@ def pan(m,xy,size,x,y):
  n=node(m,unreal.MaterialExpressionPanner,speed_x=x,speed_y=y);link(mul(m,xy,c(m,1/size)),n,'Coordinate');return n
 def prop(m,n,p):
  if not L.connect_material_property(n,'',p):raise RuntimeError('Property connection failed '+str(p))
-for kind in ('FountainBasinWater','FountainJetWater','HarborWater'):
+# (2026-12-28) M_HarborWater is made by Tools/create_waterdeep_assets.py now (Single Layer Water); not here, or this would undo it.
+for kind in ('FountainBasinWater','FountainJetWater'):
  path='/Game/Art/Materials/M_'+kind
  m=unreal.load_asset(path) or T.create_asset('M_'+kind,'/Game/Art/Materials',unreal.Material,unreal.MaterialFactoryNew())
  L.delete_all_material_expressions(m)

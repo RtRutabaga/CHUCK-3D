@@ -1,0 +1,5 @@
+# Waterdeep's picture for the credits.
+wait 10
+fov 75
+shot Harbour 2150 -900 520  -900 900 160
+shot Harbour2 1400 -200 260  2400 2600 200

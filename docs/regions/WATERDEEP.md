@@ -11,7 +11,8 @@ One map, `/Game/Maps/WaterdeepDocks`. Geometry is generated at play time by `ADo
 - **Dock Street loop, cargo court, service quay:** connected walkable streets and buildings, with weathered timber shops, trade signs and wall lamps.
 - **Lamp alleys:** lantern rings for brachiation and chimney climbs between tall rear-row houses ([../BRACHIATION.md](../BRACHIATION.md)).
 - **Fountain plaza:** reached through the market, behind the city walls. It has the fountain, shops, the smithy with a working blacksmith and forge, a closed city gate and guards.
-- **Coastal vista:** a non-playable harbour city, roofs and countryside visible from high roofs.
+- **Coastal vista:** a non-playable harbour city, roofs and countryside visible from high roofs. Rebuilt 2026-12-28 with Mount Waterdeep and its castle, a palace, domes, harbour lights, a rock fortress, woods and ships at anchor (`DockVista.cpp`).
+- **Castle Ward (2026-12-28, working name):** behind the plaza's gate. Shut at the start, open on the return ([WATERDEEP-RETURN.md](WATERDEEP-RETURN.md)).
 - **Sewer:** entered by falling through the open grate beside the Dock Street side gate. It is a long winding natural-rock tunnel with a shallow stream, a wider midway chamber, purple Astral Sea floor ruptures (genuine falls that respawn Chuck at the tunnel entrance), a wall-run rupture, a sprint-leap gap, sewer rats and a water-slide exit to the pier.
 - **Tavern:** a walk-in room with a bar, tables, hearth and keeper. It is closed in the morning and open in the evening.
 - **Pantry:** a cellar entered by ladder through a hatch behind the bar. Its open sky hole currently ends on an "End of demo" screen, standing in for the Phase 3 fall to Chult.
@@ -20,6 +21,7 @@ One map, `/Game/Maps/WaterdeepDocks`. Geometry is generated at play time by `ADo
 
 - **Morning:** the fresh start. The tavern is closed and the sewer grate is open.
 - **Early evening:** reached after the sewer slide. The grate is closed, the tavern is open and the night music plays. This lasts for the session only; there is no save.
+- **Return, midday (2026-12-28):** after the desert. Bright sun, the sewer grate shut, a ship at the big pier, more people, the ward open ([WATERDEEP-RETURN.md](WATERDEEP-RETURN.md)).
 
 ## People and creatures
 
