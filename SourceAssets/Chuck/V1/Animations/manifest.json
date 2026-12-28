@@ -2145,6 +2145,148 @@
     "foot_R": []
    },
    "notes": "One turn of a tricycle's pedals (phase 0: the left pedal at the top, turning forward), seated, paws on the grips; the runtime plays it at the pedals' angle. Origin: the tricycle's ground point under the seat."
+  },
+  {
+   "name": "SmokeIn",
+   "file": "Animations/AS_Chuck_SmokeIn.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 180,
+   "frame_count": 181,
+   "duration_s": 6.0,
+   "loop": false,
+   "loop_note": "",
+   "root_motion": false,
+   "max_leg_reach_ratio": 0.9232,
+   "drags_s": [
+    [
+     1.0,
+     1.8
+    ]
+   ],
+   "exhales_s": [
+    [
+     2.6,
+     4.3
+    ]
+   ],
+   "taken_s": 1.85,
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "wall_x_cm": -16.5,
+   "notes": "Left standing: from the idle stance the left hand to his mouth, a drag, the cigarette taken out between two fingers, the smoke breathed out; ends on SmokeLoop frame 0."
+  },
+  {
+   "name": "SmokeLoop",
+   "file": "Animations/AS_Chuck_SmokeLoop.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 539,
+   "frame_count": 540,
+   "duration_s": 18.0,
+   "loop": true,
+   "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
+   "root_motion": false,
+   "max_leg_reach_ratio": 0.9247,
+   "drags_s": [
+    [
+     6.4,
+     7.2
+    ],
+    [
+     12.6,
+     13.7
+    ]
+   ],
+   "exhales_s": [
+    [
+     8.0,
+     9.6
+    ],
+    [
+     14.7,
+     16.9
+    ]
+   ],
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "wall_x_cm": -16.5,
+   "notes": "Smoking: ash flicked off, two drags, one breathed out to the side and one up."
+  },
+  {
+   "name": "LeanIn",
+   "file": "Animations/AS_Chuck_LeanIn.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 219,
+   "frame_count": 220,
+   "duration_s": 7.3,
+   "loop": false,
+   "loop_note": "",
+   "root_motion": false,
+   "max_leg_reach_ratio": 0.9181,
+   "drags_s": [
+    [
+     2.3,
+     3.1
+    ]
+   ],
+   "exhales_s": [
+    [
+     3.9000000000000004,
+     5.6
+    ]
+   ],
+   "taken_s": 3.1500000000000004,
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "wall_x_cm": -16.5,
+   "notes": "Left standing: from the idle stance back against the wall, one sole up on it, the left hand to his mouth, a drag, the cigarette taken out between two fingers, the smoke breathed out; ends on LeanLoop frame 0."
+  },
+  {
+   "name": "LeanLoop",
+   "file": "Animations/AS_Chuck_LeanLoop.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 539,
+   "frame_count": 540,
+   "duration_s": 18.0,
+   "loop": true,
+   "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
+   "root_motion": false,
+   "max_leg_reach_ratio": 0.9074,
+   "drags_s": [
+    [
+     6.4,
+     7.2
+    ],
+    [
+     12.6,
+     13.7
+    ]
+   ],
+   "exhales_s": [
+    [
+     8.0,
+     9.6
+    ],
+    [
+     14.7,
+     16.9
+    ]
+   ],
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "wall_x_cm": -16.5,
+   "notes": "Smoking against the wall: ash flicked off, two drags, one breathed out to the side and one up."
   }
  ]
 }

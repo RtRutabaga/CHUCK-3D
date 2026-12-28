@@ -102,4 +102,9 @@ namespace ChuckClipData
     constexpr FStance StrafeRightStance{{0.1400f, 0.4000f, -1.0000f, -1.0000f, -1.0000f, -1.0000f}, {0.0000f, 0.2600f, -1.0000f, -1.0000f, -1.0000f, -1.0000f}, 0.4000f};
     constexpr FStance StrafeRunLeftStance{{0.0000f, 0.1000f, -1.0000f, -1.0000f, -1.0000f, -1.0000f}, {0.0500f, 0.1500f, -1.0000f, -1.0000f, -1.0000f, -1.0000f}, 0.3333f};
     constexpr FStance StrafeRunRightStance{{0.0500f, 0.1500f, -1.0000f, -1.0000f, -1.0000f, -1.0000f}, {0.0000f, 0.1000f, -1.0000f, -1.0000f, -1.0000f, -1.0000f}, 0.3333f};
+    // Left standing (2026-12-27): when he draws on the cigarette and breathes out ({from, to}, s) in SmokeIn, SmokeLoop,
+    // LeanIn and LeanLoop, and how far behind him the wall he leans on is.
+    constexpr float LeanWall = 16.5000f;
+    constexpr float SmokeDrags[4][2][2] = {{{1.0000f, 1.8000f}, {-1.0000f, -1.0000f}}, {{6.4000f, 7.2000f}, {12.6000f, 13.7000f}}, {{2.3000f, 3.1000f}, {-1.0000f, -1.0000f}}, {{6.4000f, 7.2000f}, {12.6000f, 13.7000f}}};
+    constexpr float SmokeBreaths[4][2][2] = {{{2.6000f, 4.3000f}, {-1.0000f, -1.0000f}}, {{8.0000f, 9.6000f}, {14.7000f, 16.9000f}}, {{3.9000f, 5.6000f}, {-1.0000f, -1.0000f}}, {{8.0000f, 9.6000f}, {14.7000f, 16.9000f}}};
 }

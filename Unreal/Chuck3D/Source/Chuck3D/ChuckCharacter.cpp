@@ -74,6 +74,7 @@
 #include "FeyHare.h"
 #include "FeyJelly.h"
 #include "CityTrike.h"
+#include "Components/PointLightComponent.h"
 
 AChuckCharacter::AChuckCharacter()
 {
@@ -110,7 +111,7 @@ AChuckCharacter::AChuckCharacter()
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetAnimInstanceClass(UChuckAnimInstance::StaticClass());
     Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-    static const TCHAR* ClipNames[] = {TEXT("Idle"), TEXT("WalkStart"), TEXT("WalkLoop"), TEXT("WalkStop"), TEXT("TurnLeft90"), TEXT("TurnRight90"), TEXT("JumpStart"), TEXT("JumpLoop"), TEXT("JumpLand"), TEXT("Roll"), TEXT("SideJumpLeft"), TEXT("SideJumpRight"), TEXT("RunLoop"), TEXT("RunJump"), TEXT("SlashRight"), TEXT("SlashLeft"), TEXT("WallRun"), TEXT("WallKick"), TEXT("Hang"), TEXT("PullUp"), TEXT("Mantle"), TEXT("ShimmyLeft"), TEXT("ShimmyRight"), TEXT("StrafeLeft"), TEXT("StrafeRight"), TEXT("StrafeRunLeft"), TEXT("StrafeRunRight"), TEXT("SlashLowRight"), TEXT("SlashLowLeft"), TEXT("Summon"), TEXT("SpeedVault"), TEXT("SprintLoop"), TEXT("SprintLeap"), TEXT("Swing"), TEXT("SwingLeapLeft"), TEXT("SwingLeapRight"), TEXT("Crawl"), TEXT("SwingSlip"), TEXT("FallFlail"), TEXT("HeldLeg"), TEXT("Tumble"), TEXT("CrashLand"), TEXT("WallSlam"), TEXT("RideSit"), TEXT("RideBound"), TEXT("Mount"), TEXT("RiverStruggle"), TEXT("TrikePedal")};
+    static const TCHAR* ClipNames[] = {TEXT("Idle"), TEXT("WalkStart"), TEXT("WalkLoop"), TEXT("WalkStop"), TEXT("TurnLeft90"), TEXT("TurnRight90"), TEXT("JumpStart"), TEXT("JumpLoop"), TEXT("JumpLand"), TEXT("Roll"), TEXT("SideJumpLeft"), TEXT("SideJumpRight"), TEXT("RunLoop"), TEXT("RunJump"), TEXT("SlashRight"), TEXT("SlashLeft"), TEXT("WallRun"), TEXT("WallKick"), TEXT("Hang"), TEXT("PullUp"), TEXT("Mantle"), TEXT("ShimmyLeft"), TEXT("ShimmyRight"), TEXT("StrafeLeft"), TEXT("StrafeRight"), TEXT("StrafeRunLeft"), TEXT("StrafeRunRight"), TEXT("SlashLowRight"), TEXT("SlashLowLeft"), TEXT("Summon"), TEXT("SpeedVault"), TEXT("SprintLoop"), TEXT("SprintLeap"), TEXT("Swing"), TEXT("SwingLeapLeft"), TEXT("SwingLeapRight"), TEXT("Crawl"), TEXT("SwingSlip"), TEXT("FallFlail"), TEXT("HeldLeg"), TEXT("Tumble"), TEXT("CrashLand"), TEXT("WallSlam"), TEXT("RideSit"), TEXT("RideBound"), TEXT("Mount"), TEXT("RiverStruggle"), TEXT("TrikePedal"), TEXT("SmokeIn"), TEXT("SmokeLoop"), TEXT("LeanIn"), TEXT("LeanLoop")};
     for (const TCHAR* Name : ClipNames)
     {
         ConstructorHelpers::FObjectFinder<UAnimSequence> Clip(*FString::Printf(TEXT("/Game/Characters/Chuck/V1/Animations/AS_Chuck_%s.AS_Chuck_%s"), Name, Name));
@@ -153,6 +154,11 @@ AChuckCharacter::AChuckCharacter()
     // breath stays where it was breathed.
     static ConstructorHelpers::FObjectFinder<UStaticMesh> PuffMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> PuffMaterial(TEXT("/Game/Characters/Chuck/V1/Cigarette/M_SmokePuff.M_SmokePuff"));
+    EmberGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("EmberGlow"));
+    EmberGlow->SetupAttachment(Cigarette);
+    EmberGlow->SetIntensityUnits(ELightUnits::Candelas); EmberGlow->SetIntensity(0.f);
+    EmberGlow->SetLightColor(FLinearColor(1.f, .36f, .08f)); EmberGlow->SetAttenuationRadius(26.f); EmberGlow->SetSourceRadius(.4f);
+    EmberGlow->SetCastShadows(false); EmberGlow->SetVisibility(false);
     ExhaleSmoke = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("ExhaleSmoke"));
     ExhaleSmoke->SetupAttachment(GetCapsuleComponent());
     ExhaleSmoke->SetUsingAbsoluteLocation(true); ExhaleSmoke->SetUsingAbsoluteRotation(true); ExhaleSmoke->SetUsingAbsoluteScale(true);
@@ -190,8 +196,8 @@ void AChuckCharacter::BeginPlay()
     }
     if (FParse::Param(FCommandLine::Get(), TEXT("ChuckNoCigarette")))
     {
-        Smoke->DestroyComponent(); Cigarette->DestroyComponent();
-        Smoke = Cigarette = nullptr;
+        Smoke->DestroyComponent(); Cigarette->DestroyComponent(); EmberGlow->DestroyComponent();
+        Smoke = Cigarette = nullptr; EmberGlow = nullptr;
     }
     else if (const USkeletalMesh* Asset = GetMesh()->GetSkeletalMeshAsset())
     {
@@ -210,8 +216,21 @@ void AChuckCharacter::BeginPlay()
         if (const UStaticMesh* Prop = Cigarette->GetStaticMesh())
         {
             Smoke->SetRelativeLocation(FVector(Prop->GetBoundingBox().Max.X, 0, 0)); // the lit end
+            EmberGlow->SetRelativeLocation(FVector(Prop->GetBoundingBox().Max.X + .8f, 0, 0));
         }
     }
+    // (2026-12-27) Where his mouth's corner is in the jaw, for his breath: the cigarette's own bone may be in his hand.
+    if (const USkeletalMesh* Asset = GetMesh()->GetSkeletalMeshAsset())
+    {
+        const FReferenceSkeleton& Ref = Asset->GetRefSkeleton();
+        const int32 Jaw = Ref.FindBoneIndex(TEXT("jaw")), Lips = Ref.FindBoneIndex(TEXT("socket_cigarette"));
+        if (Jaw != INDEX_NONE && Lips != INDEX_NONE)
+        {
+            const FTransform J = FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref, Jaw), L = FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref, Lips);
+            MouthLocal = J.InverseTransformPosition(L.GetLocation()); MouthAhead = J.InverseTransformVectorNoScale(FVector::ForwardVector);
+        }
+    }
+    IdleSanity = Sanity;
     SlashRandom.Initialize(FMath::Rand());
     // Movement SFX: variants per kind (names from SourceAssets/Audio/SFX/manifest.json).
     auto Load = [](TArray<USoundBase*>& Set, const TCHAR* Stem, int32 Count)
@@ -588,13 +607,14 @@ float AChuckCharacter::Period(EClip Clip) const
     // The importer keeps the full loop period (Idle 2.0 s, WalkLoop 0.3 s,
     // JumpLoop 0.4 s; logged as CHUCK_CLIP) and interpolates back to frame 0.
     const bool bLoop = Clip == EClip::Idle || Clip == EClip::WalkLoop || Clip == EClip::RunLoop || Clip == EClip::JumpLoop || Clip == EClip::WallRun || Clip == EClip::Hang || Clip == EClip::ShimmyLeft || Clip == EClip::ShimmyRight
-        || Clip == EClip::StrafeLeft || Clip == EClip::StrafeRight || Clip == EClip::StrafeRunLeft || Clip == EClip::StrafeRunRight || Clip == EClip::Crawl || Clip == EClip::FallFlail || Clip == EClip::HeldLeg || Clip == EClip::Tumble || Clip == EClip::RideSit || Clip == EClip::RideBound || Clip == EClip::RiverStruggle || Clip == EClip::TrikePedal;
+        || Clip == EClip::StrafeLeft || Clip == EClip::StrafeRight || Clip == EClip::StrafeRunLeft || Clip == EClip::StrafeRunRight || Clip == EClip::Crawl || Clip == EClip::FallFlail || Clip == EClip::HeldLeg || Clip == EClip::Tumble || Clip == EClip::RideSit || Clip == EClip::RideBound || Clip == EClip::RiverStruggle || Clip == EClip::TrikePedal || Clip == EClip::SmokeLoop || Clip == EClip::LeanLoop;
     const UAnimSequence* Sequence = Clips[static_cast<int32>(Clip)];
     return bLoop && Sequence ? Sequence->GetPlayLength() : 0.f;
 }
 
 void AChuckCharacter::SetClip(EClip Clip, float Time, float FadeSeconds)
 {
+    if (IsSmokeClip(Base) && !IsSmokeClip(Clip) && FadeSeconds > 0) FadeSeconds = FMath::Max(FadeSeconds, .28f);   // (2026-12-27: time for the hand to come from his mouth, his back off the wall)
     if (FadeSeconds > 0)
     {
         // A fade begun while another is still under way fades from the pose shown, not the clip that was fading in (that
@@ -2826,11 +2846,15 @@ void AChuckCharacter::Interact()
     // The hag's chest in her cottage (2026-12-06): a golden leaf inside; the desert ruins' (2026-12-16): a carton.
     if (AFeyHagChest* Chest = AFeyHagChest::Reachable(GetWorld(), this)) Chest->Open();
 }
-void AChuckCharacter::Exhale()
+FVector AChuckCharacter::GetMouth() const
+{
+    return GetMesh()->GetSocketTransform(TEXT("jaw")).TransformPosition(MouthLocal);
+}
+void AChuckCharacter::Exhale(float Seconds)
 {
     const float Now = GetWorld()->GetTimeSeconds();
     ++Exhales;
-    ExhaleUntil = Now + ExhaleLength; ExhaleCarry = 0;
+    ExhaleSpan = Seconds; ExhaleUntil = Now + Seconds; ExhaleCarry = 0;
     NextExhaleAt = Now + ExhaleEvery + FMath::FRandRange(0.f, 5.f);
     // A breath out: barely there in the mix.
     if (ExhaleSounds.Num()) UGameplayStatics::PlaySound2D(this, ExhaleSounds[FMath::RandRange(0, ExhaleSounds.Num() - 1)], .14f, FMath::FRandRange(.95f, 1.05f));
@@ -2838,6 +2862,14 @@ void AChuckCharacter::Exhale()
 void AChuckCharacter::UpdateExhale(float DeltaSeconds)
 {
     const float Now = GetWorld()->GetTimeSeconds();
+    // (2026-12-27) Smoking at his leisure (ChuckIdle.cpp): the clip's own breaths, and the coal glowing as he draws.
+    const bool bSmoking = IsIdleSmoking();
+    const float Draw = UpdateSmoking();
+    if (EmberGlow && (Draw > .01f || EmberGlow->IsVisible()))
+    {
+        EmberGlow->SetVisibility(Draw > .01f);
+        EmberGlow->SetIntensity(.022f * Draw * (.9f + .1f * FMath::Sin(Now * 17.f)));
+    }
     // Only when calm: on his feet, not mid-move, not away in the light.
     const bool bCalm = !GetCharacterMovement()->IsFalling() && !bAstralHidden
         && (Gait == EGait::Idle || Gait == EGait::Start || Gait == EGait::Loop || Gait == EGait::Stop || Gait == EGait::Land || Gait == EGait::Strafe || Gait == EGait::Turn);
@@ -2846,10 +2878,11 @@ void AChuckCharacter::UpdateExhale(float DeltaSeconds)
     // the cigarette sits, forward and a little down, easing off at the end.
     if (Now < ExhaleUntil && GetMesh()->DoesSocketExist(TEXT("socket_cigarette")))
     {
-        const float Left = (ExhaleUntil - Now) / ExhaleLength;
-        ExhaleCarry += DeltaSeconds * 16.f;
-        const FVector Mouth = GetMesh()->GetSocketLocation(TEXT("socket_cigarette"));
-        const FVector Out = (GetActorForwardVector() + FVector(0, 0, -.25f)).GetSafeNormal();
+        const float Left = (ExhaleUntil - Now) / ExhaleSpan;
+        ExhaleCarry += DeltaSeconds * (bSmoking ? 24.f : 16.f);
+        const FVector Mouth = GetMouth();
+        // (smoking, the way his snout points: off to a side, or up)
+        const FVector Out = bSmoking ? GetMesh()->GetSocketTransform(TEXT("jaw")).TransformVectorNoScale(MouthAhead).GetSafeNormal() : (GetActorForwardVector() + FVector(0, 0, -.25f)).GetSafeNormal();
         while (ExhaleCarry >= 1.f)
         {
             ExhaleCarry -= 1.f;
@@ -2857,6 +2890,13 @@ void AChuckCharacter::UpdateExhale(float DeltaSeconds)
             Puff.Position = Mouth + Out * 2.f;
             Puff.Velocity = Out * FMath::FRandRange(30.f, 50.f) * (.4f + .6f * Left) + FMath::VRand() * 6.f + GetVelocity() * .5f;
             Puff.Age = 0; Puff.Life = FMath::FRandRange(1.7f, 2.4f); Puff.Size = FMath::FRandRange(.8f, 1.2f);
+            if (bSmoking)
+            {
+                // A long thin stream, blown: fast from the lips, narrow, opening and slowing as it goes; thin enough to see him through.
+                Puff.Position = Mouth + Out * FMath::FRandRange(2.5f, 5.f);
+                Puff.Velocity = Out * FMath::FRandRange(85.f, 115.f) * (.55f + .45f * Left) + FMath::VRand() * 5.f;
+                Puff.Life = FMath::FRandRange(1.9f, 2.9f); Puff.Size = FMath::FRandRange(.7f, 1.15f); Puff.Alpha = .085f; Puff.From = 1.6f;
+            }
             SmokePuffs.Add(Puff);
             ++SmokePuffsSpawned;
         }
@@ -2875,9 +2915,9 @@ void AChuckCharacter::UpdateExhale(float DeltaSeconds)
     for (const FSmokePuff& Puff : SmokePuffs)
     {
         const float U = Puff.Age / Puff.Life;
-        const float Diameter = FMath::Lerp(3.f, 18.f, 1.f - FMath::Square(1.f - U)) * Puff.Size;   // cm
+        const float Diameter = FMath::Lerp(Puff.From, 18.f, 1.f - FMath::Square(1.f - U)) * Puff.Size;   // cm
         const int32 Index = ExhaleSmoke->AddInstance(FTransform(FRotator(0, Puff.Age * 40.f, 0), Puff.Position, FVector(Diameter / 100.f)), true);
-        ExhaleSmoke->SetCustomDataValue(Index, 0, .3f * FMath::SmoothStep(0.f, .1f, Puff.Age) * FMath::Pow(1.f - U, 1.5f), false);
+        ExhaleSmoke->SetCustomDataValue(Index, 0, Puff.Alpha * FMath::SmoothStep(0.f, .1f, Puff.Age) * FMath::Pow(1.f - U, 1.5f), false);
     }
     ExhaleSmoke->MarkRenderStateDirty();
 }
@@ -3990,6 +4030,7 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
     SprintWeight = FMath::FInterpTo(SprintWeight, IsSprinting() && (Gait == EGait::Loop || Gait == EGait::Air) ? 1.f : 0.f, DeltaSeconds, IsSprinting() ? SprintBlendIn : SprintBlendOut);
     if (!IsSprinting() && SprintWeight < .01f) SprintWeight = 0;
 
+    UpdateIdleAct(DeltaSeconds, bInput);
     FChuckAnimParams& P = Anim->Params;
     P.GripWeight = 0.f;   // (2026-12-12) off the tricycle the paws are his own again (the ride pose set it; this update never cleared it)
     P.ClipA = Clips[static_cast<int32>(Base)];
@@ -4207,7 +4248,8 @@ void AChuckCharacter::UpdateMotion(float DeltaSeconds)
         P.GroundOffset[I] = bOffGround ? 0.f : FMath::Clamp(FindGround(Near, MeshZ) - MeshZ - SandSink, -6.f, 6.f);
         Lowest = FMath::Min(Lowest, P.GroundOffset[I]);
     }
-    P.PelvisOffset = FMath::Max(Lowest, -4.f);
+    ApplyIdlePose(P);
+    P.PelvisOffset = FMath::Max(IsLeaning() ? FMath::Min(0.f, P.GroundOffset[1]) : Lowest, -4.f);
 }
 
 void AChuckCharacter::BeginFallCutscene()
@@ -4242,6 +4284,7 @@ void AChuckCharacter::CatchSwingGrip(int32 Index)
 }
 void AChuckCharacter::BeginSceneHold()
 {
+    EndIdleAct();
     bSceneHold=true;
     auto* Movement=GetCharacterMovement();
     Movement->StopMovementImmediately();

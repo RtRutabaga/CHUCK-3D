@@ -17,7 +17,7 @@ import runpy
 import sys
 from pathlib import Path
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'Tools'))
@@ -2661,6 +2661,185 @@ author('TrikePedal', TRIKE_FRAMES, trike_pedal, True, {
     'crank_cm': list(TRIKE_CRANK), 'crank_r_cm': TRIKE_CRANK_R, 'pedal_y_cm': TRIKE_PEDAL_Y,
     'grip_cm': {s: list(v) for s, v in TRIKE_GRIP.items()}, 'stance_intervals_s': {'foot_L': [], 'foot_R': []},
     'notes': 'One turn of a tricycle\'s pedals (phase 0: the left pedal at the top, turning forward), seated, paws on the grips; the runtime plays it at the pedals\' angle. Origin: the tricycle\'s ground point under the seat.'}, ground=False)
+
+# ---- left standing (2026-12-27, the user: "an idle animation for Chuck when player is idle for long enough ... pulls his
+# cigarette out and exhales while holding his cigarette in a natural way ... also ... for when he's close to a wall ... he
+# leans against the wall"). SmokeIn / LeanIn go from the idle stance to the smoking hold with a first drag; SmokeLoop /
+# LeanLoop hold it: looking about, ash flicked off, two drags, one breathed out ahead and one up at the sky. The cigarette
+# is his own prop: its bone (socket_cigarette) is keyed from the mouth corner into the fingers, so any fade out of these
+# clips hands it back to his mouth. It sits between the first two fingers of the left hand, out of the back of the hand.
+SMOKE_WALL_X = -16.5        # the wall's face behind him, from his origin (the capsule's radius is 15)
+SMOKE_GRIP = 2.7            # how far from the filter's end the fingers hold it
+SMOKE_GAP = Vector((4.88, 11.15, 18.85))                       # between the first two fingers (rest), and the way it points out
+SMOKE_OUT = Vector((.1, .9, -.42)).normalized()
+SMOKE_FINGERS = Vector((0., -.42, -.9)).normalized()
+
+def frame_of(out, fingers):
+    a = Vector(out).normalized(); b = Vector(fingers); b = (b - a * b.dot(a)).normalized(); c = b.cross(a)
+    return Matrix((a, b, c)).transposed()
+
+SMOKE_REST = frame_of(SMOKE_OUT, SMOKE_FINGERS)
+SMOKE_FILTER = SMOKE_GAP - SMOKE_OUT * SMOKE_GRIP              # the filter's end, in the hand's rest space
+
+def smoke_hand(out, fingers):
+    """The hand's turn from rest that points the cigarette along out with the fingers along fingers."""
+    return (frame_of(out, fingers) @ SMOKE_REST.transposed()).to_quaternion()
+
+def track(keys, t, period=None):
+    """Eased values through (time, value) keys; with a period, round the loop."""
+    if period: keys = [(keys[-1][0] - period, keys[-1][1])] + list(keys) + [(keys[0][0] + period, keys[0][1])]
+    if t <= keys[0][0]: return keys[0][1]
+    for (a, va), (b, vb) in zip(keys, keys[1:]):
+        if t <= b:
+            u = (t - a) / max(1e-6, b - a); u = u * u * u * (u * (u * 6 - 15) + 10)
+            return va + (vb - va) * u
+    return keys[-1][1]
+
+# Where the smoking hand rests: wrist, the way the cigarette points, the way the fingers point, the elbow's side.
+SMOKE_HOLDS = {
+    'stand': (Vector((9.2, 12.6, 35.)), (.42, .78, .42), (.8, -.45, .05), (-.55, .75, -.5)),
+    'flick': (Vector((8.2, 15.6, 29.5)), (.42, .86, -.18), (.68, -.1, -.6), (-.6, .7, -.3)),
+    'lean': (Vector((7.4, 12.6, 30.6)), (.4, .8, .4), (.84, -.42, -.12), (-.55, .8, -.4)),
+    'leanflick': (Vector((7.2, 15., 27.)), (.4, .88, -.12), (.72, -.05, -.62), (-.5, .85, -.1))}
+SMOKE_POCKET = (Vector((3.9, -9.7, 31.4)), (-.1, .6, -.8))   # the other hand, in the jacket's pocket: wrist, its fingers' way
+
+def smoke_pose(t, lean, hand_keys, yaw, chin, drags, breaths, flicks, pocket, period=None):
+    """hand_keys: (time, 'idle'|'mouth'|a hold). drags, breaths: (from, to). lean, pocket: 0..1."""
+    w = TAU * t / 4.5
+    breath = .55 * math.sin(w)
+    inhale = sum(smoothstep(t, a, b) * (1 - smoothstep(t, c, d)) for (a, b), (c, d) in zip(drags, breaths))
+    out = sum(smoothstep(t, a, a + .25) * (1 - smoothstep(t, b - .35, b + .1)) for a, b in breaths)
+    look, lift = yaw(t), chin(t) * (1 - .7 * lean)              # (his ears would go into the wall)
+    carriage(0., 0., look, breath + 1.6 * inhale - .5 * out)
+    poser.rotate('head', 'Y', -lift)
+    poser.rotate('neck', 'Y', -.35 * lift)
+    poser.rotate('jaw', 'Y', 5.5 * out)
+    near = sum(smoothstep(t, a - .7, a - .1) * (1 - smoothstep(t, b + .1, b + .8)) for a, b in drags)
+    poser.rotate('clavicle_L', 'Z', -13. * near); poser.rotate('clavicle_L', 'X', 5. * near)   # the shoulder comes with the arm
+    if lean > 0:
+        # Back against the wall: the hips a little off it, the shoulders on it, the chin brought level again.
+        poser.translate('pelvis', (-2.9 * lean, .7 * lean, -1.3 * lean))
+        poser.rotate('pelvis', 'Y', -11. * lean)
+        poser.rotate('spine_02', 'Y', 2. * lean)
+        poser.rotate('neck', 'Y', 7. * lean)
+        poser.rotate('head', 'Y', 2.5 * lean)
+        poser.rotate('tail_0', 'Z', 74. * lean); poser.rotate('tail_1', 'Z', 14. * lean)
+    else:
+        for i, b in enumerate(TAIL): poser.rotate(b, 'Z', 2.2 * math.sin(w * .5 - .6 * i) * smoothstep(t, 0., 1.) if period is None else 0.)
+    for side, sign in (('L', 1), ('R', -1)):
+        poser.rotate(f'ear_{side}', 'X', sign * 1.3 * math.sin(2 * w + (0 if side == 'L' else 1.3)))
+    poser.update()
+    # The paws: his idle stance; leaning, the right one a step out and the left one's sole up against the wall behind.
+    r = 0.
+    for side in 'LR':
+        dx, dy, h = IDLE_FOOT[side]
+        ball = NEUTRAL_BALL[side] + Vector((dx, dy, 0))
+        if side == 'R':
+            u = smoothstep(lean, 0., .55)
+            r = max(r, poser.leg('R', ball + Vector((4.2 * u, .6 * u, 1.6 * math.sin(math.pi * u))), 14 * math.sin(math.pi * u), heading=h))
+        else:
+            u = smoothstep(lean, .4, 1.)
+            up = Vector((SMOKE_WALL_X + 1.2, 8.4, 6.2))
+            at = ball.lerp(up, u) + Vector((0, 0, 1.5 * math.sin(math.pi * u)))
+            r = max(r, poser.leg('L', at, 108. * u, 88. * u, pole=(1, .3 * u, .25 * u), heading=h * (1 - u)))
+    # The other hand goes into his pocket.
+    if pocket > 0:
+        a, l, hd = (rig.pose.bones[f'{b}_R'].matrix.copy() for b in ('upperarm', 'lowerarm', 'hand'))
+        wrist0 = hd.translation.copy()
+        shift = rig.pose.bones['chest'].matrix @ rig.data.bones['chest'].matrix_local.inverted()
+        wrist = wrist0.lerp(shift @ SMOKE_POCKET[0], pocket) + Vector((2.6 * math.sin(math.pi * pocket), -.8 * math.sin(math.pi * pocket), 0))
+        poser.arm('R', wrist, pole=(-.7, -1., -.15))
+        head = poser.head('hand_R')
+        q0 = (hd.to_3x3() @ poser.rest['hand_R'].to_3x3().inverted()).to_quaternion()
+        f0 = poser.rest_tail['hand_R'] - poser.rest_head['hand_R']
+        q1 = f0.rotation_difference(shift.to_3x3() @ Vector(SMOKE_POCKET[1]))
+        poser.orient('hand_R', head, q0.slerp(q1, pocket).to_matrix())
+    # The smoking hand: eased from one place to the next; at his mouth it holds the cigarette where his lips have it.
+    socket = rig.pose.bones['socket_cigarette']
+    lips, along = socket.head.copy(), (socket.tail - socket.head).normalized()
+    body_now = rig.pose.bones['chest'].matrix @ rig.data.bones['chest'].matrix_local.inverted()
+    def place(name):
+        if name == 'idle':
+            m = rig.pose.bones['hand_L'].matrix
+            return m.translation.copy(), (m.to_3x3() @ poser.rest['hand_L'].to_3x3().inverted()).to_quaternion(), Vector((-.35, 1., -.2))
+        if name == 'mouth':
+            q = smoke_hand(along, (.05, -.42, .9))
+            return lips + q @ (poser.rest_head['hand_L'] - SMOKE_FILTER), q, Vector((.1, 1.1, -.7))   # (elbow lower: his flank shows through the jacket)
+        p, o, f, pole = SMOKE_HOLDS[name]
+        return p + Vector((0, 0, .25 * breath)), smoke_hand(o, f), Vector(pole)
+    keys = hand_keys
+    if period: keys = [(keys[-1][0] - period, keys[-1][1])] + list(keys) + [(keys[0][0] + period, keys[0][1])]
+    k = max([i for i in range(len(keys)) if keys[i][0] <= t] or [0]); n = min(k + 1, len(keys) - 1)
+    (p0, q0, e0), (p1, q1, e1) = place(keys[k][1]), place(keys[n][1])
+    u = 0. if n == k else (t - keys[k][0]) / (keys[n][0] - keys[k][0])
+    u = max(0., min(1., u)); u = u * u * u * (u * (u * 6 - 15) + 10)
+    moving = math.sin(math.pi * u) if keys[k][1] != keys[n][1] else 0.
+    big = (p1 - p0).length
+    wrist = p0.lerp(p1, u) + Vector((.10, .07, 0)) * big * moving       # it swings out round the snout, not through it
+    if q0.dot(q1) < 0: q1 = -q1
+    q = q0.slerp(q1, u)
+    tap = 0.
+    for a in flicks:                                                     # the ash: two quick turns of the wrist and the thumb
+        for d in (0., .22):
+            x = (t - a - d) / .16
+            if 0 < x < 1: tap = max(tap, math.sin(math.pi * x))
+    q = Matrix.Rotation(math.radians(-13. * tap), 3, q @ SMOKE_FINGERS).to_quaternion() @ q
+    poser.arm('L', wrist, pole=e0.lerp(e1, u))
+    r_arm = poser.head('hand_L')
+    # The forearm turns with the hand, so the wrist is not wrung.
+    fore = rig.pose.bones['lowerarm_L']; axis = (fore.tail - fore.head).normalized()
+    plain = (fore.matrix.to_3x3() @ poser.rest['lowerarm_L'].to_3x3().inverted()).to_quaternion()
+    d = q @ plain.inverted(); s = Vector((d.x, d.y, d.z)).dot(axis)
+    twist = math.degrees(2 * math.atan2(s, d.w)); twist = (twist + 180) % 360 - 180
+    poser.rotate_armature('lowerarm_L', axis, .55 * twist)
+    poser.orient('hand_L', r_arm, q.to_matrix())
+    poser.rotate('thumb_L', 'X', 16. * tap); poser.update()
+    held = not (keys[k][1] == 'idle' or (keys[k][1] == 'mouth' and k > 0 and keys[k - 1][1] == 'idle'))
+    if held:
+        m = rig.pose.bones['fingers_L'].matrix @ rig.data.bones['fingers_L'].matrix_local.inverted()
+        poser.aim('socket_cigarette', m @ SMOKE_FILTER, m.to_3x3() @ SMOKE_OUT)
+    if lean > 0:
+        for b in TAIL:                                                   # the tail lies along the wall, never in it
+            pb = rig.pose.bones[b]; room = SMOKE_WALL_X + TAIL_RADIUS[b][1] + .5
+            for _ in range(12):
+                if pb.tail.x >= room: break
+                poser.rotate_armature(b, (0, 0, 1), 5.)
+    ik_goals()
+    return r
+
+SMOKE_IN, SMOKE_LOOP, LEAN_STEP = 6.0, 18.0, 1.3
+def smoke_in(lean):
+    d = LEAN_STEP if lean else 0.
+    hold = 'lean' if lean else 'stand'
+    hands = [(d, 'idle'), (d + .95, 'mouth'), (d + 1.85, 'mouth'), (d + 2.75, hold), (d + SMOKE_IN, hold)]
+    yaw = lambda t: track([(0, 5.), (d + .6, 1.), (d + 1.9, 2.), (d + 2.9, -9.), (d + 4.4, -11.), (d + 6., -4.)], t)
+    chin = lambda t: track([(0, 0.), (d + .9, -2.5), (d + 1.8, 1.5), (d + 2.9, 7.), (d + 4.3, 5.), (d + 5.6, 0.)], t)
+    def pose(phase, f):
+        t = f / FPS
+        return smoke_pose(t, smoothstep(t, 0., LEAN_STEP) if lean else 0., hands, yaw, chin, [(d + 1., d + 1.8)], [(d + 2.6, d + 4.3)], [], smoothstep(t, d + .2, d + 1.3))
+    return pose
+
+def smoke_loop(lean):
+    hold, flick = ('lean', 'leanflick') if lean else ('stand', 'flick')
+    hands = [(0, hold), (1.7, hold), (2.3, flick), (3.0, flick), (3.8, hold), (5.4, hold), (6.3, 'mouth'), (7.3, 'mouth'), (8.2, hold),
+             (11.6, hold), (12.5, 'mouth'), (13.8, 'mouth'), (14.7, hold)]
+    yaw = lambda t: track([(0, -4.), (1.9, 9.), (3.2, 11.), (4.6, 3.), (6.3, 2.), (7.3, 3.), (8.3, 15.), (10., 13.), (12.2, 1.), (13.8, 1.), (14.7, -7.), (16.4, -9.)], t, SMOKE_LOOP)
+    chin = lambda t: track([(0, 0.), (2.2, -7.), (3.1, -7.), (4.6, 0.), (6.3, -2.5), (7.3, 1.5), (8.3, 5.), (10., 1.), (12.4, -2.5), (13.8, 2.), (14.7, 20.), (16.2, 17.)], t, SMOKE_LOOP)
+    def pose(phase, f):
+        t = phase * SMOKE_LOOP
+        return smoke_pose(t, 1. if lean else 0., hands, yaw, chin, [(6.4, 7.2), (12.6, 13.7)], [(8.0, 9.6), (14.7, 16.9)], [2.35], 1., SMOKE_LOOP)
+    return pose
+
+for lean, name in ((False, 'Smoke'), (True, 'Lean')):
+    d = LEAN_STEP if lean else 0.
+    author(f'{name}In', round((d + SMOKE_IN) * FPS) + 1, smoke_in(lean), False, {
+        'drags_s': [[d + 1., d + 1.8]], 'exhales_s': [[d + 2.6, d + 4.3]], 'taken_s': d + 1.85,
+        'stance_intervals_s': {'foot_L': [], 'foot_R': []}, 'wall_x_cm': SMOKE_WALL_X,
+        'notes': 'Left standing: from the idle stance ' + ('back against the wall, one sole up on it, ' if lean else '') + 'the left hand to his mouth, a drag, the cigarette taken out between two fingers, the smoke breathed out; ends on ' + name + 'Loop frame 0.'})
+    author(f'{name}Loop', round(SMOKE_LOOP * FPS), smoke_loop(lean), True, {
+        'drags_s': [[6.4, 7.2], [12.6, 13.7]], 'exhales_s': [[8.0, 9.6], [14.7, 16.9]],
+        'stance_intervals_s': {'foot_L': [], 'foot_R': []}, 'wall_x_cm': SMOKE_WALL_X,
+        'notes': 'Smoking' + (' against the wall' if lean else '') + ': ash flicked off, two drags, one breathed out to the side and one up.'})
 
 # ---------------------------------------------------------------- export
 FBX = dict(apply_unit_scale=True, axis_forward='-Y', axis_up='Z', add_leaf_bones=False,

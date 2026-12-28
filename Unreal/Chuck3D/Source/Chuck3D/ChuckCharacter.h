@@ -594,8 +594,18 @@ public:
     bool GetDialogue(FString& Speaker, FString& Text) const;
     /** Breathe out a stream of smoke now (user 2026-09-30: he's always
      *  smoking; he exhales every 7-12 s on his own when calm). */
-    void Exhale();
+    void Exhale(float Seconds = ExhaleLength);
     int32 GetExhales() const { return Exhales; }
+    // Left standing (2026-12-27, ChuckIdle.cpp): he takes the cigarette out and smokes it, leaning on a wall if one is close.
+    bool IsIdleSmoking() const;
+    bool IsLeaning() const;
+    /** None, Turn, Back (to the wall), In or Loop. */
+    const TCHAR* GetIdleActName() const;
+    int32 GetIdleSmokes() const { return IdleSmokes; }
+    /** A flat wall close enough to From to lean on, and where he would stand with his back to it. */
+    bool FindLeanWall(const FVector& From, FVector& Spot, FVector& Normal) const;
+    /** His mouth's corner, wherever the cigarette is (world). */
+    FVector GetMouth() const;
     int32 GetSmokePuffsSpawned() const { return SmokePuffsSpawned; }
     int32 GetSmokePuffsLive() const { return SmokePuffs.Num(); }
     static constexpr float ExhaleEvery = 7.f;      // s, plus up to 5 s more
@@ -643,7 +653,7 @@ private:
     UPROPERTY() UInstancedStaticMeshComponent* ExhaleSmoke;
     UPROPERTY() TArray<USoundBase*> ExhaleSounds;
     UPROPERTY() TArray<USoundBase*> ClimbSounds;   // claws on bark, each paw contact up a wall
-    struct FSmokePuff { FVector Position; FVector Velocity; float Age; float Life; float Size; };
+    struct FSmokePuff { FVector Position; FVector Velocity; float Age; float Life; float Size; float Alpha = .3f; float From = 3.f; };
     TArray<FSmokePuff> SmokePuffs;
     float NextExhaleAt = 5.f;
     float ExhaleUntil = -1.f;
@@ -653,6 +663,19 @@ private:
     int32 TalkLine = 0;
     int32 SmokePuffsSpawned = 0;
     void UpdateExhale(float DeltaSeconds);
+    float ExhaleSpan = ExhaleLength;                    // this breath's length
+    FVector MouthLocal = FVector::ZeroVector, MouthAhead = FVector::ForwardVector;   // the mouth's corner and the way it points, in the jaw
+    UPROPERTY() class UPointLightComponent* EmberGlow = nullptr;                       // the coal brightens as he draws on it
+    enum class EIdleAct : uint8 { None, Turn, Back, In, Loop };
+    EIdleAct IdleAct = EIdleAct::None;
+    bool bIdleLean = false;
+    float IdleClock = 0.f, IdleActClock = 0.f, LeanYaw = 0.f, LeanLeave = 0.f, SmokeWas = -1.f;
+    int32 IdleSanity = 0, IdleSmokes = 0;
+    FVector LeanSpot = FVector::ZeroVector, IdleAt = FVector::ZeroVector, IdleCarried = FVector::ZeroVector;
+    void UpdateIdleAct(float DeltaSeconds, bool bInput);
+    void EndIdleAct();
+    void ApplyIdlePose(struct FChuckAnimParams& P) const;
+    float UpdateSmoking();
     float ViewYaw = 0;
     /** One continuous GTA-style orbit instead of two switched cameras. */
     float LookPitch = -48;
@@ -664,8 +687,9 @@ private:
     bool bFollowReady = false;
 
     // v1 clips (docs/RIG-CONTRACT-V1.md, SourceAssets/Chuck/V1/Animations/manifest.json).
-    enum class EClip : uint8 { Idle, WalkStart, WalkLoop, WalkStop, TurnLeft90, TurnRight90, JumpStart, JumpLoop, JumpLand, Roll, SideJumpLeft, SideJumpRight, RunLoop, RunJump, SlashRight, SlashLeft, WallRun, WallKick, Hang, PullUp, Mantle, ShimmyLeft, ShimmyRight, StrafeLeft, StrafeRight, StrafeRunLeft, StrafeRunRight, SlashLowRight, SlashLowLeft, Summon, SpeedVault, SprintLoop, SprintLeap, Swing, SwingLeapLeft, SwingLeapRight, Crawl, SwingSlip, FallFlail, HeldLeg, Tumble, CrashLand, WallSlam, RideSit, RideBound, Mount, RiverStruggle, TrikePedal, Num };
+    enum class EClip : uint8 { Idle, WalkStart, WalkLoop, WalkStop, TurnLeft90, TurnRight90, JumpStart, JumpLoop, JumpLand, Roll, SideJumpLeft, SideJumpRight, RunLoop, RunJump, SlashRight, SlashLeft, WallRun, WallKick, Hang, PullUp, Mantle, ShimmyLeft, ShimmyRight, StrafeLeft, StrafeRight, StrafeRunLeft, StrafeRunRight, SlashLowRight, SlashLowLeft, Summon, SpeedVault, SprintLoop, SprintLeap, Swing, SwingLeapLeft, SwingLeapRight, Crawl, SwingSlip, FallFlail, HeldLeg, Tumble, CrashLand, WallSlam, RideSit, RideBound, Mount, RiverStruggle, TrikePedal, SmokeIn, SmokeLoop, LeanIn, LeanLoop, Num };
     UPROPERTY() TArray<UAnimSequence*> Clips;
+    static bool IsSmokeClip(EClip Clip);
     enum class EGait : uint8 { Idle, Start, Loop, Stop, Turn, Air, Land, Roll, SideJump, Slash, WallRun, Hang, Climb, Strafe, Astral, WallSide, Ladder, Vault, Swing, SwingLeap, Held, Crawl, Thrown, Ride, JellyHang, Vortex, Trike };
     EGait Gait = EGait::Idle;
     EClip Base = EClip::Idle;

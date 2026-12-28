@@ -34,6 +34,15 @@ def stance(clip, mirror=False):
     return f'{{{side(left)}, {side(right)}, {f(end)}}}'
 
 
+SMOKE = ('SmokeIn', 'SmokeLoop', 'LeanIn', 'LeanLoop')
+
+
+def spans(v):
+    """Two {from, to} spans, -1 padded."""
+    v = (list(v) + [[-1., -1.]] * 2)[:2]
+    return '{' + ', '.join('{' + f(a) + ', ' + f(b) + '}' for a, b in v) + '}'
+
+
 def main():
     m = json.loads(MANIFEST.read_text(encoding='utf-8'))
     clips = {c['name']: c for c in m['clips']}
@@ -154,6 +163,11 @@ def main():
         f"    constexpr FStance StrafeRightStance{stance(clips['StrafeRight'])};",
         f"    constexpr FStance StrafeRunLeftStance{stance(strafe_run)};",
         f"    constexpr FStance StrafeRunRightStance{stance(clips['StrafeRunRight'])};",
+        '    // Left standing (2026-12-27): when he draws on the cigarette and breathes out ({from, to}, s) in SmokeIn, SmokeLoop,',
+        '    // LeanIn and LeanLoop, and how far behind him the wall he leans on is.',
+        f"    constexpr float LeanWall = {f(-clips['LeanLoop']['wall_x_cm'])};",
+        '    constexpr float SmokeDrags[4][2][2] = {' + ', '.join(spans(clips[n]['drags_s']) for n in SMOKE) + '};',
+        '    constexpr float SmokeBreaths[4][2][2] = {' + ', '.join(spans(clips[n]['exhales_s']) for n in SMOKE) + '};',
         '}',
         '',
     ]

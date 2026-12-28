@@ -1125,6 +1125,13 @@ void ADockGameMode::StartPlay()
         FTimerHandle InterruptCheck;
         World->GetTimerManager().SetTimer(InterruptCheck,[World](){StartChuckInterruptReview(World);},4.f,false);
     }
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckIdleTest")))
+    {
+        // Left standing: his smoke, and leaning on a wall (ChuckIdleTest.cpp, 2026-12-27), at the docks.
+        extern void StartChuckIdleReview(UWorld*);
+        FTimerHandle IdleCheck;
+        World->GetTimerManager().SetTimer(IdleCheck,[World](){StartChuckIdleReview(World);},5.f,false);
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckTailCapture")))
     {
         extern void StartChuckTailCapture(UWorld*);

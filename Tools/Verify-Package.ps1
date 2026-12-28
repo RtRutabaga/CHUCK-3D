@@ -1037,6 +1037,14 @@ if ($intProcess.ExitCode -or !(Select-String -LiteralPath $intLog -Pattern 'CHUC
     throw "Interrupt verification failed. Inspect $intLog"
 }
 }
+Step 'idle' {
+# (2026-12-27) Left standing he smokes his cigarette, leaning on a wall if one is close, and any move ends it at once (ChuckIdleTest.cpp).
+$idleLog=Join-Path $evidence ('verify-idle-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$idleProcess=Start-Game @('-ChuckIdleTest','-ChuckIdleAfter=2','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$idleLog+'"'))
+if ($idleProcess.ExitCode -or !(Select-String -LiteralPath $idleLog -Pattern 'CHUCK_IDLE_TEST_COMPLETE failures=0' -Quiet)) {
+    throw "Idle verification failed. Inspect $idleLog"
+}
+}
 Step 'smoke' {
 $process=Start-Game $arguments
 if (!(Test-Path -LiteralPath $log)) { throw "Game did not produce its test log: $log" }
