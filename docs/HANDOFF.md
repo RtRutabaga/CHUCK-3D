@@ -4,6 +4,11 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 27, Claude, launcher = DesertMended (3819041a).** The user's desert fix list: ship timbers no longer shimmer, the docks'
+  barrels, solid large mushrooms and catapult, knights' swords clear of their bodies, a landed kick floors Chuck and the knight runs him
+  through, rebuilt orcs (half with axes), and the return to Waterdeep at 80 s with nine worlds mending. Also fixed: turning on the spot slid
+  Chuck off a drifting piece in E8. Package: all 73 steps passed without a retry. Not played by hand, sounds not listened to. Flaws are in
+  `docs/agent-handoffs/CLAUDE.md`. Open in the desert: the trio's voice lines, from the user.
 - **December 25 (night), Claude, launcher = DesertBlast (d4164df6).** Slice 8, the last of the desert: the blast ends the trio's fight,
   Chuck flies between the nine worlds as they leave one by one, and he comes home to the docks, loaded afresh, at the pier's end. The
   user's trio track now loops through the arena (it had been imported since December 17 with nothing playing it). Package: all 73 steps

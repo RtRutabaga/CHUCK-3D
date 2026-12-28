@@ -16,6 +16,7 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
   so the carry, off). The test now turns him about on one (`e8_turn`).
 - **Validation (editor):** full desert test failures=0, seen=0, 50 fps; arena through the return to the docks failures=0, 603 of 603 pieces
   locked, song playing at the end, 57 fps; Esc skip failures=0; E8 three times over. Stills reviewed.
+- **Package:** built from 3819041a; all 73 steps, no retries (`Local/verify-package-20261227-155420.log`); promoted as DesertMended.
 - **Remaining flaws:** not played by hand; sounds not listened to. In the return: a few dark slivers in Chult's cliff, the water a flat bright
   blue, the city's street plain. Feywild's own caps outside the desert were not changed.
 
