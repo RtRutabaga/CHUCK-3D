@@ -2,6 +2,23 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 28 — Chuck's idle smoke, standing and leaning (Claude)
+
+- **Asked:** an idle animation after a long enough wait: he takes his cigarette out, exhales and smokes naturally; a version leaning
+  against a wall when he is close to one.
+- **Contract:** rig, scale, controls and existing clips unchanged. Four new clips: SmokeIn, SmokeLoop, LeanIn, LeanLoop.
+- **Source:** 89632000 and 58fa3f78. `ChuckIdle.cpp` (starts after 20 s, `-ChuckIdleAfter=` changes it; wall within about 24 cm of his
+  side), `ChuckIdleTest.cpp` (`-ChuckIdleTest -ChuckIdleAfter=2`, add `-ChuckIdleStills`), `Tools/author_chuck_clips.py` (authors clips only).
+  Nothing downloaded.
+- **Phlegethos, player-visible:** the first package failed `phleg` twice, only on the trial `lake_slabs`. The launcher build of the time
+  failed it too (2 of 4 alone), so it was not the idle smoke: off the second slab wall he could fall between two columns. The column in
+  `PhlegethosSetting.h` is now 8 cm wider and 17 cm nearer, and the trial steers in the air. 12 of 12 since, `lake_hops` 2 of 2.
+- **Validation:** idle test failures=0 (six cases); it also started by itself in ordinary play; stills reviewed.
+- **Package:** built from 58fa3f78; all 74 steps, no retries (`Local/verify-package-20261228-044355.log`); promoted as IdleSmoke.
+- **Remaining flaws:** not played by hand. His tail may dip into the wall for a moment as he backs up to it. He also smokes if left
+  standing through a fight's lulls (seen in the Phlegethos and desert trio tests). The `bleed` trial in `phleg` has failed at random
+  before (December 19 and 24); cause not looked into.
+
 ## December 27 — Collided Desert: the user's fix list and the longer return (Claude)
 
 - **Asked:** ship timbers' shimmer; the docks' barrels instead of the new ones; solid large mushrooms and catapult; knights' swords clear of

@@ -4,6 +4,10 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 28, Claude, launcher = IdleSmoke (58fa3f78).** After 20 s without input Chuck takes the cigarette from his mouth, holds it
+  and smokes; with a wall close by he turns, backs up and leans on it. Any move or hit ends it. Also a small level change in Phlegethos:
+  the lava lake's landing pillar after the slab run is 8 cm wider and 17 cm nearer. Package: all 74 steps (new: `idle`), no retries. Not
+  played by hand. Details and flaws in `docs/agent-handoffs/CLAUDE.md`.
 - **December 27, Claude, launcher = DesertMended (3819041a).** The user's desert fix list: ship timbers no longer shimmer, the docks'
   barrels, solid large mushrooms and catapult, knights' swords clear of their bodies, a landed kick floors Chuck and the knight runs him
   through, rebuilt orcs (half with axes), and the return to Waterdeep at 80 s with nine worlds mending. Also fixed: turning on the spot slid
