@@ -4,6 +4,11 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 28 (day), Claude, launcher = WaterdeepReturn (b27cde40).** Waterdeep reworked (stone, plaster, roofs, sea, distance) and region
+  14 built: the return is at midday with the sewer grate shut, a ship at the big pier, more people and the plaza's gate open on a new ward
+  (working name Castle Ward) made to be climbed. Talking to Bobert in its alley rolls the credits; play goes on after them. Package: all 77
+  steps (new: `ward`, `wardshut`, `credits`), no retries. Not played by hand, sounds not listened to. Waiting on the user: the district's
+  name and all new lines. Details and flaws in `docs/agent-handoffs/CLAUDE.md`; design in `docs/regions/WATERDEEP-RETURN.md`.
 - **December 28, Claude, launcher = IdleSmoke (58fa3f78).** After 20 s without input Chuck takes the cigarette from his mouth, holds it
   and smokes; with a wall close by he turns, backs up and leans on it. Any move or hit ends it. Also a small level change in Phlegethos:
   the lava lake's landing pillar after the slab run is 8 cm wider and 17 cm nearer. Package: all 74 steps (new: `idle`), no retries. Not

@@ -2,6 +2,25 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 28 (day) — Waterdeep reworked, and the return at midday (Claude)
+
+- **Asked:** better sea, buildings and stone; the midday return with its grate, ship, fisherman and people; a new area behind the gate, built
+  for climbing, with a rich distance; Bobert awake in its alley, end credits, then free play; no cat in the 3D game.
+- **Contract:** Chuck's rig, scale, clips and controls unchanged. One change to his climbing everywhere: `TryHangHop` now treats a nearer
+  ledge standing in front of a wall (a gutter, a beam) as a face of its own, so he can hop up to it.
+- **Source:** b27cde40. Files and tools are listed under Status in `docs/regions/WATERDEEP-RETURN.md`. Downloads: CC0 from Poly Haven
+  (`Tools/Fetch-Waterdeep.ps1`, hashes in `SourceAssets/Props/Waterdeep/manifest.json`); the downloaded originals are not in Git.
+- **To see it:** `-ChuckReturned`. Stills: `Tools/shots/waterdeep-look.txt`, `waterdeep-ward.txt`.
+- **Validation (editor):** ward test failures=0: through the gate, one house front, the bell tower, the mage's tower and the ring lamps; no
+  gap found over the outer edges, open or shut. Ending test failures=0. World audit 18 gaps, 36 floating (the floating limit is lowered from
+  117 to 36). Docks 195 fps uncapped; the ward was only measured at the 60 fps cap, which it held.
+- **Package:** built from b27cde40; all 77 steps, no retries (`Local/verify-package-20261228-120724.log`); promoted as WaterdeepReturn.
+- **Remaining flaws:** not played by hand; sounds not listened to. Only one route per kind of climb is tested. The fountain's jets are thin
+  white lines. Some walkers turn back at things in their way. An anchored ship's sail looks like a grey slab edge-on. The smoke check of the
+  tavern keeper's fall failed once in the editor, at random, as it has in older logs; it passed in the package.
+- **Import note:** importing the ward's people rewrites `Characters/Humans/Fabrics` and older `Textures` with the same pictures: restore them
+  with git.
+
 ## December 28 — Chuck's idle smoke, standing and leaning (Claude)
 
 - **Asked:** an idle animation after a long enough wait: he takes his cigarette out, exhales and smokes naturally; a version leaning

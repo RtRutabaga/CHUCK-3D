@@ -70,7 +70,7 @@ CC0 only, from Poly Haven (`Tools/Fetch-Waterdeep.ps1`, manifest with hashes). S
 
 ## Status
 
-- 2026-12-28: built. Code: `DockQuarter.*` (the ward), `DockMidday.*` (the return's light, grate, ship), `DockTownsfolk.*` (its people),
+- 2026-12-28: built, and in the launcher as WaterdeepReturn. Code: `DockQuarter.*` (the ward), `DockMidday.*` (the return's light, grate, ship), `DockTownsfolk.*` (its people),
   `DockEnding.*` (Bobert's talk and the credits), `DockVista.cpp` (the distance), `DockSurface.*` (materials by name). Assets:
   `Tools/create_waterdeep_assets.py`, `build_waterdeep_kit.py`, `build_waterdeep_far.py`, `import_waterdeep_kit.py`,
   `make_credit_stills.py`, `import_credits.py`.
