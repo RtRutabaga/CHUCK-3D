@@ -2,6 +2,21 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 30 (day) — river recut, Bobert, ward sounds, orc stroke, desert joins, the trio's lines (Claude)
+
+- **Asked:** the Feywild arrival track over a recut river cutscene with a believable landing; Bobert's return lines, a second when all three
+  chests were opened; a golden carton in the hag's chest; better pumpkins; the desert's gaps closed; an orc weapon stroke when he is not
+  thrown; sounds for the merchants' ward; the last fight's lines and subtitles.
+- **Contract:** Chuck's rig, scale, clips and controls unchanged. One new reaction in code: `AChuckCharacter::Hewn`, flung by a weapon.
+- **Source:** c595f154 and the commit after it. New: `OrcStrike.cpp`, `WardAmbience.*`, `DesertTrioTalk.cpp`, `HangSkirts` in
+  `DesertSetting.cpp`. Downloads, CC0: 25 recordings from BigSoundBank, one pumpkin from OpenGameArt; manifests with them.
+  Records: `FEYWILD.md`, `WATERDEEP-RETURN.md`, `COLLIDED-DESERT.md` in `docs/regions`.
+- **Validation (editor):** failures=0 in river, ward open and shut, ending, orc, gaps, desert (50 fps), trio, skate and interrupt. Feywild life
+  failed its two carton checks (it was thrown into him and never marked as taken); fixed, and that step passes alone. Stills reviewed.
+- **Remaining flaws:** not played by hand and no sound listened to. The ward's talk is French, blended to a murmur. Saves from before this
+  have no chests recorded, so Bobert's second line needs the chests opened again. The trio's lines are subtitles only until the recordings
+  can be fetched. The desert's audit still lists slits among rocks and plates; those looked at were solid.
+
 ## December 30 — the desert's sand skate (Claude)
 
 - **Asked:** a wakeboard-sized sand skate he rides standing like a skateboard, that drives itself; snow and ice too; Tony Hawk style

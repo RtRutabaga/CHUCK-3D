@@ -16,7 +16,7 @@ struct FMapSurf;
  * east. The heroes hold a shelf before it; orcs come out of tears at the rim and charge the fighter and the ranger. The siege runs on a
  * clock, not on triggers: after the first beat the Astral Sea takes the floor from the west, from the midpoint the rift takes it from
  * the east (never under Chuck or the shelf), and once the wizard has found it the worlds underfoot change places. A death keeps the
- * running encounter. The beats are timed to the 2D game's lines and silent until the user's voices are in (no subtitles). After the
+ * running encounter. On the beats the heroes say the user's lines (DesertTrioTalk.cpp, 2026-12-30). After the
  * last one the horde stops, the rift's light swells, and the blast takes him (DesertBlast.h): the plates part, and fly past him.
  */
 UCLASS()
@@ -36,6 +36,13 @@ public:
 
     bool IsRunning() const { return Clock >= 0.f; }
     bool IsHeld() const { return Clock >= HoldAt; }
+    /** The trio's lines (DesertTrioTalk.cpp): what is being said, and whether a recording is sounding (the music ducks for it). */
+    bool GetSubtitle(FString& Speaker, FString& Text) const;
+    bool IsVoiceHeard() const;
+    static int32 TalkLines();
+    int32 GetSaid() const { return TalkSaid; }
+    int32 GetHeard() const { return TalkHeard; }
+    bool IsTalkDone() const;
     float GetClock() const { return Clock; }
     int32 GetBeat() const { return Beat; }
     /** Orcs still come: from the opening until the last beat. */
@@ -111,6 +118,10 @@ private:
     float Clock = -1.f, NextChurn = 0.f, FlashLeft = 0.f, Swell = 0.f, Age = 0.f, SoundAt = 0.f, NextRumble = 0.f;
     int32 Beat = 0, Crags = 0, Missing = 0, EatenWest = 0, EatenEast = 0, Churns = 0, UnderHim = 0;
     bool bSeamsStale = false;
+    UPROPERTY() TObjectPtr<UAudioComponent> Voice; UPROPERTY() TObjectPtr<class USoundAttenuation> VoiceFar;
+    int32 TalkNext = 0, TalkNow = -1, TalkVoice = INDEX_NONE, TalkSaid = 0, TalkHeard = 0; float TalkWait = 0.f, TalkTime = 0.f;
+    void TickTalk(float Dt);
+    void StopTalk(int32 From);
 
     template<class T> T* Asset(const FString& Path);
     void Build();

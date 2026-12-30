@@ -291,7 +291,7 @@ void ADesertTrio::Restart()
         Plates[I]->SetRelativeLocationAndRotation(Q.Home, FRotator::ZeroRotator); Plates[I]->SetRelativeScale3D(FVector(1.f)); Plates[I]->SetVisibility(true, true); Plates[I]->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); if (bChanged) BuildPlate(I, false); if (bChanged || Q.bBig) Dress(I, Q.bBig);
     }
     for (UProceduralMeshComponent* M : TearCards) M->SetVisibility(true, true);
-    bApart = bTakenAway = false; Clock = -1.f; Beat = 0; NextChurn = 0.f; EatenWest = EatenEast = Churns = 0; Swell = 0.f; BuildSeams(); if (ATempleSanctumBattle* B = Battle.Get()) B->ClearHorde();
+    StopTalk(0); bApart = bTakenAway = false; Clock = -1.f; Beat = 0; NextChurn = 0.f; EatenWest = EatenEast = Churns = 0; Swell = 0.f; BuildSeams(); if (ATempleSanctumBattle* B = Battle.Get()) B->ClearHorde();
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_TRIO_RESTART"));
 }
 
@@ -310,8 +310,9 @@ void ADesertTrio::Tick(float Dt)
     const bool bGround = Chuck->GetCharacterMovement()->IsMovingOnGround() && L.Z > TrTop - 60.f; const int32 TrUnder = L.Z > TrTop - 60.f && L.Z < TrTop + 400.f ? CellAt(FVector2D(L)) : INDEX_NONE;
     const ATempleSanctumBattle* B = Battle.Get();
     if (Clock < 0.f) { if (TrUnder != INDEX_NONE && bGround && L.X > TrX0 + 420.f && B && B->IsReady()) { Clock = 0.f; Beat = 0; OnBeat(0, TrUnder); SkipTo(StartFrom); StartFrom = 0.f; } return; }
-    Clock += Dt;
+    Clock += Dt; if (Clock >= HoldAt && !IsTalkDone()) Clock = HoldAt - .01f;   // (2026-12-30: the blast waits for "Where he belongs!")
     while (Beat + 1 < BeatCount && Clock >= BeatAt(Beat + 1)) OnBeat(++Beat, TrUnder);
+    TickTalk(Dt);
     // the Sea takes the way he came by, a column at a time, its edge ragged; under him only when its front is two columns on
     const float Front = (Clock - TrWestFrom) / TrWestEvery;
     if (Front > 0.f) for (int32 I = 0; I < Cells.Num(); ++I)
@@ -335,7 +336,7 @@ void ADesertTrio::Tick(float Dt)
 FVector ADesertTrio::GetRiftAt() const { return TrRiftAt; }
 void ADesertTrio::BreakApart(const FVector& Local)
 {
-    bApart = true; ApartFrom = Local; ApartTime = 0.f; BlownAt = -1.f; FlashVeil->ClearAllMeshSections(); Seams->ClearAllMeshSections(); for (UProceduralMeshComponent* M : TearCards) M->SetVisibility(false, true); ATempleSanctumBattle* B = Battle.Get();
+    StopTalk(TalkLines()); bApart = true; ApartFrom = Local; ApartTime = 0.f; BlownAt = -1.f; FlashVeil->ClearAllMeshSections(); Seams->ClearAllMeshSections(); for (UProceduralMeshComponent* M : TearCards) M->SetVisibility(false, true); ATempleSanctumBattle* B = Battle.Get();
     for (int32 I = 0; I < Cells.Num(); ++I)
     {
         FCell& Q = Cells[I]; if (Q.State == EPlate::Gone || Shelf(Q.Column, Q.Row)) continue; Q.Time = 0.f; if (Q.State != EPlate::Taken && Q.State != EPlate::Falling) Q.Vel = FVector::ZeroVector; Q.State = EPlate::Falling; Q.Spin = FRotator(Random.FRandRange(-9.f, 9.f), Random.FRandRange(-6.f, 6.f), Random.FRandRange(-9.f, 9.f));

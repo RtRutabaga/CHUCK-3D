@@ -1723,6 +1723,7 @@ void ADockGameMode::UpdateMusicDuck(float DeltaSeconds)
     if(Listener) bSpeech |= AFeyTrio::IsHeard(Listener->GetActorLocation()) || AFeyZephyros::IsHeard();
     // The sanctum heroes' lines (TempleHeroTalk.cpp) duck the boss music the same way.
     if(const ATempleSanctumBattle* Battle=ATempleSanctumBattle::Get(GetWorld())) bSpeech |= Battle->IsHeroSpeaking();
+    if(const ADesertTrio* Last=ADesertTrio::Get(GetWorld())) bSpeech |= Last->IsVoiceHeard();   // (2026-12-30)
     // (and the trio's at the fortress; the fiend's Infernal lines duck it much less, 2026-11-18, the user: "dont decrease music
     // volume as much when Fiend is talking")
     constexpr float FiendDuckLevel = .72f;            // about -3 dB
@@ -4886,7 +4887,8 @@ void ADockHUD::DrawHUD()
     const bool bTalk=Chuck->GetDialogue(Speaker,Line);
     const ATempleSanctumBattle* SanctumBattle=ATempleSanctumBattle::Get(GetWorld());
     const AShipEnding* ShipEnd=AShipEnding::Get(GetWorld());
-    if(bTalk || ADockNPC::GetAmbientSubtitle(Chuck->GetActorLocation(),Speaker,Line) || (SanctumBattle && SanctumBattle->GetHeroSubtitle(Speaker,Line)) || (FortBattle && FortBattle->GetHeroSubtitle(Speaker,Line)) || (ShipEnd && ShipEnd->GetSubtitle(Speaker,Line)) || AFeyZephyros::GetSubtitle(Speaker,Line) || AFeyTrio::GetSubtitle(Chuck->GetActorLocation(),Speaker,Line))
+    const ADesertTrio* LastTrio=ADesertTrio::Get(GetWorld());
+    if(bTalk || (LastTrio && LastTrio->GetSubtitle(Speaker,Line)) || ADockNPC::GetAmbientSubtitle(Chuck->GetActorLocation(),Speaker,Line) || (SanctumBattle && SanctumBattle->GetHeroSubtitle(Speaker,Line)) || (FortBattle && FortBattle->GetHeroSubtitle(Speaker,Line)) || (ShipEnd && ShipEnd->GetSubtitle(Speaker,Line)) || AFeyZephyros::GetSubtitle(Speaker,Line) || AFeyTrio::GetSubtitle(Chuck->GetActorLocation(),Speaker,Line))
     {
         const float UiScale=FMath::Clamp(Canvas->SizeY/1080.f,.5f,2.f);
         // Canvas requires a UFont even when the glyph face comes from Slate.

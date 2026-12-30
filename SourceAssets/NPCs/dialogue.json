@@ -162,6 +162,34 @@
      "text": "So? What does that mean?",
      "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-05_Fighter_fortress_01.mp3",
      "start": 0.0
+    },
+    {
+     "id": "trio_opening_00",
+     "text": "There! It's opening!"
+    },
+    {
+     "id": "trio_early_01",
+     "text": "Can you still do it?"
+    },
+    {
+     "id": "trio_midpoint_02",
+     "text": "That doesn't look good."
+    },
+    {
+     "id": "trio_climax_01",
+     "text": "You said that a minute ago!"
+    },
+    {
+     "id": "trio_found_04",
+     "text": "Good enough."
+    },
+    {
+     "id": "trio_resolution_02",
+     "text": "Wasn't planning on it!"
+    },
+    {
+     "id": "trio_caught_03",
+     "text": "Can you get him out?"
     }
    ]
   },
@@ -216,6 +244,66 @@
      "text": "BRACE YOURSELVES!",
      "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-05_Wizard_fortress_03.mp3",
      "start": 0.0
+    },
+    {
+     "id": "trio_opening_01",
+     "text": "I see it. Hold them back!"
+    },
+    {
+     "id": "trio_early_00",
+     "text": "The boundaries are collapsing faster."
+    },
+    {
+     "id": "trio_early_02",
+     "text": "I think so."
+    },
+    {
+     "id": "trio_early_04",
+     "text": "Would you prefer I lie?"
+    },
+    {
+     "id": "trio_midpoint_01",
+     "text": "No. That's good."
+    },
+    {
+     "id": "trio_midpoint_03",
+     "text": "It's all in one place."
+    },
+    {
+     "id": "trio_climax_00",
+     "text": "I need another minute!"
+    },
+    {
+     "id": "trio_found_00",
+     "text": "Wait."
+    },
+    {
+     "id": "trio_found_01",
+     "text": "I found it."
+    },
+    {
+     "id": "trio_found_03",
+     "text": "No."
+    },
+    {
+     "id": "trio_resolution_01",
+     "text": "Don't move!"
+    },
+    {
+     "id": "trio_caught_00",
+     "text": "Something's caught in it."
+    },
+    {
+     "id": "trio_caught_02",
+     "text": "...the rat."
+    },
+    {
+     "id": "trio_caught_04",
+     "text": "No!"
+    },
+    {
+     "id": "trio_caught_06",
+     "text": "Where he belongs!"
     }
    ]
   },
@@ -245,6 +333,38 @@
      "text": "What do we do?",
      "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-05_Ranger_fortress_01.mp3",
      "start": 0.0
+    },
+    {
+     "id": "trio_opening_02",
+     "text": "We've come too far to lose it now."
+    },
+    {
+     "id": "trio_early_03",
+     "text": "You think?"
+    },
+    {
+     "id": "trio_midpoint_00",
+     "text": "It's getting worse!"
+    },
+    {
+     "id": "trio_climax_02",
+     "text": "Just keep them off him!"
+    },
+    {
+     "id": "trio_found_02",
+     "text": "You're certain?"
+    },
+    {
+     "id": "trio_resolution_00",
+     "text": "It's working!"
+    },
+    {
+     "id": "trio_caught_01",
+     "text": "What?"
+    },
+    {
+     "id": "trio_caught_05",
+     "text": "Then where's he going?"
     }
    ]
   },
@@ -1227,9 +1347,21 @@
      "text": "Chuck! Where have you been? ... ... did you bring back any smokes?",
      "source": "Voice/Bobert/source/Bobert_1.mp3",
      "cues": [
-      {"at": 0.1, "end": 2.6, "text": "Chuck! Where have you been?"},
-      {"at": 2.7, "end": 4.2, "text": "..."},
-      {"at": 4.28, "end": 6.2, "text": "... did you bring back any smokes?"}
+      {
+       "at": 0.1,
+       "end": 2.6,
+       "text": "Chuck! Where have you been?"
+      },
+      {
+       "at": 2.7,
+       "end": 4.2,
+       "text": "..."
+      },
+      {
+       "at": 4.28,
+       "end": 6.2,
+       "text": "... did you bring back any smokes?"
+      }
      ]
     },
     {
@@ -1237,9 +1369,21 @@
      "text": "What's this?... Three cartons of premium Buhetian halfling leaf?! You're the best, Chuck",
      "source": "Voice/Bobert/source/Bobert_2.mp3",
      "cues": [
-      {"at": 0.15, "end": 2.05, "text": "What's this?..."},
-      {"at": 2.1, "end": 5.55, "text": "Three cartons of premium Buhetian halfling leaf?!"},
-      {"at": 5.62, "end": 7.25, "text": "You're the best, Chuck"}
+      {
+       "at": 0.15,
+       "end": 2.05,
+       "text": "What's this?..."
+      },
+      {
+       "at": 2.1,
+       "end": 5.55,
+       "text": "Three cartons of premium Buhetian halfling leaf?!"
+      },
+      {
+       "at": 5.62,
+       "end": 7.25,
+       "text": "You're the best, Chuck"
+      }
      ]
     }
    ]

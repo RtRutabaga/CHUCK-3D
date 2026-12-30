@@ -304,8 +304,9 @@ a shelf between Chuck and the rift the wizard is opening in the east.
 **Dialogue and music:**
 - The order of the 2D game's lines stays: opening, early, midpoint,
   "another minute", "I found it", resolution, and "Where he belongs!".
-- The user will supply the voiced lines. Until then the scene is built with
-  each beat timed to match its 2D line, silent and with no subtitles.
+- The user's script of 2026-12-30 (30 lines, seven groups) is in: `DesertTrioTalk.cpp` says each group on its beat, one line after another,
+  with subtitles, and the blast waits for "Where he belongs!". A line without its recording runs on subtitles alone. To add the recordings:
+  a `source` for each `trio_*` line in `SourceAssets/NPCs/dialogue.json`, then `build_npc_voice.py`, `import_npc_voice.py` and a build.
 - Music: the user's trio track (`SW_DesertTrio`, imported 12-17) loops while
   the encounter runs. The 2D game changes to a second track
   (`desert_trio_pressure`) at the "early" beat; the user has not asked for
@@ -455,6 +456,8 @@ south-east that is its half pipe: [SAND-SKATE.md](SAND-SKATE.md).
   are procedural unless the user approves an asset.
 
 ## Open questions for the user
+
+- The trio's recordings: the Drive folder of 2026-12-30 asks for a sign-in.
 
 - Light: late afternoon (decided 2026-12-16).
 - Until your voice arrives, should the trio's beats show the 2D

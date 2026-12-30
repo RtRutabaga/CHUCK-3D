@@ -35,7 +35,7 @@ NPCS = ROOT / 'SourceAssets/NPCs'
 OUT_H = ROOT / 'Unreal/Chuck3D/Source/Chuck3D/NPCVoiceData.h'
 FPS = 60
 SPEECH_DB, PEAK_DB = -18., -1.   # the music is about -19 dB RMS at 0.45 (-26 in the mix), ducked further under speech
-TEXT_SECONDS_PER_WORD = .38
+TEXT_SECONDS_PER_WORD, TEXT_SECONDS_LEAST = .38, 1.2
 SPEC = json.loads((NPCS / 'dialogue.json').read_text(encoding='utf-8'))['npcs']
 
 
@@ -78,7 +78,7 @@ manifest, entries = {'generator': 'Tools/build_npc_voice.py', 'lines': {}}, []
 for npc, spec in SPEC.items():
     for line in spec.get('talk', []) + spec.get('ambient', []) + spec.get('scene', []):
         if not line.get('source'):
-            secs = len(line['text'].split()) * TEXT_SECONDS_PER_WORD
+            secs = max(TEXT_SECONDS_LEAST, len(line['text'].split()) * TEXT_SECONDS_PER_WORD)
             entries.append((npc, line, '', np.zeros(0, dtype=int), secs))
             print('CHUCK_VOICE_LINE', npc, line['id'], f'seconds={secs:.2f}', 'text_only=1')
             continue
