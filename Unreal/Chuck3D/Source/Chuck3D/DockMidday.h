@@ -4,7 +4,7 @@ class UWorld;
 
 /**
  * Waterdeep at midday, when he is back from the desert (Claude, 2026-12-28; docs/regions/WATERDEEP-RETURN.md): the sun high,
- * the sewer's grate shut (the evening's own shut grate), the lamps out, Bobert's barrel empty, and a ship at the big pier.
+ * the sewer's grate shut (the evening's own shut grate), the lamps out, Bobert's barrel empty, and ships coming and going off the mouth (DockShips.h).
  * Built once, in the level he comes home to (IsWaterdeepReturn, DockQuarter.h).
  */
 void BuildDockMidday(UWorld* World);

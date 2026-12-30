@@ -38,6 +38,7 @@
 #include "FeyRiverScene.h"
 #include "FeyAscension.h"
 #include "CityThrow.h"
+#include "FeyTrio.h"
 #include "DesertArrival.h"
 #include "DesertBlast.h"
 #include "DesertLayout.h"
@@ -2803,6 +2804,10 @@ ADockNPC* AChuckCharacter::GetTalkPrompt() const
     }
     return Best;
 }
+AFeyTrio* AChuckCharacter::GetTrioPrompt() const
+{
+    return IsTalking() || IsAstral() || IsHelpless() || IsRiding() || GetCharacterMovement()->IsFalling() ? nullptr : AFeyTrio::Reachable(GetWorld(),this);
+}
 bool AChuckCharacter::GetDialogue(FString& Speaker, FString& Text) const
 {
     const ADockNPC* NPC = TalkingTo.Get();
@@ -2837,6 +2842,8 @@ void AChuckCharacter::Interact()
         SetActorRotation(FRotator(0, (NPC->GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0));
         return;
     }
+    // The Crossroads trio (2026-12-29): they talk, among themselves mostly; he keeps his feet.
+    if (AFeyTrio* Trio = GetTrioPrompt()) { Trio->Talk(this); return; }
     // A calm great hare in reach (the Feywild, 2026-11-25): up onto its back.
     if (AFeyHare* Hare = GetMountPrompt()) { Hare->Mount(this); return; }
     // A Deepwood jellyfish over him (2026-11-26): he takes hold of its arms.

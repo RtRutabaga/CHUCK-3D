@@ -843,6 +843,381 @@
      "start": 0.0
     }
    ]
+  },
+  "CrossroadsTrio": {
+   "voice": "ElevenLabs takes supplied by the user as 'Centaurtrio_1..3.mp3' (2026-12-28), each a whole exchange; the words are the user's, 'cues' say when each is spoken (s) and by whom (a sigh, a raspberry: no words).",
+   "scene": [
+    {
+     "id": "talk_00",
+     "text": "Well met, traveler! Are you heading to the tower? We're heading there too. He means to say we're heading there THREE! Hey, hey! Simmer down up there. Nyeh, simmer down up there...",
+     "source": "Voice/CrossroadsTrio/source/Centaurtrio_1.mp3",
+     "cues": [
+      {
+       "at": 0.06,
+       "end": 1.6,
+       "who": "Centaur",
+       "text": "Well met, traveler!"
+      },
+      {
+       "at": 1.91,
+       "end": 3.2,
+       "who": "Centaur",
+       "text": "Are you heading to the tower?"
+      },
+      {
+       "at": 3.45,
+       "end": 4.9,
+       "who": "Gnome",
+       "text": "We're heading there too."
+      },
+      {
+       "at": 5.08,
+       "end": 8.3,
+       "who": "Satyr",
+       "text": "He means to say we're heading there THREE!"
+      },
+      {
+       "at": 8.7,
+       "end": 9.55,
+       "who": "Gnome",
+       "text": ""
+      },
+      {
+       "at": 9.98,
+       "end": 12.3,
+       "who": "Centaur",
+       "text": "Hey, hey! Simmer down up there."
+      },
+      {
+       "at": 12.4,
+       "end": 14.56,
+       "who": "Gnome",
+       "text": "Nyeh, simmer down up there..."
+      },
+      {
+       "at": 14.76,
+       "end": 15.55,
+       "who": "Gnome",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "id": "talk_01",
+     "text": "Shall we go right or left? Shouldn't we always go right? What are you talking about? Sometimes we go right, and sometimes we go left. But you say you're always right! No, he's always up. I am BOTH up AND right... and we should go LEFT. I don't understand. I know you don't understand. You know... sometimes I think you look down on me.",
+     "source": "Voice/CrossroadsTrio/source/Centaurtrio_2.mp3",
+     "cues": [
+      {
+       "at": 0.19,
+       "end": 2.7,
+       "who": "Centaur",
+       "text": "Shall we go right or left?"
+      },
+      {
+       "at": 2.98,
+       "end": 4.73,
+       "who": "Satyr",
+       "text": "Shouldn't we always go right?"
+      },
+      {
+       "at": 4.96,
+       "end": 6.55,
+       "who": "Gnome",
+       "text": "What are you talking about?"
+      },
+      {
+       "at": 6.6,
+       "end": 9.85,
+       "who": "Gnome",
+       "text": "Sometimes we go right, and sometimes we go left."
+      },
+      {
+       "at": 10.05,
+       "end": 12.25,
+       "who": "Satyr",
+       "text": "But you say you're always right!"
+      },
+      {
+       "at": 12.45,
+       "end": 14.4,
+       "who": "Centaur",
+       "text": "No, he's always up."
+      },
+      {
+       "at": 14.55,
+       "end": 17.1,
+       "who": "Gnome",
+       "text": "I am BOTH up AND right..."
+      },
+      {
+       "at": 17.2,
+       "end": 19.1,
+       "who": "Gnome",
+       "text": "and we should go LEFT."
+      },
+      {
+       "at": 19.3,
+       "end": 20.75,
+       "who": "Satyr",
+       "text": "I don't understand."
+      },
+      {
+       "at": 20.93,
+       "end": 23.75,
+       "who": "Gnome",
+       "text": "I know you don't understand."
+      },
+      {
+       "at": 23.95,
+       "end": 27.4,
+       "who": "Satyr",
+       "text": "You know... sometimes I think you look down on me."
+      }
+     ]
+    },
+    {
+     "id": "talk_02",
+     "text": "You know... sometimes I feel like I'm carrying this whole group. Heh heh heh heh! Agh! Don't you start too! But we haven't started! We still need to decide which way to go. How 'bout you go away? Oh... is that left or right?",
+     "source": "Voice/CrossroadsTrio/source/Centaurtrio_3.mp3",
+     "cues": [
+      {
+       "at": 0.1,
+       "end": 4.0,
+       "who": "Centaur",
+       "text": "You know... sometimes I feel like I'm carrying this whole group."
+      },
+      {
+       "at": 4.4,
+       "end": 8.1,
+       "who": "Satyr",
+       "text": "Heh heh heh heh!"
+      },
+      {
+       "at": 8.28,
+       "end": 9.9,
+       "who": "Gnome",
+       "text": "Agh! Don't you start too!"
+      },
+      {
+       "at": 10.05,
+       "end": 13.8,
+       "who": "Satyr",
+       "text": "But we haven't started! We still need to decide which way to go."
+      },
+      {
+       "at": 14.0,
+       "end": 16.65,
+       "who": "Gnome",
+       "text": "How 'bout you go away?"
+      },
+      {
+       "at": 16.9,
+       "end": 19.3,
+       "who": "Satyr",
+       "text": "Oh... is that left or right?"
+      },
+      {
+       "at": 19.7,
+       "end": 22.45,
+       "who": "Gnome",
+       "text": ""
+      }
+     ]
+    }
+   ]
+  },
+  "Zephyros": {
+   "voice": "ElevenLabs takes supplied by the user as 'Zephyros_mutter_1/2.mp3' (at his desk, before he notices Chuck) and 'Zephyros_cut_scene_lines.mp3' (2026-12-28); the words are the user's, 'cues' say when each is spoken (s)",
+   "ambient": [
+    {
+     "id": "mutter_00",
+     "text": "Seven and four is eleven... eleven and six is seventeen... ...which leaves us with... three yesterdays. That can't be right. Unless, of course, we're counting the yesterday that hasn't happened yet... Oh, clever... Very clever... ...Who did that?",
+     "source": "Voice/Zephyros/source/Zephyros_mutter_1.mp3",
+     "cues": [
+      {
+       "at": 0.14,
+       "end": 5.04,
+       "text": "Seven and four is eleven... eleven and six is seventeen..."
+      },
+      {
+       "at": 5.28,
+       "end": 7.87,
+       "text": "...which leaves us with... three yesterdays."
+      },
+      {
+       "at": 8.93,
+       "end": 9.98,
+       "text": "That can't be right."
+      },
+      {
+       "at": 10.59,
+       "end": 14.26,
+       "text": "Unless, of course, we're counting the yesterday that hasn't happened yet..."
+      },
+      {
+       "at": 14.5,
+       "end": 17.07,
+       "text": "Oh, clever... Very clever..."
+      },
+      {
+       "at": 18.11,
+       "end": 19.2,
+       "text": "...Who did that?"
+      }
+     ]
+    },
+    {
+     "id": "mutter_01",
+     "text": "And yet... if it knew that I knew... then surely it would have known that I would know... Hmm... No, no, no... That's precisely what it wouldn't want me to know. What in all the heavens could frighten a thing like you...? ...Where did I put my tea?",
+     "source": "Voice/Zephyros/source/Zephyros_mutter_2.mp3",
+     "cues": [
+      {
+       "at": 0.12,
+       "end": 6.37,
+       "text": "And yet... if it knew that I knew... then surely it would have known that I would know..."
+      },
+      {
+       "at": 7.11,
+       "end": 7.67,
+       "text": "Hmm..."
+      },
+      {
+       "at": 8.26,
+       "end": 12.78,
+       "text": "No, no, no... That's precisely what it wouldn't want me to know."
+      },
+      {
+       "at": 13.98,
+       "end": 17.41,
+       "text": "What in all the heavens could frighten a thing like you...?"
+      },
+      {
+       "at": 18.07,
+       "end": 19.36,
+       "text": "...Where did I put my tea?"
+      }
+     ]
+    }
+   ],
+   "scene": [
+    {
+     "id": "scene_00",
+     "text": "Hello little friend! ... Yes... YES! ... The Entity said you would be coming. Now, as you know, the worlds have been shuffled. Smashed. A little bit crinkled. Most don't know. Most don't see. The typical being, you see, is like the halfling leaf inside a cigarette. They don't know whether they're still neat inside the pack... ...or whether they've already been smashed together in the ashtray. But you, Chuck... You're part of the ashtray. You see. ... The Entity has gone quiet. It is frightened, Chuck. Yes... Yes... Something must be done. ... Oh... No. Not you. Heavens, no. You're more of a fighter than a winner, aren't you, Chuck? Not to worry. I have my best people working on it. Your role in all this... ...is simply to make it through. As you always do. ... Now then! I shall fling you ONWARD!",
+     "source": "Voice/Zephyros/source/Zephyros_cut_scene_lines.mp3",
+     "cues": [
+      {
+       "at": 0.07,
+       "end": 1.81,
+       "text": "Hello little friend!"
+      },
+      {
+       "at": 2.27,
+       "end": 4.06,
+       "text": "... Yes... YES!"
+      },
+      {
+       "at": 4.38,
+       "end": 6.47,
+       "text": "... The Entity said you would be coming."
+      },
+      {
+       "at": 7.01,
+       "end": 10.1,
+       "text": "Now, as you know, the worlds have been shuffled."
+      },
+      {
+       "at": 10.21,
+       "end": 10.97,
+       "text": "Smashed."
+      },
+      {
+       "at": 11.24,
+       "end": 12.43,
+       "text": "A little bit crinkled."
+      },
+      {
+       "at": 12.86,
+       "end": 15.31,
+       "text": "Most don't know. Most don't see."
+      },
+      {
+       "at": 15.81,
+       "end": 20.02,
+       "text": "The typical being, you see, is like the halfling leaf inside a cigarette."
+      },
+      {
+       "at": 20.38,
+       "end": 23.04,
+       "text": "They don't know whether they're still neat inside the pack..."
+      },
+      {
+       "at": 23.43,
+       "end": 26.45,
+       "text": "...or whether they've already been smashed together in the ashtray."
+      },
+      {
+       "at": 26.85,
+       "end": 30.77,
+       "text": "But you, Chuck... You're part of the ashtray. You see."
+      },
+      {
+       "at": 32.49,
+       "end": 34.08,
+       "text": "... The Entity has gone quiet."
+      },
+      {
+       "at": 34.53,
+       "end": 37.48,
+       "text": "It is frightened, Chuck. Yes... Yes..."
+      },
+      {
+       "at": 37.91,
+       "end": 39.11,
+       "text": "Something must be done."
+      },
+      {
+       "at": 40.1,
+       "end": 41.3,
+       "text": "... Oh... No."
+      },
+      {
+       "at": 41.35,
+       "end": 43.58,
+       "text": "Not you. Heavens, no."
+      },
+      {
+       "at": 43.93,
+       "end": 46.34,
+       "text": "You're more of a fighter than a winner, aren't you, Chuck?"
+      },
+      {
+       "at": 46.71,
+       "end": 49.54,
+       "text": "Not to worry. I have my best people working on it."
+      },
+      {
+       "at": 49.92,
+       "end": 51.14,
+       "text": "Your role in all this..."
+      },
+      {
+       "at": 51.47,
+       "end": 54.71,
+       "text": "...is simply to make it through. As you always do."
+      },
+      {
+       "at": 56.04,
+       "end": 56.86,
+       "text": "... Now then!"
+      },
+      {
+       "at": 57.09,
+       "end": 59.42,
+       "text": "I shall fling you ONWARD!"
+      }
+     ]
+    }
+   ]
   }
  }
 }

@@ -684,6 +684,13 @@ CC-BY behind an account; SMK's scans are a rider and heads), so the horse was sc
   - The satyr's fur legs read dark in the evening light.
   - The bay's points end in a hard line at the knees and hocks.
 
+## The Crossroads trio speaks (2026-12-29)
+
+The user's three recordings and their text. F beside the trio plays the first, then the second, then the third, then the second and third by
+turns. Each speaker's own jaw moves on his own words and his head turns to whom he speaks to; the words show without a name. Chuck may walk
+about meanwhile. Who says what was worked out from the voices and agrees with the user's text (`FeyTrio.*`, `VoiceTalk.*`, cues in
+`SourceAssets/NPCs/dialogue.json`). The count of talks is kept until the game is closed or loaded, not in the save.
+
 ## The heart's ruined courtyard (2026-11-30)
 
 The user: the maze's heart, at the foot of the cloud stair, "spruced up as a ruined fey temple/courtyard, not a big

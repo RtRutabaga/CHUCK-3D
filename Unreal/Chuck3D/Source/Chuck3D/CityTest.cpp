@@ -38,7 +38,7 @@ void ReviewCityThrow(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
     const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityThrow"));
-    struct FWait { FTimerHandle Timer; double Start = 0, Began = -1, Ended = -1; int32 Phase = 0, Failures = 0, RegionMid = -2; FVector Walk0 = FVector::ZeroVector; bool bDone = false; };
+    struct FWait { FTimerHandle Timer; double Start = 0, Began = -1, Ended = -1; int32 Phase = 0, Failures = 0, RegionMid = -2; TSet<FString> Said; float Off = 0.f, Top = 0.f, Jaw = 0.f; bool bTalk = false; FVector Walk0 = FVector::ZeroVector; bool bDone = false; };
     auto W = MakeShared<FWait>(); W->Start = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
@@ -62,8 +62,22 @@ void ReviewCityThrow(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         {
             if (Chuck->IsInCityThrow())
             {
+                // (2026-12-29) His speech: the words shown, his jaw, Chuck in his hand throughout, the rise.
+                AFeyZephyros* Z = nullptr; for (TActorIterator<AFeyZephyros> It(World); It; ++It) { Z = *It; break; }
+                const float V = Chuck->GetCityThrow()->GetClock() - ACityThrow::Speech;
+                if (Z && V < 59.2f)
+                {
+                    FString Who, Text; if (AFeyZephyros::GetSubtitle(Who, Text)) W->Said.Add(Text);
+                    FVector P, N; if (V > 6.8f && Z->GetPalm(P, N)) W->Off = FMath::Max(W->Off, static_cast<float>(FVector::Dist(P, Chuck->GetActorLocation())));
+                    W->Top = FMath::Max(W->Top, Z->GetHover()); W->Jaw = Z->GetWidestJaw();
+                }
+                else if (!W->bTalk)
+                {
+                    W->bTalk = true; const bool bOk = W->Said.Num() == 22 && W->Off < 60.f && W->Top > 330.f && W->Jaw > 4.f; W->Failures += !bOk;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_THROW_TEST talk ok=%d lines=%d from_palm=%.0f rise=%.0f jaw=%.1f"), bOk, W->Said.Num(), W->Off, W->Top, W->Jaw);
+                }
                 // (2026-12-08) Mid-flight only the throw's own track plays: the Feywild's music is gone (counted by the mode).
-                if (W->RegionMid == -2 && T - W->Began > 20)
+                if (W->RegionMid == -2 && T - W->Began > 75)
                 {
                     const ADockGameMode* M = World->GetAuthGameMode<ADockGameMode>();
                     const ACityThrow* Scene = Chuck->GetCityThrow();
@@ -71,7 +85,8 @@ void ReviewCityThrow(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_THROW_TEST mid region_tracks=%d throw_music=%d"), W->RegionMid, Scene && Scene->IsMusicPlaying() ? 1 : 0);
                     W->Failures += W->RegionMid != 0 || !(Scene && Scene->IsMusicPlaying());
                 }
-                if (T - W->Began > 90) Quit(false, TEXT("ended=0"));
+                if (FParse::Param(FCommandLine::Get(), TEXT("ChuckThrowTalkOnly")) && T - W->Began > 64) { Quit(true, TEXT("talk only")); return; }   // (looking at the study's part)
+                if (T - W->Began > 150) Quit(false, TEXT("ended=0"));
                 return;
             }
             W->Ended = T; W->Phase = 2; return;

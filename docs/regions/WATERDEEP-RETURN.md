@@ -46,8 +46,8 @@ Everything he climbs is part of a building: sills, jetties, balconies, string co
 | Gate to the ward | closed, guarded, invisible wall over the plaza's wall | open, guards to either side |
 | Ward | built, its people asleep (not spawned) | open, peopled |
 | Sewer grate | as now | closed |
-| Light | as now | high sun, blue sky, white clouds, teal sea; wall torches out |
-| Ship at the big pier | none | moored, with gangplank and cargo |
+| Light | near dusk, as it always was | high sun, blue sky, white clouds, teal sea; wall torches out |
+| New ships | none | one at a time, always under way, off the harbour's mouth (`DockShips.*`) |
 | Bobert | asleep in the barrel | barrel empty; he stands in the alley |
 | Music | as now | SW_WaterdeepNight |
 
@@ -75,6 +75,14 @@ CC0 only, from Poly Haven (`Tools/Fetch-Waterdeep.ps1`, manifest with hashes). S
   `Tools/create_waterdeep_assets.py`, `build_waterdeep_kit.py`, `build_waterdeep_far.py`, `import_waterdeep_kit.py`,
   `make_credit_stills.py`, `import_credits.py`.
 - To see it without playing the desert: `-ChuckReturned`. Tests: `-ChuckWardTest` (with and without `-ChuckReturned`), `-ChuckEndingTest`.
+
+### The user's notes, 2026-12-29
+
+- **Ships.** "Too cluttered": the moored ship at the big pier and the fleet in the bay are gone. On the return only, one of the three ships
+  comes in from the sea to the harbour's mouth, slowly comes about and slowly leaves until she fades into the haze; then the next, in turn.
+  The simple craft docked since the start are untouched. Her ropes are widened in `build_waterdeep_kit.py` so they show from the shore.
+  To place one: `-ChuckReturned -ChuckShip=0..2 -ChuckShipAt=0..1`. Stills: `Tools/shots/waterdeep-ships.txt`.
+- **The start is near dusk again**: the original sky (`M_DawnSky`) and a darker sea. The bright sky and sea belong to the return.
 
 ### As built, where it differs from the plan
 

@@ -50,6 +50,8 @@ float Ground(float X,float Y)
 }
 }
 
+float DockVistaGround(float X,float Y) { return Ground(X,Y); }
+
 void BuildCoastalVista(UWorld* World)
 {
     FActorSpawnParameters Named; Named.Name=TEXT("DockVista"); Named.NameMode=FActorSpawnParameters::ESpawnActorNameMode::Requested; auto* Owner=World->SpawnActor<AActor>(Named); Owner->Tags.Add(TEXT("CoastalVista"));
@@ -218,12 +220,6 @@ void BuildCoastalVista(UWorld* World)
         for(const FVector2D& C : {FVector2D(-700,-700),FVector2D(700,-700),FVector2D(700,700),FVector2D(-700,700)}) Tower(P+FVector(C,0),110,1500,TEXT("StoneFine"),TEXT("Sage"),380);
     }
     for(const FVector& L : {FVector(4700,-4300,0),FVector(2350,-10300,0)}) { Solid(Cylinder,L+FVector(0,0,-60),FVector(760,760,200),TEXT("Stone"));Tower(L,170,1500,TEXT("StoneFine"),TEXT("RoofTile"),360); }
-    // ships at anchor and under way in the bay
-    {
-        auto* A=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Art/Waterdeep/Kit/SM_WdShipFarA.SM_WdShipFarA"));auto* B=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Art/Waterdeep/Kit/SM_WdShipFarB.SM_WdShipFarB"));
-        struct FAnchored{float X,Y,Yaw;bool bA;};const FAnchored Fleet[]={{4300,-2300,70,true},{3300,-6700,205,false},{6000,-9800,300,true},{3900,-13800,250,false},{12200,-14500,265,true},{10800,-23800,240,false},{4400,-24500,285,true},{17500,-29000,230,true},{4700,900,95,false},{4100,4200,10,true}};
-        for(const auto& F : Fleet) if(auto* M=F.bA?A:B) { const FBox Bx=M->GetBoundingBox();Solid(M,FVector(F.X,F.Y,-62-Bx.Min.Z-(Bx.Max.X-Bx.Min.X)*.095f),FVector(100),TEXT(""),FRotator(0,F.Yaw,0)); }
-    }
     // woods in the country beyond the roofs, and trees among them
     {
         auto* Oak=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Art/Waterdeep/Kit/SM_WdFarOak.SM_WdFarOak"));auto* Fir=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Art/Waterdeep/Kit/SM_WdFarFir.SM_WdFarFir"));

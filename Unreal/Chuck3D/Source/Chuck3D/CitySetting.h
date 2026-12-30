@@ -441,6 +441,7 @@ private:
 /** -ChuckChultTest -ChuckCityThrowTest (CityTest.cpp): from Zephyros' desk through the whole throw to the street, then a few
  *  steps there under his own control. */
 void ReviewCityThrow(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewFeyVoices(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);   // (FeyVoiceTest.cpp)
 void ReviewCityTour(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 /** -ChuckChultTest -ChuckCitySummitTest (CityTest.cpp): each summit's last climb to its top, a still from each, and the Art
  *  Deco tower's first chimney climbed by wall jumps. */

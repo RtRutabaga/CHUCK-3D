@@ -3,6 +3,7 @@
 #include "DockQuarter.h"
 #include "ChuckCharacter.h"
 #include "ChuckClimbable.h"
+#include "DockShips.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/PlatformMisc.h"
@@ -53,7 +54,10 @@ void StartWardTest(UWorld* World)
                 for (float Y = Y0 + 20; Y < Y1; Y += 45) { Sweep(FVector(X0 + 40, Y, Z), FVector(X0 - 260, Y, Z)); Sweep(FVector(X1 - 40, Y, Z), FVector(X1 + 260, Y, Z)); }
                 for (float X = X0 + 20; X < X1; X += 45) { Sweep(FVector(X, Y0 + 40, Z), FVector(X, Y0 - 260, Z)); if (!bOpen) Sweep(FVector(X, -4180, Z), FVector(X, -4560, Z)); }
             }
-            UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_EDGES open=%d swept=%d gaps=%d"), bOpen, Tried, Gaps); W->Failures += Gaps > 0; if (bOpen) W->Ways = WardWays(); W->Way = 0; W->Step = -1; return;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_EDGES open=%d swept=%d gaps=%d"), bOpen, Tried, Gaps); W->Failures += Gaps > 0;
+            // (2026-12-29, the user) The ships off the mouth are the return's alone, one to be seen at a time.
+            const ADockShips* Sea = ADockShips::Get(World); const bool bSea = bOpen ? Sea && Sea->Shown() <= 1 : !Sea; W->Failures += !bSea; UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_SHIPS open=%d ok=%d shown=%d"), bOpen, bSea, Sea ? Sea->Shown() : 0);
+            if (bOpen) W->Ways = WardWays(); W->Way = 0; W->Step = -1; return;
         }
         if (W->Way >= W->Ways.Num()) { W->bDone = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_TEST_COMPLETE failures=%d reached=%d of=%d"), W->Failures, W->Reached, W->Ways.Num()); const int32 F = W->Failures; FTimerHandle K; World->GetTimerManager().SetTimer(K, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 1.5f, false); return; }
         const FWay& Way = W->Ways[W->Way];

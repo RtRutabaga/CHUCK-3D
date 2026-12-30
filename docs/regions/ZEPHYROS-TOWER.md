@@ -282,6 +282,22 @@ straightens, turns to the stained glass over the desk and flicks him out through
 he vanishes and re-forms by the ashtray, looks round, takes a drag, and plays on. Under `-ChuckFeyMapTest` Zephyros never
 throws (the tower trial leaves the desk later than the lines).
 
+## His voice, 2026-12-29: the muttering, the talk and the throw
+
+The user's recordings (`SourceAssets/NPCs/Voice/Zephyros/source`), with their own text as subtitles (`dialogue.json`, `cues`):
+
+- **Muttering.** At his desk, before he notices Chuck, he mutters the first recording, is quiet for 7 s, then the second, and so on. It is
+  heard from where he stands; the words show while Chuck is on the study's floor. His jaw follows the sound.
+- **The talk.** When Chuck lands on the desk the scene begins (`ACityThrow`, clock from `Speech` to 0). Zephyros turns to him, lays his hand
+  down, takes him up on his palm and speaks for a minute, with gestures and fifteen camera shots cut on the recording's pauses
+  (`UpdateTalkCamera`). Chuck stands, looks at him and smokes.
+- **The throw.** On the last lines he rises 3.9 m off the floor, level with the great window, closes his fingers round Chuck, winds up and
+  throws overarm; he lets go on "ONWARD!". The study is 23.8 m high and he is 9.1 m tall, so there is room. This takes the place of
+  the underarm flick and of the 2D game's three text lines, which only the Feywild's life trial still uses.
+- The Feywild's sun is out while the scene is in the study: it came through the tower's wall and burnt his face white.
+- Checks: `-ChuckChultTest -ChuckFeyVoiceTest` (muttering, with the Crossroads trio) and `-ChuckChultTest -ChuckCityThrowTest`
+  (add `-ChuckThrowTalkOnly` to stop after the throw).
+
 ## Music, 2026-12-14
 
 The user's "Wizard's Tower in the Clouds" (`SourceAssets/Audio/Zephyros_TowerClouds.wav`, `SW_ZephyrosTowerClouds`) loops up at the

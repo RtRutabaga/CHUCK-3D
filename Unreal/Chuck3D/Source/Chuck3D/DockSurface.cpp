@@ -6,7 +6,7 @@ UMaterialInterface* DockSurface(const TCHAR* Name)
     struct FName2 { const TCHAR* Name; const TCHAR* Asset; };
     static const FName2 New[] = {
         {TEXT("Stone"), TEXT("M_WdStone")}, {TEXT("StoneFine"), TEXT("M_WdStoneFine")}, {TEXT("Plaster"), TEXT("M_WdPlaster")}, {TEXT("WeatheredPlaster"), TEXT("M_WdPlaster")},
-        {TEXT("Roof"), TEXT("M_WdRoof")}, {TEXT("RoofTile"), TEXT("M_WdRoofTile")}, {TEXT("Shingle"), TEXT("M_WdShingle")}, {TEXT("Glass"), TEXT("M_WdGlass")}, {TEXT("DawnSky"), TEXT("M_WdSky")},
+        {TEXT("Roof"), TEXT("M_WdRoof")}, {TEXT("RoofTile"), TEXT("M_WdRoofTile")}, {TEXT("Shingle"), TEXT("M_WdShingle")}, {TEXT("Glass"), TEXT("M_WdGlass")},
         {TEXT("DockSand"), TEXT("MI_WdPlaster_DockSand")}, {TEXT("DockGrey"), TEXT("MI_WdPlaster_DockGrey")}, {TEXT("DockRust"), TEXT("MI_WdPlaster_DockRust")},
         {TEXT("Cream"), TEXT("MI_WdPlaster_Cream")}, {TEXT("Ochre"), TEXT("MI_WdPlaster_Ochre")}, {TEXT("Rose"), TEXT("MI_WdPlaster_Rose")}, {TEXT("Sage"), TEXT("MI_WdPlaster_Sage")},
         {TEXT("Blue"), TEXT("MI_WdPlaster_Blue")}, {TEXT("White"), TEXT("MI_WdPlaster_White")},

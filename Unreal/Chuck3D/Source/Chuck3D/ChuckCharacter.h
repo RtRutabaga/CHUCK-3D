@@ -590,6 +590,7 @@ public:
     const ADockNPC* GetTalkingTo() const { return TalkingTo.Get(); }
     /** Someone within reach and in front who has something to say (the HUD prompt). */
     ADockNPC* GetTalkPrompt() const;
+    class AFeyTrio* GetTrioPrompt() const;   // (2026-12-29) the Crossroads trio in reach, none of them speaking
     /** The line on screen: speaker and text (false when not talking). */
     bool GetDialogue(FString& Speaker, FString& Text) const;
     /** Breathe out a stream of smoke now (user 2026-09-30: he's always

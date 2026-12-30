@@ -2,11 +2,31 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "FeyTrio.generated.h"
 
-class USkeletalMeshComponent;
 class UBoxComponent;
 class UGroomComponent;
+class UAudioComponent;
+class AChuckCharacter;
+
+/** A kit human playing a clip who can speak over it: after each pose his jaw is opened by JawOpen (deg) and his head turned
+ *  toward LookAt (world) by LookWeight, at most MaxLook. */
+UCLASS()
+class CHUCK3D_API UFeyTalkerMesh : public USkeletalMeshComponent
+{
+    GENERATED_BODY()
+public:
+    void Ready();                       // once its mesh is set
+    virtual void FinalizeBoneTransform() override;
+    float JawOpen = 0.f, LookWeight = 0.f, Nod = 0.f, MaxLook = 38.f;
+    FVector LookAt = FVector::ZeroVector;
+    bool HasJaw() const { return Jaw != INDEX_NONE && Head != INDEX_NONE; }
+private:
+    int32 Head = INDEX_NONE, Jaw = INDEX_NONE;
+    TArray<int32> Under;                // the head's own and all below it
+    FQuat HeadRest = FQuat::Identity; FVector Front = FVector::ForwardVector;
+};
 
 /**
  * The Crossroads trio (Claude, 2026-11-23; the user, with References/Feywild/crossroads-trio.png: "create these guys and
@@ -17,7 +37,8 @@ class UGroomComponent;
  * back, stand), so the actor stays where it was put. All three meshes share one place, raised by the centaur's lift (his
  * hooves are that far below the human's floor in the build). A box follows the centaur's body so he cannot be walked
  * through; their strand hair rides on their heads (ChuckGroom). Spawned by AFeyLife with the Crossroads, gone with it.
- * No lines yet: the user will supply them.
+ * (2026-12-29) The user's three recordings: talked to, they play the first, then the second, the third, and from then on the
+ * second and third by turns; each one's mouth moves on his own words, and they look at whoever is speaking. Chuck keeps his feet.
  */
 UCLASS()
 class CHUCK3D_API AFeyTrio : public AActor
@@ -36,15 +57,33 @@ public:
     /** How many of the trio's meshes and clips are not in this build (counted into the Feywild map's missing, so a package
      *  cooked without /Game/Characters/FeyTrio fails its verification; 2026-11-24, the user found them gone). */
     static int32 CountMissing();
+    /** Whether Chuck may talk to them now: near the centaur, turned toward them, and none of them speaking. */
+    bool CanTalk(const AChuckCharacter* Chuck) const;
+    static AFeyTrio* Reachable(const UWorld* World, const AChuckCharacter* Chuck);
+    void Talk(const AChuckCharacter* Chuck);
+    bool IsSpeaking() const { return Voice >= 0; }
+    /** What is being said now, near enough to be heard, for the HUD's subtitles and the music's ducking. */
+    static bool GetSubtitle(const FVector& Listener, FString& Speaker, FString& Text);
+    static bool IsHeard(const FVector& Listener);
+    /** Tests: the recording playing (0 to 2; -1 none), how far into it, whose turn it is (0 centaur, 1 satyr, 2 gnome; -1), and how wide each jaw has been. */
+    int32 GetTake() const { return Voice >= 0 ? Take : -1; }
+    float GetVoiceTime() const { return VoiceAt; }
+    int32 GetTurn() const { return Turn; }
+    float GetWidest(int32 Who) const { return Widest[Who]; }
+    int32 GetJaws() const { int32 N = 0; for (const auto* P : Parts) N += P->HasJaw(); return N; }
+    void SkipTo(float Seconds);
     /** Stills: hold the loop at this time (s); < 0 runs. */
     static float HoldAt;
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 private:
-    UPROPERTY() TArray<USkeletalMeshComponent*> Parts;
+    UPROPERTY() TArray<UFeyTalkerMesh*> Parts;
+    UPROPERTY() UAudioComponent* Speech = nullptr;
     UPROPERTY() TArray<UGroomComponent*> Grooms;
     UPROPERTY() UBoxComponent* Body = nullptr;
     float Clock = 0.f;
-    int32 Loaded = 0;
+    int32 Loaded = 0, Voice = -1, Take = 0, Turn = -1, LastTurn = -1;
+    float VoiceAt = 0.f, Widest[3] = {0.f, 0.f, 0.f};
+    void Speak(float Dt);
 };

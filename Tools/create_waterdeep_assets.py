@@ -102,6 +102,8 @@ def material(name, build, folder=DEST):
     build(mat); LIB.recompile_material(mat); ASSETS.save_loaded_asset(mat, only_if_is_dirty=False); unreal.log(f'CHUCK_WD_MATERIAL {name}')
 
 
+# (2026-12-29, the user: the start near dusk again) The sea's own colour is the dusk one; DockMidday.cpp sets the midday one.
+SEA = {'SeaScatter': (.0010, .0016, .0019, 0), 'SeaAbsorb': (.0125, .0072, .0062, 0)}
 def collection():
     path = f'{DEST}/MPC_Waterdeep'; mpc = load(path)
     if not mpc:
@@ -109,10 +111,16 @@ def collection():
         sp = []; vp = []
         for n, v in (('Day', 0.),):
             q = unreal.CollectionScalarParameter(); q.set_editor_property('parameter_name', n); q.set_editor_property('default_value', v); sp.append(q)
-        for n, v in (('Sun', (-.762, .639, .105, 0)), ('SeaScatter', (.0011, .0024, .0028, 0)), ('SeaAbsorb', (.0125, .0052, .0042, 0))):
+        for n, v in (('Sun', (-.762, .639, .105, 0)), *SEA.items()):
             q = unreal.CollectionVectorParameter(); q.set_editor_property('parameter_name', n); q.set_editor_property('default_value', unreal.LinearColor(*v)); vp.append(q)
         mpc.set_editor_property('scalar_parameters', sp); mpc.set_editor_property('vector_parameters', vp)
         ASSETS.save_loaded_asset(mpc, only_if_is_dirty=False)
+    else:   # (its entries kept, with the ids the materials know them by; only the values set)
+        vp = list(mpc.get_editor_property('vector_parameters')); was = False
+        for q in vp:
+            v = SEA.get(str(q.get_editor_property('parameter_name'))); o = q.get_editor_property('default_value')
+            if v and max(abs(o.r - v[0]), abs(o.g - v[1]), abs(o.b - v[2])) > 1e-5: q.set_editor_property('default_value', unreal.LinearColor(*v)); was = True
+        if was: mpc.set_editor_property('vector_parameters', vp); ASSETS.save_loaded_asset(mpc, only_if_is_dirty=False); unreal.log('CHUCK_WD_SEA_SET')
     return mpc
 
 

@@ -514,6 +514,14 @@ if($feyLifeProcess.ExitCode -or !(Select-String -LiteralPath $feyLifeLog -Patter
     throw "Feywild life verification failed. Inspect $feyLifeLog"
 }
 }
+# (2026-12-29) The Crossroads trio's three recordings in their order and Zephyros' muttering (FeyVoiceTest.cpp).
+Step 'feyVoices' {
+$feyVoiceLog=Join-Path $evidence ('verify-fey-voices-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$feyVoiceProcess=Start-Game @('-ChuckChultTest','-ChuckFeyVoiceTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$feyVoiceLog+'"'))
+if($feyVoiceProcess.ExitCode -or !(Select-String -LiteralPath $feyVoiceLog -Pattern 'CHUCK_FEY_VOICE_TEST failures=0 talks=5 mutters=2' -Quiet)) {
+    throw "Feywild voices verification failed. Inspect $feyVoiceLog"
+}
+}
 # (2026-12-08) Zephyros' throw into the rainy city (CityThrow.h): from his desk through the whole scene to the night street,
 # playable by the curbside bin, Sanity whole, the rain falling, and a few steps under his own control (CityTest.cpp).
 Step 'cityThrow' {
@@ -521,6 +529,7 @@ $cityLog=Join-Path $evidence ('verify-city-throw-'+(Get-Date -Format 'yyyyMMdd-H
 $cityProcess=Start-Game @('-ChuckChultTest','-ChuckCityThrowTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$cityLog+'"'))
 if($cityProcess.ExitCode -or
    !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_END at=58\.[0-9]+ skipped=0 hit=1 landed=1 vanished=1 summoned=1 exhales=2 ' -Quiet) -or
+   !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_TEST talk ok=1 lines=22 ' -Quiet) -or
    !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_TEST failures=0 handoff=1 walked=[0-9]+ music_region=60 ' -Quiet)) {
     throw "City throw verification failed. Inspect $cityLog"
 }
@@ -1049,14 +1058,14 @@ Step 'ward' {
 # (2026-12-28) Castle Ward (DockQuarterTest.cpp): on the return its ways up at the controls; at the start shut, no gap in its edges.
 $wardLog=Join-Path $evidence ('verify-ward-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $wardProcess=Start-Game @('-ChuckWardTest','-ChuckReturned','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$wardLog+'"'))
-if ($wardProcess.ExitCode -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_EDGES open=1 swept=[1-9][0-9]{3,} gaps=0' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_TEST_COMPLETE failures=0 reached=5 of=5' -Quiet)) {
+if ($wardProcess.ExitCode -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_EDGES open=1 swept=[1-9][0-9]{3,} gaps=0' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_SHIPS open=[01] ok=1 ' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_TEST_COMPLETE failures=0 reached=5 of=5' -Quiet)) {
     throw "Ward verification failed. Inspect $wardLog"
 }
 }
 Step 'wardshut' {
 $shutLog=Join-Path $evidence ('verify-wardshut-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $shutProcess=Start-Game @('-ChuckWardTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$shutLog+'"'))
-if ($shutProcess.ExitCode -or !(Select-String -LiteralPath $shutLog -Pattern 'CHUCK_WARD_EDGES open=0 swept=[1-9][0-9]{3,} gaps=0' -Quiet)) {
+if ($shutProcess.ExitCode -or !(Select-String -LiteralPath $shutLog -Pattern 'CHUCK_WARD_EDGES open=0 swept=[1-9][0-9]{3,} gaps=0' -Quiet) -or !(Select-String -LiteralPath $shutLog -Pattern 'CHUCK_WARD_SHIPS open=[01] ok=1 ' -Quiet)) {
     throw "Shut ward verification failed. Inspect $shutLog"
 }
 }

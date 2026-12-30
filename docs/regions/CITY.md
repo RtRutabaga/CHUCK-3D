@@ -746,7 +746,7 @@ After the 2D game's PHASE-10 sections 9-11, in in-engine 3D:
 1. **On the desk.** Zephyros' three lines, then the 2D game's last two panels, "... Now then!" and "I shall fling you onward!"
    (his full conversation, 19 panels, comes later with the user's voice).
 2. **He takes Chuck up.** He scoops Chuck onto his palm, straightens and turns to the stained-glass window over his desk.
-3. **The throw.** An easy underarm flick, and Chuck is gone.
+3. **The throw.** An easy underarm flick, and Chuck is gone. (2026-12-29: now a spoken scene, and an overarm throw from the air; `ZEPHYROS-TOWER.md`, "His voice".)
 4. **Outside.** A wide shot of the whole tower; Chuck is a speck flung out in a long flat arc, effortless.
 5. **The flight between worlds.** Level at first, then slowly dropping. Astral blocks hang in a dusk sky; among them, more
    and more pieces of a modern city: wall sections with office windows, concrete slabs, a lamp post, a street sign.

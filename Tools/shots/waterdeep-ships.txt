@@ -1,0 +1,10 @@
+# (2026-12-29) The ship off the harbour's mouth (DockShips.h): -ChuckReturned -ChuckShip=0..2 -ChuckShipAt=0..1
+wait 6
+fov 95
+shot TowerWide -1000 -6300 1500  5000 -12000 300
+fov 80
+shot Tower -1000 -6300 1500  7000 -9000 0
+fov 40
+shot TowerNear -1000 -6300 1500  6800 -8000 200
+fov 60
+shot Terrace 1445 -4480 160  7000 -8000 500

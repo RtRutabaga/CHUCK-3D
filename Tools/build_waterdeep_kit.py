@@ -2,8 +2,7 @@
 
 blender --background --factory-startup --python Tools/build_waterdeep_kit.py
   SourceAssets/Props/Waterdeep/Models (Tools/Fetch-Waterdeep.ps1) -> SourceAssets/Props/Waterdeep/Kit/SM_Wd*.fbx (cm, origin on the ground)
-The scans are reduced to what a crowd of them can carry; the moored ship keeps its detail, its hull apart from its rigging so
-that only the hull is solid. Tools/create_waterdeep_assets.py makes their materials, Tools/import_waterdeep_kit.py brings them in.
+The scans are reduced to what a crowd of them can carry; the three ships keep all their detail. Tools/create_waterdeep_assets.py makes their materials, Tools/import_waterdeep_kit.py brings them in.
 """
 from pathlib import Path
 import math, os, random, sys
@@ -60,16 +59,58 @@ def save(objs, name):
 
 
 # --- ships: along +X (their bows), the keel's bottom at 0
+def ropes(o, wide=8.):
+    # Her ropes are flat ribbons 2.5 cm wide: from the shore they were lost, and their blocks hung in the air. Each is made
+    # `wide` across, and given a second ribbon square to the first.
+    import bmesh, numpy as np
+    bm = bmesh.new(); bm.from_mesh(o.data); rig = {i for i, m in enumerate(o.data.materials) if 'rigging' in m.name}; seen = set(); n = 0; twins = []
+    bm.verts.ensure_lookup_table()
+    for v0 in bm.verts:
+        if v0 in seen or not v0.link_faces or v0.link_faces[0].material_index not in rig: continue
+        part = []; todo = [v0]; seen.add(v0)
+        while todo:
+            v = todo.pop(); part.append(v)
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w not in seen: seen.add(w); todo.append(w)
+        c = np.array([v.co for v in part]); c -= c.mean(0); s = 2 * np.sqrt(np.maximum(0, np.linalg.eigvalsh(c.T @ c / len(c))))
+        if s[2] < 15: continue
+        group = {}; rows = []   # its cross-sections: vertices joined by edges shorter than it is wide
+        for v in part:
+            if v in group: continue
+            g = [v]; group[v] = len(rows); st = [v]
+            while st:
+                a = st.pop()
+                for e in a.link_edges:
+                    b = e.other_vert(a)
+                    if b not in group and e.calc_length() < 6: group[b] = len(rows); g.append(b); st.append(b)
+            rows.append(g)
+        mid = [sum((v.co for v in g), Vector()) / len(g) for g in rows]; far = [max((v.co - m).length for v in g) for g, m in zip(rows, mid)]
+        if len(rows) < 2 or max(far) > 4.5 or min(far) < .3: continue
+        way = [Vector() for _ in rows]
+        for v in part:
+            for e in v.link_edges:
+                a, b = group[v], group[e.other_vert(v)]
+                if a != b: d = (mid[b] - mid[a]).normalized(); way[a] += d if d.dot(way[a]) >= 0 else -d
+        move = {v: (v.co - mid[group[v]]) * (wide / 2 / far[group[v]]) for v in part}
+        for v in part: v.co = mid[group[v]] + move[v]
+        flat = all(len(g) <= 2 for g in rows); n += 1
+        if flat: twins.append((list({f for v in part for f in v.link_faces}), {tuple(v.co): mid[group[v]] + way[group[v]].normalized().cross(move[v]) for v in part}))
+    for faces, to in twins:
+        d = bmesh.ops.duplicate(bm, geom=faces)['geom']
+        for v in d:
+            if isinstance(v, bmesh.types.BMVert): v.co = to[tuple(v.co)]
+    bm.to_mesh(o.data); bm.free(); print(f'KIT_ROPES {o.name} thickened={n} crossed={len(twins)}')
+
+
 def ship(asset):   # (the glTF importer has already brought them to the scene's centimetres)
     o = load(asset)
     if asset == 'ship_pinnace': move(o, Matrix.Rotation(math.pi / 2, 4, 'Z'))
+    for x in o: ropes(x)
     ground(o); return o
-wipe(); o = ship('dutch_ship_medium'); hull = [x for x in o if '_hull' in x.name]; assert len(hull) == 1; rest = [x for x in o if x not in hull]
-save(hull, 'SM_WdShipHull'); save(rest, 'SM_WdShipRig')
-for asset, name, keep in (('ship_pinnace', 'SM_WdShipFarA', .1), ('dutch_ship_large_01', 'SM_WdShipFarB', .12)):
-    wipe(); o = ship(asset)
-    for x in o: reduce(x, max(400, tris(x) * keep))
-    save(o, name)
+# (2026-12-29) one at a time under way off the mouth (DockShips.cpp), so each keeps all its detail: cut down to a tenth, their
+# hulls had holes and their masts gaps
+for asset, name in (('ship_pinnace', 'SM_WdSailPinnace'), ('dutch_ship_large_01', 'SM_WdSailLarge'), ('dutch_ship_medium', 'SM_WdSailMedium')): wipe(); save(ship(asset), name)
 # --- single things
 for asset, name, want, height in (('gothic_statue', 'SM_WdStatue', 14000, 250), ('potted_plant_01', 'SM_WdPotTree', 9000, 0), ('potted_plant_02', 'SM_WdPotLeaf', 5000, 0), ('large_castle_door', 'SM_WdGreatDoor', 6000, 0), ('wicker_basket_01', 'SM_WdBasket', 1500, 0),
                                   ('wicker_basket_02', 'SM_WdBasketRound', 1800, 0), ('wine_barrel_01', 'SM_WdWineBarrel', 14000, 0), ('wooden_bucket_01', 'SM_WdBucket', 1500, 0), ('painted_wooden_bench', 'SM_WdBench', 700, 0), ('planter_box_02', 'SM_WdPlanter', 900, 0)):
@@ -139,14 +180,13 @@ grow = min(3.2, keep_p ** -.5 * .82); cen = np.stack([np.bincount(inv, co[:, k])
 print('CHUCK_WDKIT leaves islands', len(ids), 'faces each', per.mean(), 'kept', keep_p, 'grown', grow)
 bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep[fisl[f.index]]], context='FACES'); bm.to_mesh(me); bm.free()
 T = [leaf] + wood; ground(T); lo, hi = box(T); move(T, Matrix.Scale(560. / hi.z, 4)); save(T, 'SM_WdTree')
-# --- the pictures, at the size each needs (the moored ship 2K, the far ships 512, the rest 1K) -> Kit/Tex
+# --- the pictures, at the size each needs (the ships' colour 2K, the rest 1K) -> Kit/Tex
 (OUT / 'Tex').mkdir(exist_ok=True)
 DONE = {p.name for p in (OUT / 'Tex').glob('*.jpg')}
 for f in sorted(SRC.glob('*/textures/*_2k.jpg')):
     asset = f.parents[1].name
-    if asset == 'flower_heliophila' or 'interior' in f.name: continue
+    if asset == 'flower_heliophila': continue
     if f.name.replace('_2k', '') in DONE: continue
-    px = {'dutch_ship_medium': 2048, 'ship_pinnace': 512, 'dutch_ship_large_01': 512}.get(asset, 1024)
-    if asset in ('ship_pinnace', 'dutch_ship_large_01') and '_diff_' not in f.name: continue
+    px = 2048 if asset == 'dutch_ship_medium' or ('ship' in asset and '_diff_' in f.name) else 1024
     img = bpy.data.images.load(str(f)); img.scale(px, px); img.filepath_raw = str(OUT / 'Tex' / f.name.replace('_2k', '')); img.file_format = 'JPEG'; img.save(quality=92); bpy.data.images.remove(img)
 print('CHUCK_WDKIT textures', len(list((OUT / 'Tex').glob('*.jpg'))))

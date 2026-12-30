@@ -7,6 +7,7 @@
 class UPoseableMeshComponent;
 class UCapsuleComponent;
 class UInstancedStaticMeshComponent;
+class UAudioComponent;
 
 /**
  * Zephyros, the cloud giant, in his study (Claude, 2026-12-06; docs/regions/ZEPHYROS-TOWER.md slice 2, the user's
@@ -18,6 +19,13 @@ class UInstancedStaticMeshComponent;
  * the desk with his right hand held open, palm up, beside him, and speaks the 2D game's first panels (CHUCK-game data/dialogue/zephyros.json; subtitles: no recording yet): "Hello little friend!", "...",
  * "Yes... YES!". When Chuck goes he straightens and turns back to his work. He speaks once a visit; after that he still
  * bends and offers his hand.
+ *
+ * (2026-12-29, the user's recordings) Until he notices Chuck he mutters over his work, one recording, a pause, the other, a
+ * pause, round again, heard in the study and faintly up and down the vortex. Chuck landing on the desk starts the scene
+ * (ACityThrow): he scoops him up, straightens, turns into the room and speaks to him on his palm (SceneBeats in
+ * FeyZephyros.cpp: what his free hand, head and back do to each sentence; his jaw goes by the voice's loudness), then rises
+ * off the floor level with the great window, closes his fingers round him and throws him overarm. Under the life trials
+ * (ThrowsChuck false) he only notices, as before.
  */
 UCLASS()
 class CHUCK3D_API AFeyZephyros : public AActor
@@ -32,6 +40,13 @@ public:
 
     /** What he is saying now, for the HUD's subtitles. */
     static bool GetSubtitle(FString& Speaker, FString& Text);
+    /** Whether he is speaking where Chuck can hear him (the music goes down under it). */
+    static bool IsHeard();
+    /** Tests: the mutters begun, the one playing (0, 1; -1 none), his jaw's widest. */
+    int32 GetMutters() const { return Mutters; }
+    int32 GetMutter() const { return MutterAt >= 0.f ? Mutter : -1; }
+    float GetWidestJaw() const { return JawWidest; }
+    float GetHover() const { return Hover; }
 
     enum class EState : uint8 { Work, Notice, Return, Throw };
     EState GetState() const { return State; }
@@ -52,9 +67,20 @@ public:
     // How far the beard's lower end hangs in front of his upper back bone, along his front (cm, world; > 0 is clear of his body).
     float GetBeardClear() const;
     float GetBeardTilt() const { return BeardTilt; }
-    /** (2026-12-08, the throw: docs/regions/CITY.md) The city scene (ACityThrow) takes him over: he scoops Chuck onto his palm,
-     *  straightens, turns to the window (world) and flings him out through it underarm, on ACityThrow's beats. */
+    /** (2026-12-08; 2026-12-29) The scene (ACityThrow) takes him over, toward the window (world), and from then on moves him
+     *  itself: Drive, once a frame before it places Chuck in his hand, T its clock. */
     void BeginThrow(const FVector& WindowWorld);
+    void Drive(float T, float Dt);
+    /** His voice in the scene, from Seconds in; and an end to it. */
+    void SpeakScene(float Seconds);
+    void Hush(float Fade = .2f);
+    /** Where Chuck is in his hand: standing on the palm (Grip 0) to closed in the fingers (1). */
+    FTransform Hold(float HalfHeight) const;
+    float GetGrip() const { return Grip; }
+    /** The middle of his face (world); his feet, and the way he faces now. */
+    FVector GetFace() const;
+    FVector GetFeet() const { return GetActorLocation(); }
+    float GetYaw() const { return Yaw; }
     /** The middle of his right palm's face (world) and the way it faces. False before his rig is ready. */
     bool GetPalm(FVector& At, FVector& Up) const;
     /** Whether he flings Chuck onward once his lines are said (off in the Feywild's life trials, which go on to the shelf). */
@@ -72,7 +98,7 @@ private:
     // Soft billows of the CC0 WispySmoke flipbook (M_FeySporeCloud, as AFeySpores), on camera-facing quads, rising off the back and
     // sides of his head and drifting down his beard, kept in his head's frame so they follow it.
     UPROPERTY() UInstancedStaticMeshComponent* Mist = nullptr;
-    struct FPuff { FVector L = FVector::ZeroVector, V = FVector::ZeroVector; float Age = 0, Life = 4, Size0 = .5f, Size1 = 1.f, Frame = 0, Rate = 3, Spin = 0, SpinRate = 0, Peak = .3f; bool bBeard = false; };
+    struct FPuff { FVector L = FVector::ZeroVector, V = FVector::ZeroVector; float Age = 0, Life = 4, Size0 = .5f, Size1 = 1.f, Frame = 0, Rate = 3, Spin = 0, SpinRate = 0, Peak = .3f; bool bBeard = false; bool bUnder = false; };   // (bUnder: the cloud gathering under his feet; L, V and sizes in world cm)
     TArray<FPuff> Puffs;
     float HairCarry = 0.f, BeardCarry = 0.f;
     int32 HairPuffs = 0, BeardPuffs = 0;
@@ -91,7 +117,7 @@ private:
 
     FChuckBonePose Pose;
     enum { BPelvis, BSpine1, BSpine2, BSpine3, BNeck, BHead, BUpL, BUpR, BLoL, BLoR, BHandL, BHandR, BThighL, BThighR, BCalfL, BCalfR, BFootL, BFootR,
-        BIndexL, BIndexR, BMiddleL, BMiddleR, BPinkyL, BPinkyR, BCount };
+        BIndexL, BIndexR, BMiddleL, BMiddleR, BPinkyL, BPinkyR, BJaw, BLidL, BLidR, BBrowL, BBrowR, BCount };
     int32 Bone[BCount];
     FVector Fw = FVector::ForwardVector;      // component space: his front
     FVector Out[2];                            // each arm's outward side (left, right)
@@ -110,5 +136,26 @@ private:
     float ThrowClock = 0.f, Upright = 0.f;
     FVector ThrowWindow = FVector::ZeroVector, ThrowFrom = FVector::ZeroVector;
     void ThinkThrow(float Dt);
+    // (2026-12-29) Muttering, and speaking.
+    UPROPERTY() UAudioComponent* Voice = nullptr;
+    int32 Mutter = -1, Mutters = 0;
+    float MutterAt = -1.f, MutterWait = 2.5f;
+    bool bHeard = false;                       // Chuck near enough to read what he mutters
+    void ThinkMutter(float Dt);
+    float SceneSpeech = -1.f;                  // how far into the scene's recording (s)
+    float Jaw = 0.f, JawWidest = 0.f, Brow = 0.f, Blink = 0.f, NextBlink = 3.f;
+    void ThinkFace(float Dt);
+    // The scene's pose, on top of the work's: every channel eased to its goal (Ch, ChV its rate), then the throw's own curves.
+    enum { CLean, CTwist, CHips, CTilt, CNod, CTurn, CBrow, CLx, CLy, CLz, CLPalm, CLFist, CLPoint, CRx, CRy, CRz, CChannels };
+    float Ch[CChannels] = {}, ChV[CChannels] = {};
+    float Hover = 0.f, HoverLegs = 0.f, Grip = 0.f, Overarm = 0.f, Cock = 0.f;
+    FVector LegOff[2] = {FVector::ZeroVector, FVector::ZeroVector};   // each foot off its place (his forward, right, up; cm)
+    FVector Stand = FVector::ZeroVector;       // how far he has stepped from his desk (world)
+    bool bDriven = false;
+    struct FFinger { int32 Bone; int32 Side; int32 Digit; int32 Joint; };
+    TArray<FFinger> Fingers;                   // digit 0 the thumb, 1 the forefinger .. 4
+    TArray<int32> FingerOf;                    // bone -> Fingers
+    FVector Thumb[2];                          // each hand's thumb side (rest, component space)
+    float CloudCarry = 0.f;
     int32 LinesSpoken = 0, Notices = 0, LastLine = -1;
 };

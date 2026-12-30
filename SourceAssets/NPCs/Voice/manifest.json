@@ -896,6 +896,54 @@
    "rate": 44100,
    "peaks": 21,
    "gain_db": 0.72
+  },
+  "CrossroadsTrio/talk_00": {
+   "wav": "Voice/CrossroadsTrio/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CrossroadsTrio/VO_CrossroadsTrio_talk_00",
+   "seconds": 15.804,
+   "rate": 44100,
+   "peaks": 40,
+   "gain_db": -0.04
+  },
+  "CrossroadsTrio/talk_01": {
+   "wav": "Voice/CrossroadsTrio/talk_01.wav",
+   "asset": "/Game/Art/Audio/Voice/CrossroadsTrio/VO_CrossroadsTrio_talk_01",
+   "seconds": 27.481,
+   "rate": 44100,
+   "peaks": 83,
+   "gain_db": 0.33
+  },
+  "CrossroadsTrio/talk_02": {
+   "wav": "Voice/CrossroadsTrio/talk_02.wav",
+   "asset": "/Game/Art/Audio/Voice/CrossroadsTrio/VO_CrossroadsTrio_talk_02",
+   "seconds": 22.753,
+   "rate": 44100,
+   "peaks": 71,
+   "gain_db": 0.15
+  },
+  "Zephyros/mutter_00": {
+   "wav": "Voice/Zephyros/mutter_00.wav",
+   "asset": "/Game/Art/Audio/Voice/Zephyros/VO_Zephyros_mutter_00",
+   "seconds": 19.331,
+   "rate": 44100,
+   "peaks": 34,
+   "gain_db": 3.56
+  },
+  "Zephyros/mutter_01": {
+   "wav": "Voice/Zephyros/mutter_01.wav",
+   "asset": "/Game/Art/Audio/Voice/Zephyros/VO_Zephyros_mutter_01",
+   "seconds": 19.566,
+   "rate": 44100,
+   "peaks": 73,
+   "gain_db": 4.12
+  },
+  "Zephyros/scene_00": {
+   "wav": "Voice/Zephyros/scene_00.wav",
+   "asset": "/Game/Art/Audio/Voice/Zephyros/VO_Zephyros_scene_00",
+   "seconds": 59.559,
+   "rate": 44100,
+   "peaks": 98,
+   "gain_db": -0.62
   }
  }
 }

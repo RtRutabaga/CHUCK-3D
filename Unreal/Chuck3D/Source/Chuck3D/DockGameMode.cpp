@@ -45,6 +45,7 @@
 #include "GroomComponent.h"
 #include "DockSubtitles.h"
 #include "FeyZephyros.h"
+#include "FeyTrio.h"
 #include "CitySetting.h"
 #include "CabinSetting.h"
 #include "ChuckSettings.h"
@@ -1718,6 +1719,8 @@ void ADockGameMode::UpdateMusicDuck(float DeltaSeconds)
     const APawn* Listener = UGameplayStatics::GetPlayerPawn(this,0);
     const bool bInTavern = Listener && ADockNPC::InTavern(Listener->GetActorLocation());
     for(const TWeakObjectPtr<ADockNPC>& Entry : ADockNPC::All()) bSpeech |= Entry.IsValid() && Entry->IsSpeaking() && (!Entry->IsAmbientSpeaking() || bInTavern);
+    // (2026-12-29) The Crossroads trio, and Zephyros at his desk and in his scene.
+    if(Listener) bSpeech |= AFeyTrio::IsHeard(Listener->GetActorLocation()) || AFeyZephyros::IsHeard();
     // The sanctum heroes' lines (TempleHeroTalk.cpp) duck the boss music the same way.
     if(const ATempleSanctumBattle* Battle=ATempleSanctumBattle::Get(GetWorld())) bSpeech |= Battle->IsHeroSpeaking();
     // (and the trio's at the fortress; the fiend's Infernal lines duck it much less, 2026-11-18, the user: "dont decrease music
@@ -4883,7 +4886,7 @@ void ADockHUD::DrawHUD()
     const bool bTalk=Chuck->GetDialogue(Speaker,Line);
     const ATempleSanctumBattle* SanctumBattle=ATempleSanctumBattle::Get(GetWorld());
     const AShipEnding* ShipEnd=AShipEnding::Get(GetWorld());
-    if(bTalk || ADockNPC::GetAmbientSubtitle(Chuck->GetActorLocation(),Speaker,Line) || (SanctumBattle && SanctumBattle->GetHeroSubtitle(Speaker,Line)) || (FortBattle && FortBattle->GetHeroSubtitle(Speaker,Line)) || (ShipEnd && ShipEnd->GetSubtitle(Speaker,Line)) || AFeyZephyros::GetSubtitle(Speaker,Line))
+    if(bTalk || ADockNPC::GetAmbientSubtitle(Chuck->GetActorLocation(),Speaker,Line) || (SanctumBattle && SanctumBattle->GetHeroSubtitle(Speaker,Line)) || (FortBattle && FortBattle->GetHeroSubtitle(Speaker,Line)) || (ShipEnd && ShipEnd->GetSubtitle(Speaker,Line)) || AFeyZephyros::GetSubtitle(Speaker,Line) || AFeyTrio::GetSubtitle(Chuck->GetActorLocation(),Speaker,Line))
     {
         const float UiScale=FMath::Clamp(Canvas->SizeY/1080.f,.5f,2.f);
         // Canvas requires a UFont even when the glyph face comes from Slate.
@@ -4953,7 +4956,7 @@ void ADockHUD::DrawHUD()
         const FSlateFontInfo Small=FCoreStyle::GetDefaultFontStyle("Regular",FMath::RoundToInt(16.f*UiScale));
         if(bTalk) Centre(TEXT("F"),Bottom+12.f*UiScale,Small,FLinearColor(.8f,.8f,.8f,.8f));
     }
-    else if(Chuck->GetTalkPrompt())
+    else if(Chuck->GetTalkPrompt() || Chuck->GetTrioPrompt())
     {
         const FString Prompt=TEXT("F   Talk");
         float W=0,H=0;GetTextSize(Prompt,W,H,GEngine->GetSmallFont(),1.2f);

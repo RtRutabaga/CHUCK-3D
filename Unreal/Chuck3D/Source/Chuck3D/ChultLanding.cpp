@@ -523,6 +523,7 @@ void AChultLanding::VerifyAndCapture()
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckTempleRubbleTest"))){ReviewChultTempleRubble(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckShipTest"))){ReviewShip(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckShipEndingTest"))){ReviewShipEnding(this,C,Failures);return;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckFeyVoiceTest"))){ReviewFeyVoices(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityThrowTest"))){ReviewCityThrow(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCabinTest"))){ReviewCabin(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckDesertTest"))){ReviewDesert(this,C,Failures);return;}

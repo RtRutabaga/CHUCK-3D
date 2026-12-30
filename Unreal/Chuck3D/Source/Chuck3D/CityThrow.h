@@ -16,8 +16,9 @@ class UDirectionalLightComponent;
  * Zephyros flings Chuck onward into the rainy city (Claude, 2026-12-08; docs/regions/CITY.md "The throw", after the 2D
  * game's PHASE-10.md sections 9-11, the user: "similar to 2d cut scene"). No control; Esc skips to the end.
  *
- *  1. In the study: Zephyros scoops him off the desk onto his palm, straightens, turns to the stained-glass window over the
- *     desk, and with an easy underarm flick throws him out through it.
+ *  1. In the study (2026-12-29, the user's recording and notes): Zephyros turns to him on the desk, takes him up on his palm and
+ *     speaks to him there, a minute, the camera going between them (Talk's shots, UpdateTalkCamera); then he rises off the
+ *     floor level with the stained-glass window over the desk, closes his fingers round him and throws him overarm out of it.
  *  2. Outside, the whole tower from far off: a speck flung out in a long, flat, effortless line.
  *  3. Between worlds (after a short fade): level at first, slowly dropping, through a sky of hanging Astral blocks; pieces of
  *     a modern city drift among them, more and more (walls with office windows, slabs of road and sidewalk, a lamp post, a
@@ -40,10 +41,10 @@ public:
     void Skip();
     float GetClock() const { return Clock; }
     bool IsMusicPlaying() const;
-    // Beats (s from the start, when his last line ends).
-    static constexpr float Lift = 1.4f;          // on the palm: he straightens with Chuck
-    static constexpr float Wind = 3.4f;          // turned to the window, the hand drawn back low
-    static constexpr float Release = 4.85f;      // the flick lets go
+    // Beats (s; 0 is where the throw's music begins, as he straightens to rise: the talk before it is negative).
+    static constexpr float Speech = -54.45f;     // his recording begins; it lets go of Chuck 59.3 s in, on "ONWARD!"
+    static constexpr float Begin = Speech - 1.1f;
+    static constexpr float Release = 4.85f;      // his hand lets go
     static constexpr float Outside = 5.6f;       // the whole tower from far off
     static constexpr float FadeOut = 10.4f;      // a short fade to the flight between worlds
     static constexpr float Flight = 11.0f;
@@ -75,7 +76,7 @@ private:
     UPROPERTY() UDirectionalLightComponent* FlightLight = nullptr;
     struct FDrift { USceneComponent* C = nullptr; FRotator Spin = FRotator::ZeroRotator; FVector Home = FVector::ZeroVector; FVector Bob = FVector::ZeroVector; };
     TArray<FDrift> Drifts;
-    float Clock = 0.f, SkipAt = 0.f, ShakeUntil = -1e9f;
+    float Clock = Begin, SkipAt = 0.f, ShakeUntil = -1e9f;
     bool bSkipping = false, bFinished = false, bCity = false, bLanded = false, bVanished = false, bSummoned = false, bHit = false;
     int32 Exhales = 0, Blocks = 0, Fragments_ = 0;
     FVector Window = FVector::ZeroVector, Out = FVector::ForwardVector;   // the window (world) and the way out through it
@@ -84,6 +85,11 @@ private:
     void BuildFlight();
     void UpdateChuck(float Dt);
     void UpdateCamera();
+    void UpdateTalkCamera(float V);
+    FVector CamFace = FVector::ZeroVector;   // his face, steadied
+    float LastStep = 0.f;
+    TArray<TWeakObjectPtr<UDirectionalLightComponent>> Suns;   // put out while the scene is in the study
+    void Sunlight();
     void Events(float From, float To);
     void Finish();
     FVector FlightAt(float T) const;     // his middle in the flight (world)
