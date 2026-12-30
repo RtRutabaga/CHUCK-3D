@@ -4,6 +4,11 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
+- **December 30, Claude, launcher = SandSkate (9cfdbf95).** The desert has a mount: a sand skate Chuck rides standing, on sand, snow and
+  ice, with half-pipe jumps on steep dune faces. The opening desert's south-east has a new trough to ride wall to wall. Also in this build
+  (38e13032): one slow ship at a time off Waterdeep, on the return only; dusk at the start again; the centaur trio's and Zephyros' recorded
+  lines, with the lore scene ending in the hover and overarm throw. Package: all 79 steps (new: `skate`), `feyLife` on a retry. Not played
+  by hand, sounds not listened to. Details and flaws in `docs/agent-handoffs/CLAUDE.md`; design in `docs/regions/SAND-SKATE.md`.
 - **December 28 (day), Claude, launcher = WaterdeepReturn (b27cde40).** Waterdeep reworked (stone, plaster, roofs, sea, distance) and region
   14 built: the return is at midday with the sewer grate shut, a ship at the big pier, more people and the plaza's gate open on a new ward
   (working name Castle Ward) made to be climbed. Talking to Bobert in its alley rolls the credits; play goes on after them. Package: all 77

@@ -2,6 +2,35 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 30 — the desert's sand skate (Claude)
+
+- **Asked:** a wakeboard-sized sand skate he rides standing like a skateboard, that drives itself; snow and ice too; Tony Hawk style
+  half-pipe jumps on suitable dunes; mounted with F or by jumping on it.
+- **Contract:** Chuck's rig, scale and existing clips and controls unchanged. New: a Skate gait and four clips (SkateStance, SkateCrouch,
+  SkateAir, SkateGrab).
+- **Source:** 9cfdbf95. `SandSkate.*`, `SandSkateTest.cpp`, `Tools/build_sand_skate.py`, `Tools/import_sand_skate.py`. Nothing downloaded.
+  Design, controls and physics: `docs/regions/SAND-SKATE.md`.
+- **Landscape, player-visible:** the hub's south-east has a new trough, 26 m crest to crest and about 4.7 m deep (`Desert::TroughZ`).
+- **Test fixed, not the game:** the first package (38e13032) failed `feyLife` twice on `jelly_round_trunk`. The test had sent the jellyfish
+  at a low root arch, which it is meant to refuse; it now picks another trunk.
+- **Validation:** skate test failures=0 in the editor and the package (nine skates, best jump 4.3 m, 62 fps in the package). Desert, trio,
+  docks return, trike, idle, interrupt and Feywild life failures=0 in the editor. Package stills reviewed.
+- **Package:** built from 9cfdbf95; all 79 steps (`Local/verify-package-20261230-015905.log`); `feyLife` failed once on
+  `maze_mound_no_hedge` and passed on the retry, as it has at random before. Promoted as SandSkate.
+- **Remaining flaws:** not played by hand; sounds not listened to; how the jumps and the camera swing after landing feel is untested. The
+  desert has no baseline for the world, motion and sound audits; run for information they gave 18 gaps, 36 floating things, 13 pops in 4
+  meshes and 3 sound leaks, not looked into. `feyLife` has now needed 11 retries and should be fixed at its source.
+
+## December 29 — ships, dusk, and the trio's and Zephyros' voices (Claude)
+
+- **Asked:** one new ship at a time, slow and always moving, in the open part of the sea and only on the return; the start back at near dusk;
+  the centaur trio's and Zephyros' recordings; Zephyros lifts Chuck in a hover, then throws him overarm.
+- **Contract:** Chuck unchanged.
+- **Source:** 38e13032. `DockShips.*`, `DockMidday.*`, `FeyTrio.*`, `FeyZephyros.*`, `VoiceTalk.*`, `CityThrow.*`, `FeyVoiceTest.cpp`. All
+  lines are the user's. Records: `WATERDEEP-RETURN.md`, `FEYWILD.md` and `ZEPHYROS-TOWER.md` in `docs/regions`.
+- **Package:** its own package was not promoted (see `feyLife` above); it went out with the sand skate, 9cfdbf95.
+- **Remaining flaws:** not played by hand; the voices not listened to in the game.
+
 ## December 28 (day) — Waterdeep reworked, and the return at midday (Claude)
 
 - **Asked:** better sea, buildings and stone; the midday return with its grate, ship, fisherman and people; a new area behind the gate, built

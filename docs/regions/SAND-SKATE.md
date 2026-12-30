@@ -1,6 +1,6 @@
 # The desert: the sand skate (plan and record)
 
-**Status: asked for by the user 2026-12-29, with a picture of the animal; built 2026-12-30.** A mount for the Collided Desert ([COLLIDED-DESERT.md](COLLIDED-DESERT.md)), as the great hare is for the Feywild.
+**Status: asked for by the user 2026-12-29, with a picture of the animal; built and promoted 2026-12-30 (SandSkate, 9cfdbf95); not yet played by hand.** A mount for the Collided Desert ([COLLIDED-DESERT.md](COLLIDED-DESERT.md)), as the great hare is for the Feywild.
 
 ## What the user asked for
 
