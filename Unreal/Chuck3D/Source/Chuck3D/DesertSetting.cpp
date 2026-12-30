@@ -1,6 +1,7 @@
 // The Collided Desert, slice 1 (Claude, 2026-12-16; DesertSetting.h, DesertLayout.h, docs/regions/COLLIDED-DESERT.md): the region's actor,
 // its sand and rock, the hub's ruins, the late-afternoon sun, the slipface slide and the way in through the cabin's portal.
 #include "DesertSetting.h"
+#include "SandSkate.h"
 #include "DesertTrio.h"
 #include "DesertSand.h"
 #include "DesertLayout.h"
@@ -48,6 +49,7 @@ namespace
 FVector DesertOrigin() { return AFallCutscene::LandingSpot() + FVector(0, -7200000, 0); }
 FVector DesertWorld(const FVector& L) { return DesertOrigin() + L; }
 FVector DesertLocal(const FVector& W) { return W - DesertOrigin(); }
+FRotator DesertSunRot() { return SunRot; }
 bool InDesert(const FVector& W) { const FVector L = DesertLocal(W); return FMath::Abs(L.X) < 400000.f && FMath::Abs(L.Y) < 400000.f && FMath::Abs(L.Z) < 200000.f; }
 int32 DesertSpotOf(const FString& Key) { return Desert::Spots().IndexOfByPredicate([&](const Desert::FSpot& S) { return Key == S.Key; }); }
 FVector DesertSpotWorld(int32 I)
@@ -846,6 +848,7 @@ void ADesertSetting::Wake()
 {
     bAwake = true; for (USceneComponent* C : Day) if (C) C->SetVisibility(true); if (Look) Look->bEnabled = true;
     SpawnLife();
+    ASandSkate::SpawnAll(this);   // (2026-12-29) the sand skates he can ride (SandSkate.cpp)
     ADesertSandFx::Get(GetWorld());   // (2026-12-18) the sand in motion: steps, the slide, the wind (DesertSand.cpp)
     for (UAudioComponent* A : Loops) if (A) A->Play();
     FTimerHandle Capture; TWeakObjectPtr<USkyLightComponent> Sky = SkyFill; GetWorldTimerManager().SetTimer(Capture, [Sky]() { if (Sky.IsValid()) Sky->RecaptureSky(); }, .4f, false);

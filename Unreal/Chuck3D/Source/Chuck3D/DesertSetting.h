@@ -258,6 +258,7 @@ FVector DesertOrigin();
 bool DesertLavaSwallows(const FVector& Feet);
 FVector DesertWorld(const FVector& Local);
 FVector DesertLocal(const FVector& World);
+FRotator DesertSunRot();   // the way the late sun's light travels
 bool InDesert(const FVector& World);
 int32 DesertSpotOf(const FString& Key);
 FVector DesertSpotWorld(int32 Index);

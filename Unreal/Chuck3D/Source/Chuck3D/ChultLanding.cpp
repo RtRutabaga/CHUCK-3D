@@ -4,6 +4,7 @@
 #include "CitySetting.h"
 #include "CabinSetting.h"
 #include "DesertSetting.h"
+#include "SandSkate.h"
 #include "ChultPropAudit.h"
 #include "ChultFoliageFade.h"
 #include "ChultRootProfiles.h"
@@ -526,6 +527,7 @@ void AChultLanding::VerifyAndCapture()
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckFeyVoiceTest"))){ReviewFeyVoices(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityThrowTest"))){ReviewCityThrow(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCabinTest"))){ReviewCabin(this,C,Failures);return;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckSkateTest"))){ReviewSandSkate(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckDesertTest"))){ReviewDesert(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityTourTest"))){ReviewCityTour(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCitySummitTest"))){ReviewCitySummits(this,C,Failures);return;}

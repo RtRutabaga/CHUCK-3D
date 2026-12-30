@@ -1,0 +1,201 @@
+{
+ "stand_z_cm": 13.69,
+ "tris": 42372,
+ "bounds_cm": [
+  [
+   -108.0,
+   -43.1,
+   0.1
+  ],
+  [
+   50.5,
+   43.6,
+   14.8
+  ]
+ ],
+ "bones": {
+  "body": {
+   "head": [
+    -6,
+    0,
+    5
+   ],
+   "tail": [
+    12,
+    0,
+    5
+   ],
+   "parent": null
+  },
+  "head": {
+   "head": [
+    18,
+    0,
+    5
+   ],
+   "tail": [
+    44,
+    0,
+    4
+   ],
+   "parent": "body"
+  },
+  "wing1_l": {
+   "head": [
+    -1,
+    11.0,
+    3
+   ],
+   "tail": [
+    -1,
+    21.0,
+    2
+   ],
+   "parent": "body"
+  },
+  "wing2_l": {
+   "head": [
+    -1,
+    21.0,
+    3
+   ],
+   "tail": [
+    -1,
+    31.0,
+    2
+   ],
+   "parent": "wing1_l"
+  },
+  "wing3_l": {
+   "head": [
+    -1,
+    31.0,
+    3
+   ],
+   "tail": [
+    -1,
+    42.0,
+    2
+   ],
+   "parent": "wing2_l"
+  },
+  "wing1_r": {
+   "head": [
+    -1,
+    -11.0,
+    3
+   ],
+   "tail": [
+    -1,
+    -21.0,
+    2
+   ],
+   "parent": "body"
+  },
+  "wing2_r": {
+   "head": [
+    -1,
+    -21.0,
+    3
+   ],
+   "tail": [
+    -1,
+    -31.0,
+    2
+   ],
+   "parent": "wing1_r"
+  },
+  "wing3_r": {
+   "head": [
+    -1,
+    -31.0,
+    3
+   ],
+   "tail": [
+    -1,
+    -42.0,
+    2
+   ],
+   "parent": "wing2_r"
+  },
+  "tail1": {
+   "head": [
+    -41.0,
+    0,
+    6.5
+   ],
+   "tail": [
+    -52.0,
+    0,
+    7.0
+   ],
+   "parent": "body"
+  },
+  "tail2": {
+   "head": [
+    -52.0,
+    0,
+    7.0
+   ],
+   "tail": [
+    -63.0,
+    0,
+    7.0
+   ],
+   "parent": "tail1"
+  },
+  "tail3": {
+   "head": [
+    -63.0,
+    0,
+    7.0
+   ],
+   "tail": [
+    -74.0,
+    0,
+    6.6
+   ],
+   "parent": "tail2"
+  },
+  "tail4": {
+   "head": [
+    -74.0,
+    0,
+    6.6
+   ],
+   "tail": [
+    -85.0,
+    0,
+    6.2
+   ],
+   "parent": "tail3"
+  },
+  "tail5": {
+   "head": [
+    -85.0,
+    0,
+    6.2
+   ],
+   "tail": [
+    -95.0,
+    0,
+    5.8
+   ],
+   "parent": "tail4"
+  },
+  "tail6": {
+   "head": [
+    -95.0,
+    0,
+    5.8
+   ],
+   "tail": [
+    -106.0,
+    0,
+    5.5
+   ],
+   "parent": "tail5"
+  }
+ },
+ "note": "Tools/build_sand_skate.py; the game poses it in code (SandSkate.cpp). stand_z_cm: ASandSkate::StandZ."
+}

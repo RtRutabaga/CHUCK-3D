@@ -71,7 +71,7 @@ namespace
         float Best = 1e9f, Walked = 0; FVector Prev = FVector::ZeroVector;
         bool bJumped = false, bShort = false, bPlaced = false, bFinished = false, bStillsOnly = false, bCracks = false, bLife = false; uint64 Frame = 0;
         FVector PadAt = FVector::ZeroVector;   // (2026-11-24, the koi's pad)
-        int32 LifeFails = 0, Cigs0 = 0, Hits0 = 0, Hits1 = 0, Hits2 = 0, OrchidSub = 0, Aimed0 = 0; float MinDist = 1e9f; float SpeedOut = 0, SpeedIn = 0; int32 SpeedOutN = 0, SpeedInN = 0;
+        int32 LifeFails = 0, TrunkTries = 0, TrunkBlocks = 0, TrunkAvoid = 0, Cigs0 = 0, Hits0 = 0, Hits1 = 0, Hits2 = 0, OrchidSub = 0, Aimed0 = 0; float MinDist = 1e9f; float SpeedOut = 0, SpeedIn = 0; int32 SpeedOutN = 0, SpeedInN = 0;
         int32 CrackStep = 0, CrackLeaks = 0, CrackShots = 0; TArray<FLeak> Shown;
         float PkS0 = 0, PkRate = -1; double PkT0 = -1, PkLastJump = 0; int32 PkGrip = -1;   // (2026-11-23) the parkour checks
         FVector PkAim = FVector::ZeroVector;   // (2026-11-29: the grip an overhead field is taken at)
@@ -1965,19 +1965,23 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                         FCollisionQueryParams Qb(SCENE_QUERY_STAT(JellyTrunk), false, Held); Qb.AddIgnoredActor(Chuck);
                         for (int32 K = 0; K < 24; ++K)
                         {
+                            if (R->TrunkTries > 0 && FMath::Abs(FMath::FindDeltaAngleDegrees(15.f * K, static_cast<float>(R->TrunkAvoid))) < 50.f) continue;
                             const FVector D = FRotator(0, 15.f * K, 0).Vector(); FHitResult Hb;
                             if (Chuck->GetWorld()->LineTraceSingleByChannel(Hb, At, At + D * 1500.f, ECC_Pawn, Qb) && FMath::Abs(Hb.ImpactNormal.Z) < .5f && Hb.Distance < Best && Hb.Distance > 350.f) { Best = Hb.Distance; Hit = Hb.ImpactPoint; Dir = D; }
                         }
                         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLY_TEST_TRUNK found=%d dist=%.0f"), Best < 1e8f ? 1 : 0, Best);
                         if (Best > 1e8f) { R->CrackStep = 105; R->PhaseStart = Now; return; }
                         R->PadAt = FeyLocal(Hit); R->Aimed0 = 0; R->SpeedIn = 0; R->bPlaced = true; R->OrchidSub = 0; R->PhaseStart = Now;
-                        R->Hits1 = FMath::RoundToInt(Dir.Rotation().Yaw); return;
+                        R->TrunkBlocks = AFeyJelly::Blocks; R->Hits1 = FMath::RoundToInt(Dir.Rotation().Yaw); return;
                     }
                     const FVector Dir = FRotator(0, static_cast<float>(R->Hits1), 0).Vector();
                     const FVector L = FeyLocal(Held->GetActorLocation());
                     // (the way past it: how far beyond the trunk's face it has got, along the push)
                     R->SpeedIn = FMath::Max(R->SpeedIn, static_cast<float>(FVector::DotProduct(L - R->PadAt, Dir)));
                     if (Since < 7.f) { AFeyJelly::bTestStick = true; AFeyJelly::TestStick = Dir; Cam(L - Dir * 380.f + FVector(-Dir.Y, Dir.X, 0) * 300.f + FVector(0, 0, 140.f), L - FVector(0, 0, 60.f)); if (R->OrchidSub == 0 && Since > 2.f) { Shot(TEXT("JellyTrunk")); R->OrchidSub = 1; } return; }
+                    // (2026-12-30: the nearest thing may be a low root's arch, which it rightly will not go under; that is not this check's subject, so another trunk is tried from where it is)
+                    if (R->SpeedIn <= 100.f && AFeyJelly::Blocks > R->TrunkBlocks && ++R->TrunkTries < 4)
+                    { UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLY_TEST_LOW_ARCH try=%d beyond=%.0f"), R->TrunkTries, R->SpeedIn); R->TrunkAvoid = R->Hits1; R->bPlaced = false; R->PhaseStart = Now; return; }
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_JELLY_TEST_ROUND beyond=%.0f"), R->SpeedIn);
                     Check(R->SpeedIn > 100.f, TEXT("jelly_round_trunk"));
                     AFeyJelly::TestStick = FVector::ZeroVector; Uncam(); R->bPlaced = false; R->OrchidSub = 0; R->CrackStep = 105; R->PhaseStart = Now; return;

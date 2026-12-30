@@ -38,6 +38,12 @@ public:
     void Step(const FVector& Paw, const FVector& Facing, float Speed);
     /** He came down on sand from Fall cm up. */
     void Land(const FVector& At, float Fall);
+    /** (2026-12-29, the sand skate; SandSkate.cpp) A burst of it from At; the groove it presses (cm wide, 0..1 deep); what its
+     *  edge throws up as it goes: Way it goes, Side (unit, or none) it throws, Amount and Hard 0..1. */
+    void Burst(const FVector& At, int32 NGrains, float Speed, int32 NDust, float Size, const FVector& Push) { Puff(At, NGrains, Speed, NDust, Size, Push); }
+    void Groove(const FVector& From, const FVector& To, float Width, float Deep);
+    void Carve(const FVector& At, const FVector& Way, const FVector& Side, float Speed, float Amount, float Hard, float Dt);
+    int32 GetCarved() const { return Carved; }
     /** (2026-12-23) What a paw comes down on: loose sand, wind-packed sand, the pan's crust, grit at the rock's foot, another world's turf. */
     enum EGround { Soft, Packed, Crust, Gravel, Turf, GroundKinds };
     int32 GetGroundSteps(int32 Kind) const { return GroundSteps[Kind]; }
@@ -79,7 +85,8 @@ private:
     FVector2D TrailC = FVector2D::ZeroVector, LastFurrow = FVector2D::ZeroVector;
     bool bTrailLive = false, bFurrow = false;
     float FadeCarry = 0.f, LastPour = -10.f;
-    int32 TrailStamps = 0, Sloughs = 0, TrailRecentres = 0;
+    int32 TrailStamps = 0, Sloughs = 0, TrailRecentres = 0, Carved = 0;
+    float CarveCarry = 0.f, CarveDust = 0.f, CarveSun = 1.75f, CarveSunTo = 1.75f, CarveSunAt = -10.f;
     void TickTrail(float Dt, class AChuckCharacter* Chuck);
     void Stamp(const FVector& World, FVector2D Size, float Yaw, const FLinearColor& Col);
     // sand set running down a slipface from its brink by a step along it
@@ -93,7 +100,7 @@ private:
     TArray<FCrest> Crests;
     bool bCrestsBuilt = false;
     void BuildCrests();
-    struct FDust { FVector P, V; float Age = 0, Life = 2, Size0 = 30, Size1 = 80, Frame = 0, Rate = 10, Spin = 0, SpinRate = 0, Peak = .4f, Stretch = 1; };
+    struct FDust { FVector P, V; float Age = 0, Life = 2, Size0 = 30, Size1 = 80, Frame = 0, Rate = 10, Spin = 0, SpinRate = 0, Peak = .4f, Stretch = 1, Glow = 1; };   // (Glow: brighter than the still air's dust, the sun through what is thrown up)
     TArray<FGrain> Grains;
     TArray<FDust> Dust, Drift, Plume;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> GrainFx;

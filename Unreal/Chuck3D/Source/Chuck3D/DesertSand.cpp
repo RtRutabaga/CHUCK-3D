@@ -161,12 +161,13 @@ UInstancedStaticMeshComponent* ADesertSandFx::Pool(const TCHAR* Name, const TCHA
 
 void ADesertSandFx::Puff(const FVector& At, int32 NGrains, float Speed, int32 NDust, float Size, const FVector& Push)
 {
+    const float Lit = Clock - CarveSunAt < 2.5f ? CarveSun : 1.f;   // (while the skate is ridden its pops and landings glow as its spray does)
     for (int32 I = 0; I < NGrains && Grains.Num() < MaxGrains; ++I)
     {
         FGrain G; G.P = At + FVector(Rand.FRandRange(-3.f, 3.f), Rand.FRandRange(-3.f, 3.f), Rand.FRandRange(0.f, 2.f));
         const FVector D = FVector(Rand.FRandRange(-1.f, 1.f), Rand.FRandRange(-1.f, 1.f), 0.f).GetSafeNormal();
         G.V = D * Speed * Rand.FRandRange(.25f, 1.f) + Push * Rand.FRandRange(.5f, 1.2f) + FVector(0, 0, Speed * Rand.FRandRange(.6f, 1.4f));
-        G.Life = Rand.FRandRange(.5f, 1.1f); G.Size = Rand.FRandRange(.7f, 1.6f); G.Shade = Rand.FRandRange(.8f, 1.15f);
+        G.Life = Rand.FRandRange(.5f, 1.1f); G.Size = Rand.FRandRange(.7f, 1.6f); G.Shade = Rand.FRandRange(.8f, 1.15f) * Lit;
         Grains.Add(G);
     }
     for (int32 I = 0; I < NDust && Dust.Num() < MaxDust; ++I)
@@ -175,7 +176,7 @@ void ADesertSandFx::Puff(const FVector& At, int32 NGrains, float Speed, int32 ND
         C.V = FVector(Rand.FRandRange(-1.f, 1.f), Rand.FRandRange(-1.f, 1.f), 0.f) * Speed * .25f + Push * .4f + FVector(0, 0, Rand.FRandRange(6.f, 20.f));
         C.Life = Rand.FRandRange(1.1f, 2.f); C.Size0 = Size * Rand.FRandRange(.3f, .5f); C.Size1 = Size * Rand.FRandRange(1.2f, 1.8f);
         C.Frame = Rand.FRand() * DustFrames; C.Rate = Rand.FRandRange(8.f, 14.f); C.Spin = Rand.FRand() * 2.f * PI; C.SpinRate = Rand.FRandRange(-.6f, .6f);
-        C.Peak = Rand.FRandRange(.3f, .5f);
+        C.Peak = Rand.FRandRange(.3f, .5f); C.Glow = Lit;
         Dust.Add(C);
     }
 }
@@ -420,6 +421,42 @@ void ADesertSandFx::Land(const FVector& At, float Fall)
     const float K = FMath::Clamp(Fall / 300.f, .2f, 1.f);
     Puff(At, int32(14 + 40 * K), 90.f + 160.f * K, int32(2 + 6 * K), 50.f + 90.f * K, FVector::ZeroVector);
     if (PourSounds.Num() && Fall > 60.f) UGameplayStatics::PlaySound2D(this, PourSounds[Rand.RandRange(0, PourSounds.Num() - 1)], .22f + .2f * K, Rand.FRandRange(.95f, 1.1f));
+}
+
+void ADesertSandFx::Groove(const FVector& From, const FVector& To, float Width, float Deep)
+{
+    const float Len = static_cast<float>(FVector::Dist2D(From, To)), Yaw = static_cast<float>((To - From).Rotation().Yaw); const int32 N = FMath::Clamp(FMath::CeilToInt(Len / 7.f), 1, 40);
+    for (int32 I = 1; I <= N; ++I) Stamp(FMath::Lerp(From, To, float(I) / N), FVector2D(18.f, Width), Yaw, FLinearColor(Deep, 0.f, 0.f, 1.f));
+}
+
+void ADesertSandFx::Carve(const FVector& At, const FVector& Way, const FVector& Side, float Speed, float Amount, float Hard, float Dt)
+{
+    CarveCarry += Dt * (20.f + 720.f * Amount); CarveDust += Dt * (4.f + 46.f * Amount);
+    const FVector Across = FVector::CrossProduct(FVector::UpVector, Way).GetSafeNormal(); const bool bSide = !Side.IsNearlyZero();
+    // the low sun shines through it; none in a dune's shade
+    if (Clock - CarveSunAt > .12f)
+    {
+        CarveSunAt = Clock; FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(CarveSun), false); if (const APawn* P = UGameplayStatics::GetPlayerPawn(this, 0)) Q.AddIgnoredActor(P);
+        const FVector A = At + FVector(0, 0, 50.f); CarveSunTo = GetWorld()->LineTraceSingleByChannel(H, A, A - DesertSunRot().Vector() * 9000.f, ECC_Visibility, Q) ? .85f : 1.75f;
+    }
+    CarveSun = FMath::FInterpTo(CarveSun, CarveSunTo, Dt, 5.f);
+    for (; CarveCarry >= 1.f; CarveCarry -= 1.f)
+    {
+        if (Grains.Num() >= MaxGrains) { CarveCarry = 0.f; break; }
+        // from along the edge that digs in, thrown up and out in a fan, dragged along with it a little
+        const FVector S = bSide ? Side : Across * (Rand.FRand() < .5f ? -1.f : 1.f); const float U = Rand.FRand();
+        FGrain G; G.P = At + S * Rand.FRandRange(26.f, 40.f) + Way * Rand.FRandRange(-42.f, 18.f) + FVector(0, 0, 2.f);
+        G.V = Way * Speed * Rand.FRandRange(.25f, .6f) + S * Speed * (.08f + .34f * Hard) * Rand.FRandRange(.5f, 1.2f) + FVector(0, 0, (40.f + Speed * (.1f + .2f * Hard)) * (.35f + U));
+        G.Life = Rand.FRandRange(.45f, 1.1f); G.Size = Rand.FRandRange(1.f, 2.6f); G.Shade = Rand.FRandRange(.85f, 1.2f) * CarveSun; Grains.Add(G); ++Carved;
+    }
+    for (; CarveDust >= 1.f; CarveDust -= 1.f)
+    {
+        if (Dust.Num() >= MaxDust) { CarveDust = 0.f; break; }
+        const FVector S = bSide ? Side : Across * Rand.FRandRange(-1.f, 1.f); const float Size = 34.f + 70.f * Amount;
+        FDust C; C.P = At + S * Rand.FRandRange(14.f, 34.f) - Way * Rand.FRandRange(10.f, 50.f) + FVector(0, 0, Size * .12f);
+        C.V = Way * Speed * Rand.FRandRange(.12f, .3f) + S * Speed * .16f * Hard + FVector(0, 0, Rand.FRandRange(14.f, 34.f) + 60.f * Hard); C.Life = Rand.FRandRange(.7f, 1.4f); C.Size0 = Size * .4f; C.Size1 = Size * Rand.FRandRange(1.3f, 1.9f);
+        C.Frame = Rand.FRand() * DustFrames; C.Rate = Rand.FRandRange(9.f, 15.f); C.Spin = Rand.FRand() * 2.f * PI; C.SpinRate = Rand.FRandRange(-.8f, .8f); C.Peak = .26f + .36f * Amount; C.Glow = CarveSun; Dust.Add(C);
+    }
 }
 
 void ADesertSandFx::TickSlide(float Dt, AChuckCharacter* Chuck)
@@ -690,7 +727,7 @@ void ADesertSandFx::Tick(float DeltaSeconds)
         if (NC >= CX.Num()) break;
         const float A = C.Age / C.Life; const int32 Index = NC++;
         CX[Index] = Billboard(C.P, Eye, C.Spin, FMath::Lerp(C.Size0, C.Size1, Smooth01(A * 1.2f)));
-        const float Data[6] = {C.Frame, 0.f, C.Peak * Smooth01(A / .1f) * (1.f - Smooth01((A - .25f) / .75f)), DustC.R, DustC.G, DustC.B};
+        const float Data[6] = {C.Frame, 0.f, C.Peak * Smooth01(A / .1f) * (1.f - Smooth01((A - .25f) / .75f)), DustC.R * C.Glow * (C.Glow > 1.f ? FMath::Lerp(1.12f, 1.f, Sno) : 1.f), DustC.G * C.Glow, DustC.B * C.Glow * (C.Glow > 1.f ? FMath::Lerp(.82f, 1.f, Sno) : 1.f)};
         DustFx->SetCustomData(Index, MakeArrayView(Data, 6), false);
     }
     const FVector W = WindDir();

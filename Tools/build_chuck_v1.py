@@ -2841,6 +2841,59 @@ for lean, name in ((False, 'Smoke'), (True, 'Lean')):
         'stance_intervals_s': {'foot_L': [], 'foot_R': []}, 'wall_x_cm': SMOKE_WALL_X,
         'notes': 'Smoking' + (' against the wall' if lean else '') + ': ash flicked off, two drags, one breathed out to the side and one up.'})
 
+
+# ---- on the desert's sand skate (2026-12-29, the user: "Chuck rides like a skateboard (standing skateboard stance ...)").
+# Side-on, his left foot forward: his own +Y (left) is the way it travels, +X (his toes) its right-hand edge; the game turns
+# his mesh a quarter. SkateStance: loose at the knees, head turned to where they go. SkateCrouch: down, wound up to pop (the
+# game blends it over the stance by how far his knees are bent). SkateAir: knees drawn up, arms out. SkateGrab: his back
+# hand down to its edge between his feet. The ground (its back) is z 0.
+SKATE_FEET = {'L': (Vector((2.4, 13.0, 1.0)), 28.), 'R': (Vector((2.0, -12.5, 1.0)), -6.)}
+
+def skate_pose(w, drop, lean, twist, look, wrists, shift=0., sway=1., tail=(16., 5.), fists=22., side=0.):
+    breath = math.sin(w)
+    poser.translate('pelvis', (-3.2 + shift, .5 * sway * math.sin(w), -drop + .25 * sway * breath))
+    poser.rotate('pelvis', 'Y', lean * .5)
+    poser.rotate('pelvis', 'Z', 10.)
+    poser.rotate('spine_01', 'Y', lean * .25 + .5 * breath)
+    poser.rotate('spine_02', 'Y', lean * .15)
+    poser.rotate('chest', 'Y', lean * .10)
+    for b, k in (('spine_01', .22), ('spine_02', .22), ('chest', .56)):
+        poser.rotate(b, 'Z', twist * k)
+        poser.rotate(b, 'X', -side * k)
+    poser.rotate('neck', 'Z', look * .38)
+    poser.rotate('head', 'Z', look * .62 + 1.5 * sway * math.sin(w + 1.))
+    poser.rotate('neck', 'Y', -lean * .3)
+    poser.rotate('head', 'Y', -lean * .4 - 3.)
+    for s in 'LR':
+        poser.rotate(f'ear_{s}', 'X', (1 if s == 'L' else -1) * 1.6 * math.sin(2 * w + (0 if s == 'L' else 1.1)))
+    smooth_tail(w, tail[0], tail[1], 5. * sway, .7)
+    poser.update()
+    r = 0.
+    for s, sg in (('L', 1), ('R', -1)):
+        ball, heading = SKATE_FEET[s]
+        r = max(r, poser.leg(s, ball, 0., 0., pole=(1., sg * .75, .1), heading=heading))
+        wrist = wrists[s] + Vector((.5 * math.sin(w + sg), .4 * math.sin(w), .9 * math.sin(w + sg * .8))) * sway
+        r = max(r, poser.arm(s, wrist, pole=(-.35, sg * .5, -1.)))
+        curl(s, fists)
+    ik_goals()
+    return r
+
+def skate_stance(phase, f):
+    return skate_pose(TAU * phase, 4.4, 16., 26., 52., {'L': Vector((6.5, 22.8, 31.)), 'R': Vector((-2.5, -22., 33.))})
+
+def skate_crouch(phase, f):
+    return skate_pose(TAU * phase, 9.6, 40., 22., 56., {'L': Vector((12., 21.5, 24.)), 'R': Vector((-2., -20.5, 30.))}, -2.2, .5, (24., 5.), 30.)
+
+def skate_air(phase, f):
+    return skate_pose(TAU * phase, 8.0, 26., 20., 54., {'L': Vector((5., 21.5, 39.)), 'R': Vector((-1., -21., 41.))}, -1., .9, (30., 6.), 14.)
+
+def skate_grab(phase, f):
+    return skate_pose(TAU * phase, 11.0, 58., 4., 62., {'L': Vector((2., 17., 41.)), 'R': Vector((18.5, -7., 3.))}, -4.4, .5, (34., 5.), 40.)
+
+for _name, _frames, _fn, _note in (('SkateStance', 90, skate_stance, 'Riding: loose at the knees, looking where they go.'), ('SkateCrouch', 45, skate_crouch, 'Down, wound up to pop.'),
+                                   ('SkateAir', 45, skate_air, 'Off the ground: knees drawn up, arms out.'), ('SkateGrab', 45, skate_grab, 'Off the ground, the back hand at its edge.')):
+    author(_name, _frames, _fn, True, {'stance_intervals_s': {'foot_L': [], 'foot_R': []}, 'notes': 'On the desert\'s sand skate, side-on, left foot forward (his +Y is the way it travels). ' + _note}, ground=False)
+
 # ---------------------------------------------------------------- export
 FBX = dict(apply_unit_scale=True, axis_forward='-Y', axis_up='Z', add_leaf_bones=False,
            primary_bone_axis='Y', secondary_bone_axis='X', use_armature_deform_only=False,

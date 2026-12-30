@@ -255,6 +255,22 @@ namespace Desert
     const TArray<FMesa>& Mesas();   // DesertSetting.cpp
     /** The rock's footprint at the ground: how far outside every mesa (cm); below 0 under one. */
     float RockOut(float X, float Y);
+    // ---- (2026-12-30) the trough in the hub's south-east: a blowout the wind has scoured along its own way between two banks, each
+    // steep on the inside (the angle sand rests at) and gentle outside: the sand skates' half pipe (SandSkate.cpp). In its frame S
+    // runs along it, T across.
+    constexpr float TroughHalf = 1300.f, TroughRise = 470.f, TroughLen = 1250.f;   // its middle to a crest; floor to crest; the full height kept this far each way
+    inline const FVector2D& TroughAt() { static const FVector2D C(2900.f, -2900.f); return C; }
+    inline FVector2D TroughST(float X, float Y) { const FVector2D D = FVector2D(X, Y) - TroughAt(), W = Wind(); const float S = FVector2D::DotProduct(D, W); return FVector2D(S, FVector2D::DotProduct(D, FVector2D(-W.Y, W.X)) - 110.f * FMath::Sin(S / 900.f)); }
+    inline float TroughZ(float X, float Y, float Z)
+    {
+        const FVector2D Q = TroughST(X, Y); const float S = FMath::Abs(float(Q.X)), D = FMath::Abs(float(Q.Y)); if (S > 2500.f || D > 3200.f) return Z;
+        const float Keep = 1.f - FMath::SmoothStep(TroughLen, 2450.f, S), Top = TroughRise + 45.f * FMath::Sin(Q.X / 610.f + (Q.Y > 0.f ? 0.f : 2.1f));
+        // across: a level floor, a curve up to the slope (its steepness growing evenly), the slope straight to the crest
+        constexpr float Floor = 230.f, Curve = 560.f, Straight = TroughHalf - Floor - Curve; const float M = Top / (Curve * .5f + Straight);
+        const float U = FMath::Clamp(D - Floor, 0.f, Curve), In = M * U * U / (2.f * Curve) + M * FMath::Max(0.f, D - Floor - Curve);
+        const float Want = D <= TroughHalf ? 5.f + In : FMath::Max(Z, 5.f + Top - (D - TroughHalf) * .3f);
+        return FMath::Lerp(Z, Want, Keep);
+    }
     /** The sand's height at a point (under rock too: it runs on beneath the buttes, and banks up against them as talus). */
     inline float SandZ(float X, float Y)
     {
@@ -287,6 +303,7 @@ namespace Desert
             float H = 0.f; if (Sh > -4200.f && Sh <= 0.f) H = Brink * (1.f - FMath::Pow(-Sh / 4200.f, 1.7f)); else if (Sh > 0.f) H = FMath::Max(0.f, Brink - Sh * G * SlipSlope * .92f);
             Z = FMath::Max(Z, H + Z * .25f * (1.f - H / 950.f));
         }
+        Z = TroughZ(X, Y, Z);
         Z += 220.f * (Fbm(X / 14000.f, Y / 14000.f) - .5f) + 300.f * FMath::SmoothStep(0.f, 1.f, FMath::Clamp(-In / 4000.f, 0.f, 1.f));
         // the spokes' floors: the camp's canyon a hard gravel floor, the oasis a hollow, the ruins' pan level
         const auto Flat = [&](const FOval& O, float Level, float Keep) { const float K = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(OvalIn(O, FVector2D(X, Y)) / 2200.f, 0.f, 1.f)); Z = FMath::Lerp(Z, Level + Z * Keep, K); };

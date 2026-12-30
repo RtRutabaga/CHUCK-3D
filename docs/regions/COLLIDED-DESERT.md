@@ -431,6 +431,11 @@ Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug
 teleports.
 
+## The sand skate (2026-12-30)
+
+A mount, ridden standing like a skateboard, and a scoured trough in the hub's
+south-east that is its half pipe: [SAND-SKATE.md](SAND-SKATE.md).
+
 ## Rules for this region
 
 - No cabin props, light show, Entities or portal visible anywhere in the

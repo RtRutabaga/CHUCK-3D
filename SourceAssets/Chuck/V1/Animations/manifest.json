@@ -2287,6 +2287,78 @@
    },
    "wall_x_cm": -16.5,
    "notes": "Smoking against the wall: ash flicked off, two drags, one breathed out to the side and one up."
+  },
+  {
+   "name": "SkateStance",
+   "file": "Animations/AS_Chuck_SkateStance.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 89,
+   "frame_count": 90,
+   "duration_s": 3.0,
+   "loop": true,
+   "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
+   "root_motion": false,
+   "max_leg_reach_ratio": 0.9556,
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "notes": "On the desert's sand skate, side-on, left foot forward (his +Y is the way it travels). Riding: loose at the knees, looking where they go."
+  },
+  {
+   "name": "SkateCrouch",
+   "file": "Animations/AS_Chuck_SkateCrouch.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 44,
+   "frame_count": 45,
+   "duration_s": 1.5,
+   "loop": true,
+   "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
+   "root_motion": false,
+   "max_leg_reach_ratio": 0.9518,
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "notes": "On the desert's sand skate, side-on, left foot forward (his +Y is the way it travels). Down, wound up to pop."
+  },
+  {
+   "name": "SkateAir",
+   "file": "Animations/AS_Chuck_SkateAir.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 44,
+   "frame_count": 45,
+   "duration_s": 1.5,
+   "loop": true,
+   "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
+   "root_motion": false,
+   "max_leg_reach_ratio": 0.9481,
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "notes": "On the desert's sand skate, side-on, left foot forward (his +Y is the way it travels). Off the ground: knees drawn up, arms out."
+  },
+  {
+   "name": "SkateGrab",
+   "file": "Animations/AS_Chuck_SkateGrab.fbx",
+   "fps": 30,
+   "first_frame": 0,
+   "last_frame": 44,
+   "frame_count": 45,
+   "duration_s": 1.5,
+   "loop": true,
+   "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
+   "root_motion": false,
+   "max_leg_reach_ratio": 1.1667,
+   "stance_intervals_s": {
+    "foot_L": [],
+    "foot_R": []
+   },
+   "notes": "On the desert's sand skate, side-on, left foot forward (his +Y is the way it travels). Off the ground, the back hand at its edge."
   }
  ]
 }

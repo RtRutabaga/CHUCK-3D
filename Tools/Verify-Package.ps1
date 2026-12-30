@@ -514,6 +514,15 @@ if($feyLifeProcess.ExitCode -or !(Select-String -LiteralPath $feyLifeLog -Patter
     throw "Feywild life verification failed. Inspect $feyLifeLog"
 }
 }
+# (2026-12-29) The desert's sand skates (SandSkateTest.cpp): on with F and with a jump, cruise, run, carve, pops with a spin, a grab and a
+# flip, the barchan's face and the hub's trough as a half pipe, a crest, the edges it will not cross, a fall, snow, ice, home again.
+Step 'skate' {
+$skateLog=Join-Path $evidence ('verify-skate-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$skateProcess=Start-Game @('-ChuckChultTest','-ChuckSkateTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$skateLog+'"'))
+if($skateProcess.ExitCode -or !(Select-String -LiteralPath $skateLog -Pattern 'CHUCK_SKATE_TEST failures=0 skates=9 ' -Quiet)) {
+    throw "Sand skate verification failed. Inspect $skateLog"
+}
+}
 # (2026-12-29) The Crossroads trio's three recordings in their order and Zephyros' muttering (FeyVoiceTest.cpp).
 Step 'feyVoices' {
 $feyVoiceLog=Join-Path $evidence ('verify-fey-voices-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')

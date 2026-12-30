@@ -19,6 +19,7 @@ class ADockNPC;
 class AFeyHare;
 class AFeyJelly;
 class ACityTrike;
+class ASandSkate;
 
 UCLASS()
 class CHUCK3D_API AChuckCharacter : public ACharacter
@@ -100,7 +101,7 @@ public:
      *  of one paw in a row), so a flurry isn't a metronomic left-right. */
     void Slash();
     /** Slash button released: the flurry ends after the current paw. */
-    void SlashReleased() { bSlashHeld = false; }
+    void SlashReleased();
     /** Jump pressed: a jump on the ground; on a wall (or just after leaving
      *  one) a wall jump; in the air, buffered for a wall reached just after. */
     void JumpPressed();
@@ -551,7 +552,7 @@ public:
     bool BeginRide(AFeyHare* Hare);
     void EndRide(bool bThrown, const FVector& Velocity);
     /** On a mount: the great hare, or hanging from a Deepwood jellyfish (2026-11-26). */
-    bool IsRiding() const { return Gait == EGait::Ride || Gait == EGait::JellyHang || Gait == EGait::Trike; }
+    bool IsRiding() const { return Gait == EGait::Ride || Gait == EGait::JellyHang || Gait == EGait::Trike || Gait == EGait::Skate; }
     // Hanging from the Deepwood's jellyfish (2026-11-26; FeyJelly.h).
     bool BeginJellyHang(AFeyJelly* Jelly);
     void EndJellyHang(bool bShaken);
@@ -584,6 +585,15 @@ public:
     ACityTrike* GetTrikePrompt() const;
     bool IsTrikeMounting() const { return Gait == EGait::Trike && RideClock < TrikeMountTime; }
     static constexpr float TrikeMountTime = .4f;
+    // The desert's sand skate (2026-12-29; SandSkate.h): BeginSkate stands him side-on on its back, EndSkate off it: stepping off
+    // with Velocity, or (thrown) tumbling along it to crash-land.
+    bool BeginSkate(ASandSkate* Skate);
+    void EndSkate(bool bThrown, const FVector& Velocity);
+    ASandSkate* GetSkateMount() const { return Gait == EGait::Skate ? SkateMount.Get() : nullptr; }
+    ASandSkate* GetSkatePrompt() const;
+    bool IsSkateMounting() const { return Gait == EGait::Skate && RideClock < SkateMountTime; }
+    static constexpr float SkateMountTime = .36f;
+    float GetViewYaw() const { return ViewYaw; }
     /** Which of the NPC's lines is showing (0 first). */
     int32 GetTalkLine() const { return TalkLine; }
     /** Who Chuck is talking to (they gesture while he listens). */
@@ -625,6 +635,8 @@ private:
     friend class ADesertBlast;
     friend class ADockEnding;    // (2026-12-28: his smoke beside Bobert)
     friend class APhlegBleed;   // (2026-12-04: his clip in the river's drowning and the surge)
+    friend class ASandSkate;    // (2026-12-29: the skate he rides; its falls and its trials)
+    friend void ReviewSandSkate(AActor*, AChuckCharacter*, int32);
     friend class AFeyBog;       // (2026-12-04: dragged under by the bog's hands)
     bool bDemoEnded = false;
     bool bCutscene = false;
@@ -689,10 +701,10 @@ private:
     bool bFollowReady = false;
 
     // v1 clips (docs/RIG-CONTRACT-V1.md, SourceAssets/Chuck/V1/Animations/manifest.json).
-    enum class EClip : uint8 { Idle, WalkStart, WalkLoop, WalkStop, TurnLeft90, TurnRight90, JumpStart, JumpLoop, JumpLand, Roll, SideJumpLeft, SideJumpRight, RunLoop, RunJump, SlashRight, SlashLeft, WallRun, WallKick, Hang, PullUp, Mantle, ShimmyLeft, ShimmyRight, StrafeLeft, StrafeRight, StrafeRunLeft, StrafeRunRight, SlashLowRight, SlashLowLeft, Summon, SpeedVault, SprintLoop, SprintLeap, Swing, SwingLeapLeft, SwingLeapRight, Crawl, SwingSlip, FallFlail, HeldLeg, Tumble, CrashLand, WallSlam, RideSit, RideBound, Mount, RiverStruggle, TrikePedal, SmokeIn, SmokeLoop, LeanIn, LeanLoop, Num };
+    enum class EClip : uint8 { Idle, WalkStart, WalkLoop, WalkStop, TurnLeft90, TurnRight90, JumpStart, JumpLoop, JumpLand, Roll, SideJumpLeft, SideJumpRight, RunLoop, RunJump, SlashRight, SlashLeft, WallRun, WallKick, Hang, PullUp, Mantle, ShimmyLeft, ShimmyRight, StrafeLeft, StrafeRight, StrafeRunLeft, StrafeRunRight, SlashLowRight, SlashLowLeft, Summon, SpeedVault, SprintLoop, SprintLeap, Swing, SwingLeapLeft, SwingLeapRight, Crawl, SwingSlip, FallFlail, HeldLeg, Tumble, CrashLand, WallSlam, RideSit, RideBound, Mount, RiverStruggle, TrikePedal, SmokeIn, SmokeLoop, LeanIn, LeanLoop, SkateStance, SkateCrouch, SkateAir, SkateGrab, Num };
     UPROPERTY() TArray<UAnimSequence*> Clips;
     static bool IsSmokeClip(EClip Clip);
-    enum class EGait : uint8 { Idle, Start, Loop, Stop, Turn, Air, Land, Roll, SideJump, Slash, WallRun, Hang, Climb, Strafe, Astral, WallSide, Ladder, Vault, Swing, SwingLeap, Held, Crawl, Thrown, Ride, JellyHang, Vortex, Trike };
+    enum class EGait : uint8 { Idle, Start, Loop, Stop, Turn, Air, Land, Roll, SideJump, Slash, WallRun, Hang, Climb, Strafe, Astral, WallSide, Ladder, Vault, Swing, SwingLeap, Held, Crawl, Thrown, Ride, JellyHang, Vortex, Trike, Skate };
     EGait Gait = EGait::Idle;
     EClip Base = EClip::Idle;
     float BaseTime = 0;
@@ -739,7 +751,7 @@ private:
     float RunupLength = 0;
     float SprintAirTime = 0;   // off the ground at a sprint, not leaping
     int32 SprintLeaps = 0;
-    void SprintPressed() { if (Gait == EGait::Ride || Gait == EGait::Trike) { bRunHeld = true; return; } TrySprint(); }
+    void SprintPressed() { if (Gait == EGait::Ride || Gait == EGait::Trike || Gait == EGait::Skate) { bRunHeld = true; return; } TrySprint(); }
     uint32 ResetGeneration = 0;
     float StaminaLockUntil = -1.f;
     void SpendStamina(float Cost);
@@ -1032,6 +1044,9 @@ private:
     TWeakObjectPtr<AFeyHare> RideMount;
     TWeakObjectPtr<AFeyJelly> JellyMount;
     TWeakObjectPtr<ACityTrike> TrikeMount;
+    TWeakObjectPtr<ASandSkate> SkateMount;
+    void UpdateSkate(float DeltaSeconds);
+    void ThrowFromMount(const FVector& Velocity);
     void UpdateTrike(float DeltaSeconds);
     void UpdateJellyHang(float DeltaSeconds);
     bool CanEnterVortex() const;
