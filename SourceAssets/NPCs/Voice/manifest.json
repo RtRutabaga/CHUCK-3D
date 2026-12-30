@@ -129,6 +129,62 @@
    "peaks": 9,
    "gain_db": -2.57
   },
+  "HeroFighter/trio_opening_00": {
+   "wav": "Voice/HeroFighter/trio_opening_00.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroFighter/VO_HeroFighter_trio_opening_00",
+   "seconds": 1.724,
+   "rate": 44100,
+   "peaks": 6,
+   "gain_db": -2.48
+  },
+  "HeroFighter/trio_early_01": {
+   "wav": "Voice/HeroFighter/trio_early_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroFighter/VO_HeroFighter_trio_early_01",
+   "seconds": 1.802,
+   "rate": 44100,
+   "peaks": 9,
+   "gain_db": -7.76
+  },
+  "HeroFighter/trio_midpoint_02": {
+   "wav": "Voice/HeroFighter/trio_midpoint_02.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroFighter/VO_HeroFighter_trio_midpoint_02",
+   "seconds": 2.116,
+   "rate": 44100,
+   "peaks": 9,
+   "gain_db": -2.36
+  },
+  "HeroFighter/trio_climax_01": {
+   "wav": "Voice/HeroFighter/trio_climax_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroFighter/VO_HeroFighter_trio_climax_01",
+   "seconds": 2.038,
+   "rate": 44100,
+   "peaks": 11,
+   "gain_db": -6.74
+  },
+  "HeroFighter/trio_found_04": {
+   "wav": "Voice/HeroFighter/trio_found_04.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroFighter/VO_HeroFighter_trio_found_04",
+   "seconds": 1.646,
+   "rate": 44100,
+   "peaks": 4,
+   "gain_db": -5.48
+  },
+  "HeroFighter/trio_resolution_02": {
+   "wav": "Voice/HeroFighter/trio_resolution_02.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroFighter/VO_HeroFighter_trio_resolution_02",
+   "seconds": 1.881,
+   "rate": 44100,
+   "peaks": 10,
+   "gain_db": -4.03
+  },
+  "HeroFighter/trio_caught_03": {
+   "wav": "Voice/HeroFighter/trio_caught_03.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroFighter/VO_HeroFighter_trio_caught_03",
+   "seconds": 1.724,
+   "rate": 44100,
+   "peaks": 7,
+   "gain_db": -6.67
+  },
   "HeroWizard/entrance_00": {
    "wav": "Voice/HeroWizard/entrance_00.wav",
    "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_entrance_00",
@@ -193,6 +249,126 @@
    "peaks": 8,
    "gain_db": -3.46
   },
+  "HeroWizard/trio_opening_01": {
+   "wav": "Voice/HeroWizard/trio_opening_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_opening_01",
+   "seconds": 2.508,
+   "rate": 44100,
+   "peaks": 10,
+   "gain_db": -4.26
+  },
+  "HeroWizard/trio_early_00": {
+   "wav": "Voice/HeroWizard/trio_early_00.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_early_00",
+   "seconds": 2.586,
+   "rate": 44100,
+   "peaks": 16,
+   "gain_db": -5.43
+  },
+  "HeroWizard/trio_early_02": {
+   "wav": "Voice/HeroWizard/trio_early_02.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_early_02",
+   "seconds": 1.567,
+   "rate": 44100,
+   "peaks": 8,
+   "gain_db": -5.6
+  },
+  "HeroWizard/trio_early_04": {
+   "wav": "Voice/HeroWizard/trio_early_04.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_early_04",
+   "seconds": 2.194,
+   "rate": 44100,
+   "peaks": 16,
+   "gain_db": -7.01
+  },
+  "HeroWizard/trio_midpoint_01": {
+   "wav": "Voice/HeroWizard/trio_midpoint_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_midpoint_01",
+   "seconds": 1.881,
+   "rate": 44100,
+   "peaks": 8,
+   "gain_db": -2.37
+  },
+  "HeroWizard/trio_midpoint_03": {
+   "wav": "Voice/HeroWizard/trio_midpoint_03.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_midpoint_03",
+   "seconds": 2.351,
+   "rate": 44100,
+   "peaks": 13,
+   "gain_db": -6.77
+  },
+  "HeroWizard/trio_climax_00": {
+   "wav": "Voice/HeroWizard/trio_climax_00.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_climax_00",
+   "seconds": 2.194,
+   "rate": 44100,
+   "peaks": 14,
+   "gain_db": -7.48
+  },
+  "HeroWizard/trio_found_00": {
+   "wav": "Voice/HeroWizard/trio_found_00.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_found_00",
+   "seconds": 0.758,
+   "rate": 44100,
+   "peaks": 2,
+   "gain_db": -2.61
+  },
+  "HeroWizard/trio_found_01": {
+   "wav": "Voice/HeroWizard/trio_found_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_found_01",
+   "seconds": 1.646,
+   "rate": 44100,
+   "peaks": 11,
+   "gain_db": -3.54
+  },
+  "HeroWizard/trio_found_03": {
+   "wav": "Voice/HeroWizard/trio_found_03.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_found_03",
+   "seconds": 1.149,
+   "rate": 44100,
+   "peaks": 5,
+   "gain_db": -4.85
+  },
+  "HeroWizard/trio_resolution_01": {
+   "wav": "Voice/HeroWizard/trio_resolution_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_resolution_01",
+   "seconds": 1.489,
+   "rate": 44100,
+   "peaks": 5,
+   "gain_db": -6.44
+  },
+  "HeroWizard/trio_caught_00": {
+   "wav": "Voice/HeroWizard/trio_caught_00.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_caught_00",
+   "seconds": 1.959,
+   "rate": 44100,
+   "peaks": 12,
+   "gain_db": -4.61
+  },
+  "HeroWizard/trio_caught_02": {
+   "wav": "Voice/HeroWizard/trio_caught_02.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_caught_02",
+   "seconds": 1.228,
+   "rate": 44100,
+   "peaks": 5,
+   "gain_db": -3.44
+  },
+  "HeroWizard/trio_caught_04": {
+   "wav": "Voice/HeroWizard/trio_caught_04.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_caught_04",
+   "seconds": 1.149,
+   "rate": 44100,
+   "peaks": 6,
+   "gain_db": -6.87
+  },
+  "HeroWizard/trio_caught_06": {
+   "wav": "Voice/HeroWizard/trio_caught_06.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroWizard/VO_HeroWizard_trio_caught_06",
+   "seconds": 2.429,
+   "rate": 44100,
+   "peaks": 14,
+   "gain_db": -7.76
+  },
   "HeroRanger/entrance_00": {
    "wav": "Voice/HeroRanger/entrance_00.wav",
    "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_entrance_00",
@@ -224,6 +400,70 @@
    "rate": 44100,
    "peaks": 7,
    "gain_db": -1.54
+  },
+  "HeroRanger/trio_opening_02": {
+   "wav": "Voice/HeroRanger/trio_opening_02.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_trio_opening_02",
+   "seconds": 2.429,
+   "rate": 44100,
+   "peaks": 7,
+   "gain_db": -1.21
+  },
+  "HeroRanger/trio_early_03": {
+   "wav": "Voice/HeroRanger/trio_early_03.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_trio_early_03",
+   "seconds": 1.149,
+   "rate": 44100,
+   "peaks": 4,
+   "gain_db": -4.93
+  },
+  "HeroRanger/trio_midpoint_00": {
+   "wav": "Voice/HeroRanger/trio_midpoint_00.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_trio_midpoint_00",
+   "seconds": 1.646,
+   "rate": 44100,
+   "peaks": 2,
+   "gain_db": -7.26
+  },
+  "HeroRanger/trio_climax_02": {
+   "wav": "Voice/HeroRanger/trio_climax_02.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_trio_climax_02",
+   "seconds": 1.646,
+   "rate": 44100,
+   "peaks": 4,
+   "gain_db": -5.24
+  },
+  "HeroRanger/trio_found_02": {
+   "wav": "Voice/HeroRanger/trio_found_02.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_trio_found_02",
+   "seconds": 1.149,
+   "rate": 44100,
+   "peaks": 3,
+   "gain_db": 0.07
+  },
+  "HeroRanger/trio_resolution_00": {
+   "wav": "Voice/HeroRanger/trio_resolution_00.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_trio_resolution_00",
+   "seconds": 1.724,
+   "rate": 44100,
+   "peaks": 5,
+   "gain_db": -6.16
+  },
+  "HeroRanger/trio_caught_01": {
+   "wav": "Voice/HeroRanger/trio_caught_01.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_trio_caught_01",
+   "seconds": 1.071,
+   "rate": 44100,
+   "peaks": 4,
+   "gain_db": -4.91
+  },
+  "HeroRanger/trio_caught_05": {
+   "wav": "Voice/HeroRanger/trio_caught_05.wav",
+   "asset": "/Game/Art/Audio/Voice/HeroRanger/VO_HeroRanger_trio_caught_05",
+   "seconds": 1.724,
+   "rate": 44100,
+   "peaks": 7,
+   "gain_db": -6.09
   },
   "PirateCaptain/CAP_P00": {
    "wav": "Voice/PirateCaptain/CAP_P00.wav",

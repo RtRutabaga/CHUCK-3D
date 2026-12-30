@@ -32,7 +32,7 @@ public:
     static constexpr int32 Nx = 15; static constexpr int32 Ny = 10; static constexpr int32 BeatCount = 7;
     /** The seconds (from his setting foot on the floor) of each beat: opening, early, midpoint, climax, found it, resolution, caught. */
     static float BeatAt(int32 Beat);
-    static constexpr float HoldAt = 180.f;   // (the last beat's lines are 14 s)
+    static constexpr float HoldAt = 183.f;   // (the last recording ends at about 181 s)
 
     bool IsRunning() const { return Clock >= 0.f; }
     bool IsHeld() const { return Clock >= HoldAt; }

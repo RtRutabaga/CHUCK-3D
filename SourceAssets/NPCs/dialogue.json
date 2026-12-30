@@ -165,31 +165,45 @@
     },
     {
      "id": "trio_opening_00",
-     "text": "There! It's opening!"
+     "text": "There! It's opening!",
+     "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-30_Fighter_trio_opening_00.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_early_01",
-     "text": "Can you still do it?"
+     "text": "Can you still do it?",
+     "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-30_Fighter_trio_early_01.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_midpoint_02",
-     "text": "That doesn't look good."
+     "text": "That doesn't look good.",
+     "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-30_Fighter_trio_midpoint_02.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_climax_01",
-     "text": "You said that a minute ago!"
+     "text": "You said that a minute ago!",
+     "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-30_Fighter_trio_climax_01.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_found_04",
-     "text": "Good enough."
+     "text": "Good enough.",
+     "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-30_Fighter_trio_found_04.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_resolution_02",
-     "text": "Wasn't planning on it!"
+     "text": "Wasn't planning on it!",
+     "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-30_Fighter_trio_resolution_02.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_caught_03",
-     "text": "Can you get him out?"
+     "text": "Can you get him out?",
+     "source": "Voice/HeroFighter/source/ElevenLabs_2026-12-30_Fighter_trio_caught_03.mp3",
+     "start": 0.0
     }
    ]
   },
@@ -247,63 +261,93 @@
     },
     {
      "id": "trio_opening_01",
-     "text": "I see it. Hold them back!"
+     "text": "I see it. Hold them back!",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_opening_01.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_early_00",
-     "text": "The boundaries are collapsing faster."
+     "text": "The boundaries are collapsing faster.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_early_00.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_early_02",
-     "text": "I think so."
+     "text": "I think so.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_early_02.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_early_04",
-     "text": "Would you prefer I lie?"
+     "text": "Would you prefer I lie?",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_early_04.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_midpoint_01",
-     "text": "No. That's good."
+     "text": "No. That's good.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_midpoint_01.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_midpoint_03",
-     "text": "It's all in one place."
+     "text": "It's all in one place.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_midpoint_03.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_climax_00",
-     "text": "I need another minute!"
+     "text": "I need another minute!",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_climax_00.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_found_00",
-     "text": "Wait."
+     "text": "Wait.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_found_00.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_found_01",
-     "text": "I found it."
+     "text": "I found it.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_found_01.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_found_03",
-     "text": "No."
+     "text": "No.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_found_03.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_resolution_01",
-     "text": "Don't move!"
+     "text": "Don't move!",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_resolution_01.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_caught_00",
-     "text": "Something's caught in it."
+     "text": "Something's caught in it.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_caught_00.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_caught_02",
-     "text": "...the rat."
+     "text": "...the rat.",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_caught_02.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_caught_04",
-     "text": "No!"
+     "text": "No!",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_caught_04.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_caught_06",
-     "text": "Where he belongs!"
+     "text": "Where he belongs!",
+     "source": "Voice/HeroWizard/source/ElevenLabs_2026-12-30_Wizard_trio_caught_06.mp3",
+     "start": 0.0
     }
    ]
   },
@@ -336,35 +380,51 @@
     },
     {
      "id": "trio_opening_02",
-     "text": "We've come too far to lose it now."
+     "text": "We've come too far to lose it now.",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-30_Ranger_trio_opening_02.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_early_03",
-     "text": "You think?"
+     "text": "You think?",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-30_Ranger_trio_early_03.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_midpoint_00",
-     "text": "It's getting worse!"
+     "text": "It's getting worse!",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-30_Ranger_trio_midpoint_00.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_climax_02",
-     "text": "Just keep them off him!"
+     "text": "Just keep them off him!",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-30_Ranger_trio_climax_02.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_found_02",
-     "text": "You're certain?"
+     "text": "You're certain?",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-30_Ranger_trio_found_02.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_resolution_00",
-     "text": "It's working!"
+     "text": "It's working!",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-30_Ranger_trio_resolution_00.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_caught_01",
-     "text": "What?"
+     "text": "What?",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-30_Ranger_trio_caught_01.mp3",
+     "start": 0.0
     },
     {
      "id": "trio_caught_05",
-     "text": "Then where's he going?"
+     "text": "Then where's he going?",
+     "source": "Voice/HeroRanger/source/ElevenLabs_2026-12-30_Ranger_trio_caught_05.mp3",
+     "start": 0.0
     }
    ]
   },

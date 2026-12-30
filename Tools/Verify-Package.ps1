@@ -791,7 +791,7 @@ $trioProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-ChuckDesertTrio
 if($trioProcess.ExitCode -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_TEST failures=0 .* missing=0 .* trio_built=1 trio_start=1 trio_touch=1 trio_front=1 trio_death=1 trio_rift=1 siege_burnt_him=1 siege_dodge=1 trio_shelf=1 trio_taken=1 trio_churn=1 trio_fight=1 trio_hold=1 .* siege_ok=1 .* trio_again=1 trio_blast=1 trio_ok=1' -Quiet) -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_MUSIC_REGION desert_trio=1 score=1' -Quiet) -or
-   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_TRIO_TALK_DONE said=30 of=30 ' -Quiet) -or
+   !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_TRIO_TALK_DONE said=30 of=30 heard=30 ' -Quiet) -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_BLAST_FLIGHT pieces=162 worlds=9 ' -Quiet) -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DESERT_BLAST_END .* skipped=0 pieces=162 left=0 .* mended=9 gone=9 locked=(\d+)/\1 missing=0 song=1' -Quiet) -or
    !(Select-String -LiteralPath $trioLog -Pattern 'CHUCK_DOCKS_RETURN_START skipped=0 .* song=1 ' -Quiet) -or
