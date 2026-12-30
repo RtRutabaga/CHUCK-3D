@@ -1,4 +1,5 @@
 #include "ShipStorm.h"
+#include "DockEnding.h"
 #include "ShipSetting.h"
 #include "ShipCrew.h"
 #include "DockNPC.h"
@@ -254,7 +255,7 @@ void AShipChest::Break(const FVector& Swing) { Open(); }
 void AShipChest::Open()
 {
     if (bOpen) return;
-    bOpen = true; bBroken = true; OpenClock = 0.f;
+    bOpen = true; bBroken = true; OpenClock = 0.f; ADockEnding::Opened(ADockEnding::ShipChest);
     ShipGate::Mark(ShipGate::EStep::Chest);
     // The old lid's hinges complain.
     if (USoundBase* S = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_ShipCreak_02.SFX_ShipCreak_02")))

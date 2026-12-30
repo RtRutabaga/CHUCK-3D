@@ -32,6 +32,8 @@
 #include "UnrealClient.h"
 
 int32 ADockEnding::Deaths = 0;
+int32 ADockEnding::Chests = 0;
+void ADockEnding::Opened(EChest Which) { Chests |= Which; UE_LOG(LogTemp, Display, TEXT("CHUCK_CHEST_OPENED which=%d all=%d"), int32(Which), Chests); }
 
 namespace
 {
@@ -184,15 +186,24 @@ void ADockEnding::Paint(UCanvas* Canvas)
 
 void StartDockEndingTest(UWorld* World)
 {
-    struct FRun { FTimerHandle H; float T = 0.f, At = 0.f; int32 Step = 0, Pages = 0, Shots = 0, Failures = 0; bool bLineSeen = false, bSong = false; FVector From; }; auto R = MakeShared<FRun>();
+    struct FRun { FTimerHandle H; float T = 0.f, At = 0.f; int32 Step = 0, Pages = 0, Shots = 0, Failures = 0; float Jaw = 0.f; bool bLineSeen = false, bThree = false, bSong = false; FVector From; }; auto R = MakeShared<FRun>();
     World->GetTimerManager().SetTimer(R->H, [R, World]()
     {
         auto* C = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)); ADockTownsfolk* Folk = ADockTownsfolk::Get(World); if (!C || !Folk || !Folk->GetBobert()) return; R->T += FMath::Min(World->GetDeltaSeconds(), .1f); ADockEnding* E = ADockEnding::Playing();
         const auto Shot = [&](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("Ending") / FString::Printf(TEXT("%s.png"), Name), true, false); };
         const auto Check = [&](bool bOk, const TCHAR* What) { R->Failures += !bOk; UE_LOG(LogTemp, Display, TEXT("CHUCK_ENDING_CHECK %s %s"), bOk ? TEXT("PASS") : TEXT("FAIL"), What); };
         if (R->Step == 0 && R->T > 4.f) { Check(CheckDockMidday(World), TEXT("midday as it should be")); C->ResetAtLocation(WardData::Bobert + FVector(8, 85, 36.65f)); C->SetActorRotation(FRotator(0, -90, 0)); C->Recenter(); R->Step = 1; R->At = R->T; return; }
-        if (R->Step == 1 && R->T > R->At + 1.5f) { Check(C->GetTalkPrompt() == Folk->GetBobert(), TEXT("he can talk to Bobert")); Shot(TEXT("0_Bobert")); C->Interact(); R->Step = 2; R->At = R->T; return; }
-        if (R->Step == 2 && R->T > R->At + 1.2f) { FString Who, Line; if (C->GetDialogue(Who, Line)) { R->bLineSeen |= Line.Contains(TEXT("Where have you been")); C->Interact(); R->At = R->T; } if (ADockEnding::Playing()) { Check(R->bLineSeen, TEXT("his lines were shown")); R->Step = 3; R->At = R->T; } return; }
+        if (R->Step == 1 && R->T > R->At + 1.5f) { ADockNPC* Bob = Folk->GetBobert(); ADockEnding::Chests = ADockEnding::ShipChest | ADockEnding::DesertChest; Bob->ReadyToTalk(); Check(Bob->Lines.Num() == 1, TEXT("two chests: he asks, no more")); ADockEnding::Chests = ADockEnding::AllChests; Bob->ReadyToTalk(); Check(Bob->Lines.Num() == 2 && Bob->GetVoiceSoundCount() == 2, TEXT("three chests: both recordings"));
+            Check(C->GetTalkPrompt() == Folk->GetBobert(), TEXT("he can talk to Bobert")); Shot(TEXT("0_Bobert")); C->Interact(); R->Step = 2; R->At = R->T; return; }
+        if (R->Step == 2)   // (2026-12-30: he talks it all through by himself, the second recording after a pause, and the end follows)
+        {
+            FString Who, Line; const float Since = R->T - R->At;
+            if (C->GetDialogue(Who, Line)) { R->bLineSeen |= Line.Contains(TEXT("Where have you been")); R->bThree |= Line.Contains(TEXT("Three cartons")); R->Jaw = FMath::Max(R->Jaw, Folk->GetBobert()->GetJawOpen()); }
+            if (Since > 1.8f && !(R->Shots & 512)) { R->Shots |= 512; Shot(TEXT("0_Bobert_Says")); } if (R->bThree && !(R->Shots & 1024)) { R->Shots |= 1024; Shot(TEXT("0_Bobert_Three")); }
+            if (Since > 30.f) { Check(false, TEXT("his talk leads to the end by itself")); C->Interact(); }
+            if (ADockEnding::Playing()) { UE_LOG(LogTemp, Display, TEXT("CHUCK_ENDING_TALK seconds=%.1f jaw=%.1f"), Since, R->Jaw); Check(Since > 14.f && Since < 20.f, TEXT("he took his time")); Check(R->Jaw > 2.f, TEXT("his mouth moved")); Check(R->bLineSeen && R->bThree, TEXT("his lines were shown")); R->Step = 3; R->At = R->T; }
+            return;
+        }
         if (R->Step == 3)
         {
             if (E) { const int32 P = int32(E->GetPage()); if (!(R->Pages & (1 << P))) { R->Pages |= 1 << P; R->At = R->T; } const float Since = R->T - R->At; static const float When[] = {3.f, 7.f, 3.5f, 3.f, 2.5f, 9.f}; static const TCHAR* Names[] = {TEXT("1_Dark"), TEXT("2_Cast"), TEXT("4_Pair"), TEXT("5_Numbers"), TEXT("6_TheEnd"), TEXT("7_Back")};

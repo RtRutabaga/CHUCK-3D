@@ -278,6 +278,10 @@ public:
      * upper lids, brows) also blink every few seconds. Returns the lines found.
      */
     int32 SetupVoice(const TCHAR* Npc);
+    /** (2026-12-30) He talks on by himself: Pause s after each line the next one, and after the last the conversation ends. */
+    void TalkOnAfter(float Pause) { TalkOn = Pause; }
+    /** Chuck is about to talk to him: what he will say (Bobert, awake: his second line only if all three chests were opened). */
+    void ReadyToTalk();
     /** Speak line Index now (tests and talk); false without that voiced line. */
     bool StartVoiceLine(int32 Index);
     /** A line asked for in conversation: spoken at once, except by the smith (user 2026-10-06), who first
@@ -624,6 +628,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<USoundBase>> VoiceSounds;
     UPROPERTY() UAudioComponent* VoiceAudio = nullptr;
     TArray<int32> VoiceLines;                     // indices into NPCVoiceData::Lines, in talk order
+    float TalkOn = -1.f, TalkOnWait = 0.f;
     int32 VoiceLine = -1, HeardLine = -1, Blinks = 0;
     int32 PendingVoice = -1, StrikesAtSpeechEnd = -1;
     float RestedFor = 0.f, PauseBeforeSpeech = -1.f, SpeechRestLowest = 1.f;

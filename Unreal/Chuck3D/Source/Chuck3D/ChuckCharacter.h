@@ -376,6 +376,8 @@ public:
      *  flight, flat on his back with his head away from it, stirring there until By runs him through (RunThrough) or lets him
      *  be (LetUp, or six seconds): then he sits up and gets to his feet. What saves him from a hold saves him from this. */
     bool KnockDown(AActor* By, const FVector& From, int32 Amount);
+    /** (2026-12-30) Struck by a great weapon from From: Amount of sanity, and sent tumbling at Speed (Up of it upward). */
+    bool Hewn(const FVector& From, int32 Amount, float Speed, float Up);
     /** The sword through him as he lies: all his sanity, whatever he had; the Astral takes him from the ground. */
     void RunThrough();
     void LetUp() { if (IsDowned()) bDownLetUp = true; }

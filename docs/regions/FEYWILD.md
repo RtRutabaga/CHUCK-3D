@@ -135,7 +135,12 @@ It replaces the current placeholder, where the sweep returns Chuck to the Foreco
 4. **A short waterfall**, a plunge, and the current calms.
 5. **He washes onto the bank**, lies still for a beat, pushes himself up, and control returns. `Feywild_main` begins.
 
-**As built (2026-11-19).** The sweep's end at Phlegethos starts it (`APhlegBleed::TickSweep` → `AChuckCharacter::BeginFeyRiver`). It runs 36.5 s, from the sweep's end to the song's own end. The cuts fall on the score's bars.
+**Recut (2026-12-30).** The user supplied a Feywild arrival track in place of `FallToChult` and asked for the pictures to follow it, and
+for a landing that is believable. `SW_FeywildArrival` (146 s; `Tools/import_fey_arrival_music.py`) enters at 3.5 s and the scene ends at
+56.2 s, the music playing on into the riverbank. He no longer drops onto the shore: he drifts into the shallows, crawls out of the water on
+all fours, falls forward, lies there and gets up. Constants and shots: `FeyRiverScene.h`. The table below is the first cut, kept as record.
+
+**As first built (2026-11-19).** The sweep's end at Phlegethos starts it (`APhlegBleed::TickSweep` → `AChuckCharacter::BeginFeyRiver`). It runs 36.5 s, from the sweep's end to the song's own end. The cuts fall on the score's bars.
 
 | Time | What happens |
 |---|---|
@@ -454,6 +459,9 @@ from the user. Free resources could be downloaded.
     `FeyHagPoint` and the cottage block's `At` now use the kit's +Y, so the window and lantern lights, the cauldron's fire
     and collision, and the chimney's smoke and collision are on the model's own side; until then they were mirrored across
     the house.
+  - **2026-12-30 (the user):** the chest holds a golden carton, not one gold cigarette. The garden's pumpkins are a CC0 model ("Pumpkin" by
+    hoodedkian, OpenGameArt) in eight sizes and shapes with vines and leaves (`pumpkin_patch`, `M_FeyPumpkin`; stills
+    `Tools/shots/feywild-pumpkins.txt`).
   - Test: life step 165 (after the bog's 164): in at the door past the table to the chest, `hag_walked_in`,
     `hag_camera_inside` (no frame with the camera outside and its view of him blocked), `hag_chest_opens`,
     `hag_chest_leaf`, `hag_leaf_taken`; stills `Life_Hag_Door`, `Life_Hag_Interior`, `Life_Hag_ChestOpen`.

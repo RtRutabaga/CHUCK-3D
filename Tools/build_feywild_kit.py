@@ -991,6 +991,47 @@ def roof_z(x, y):
     return HAG_RIDGE - sag - (HAG_RIDGE - HAG_EAVE + 18) * (t ** 1.08) + 6 * math.sin(math.pi * t) - 7 * math.sin(math.pi * t) ** 2 * math.cos(y / 70.)
 
 
+def pumpkin_patch(k, spots, PM, PL, BL):
+    """(2026-12-30, the user: "use free resource to make the pumpkins outside the hag's cottage look better") The hand-made ones gave
+    way to a real pumpkin (OpenGameArt "Pumpkin" by hoodedkian, CC0: SourceAssets/Props/Feywild/Pumpkin), each of its own size, squat
+    or tall, sunk a little and leaning, among the vines they grew on. Its own random stream, so nothing else in the garden moves."""
+    r = random.Random(1230)
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.wm.obj_import(filepath=str(Path(__file__).resolve().parents[1] / 'SourceAssets/Props/Feywild/Pumpkin/Pumkin.obj'))
+    ob = next(o for o in bpy.context.scene.objects if o.type == 'MESH'); bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    mod = ob.modifiers.new('S', 'SUBSURF'); mod.levels = 1; mod.uv_smooth = 'PRESERVE_BOUNDARIES'; bpy.ops.object.modifier_apply(modifier='S'); me = ob.data
+    vs = [v.co.copy() for v in me.vertices]; lo = Vector((min(v[i] for v in vs) for i in range(3))); hi = Vector((max(v[i] for v in vs) for i in range(3)))
+    mid = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z)); wide = max(hi.x - lo.x, hi.y - lo.y); uvl = me.uv_layers.active.data
+    faces = [(tuple(pl.vertices), [tuple(uvl[i].uv) for i in pl.loop_indices]) for pl in me.polygons]
+    print('CHUCK_PUMPKIN verts', len(vs), 'size', [round(x, 3) for x in hi - lo])
+    # (the five where they stood, and four more: two small ones by the biggest, one on the step's side, one half grown)
+    big = max(spots, key=lambda q: q[1])[0]
+    spots = [(p, 46. * s) for p, s in spots] + [(big + Vector((34, -30, 0)), 21.), (big + Vector((-30, 36, 0)), 26.), (big + Vector((58, 22, 0)), 15.)]
+    for i, (p, w) in enumerate(spots):
+        tall = r.choice((.74, .86, 1., 1.12)); f = w / wide; lean = Matrix.Rotation(r.uniform(-.22, .22), 3, 'X') @ Matrix.Rotation(r.uniform(-.22, .22), 3, 'Y') @ Matrix.Rotation(r.uniform(0, 6.28), 3, 'Z')
+        green = max(0., r.uniform(-.5, .5)) if w > 27 else r.uniform(.35, .8); pale = r.uniform(0, 1); out = []
+        for v in vs:
+            q = v - mid; h = q.z / (hi.z - lo.z); squash = 1 + (.1 * math.sin(3.1 * math.atan2(q.y, q.x) + i)) * .5
+            q = Vector((q.x * squash, q.y * (2 - squash), q.z * tall)) * f; q = lean @ q
+            out.append(k.vert(p + q + Vector((0, 0, -.07 * w)), (pale, max(0., 1 - h * 2.4), green, 0.)))
+        for idx, uv in faces: k.face(tuple(out[j] for j in idx), PM, uv)
+    # the vines: from one to the next, wandering over the ground, with their broad leaves standing off them
+    order = sorted(spots, key=lambda q: math.atan2(q[0].y - big.y, q[0].x - big.x))
+    for i in range(len(order)):
+        A, B = order[i][0], order[(i + 1) % len(order)][0]; d = B - A
+        if d.length < 20 or d.length > 230: continue
+        side = Vector((-d.y, d.x, 0)).normalized(); bow = r.uniform(-.3, .3) * d.length; path = []
+        for j in range(15):
+            u = j / 14; path.append(A + d * u + side * (bow * math.sin(math.pi * u) + 4 * math.sin(u * 17 + i)) + Vector((0, 0, 1.4 + 1.5 * abs(math.sin(u * 23 + i)))))
+        tube(k, path, [1.15] * 15, 6, lambda p_, t, a: (.13, .19, .05, 0.), PL)
+        for j in range(1, 14):
+            if r.random() < .28: continue
+            a = r.uniform(0, 6.28); dr = Vector((math.cos(a), math.sin(a), 0)); L = r.uniform(12, 21); top = path[j] + dr * r.uniform(3, 7) + Vector((0, 0, r.uniform(8, 17))); old = r.random() < .2
+            tube(k, [path[j], path[j] * .4 + top * .6 + Vector((0, 0, 1)), top], [.6, .5, .4], 5, lambda p_, t, a_: (.16, .24, .07, 0.), PL)
+            col = (lambda u, v: (*mix((.24, .2, .05), (.34, .26, .08), u), 0.)) if old else (lambda u, v: (*mix((.045, .12, .025), (.13, .24, .05), u * .5 + abs(v) * .35), 0.))
+            for turn in (-.75, 0., .75):   # (a pumpkin's leaf: broad, in lobes)
+                e = Vector((math.cos(a + turn), math.sin(a + turn), .1)); blade(k, top, e, L * (1. if turn == 0 else .8), L * .8, Vector((-e.y, e.x, 0)), col, droop=.35, rows=5, fold=.2, slot=BL)
+
+
 def hag_cottage(k):
     rng = random.Random(1313)
     TH, WL, PK, ST, PL, BL, BK = (slot_of(k, n) for n in ('FeyHagThatch', 'FeyHagWall', 'FeyPlank', 'FeyArchStone', 'FeyPlant', 'FeyBlade', 'FeyBark'))
@@ -1197,17 +1238,11 @@ def hag_cottage(k):
     for j, (col, h) in enumerate((((.18, .35, .2), 22), ((.45, .2, .1), 15), ((.25, .2, .4), 18), ((.6, .55, .3), 11))):
         jc = sill + Vector((0, -32 + j * 21, 2.5))
         revolve(k, [(.5, 0, (*col, 0.)), (5, 0, (*col, 0.)), (6, h * .6, (*col, .3)), (3, h * .85, (*col, 0.)), (3.5, h, (.3, .22, .12, 0.)), (.5, h + 1, (.3, .22, .12, 0.))], 10, jc, None, PL)
+    patch = []
     for j in range(5):
         a = rng.uniform(-.6, .6); r = rng.uniform(110, 190); pc = Vector((HAG_D + 60 + r * math.cos(a) * .6, HAG_W * .6 + r * math.sin(a), 0)); s = rng.uniform(.7, 1.3)
-        rows = []
-        for i in range(9):
-            th = math.pi * i / 8; row = []
-            for q in range(16):
-                a2 = 2 * math.pi * q / 16; rib = 1 + .1 * abs(math.cos(a2 * 4))
-                row.append(k.vert(pc + Vector((22 * s * rib * math.sin(th) * math.cos(a2), 22 * s * rib * math.sin(th) * math.sin(a2), 15 * s * (1 - math.cos(th)) - 1)), (.75, .3, .05, 0.)))
-            rows.append(row)
-        k.grid(rows, True, PL)
-        tube(k, [pc + Vector((0, 0, 29 * s)), pc + Vector((2, 1, 36 * s)), pc + Vector((5, 1, 38 * s))], [2.2, 1.6, 1.], 5, lambda p_, t, a: (.25, .3, .1, 0.), PL)
+        patch.append((pc, s))
+    pumpkin_patch(k, patch, slot_of(k, 'FeyPumpkin'), PL, BL)
     hag_interior(k, rng, PK, ST, PL, BL, WL, wp, iron)
     # The cauldron: iron, on three stones, its brew glowing a sickly green (the fire under it is the game's).
     cc = Vector((HAG_D + 230, -HAG_W + 40, 0))
@@ -1234,7 +1269,7 @@ def hag_cottage(k):
         a += .2
 
 
-build('SM_FeyHagCottage', ['FeyHagThatch', 'FeyHagWall', 'FeyPlank', 'FeyArchStone', 'FeyPlant', 'FeyBlade', 'FeyBark'], hag_cottage)
+build('SM_FeyHagCottage', ['FeyHagThatch', 'FeyHagWall', 'FeyPlank', 'FeyArchStone', 'FeyPlant', 'FeyBlade', 'FeyBark', 'FeyPumpkin'], hag_cottage)
 
 
 # ---------------------------------------------------------------- derived from the scans

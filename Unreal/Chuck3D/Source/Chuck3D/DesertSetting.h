@@ -37,6 +37,8 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type Why) override;
 
     int32 GetTriangles() const { return Triangles; }
+    int32 GetSkirts() const { return Skirts; }   // (2026-12-30) the open edges of its grounds hung with a skirt
+private: int32 Skirts = 0; public:
     int32 GetMissing() const { return Missing; }
     int32 GetE4Devils() const { return E4Devils; }
     // (2026-12-22, E5) the courtyard

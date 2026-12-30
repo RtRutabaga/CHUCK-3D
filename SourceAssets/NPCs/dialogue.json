@@ -1218,6 +1218,31 @@
      ]
     }
    ]
+  },
+  "Bobert": {
+   "voice": "ElevenLabs takes supplied by the user as 'Bobert_1.mp3' and 'Bobert_2.mp3' (2026-12-30): the return, awake; talk_01 only if Chuck opened all three chests (the ship's, the hag's, the desert ruins'). The words are the user's, 'cues' say when each is spoken (s).",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Chuck! Where have you been? ... ... did you bring back any smokes?",
+     "source": "Voice/Bobert/source/Bobert_1.mp3",
+     "cues": [
+      {"at": 0.1, "end": 2.6, "text": "Chuck! Where have you been?"},
+      {"at": 2.7, "end": 4.2, "text": "..."},
+      {"at": 4.28, "end": 6.2, "text": "... did you bring back any smokes?"}
+     ]
+    },
+    {
+     "id": "talk_01",
+     "text": "What's this?... Three cartons of premium Buhetian halfling leaf?! You're the best, Chuck",
+     "source": "Voice/Bobert/source/Bobert_2.mp3",
+     "cues": [
+      {"at": 0.15, "end": 2.05, "text": "What's this?..."},
+      {"at": 2.1, "end": 5.55, "text": "Three cartons of premium Buhetian halfling leaf?!"},
+      {"at": 5.62, "end": 7.25, "text": "You're the best, Chuck"}
+     ]
+    }
+   ]
   }
  }
 }

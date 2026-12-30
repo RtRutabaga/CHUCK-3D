@@ -94,7 +94,17 @@ CC0 only, from Poly Haven (`Tools/Fetch-Waterdeep.ps1`, manifest with hashes). S
 - The three guards' and market woman's first-morning lines are silenced on the return, since they speak of a shut gate and an open sewer.
 - Deaths are counted for the credits' numbers and kept in the save. New Game starts them at nought.
 
+### 2026-12-30: Bobert's lines and the ward's sounds
+
+- **Bobert** says the user's recorded lines (`talk_00`). If all three chests were opened (the ship, the hag's cabin, the desert ruins) he pauses
+  and says the second recording (`talk_01`). The chests are kept in the save (`ADockEnding::Chests`); saves made before this have none marked.
+- **The ward is heard** (`AWardAmbience`, `WardAmbience.*`): a murmur of the square and one of the streets, seven placed loops (five knots of
+  talk, an inn, children and so on), now and then a laugh, coins, a broom, a hammer, pigeons, a dog, hooves, dishes, and the bell: twelve
+  strokes the first time he comes in, one every five minutes after. It drops under anyone speaking a line and falls silent for the ending.
+  25 recordings by Joseph Sardin, BigSoundBank, CC0 (`Tools/Fetch-WardSounds.ps1`, `Tools/build_ward_sfx.py`). The talk is French
+  speech blended into a murmur, since no lines may be written for these people.
+
 ### Waiting for the user
 
-- Dougmond's line, Bobert's new lines (he speaks the 2D game's), lines for the ward's people and the fisherman.
+- Dougmond's line, lines for the ward's people and the fisherman.
 - The district's name.

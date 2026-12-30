@@ -26,6 +26,8 @@
 #include "Misc/Paths.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 
 namespace
 {
@@ -58,6 +60,64 @@ namespace
             }
         }
         return Out;
+    }
+    // (2026-12-30, the user: "some of the transitions have small gaps similar to the floor gaps we formerly fixed in feywild canyons")
+    // Straight down every 6 cm along the way through the whole desert and every 6 cm across it: a slit is a narrow place (under 90 cm)
+    // where the ground is missing or drops away between two sides at about one height; a step is where one ground's edge stands over
+    // another's.
+    int32 AuditGaps(UWorld* World, const ADesertSetting* D, const AActor* Chuck)
+    {
+        const double T0 = FPlatformTime::Seconds(); FCollisionQueryParams Q(TEXT("DesertGaps"), true); if (Chuck) Q.AddIgnoredActor(Chuck);
+        TInlineComponentArray<UPrimitiveComponent*> All(D); for (UPrimitiveComponent* C : All) { const FString N = C->GetName(); if (N.Contains(TEXT("Walking")) || N.Contains(TEXT("Ghost")) || N.Contains(TEXT("CarBlock")) || N.Contains(TEXT("Trunks"))) Q.AddIgnoredComponent(C); }
+        for (AActor* A : D->GetLife()) if (A) Q.AddIgnoredActor(A);
+        struct FAt { float Z = -1e9f; const UPrimitiveComponent* C = nullptr; };
+        TMap<FString, TPair<int32, FString>> Slits, Steps; int32 Rays = 0, Slit = 0;
+        auto Line = [&](const FVector2D& A, const FVector2D& Dir, int32 Num, float Pace, float Top)
+        {
+            TArray<FAt> Row; Row.SetNum(Num);
+            for (int32 I = 0; I < Num; ++I)
+            {
+                const FVector2D P = A + Dir * (I * Pace); FHitResult H; ++Rays;
+                if (World->LineTraceSingleByChannel(H, DesertWorld(FVector(P.X, P.Y, Top)), DesertWorld(FVector(P.X, P.Y, Top - 1700.f)), ECC_Visibility, Q)) { Row[I].Z = float(DesertLocal(H.ImpactPoint).Z); Row[I].C = H.GetComponent(); }
+            }
+            auto Note = [&](TMap<FString, TPair<int32, FString>>& M, const FAt& X, const FAt& Y, int32 I, float V)
+            {
+                const FVector2D P = A + Dir * (I * Pace); const FString K = FString::Printf(TEXT("%s|%s|%d"), *GetNameSafe(X.C), *GetNameSafe(Y.C), int32(P.X / 1500.)); auto& R = M.FindOrAdd(K);
+                if (R.Key < 4) R.Value += FString::Printf(TEXT(" (%.0f %.0f z%.0f v%.0f)"), P.X, P.Y, X.Z, V); ++R.Key;
+            };
+            for (int32 I = 0; I + 1 < Num; ++I)
+            {
+                if (Row[I].Z < -1e8f) continue; const FAt &X = Row[I], &Y = Row[I + 1];
+                if (X.Z - Y.Z > 45.f)
+                    for (int32 J = I + 2; J < Num && (J - I) * Pace < 90.f; ++J) if (FMath::Abs(Row[J].Z - X.Z) < 40.f) { ++Slit; Note(Slits, X, Row[J], I, (J - I) * Pace); break; }
+                if (X.C != Y.C && Y.C && FMath::Abs(X.Z - Y.Z) > 5.f && FMath::Abs(X.Z - Y.Z) < 70.f) Note(Steps, X, Y, I, Y.Z - X.Z);
+            }
+        };
+        for (float Off = -700.f; Off <= 700.f; Off += 100.f) { Line(FVector2D(12000.f, 1800.f + Off), FVector2D(1, 0), int32(166000.f / 6.f), 6.f, 1690.f); }
+        for (float X = 14000.f; X < 176000.f; X += 150.f) Line(FVector2D(X, 300.f), FVector2D(0, 1), 500, 6.f, 1690.f);
+        for (const auto& P : Slits) UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SLIT %s n=%d%s"), *P.Key, P.Value.Key, *P.Value.Value);
+        for (const auto& P : Steps) UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_STEP %s n=%d%s"), *P.Key, P.Value.Key, *P.Value.Value);
+        // and what the eye can get under: from his height and the camera's all along the way, low lines all round; one that ends below a
+        // ground it never struck has gone in at a seam
+        TMap<FString, TPair<int32, FString>> Unders; int32 Under = 0;
+        auto IsGround = [](const UPrimitiveComponent* C) { const FString N = C ? C->GetName() : FString(); for (const TCHAR* G : {TEXT("Sand"), TEXT("Snow"), TEXT("Ice"), TEXT("Frost"), TEXT("E4Gate"), TEXT("Basalt"), TEXT("Street"), TEXT("Yard"), TEXT("Torn"), TEXT("Slab"), TEXT("Ground"), TEXT("E7Fey"), TEXT("E7Road"), TEXT("E7Deck"), TEXT("Setts"), TEXT("Sod")}) if (N.Contains(G)) return true; return false; };
+        for (float X = 20000.f; X < 176000.f; X += 130.f) for (float Yo = -600.f; Yo <= 600.f; Yo += 200.f)
+        {
+            FHitResult F; const float Y = 1800.f + Yo; if (!World->LineTraceSingleByChannel(F, DesertWorld(FVector(X, Y, 1690.f)), DesertWorld(FVector(X, Y, -300.f)), ECC_Visibility, Q) || !IsGround(F.GetComponent()) || F.ImpactNormal.Z < .6f) continue;
+            for (const float Eye : {32.f, 120.f}) for (int32 Az = 0; Az < 12; ++Az) for (const float Pt : {-5.f, -14.f, -32.f})
+            {
+                const FVector A = F.ImpactPoint + FVector(0, 0, Eye), Dir = FRotator(Pt, Az * 30.f + 7.f + X * .13f, 0.f).Vector(); FHitResult H; ++Rays; const bool bHit = World->LineTraceSingleByChannel(H, A, A + Dir * 900.f, ECC_Visibility, Q); const FVector E = bHit ? FVector(H.ImpactPoint) - Dir * 1.5f : A + Dir * 900.f;
+                if (bHit && H.ImpactNormal.Z > .3f && IsGround(H.GetComponent())) { FHitResult Q2; if (H.Distance < 60.f) continue; }
+                if (bHit) { FHitResult In; const FVector B = E - Dir * 25.f; if (!World->LineTraceSingleByChannel(In, B + FVector(0, 0, 160.f), B + FVector(0, 0, 2.f), ECC_Visibility, Q) || !IsGround(In.GetComponent()) || In.ImpactNormal.Z < .5f || In.bStartPenetrating) continue; }   // (a side struck at its own edge is a side)
+                FHitResult Up; if (!World->LineTraceSingleByChannel(Up, E + FVector(0, 0, 160.f), E + FVector(0, 0, 4.f), ECC_Visibility, Q) || Up.bStartPenetrating || Up.ImpactNormal.Z < .5f || !IsGround(Up.GetComponent())) continue;
+                ++Under; const FVector L = DesertLocal(E), Lu = DesertLocal(Up.ImpactPoint), Le = DesertLocal(A); auto& R = Unders.FindOrAdd(FString::Printf(TEXT("%s|%s|%d"), *GetNameSafe(F.GetComponent()), *GetNameSafe(Up.GetComponent()), int32(L.X / 1000.)));
+                if (R.Key < 4) R.Value += FString::Printf(TEXT(" (at %.0f %.0f %.0f under %.0f from %.0f %.0f %.0f)"), L.X, L.Y, L.Z, Lu.Z, Le.X, Le.Y, Le.Z); ++R.Key;
+            }
+        }
+        for (const auto& P : Unders) UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_UNDER %s n=%d%s"), *P.Key, P.Value.Key, *P.Value.Value);
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_UNDERS n=%d kinds=%d skirts=%d"), Under, Unders.Num(), D->GetSkirts());
+        UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_GAPS slits=%d kinds=%d steps=%d rays=%d seconds=%.1f"), Slit, Slits.Num(), Steps.Num(), Rays, FPlatformTime::Seconds() - T0);
+        return Slit > 460 || Under > 700 || !D->GetSkirts() ? 1 : 0;   // (the reviewed ones: undersides, rocks, plates; no more than those)
     }
 }
 
@@ -110,6 +170,8 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (bLooks) { Next(3); return; }
             static const bool bSandLook = FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertSand"));   // (2026-12-23) the sand set only
             if (bSandLook) { Next(11); return; }
+            if (FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertGaps"))) { if (D) { const int32 N = AuditGaps(World, D, Chuck); W->Failures += N > 0; Quit(FString::Printf(TEXT("gaps_only=1 slits=%d"), N)); } return; }   // (2026-12-30)
+            if (FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertOrc"))) { Next(16); return; }   // (2026-12-30) the orcs' blow alone
             const double T0 = FPlatformTime::Seconds(); W->Sight = AuditSightlines(World, Chuck);
             W->Failures += W->Sight.Seen > 0 || W->Sight.Samples < 1500;
             UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SIGHT samples=%d lines=%d seen=%d seconds=%.1f"), W->Sight.Samples, W->Sight.Lines, W->Sight.Seen, FPlatformTime::Seconds() - T0);
@@ -214,6 +276,47 @@ void ReviewDesert(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 ++W->Leg; W->Step = 0; W->At = Now;
             }
             return;
+        }
+        if (W->Phase == 16)   // (2026-12-30, -ChuckDesertOrc) the orcs' blow: the axe's and the club's land and send him off, a step aside once it is let go is missed, and left to themselves they never pick him up
+        {
+            static TArray<ATempleSkeleton*> Orcs; static ACameraActor* Cam = nullptr; static int32 Trial = 0, Landed0 = 0, Sanity0 = 5, Snap = 0, Placed = 0; static float Far = 0.f, High = 0.f; static bool bHit = false;
+            static const float Snaps[] = {.2f, .36f, .58f, .8f, .96f, 1.04f, 1.09f, 1.14f, 1.2f, 1.35f, 1.8f};
+            if (!D) { ++W->Failures; Quit(TEXT("orc=0")); return; }
+            if (W->Step == 0)
+            {
+                for (AActor* A : D->GetLife()) if (auto* S = Cast<ATempleSkeleton>(A)) if (S->IsOrc() && !S->GetPost().bDormant) { S->ResetToPost(); S->SetHeld(true); Orcs.Add(S); }
+                Orcs.StableSort([](const ATempleSkeleton& A, const ATempleSkeleton& B) { return A.GetPost().bAxe && !B.GetPost().bAxe; });
+                Cam = World->SpawnActor<ACameraActor>(); Cam->GetCameraComponent()->SetFieldOfView(55.f); Cam->GetCameraComponent()->bConstrainAspectRatio = false;
+                if (Orcs.Num() < 2 || !Orcs[0]->GetPost().bAxe || Orcs.Last()->GetPost().bAxe) { ++W->Failures; Quit(FString::Printf(TEXT("orc=0 orcs=%d"), Orcs.Num())); return; }
+                ATempleSkeleton::bDesertCalm = false; W->Step = 1; W->At = Now; return;
+            }
+            // trials: 0 axe, 1 club, 2 club from the front quarter, 3 the step aside (axe), 4 left to itself for 25 s (club)
+            ATempleSkeleton* O = Trial == 0 || Trial == 3 ? Orcs[0] : Orcs.Last(); const FVector F = O->GetActorForwardVector(), Rt = O->GetActorRightVector();
+            if (W->Step == 1)
+            {
+                if (T < .1) return;
+                O->ResetToPost(); O->SetHeld(false); Chuck->SetSanity(5); const FVector Fo = O->GetActorForwardVector(); Chuck->ResetAtLocation(O->GetActorLocation() + Fo * 98.f + FVector(0, 0, -30.f)); Chuck->SetActorRotation((-Fo).Rotation()); Chuck->Recenter();
+                O->ForceAttack(Trial == 4 ? ATempleSkeleton::EAttack::None : ATempleSkeleton::EAttack::Cleave); Landed0 = O->GetLanded(ATempleSkeleton::EAttack::Cleave); Sanity0 = Chuck->GetSanity(); Snap = 0; Far = High = 0.f; bHit = false; W->Step = 2; W->At = Now; W->Stuck = 0; return;
+            }
+            if (Trial < 4)
+            {
+                const bool bOn = O->GetState() == ATempleSkeleton::EState::Attack && O->GetLastAttack() == ATempleSkeleton::EAttack::Cleave; if (bOn) O->ForceAttack(ATempleSkeleton::EAttack::None);
+                if (!bOn && !W->Stuck) { if (T > 8.) { ++W->Failures; W->Areas += FString::Printf(TEXT(" orc%d_never=1"), Trial); W->Stuck = Now; } return; }
+                if (!W->Stuck) { W->Stuck = Now; const FVector Mid = O->GetActorLocation() + F * 55.f; const FVector Eye = Mid + (Trial == 2 ? F * 330.f + Rt * 150.f + FVector(0, 0, -20.f) : Rt * (Trial == 1 ? -370.f : 370.f) + F * 60.f + FVector(0, 0, 10.f)); Cam->SetActorLocationAndRotation(Eye, (Mid + FVector(0, 0, 10.f) - Eye).Rotation()); if (PC) PC->SetViewTarget(Cam); }
+                const float S = float(Now - W->Stuck);
+                if (Snap < UE_ARRAY_COUNT(Snaps) && S >= Snaps[Snap]) { static const TCHAR* Names[] = {TEXT("axe"), TEXT("club"), TEXT("front"), TEXT("aside")}; Shot(FString::Printf(TEXT("Orc_%s_%03d"), Names[Trial], int32(Snaps[Snap] * 100))); ++Snap; }
+                if (Trial == 3 && S > 1.f && !bHit) { bHit = true; Chuck->ResetAtLocation(O->GetActorLocation() + F * 80.f + Rt * 95.f + FVector(0, 0, -30.f)); }
+                Far = FMath::Max(Far, float(FVector::Dist2D(Chuck->GetActorLocation(), O->GetActorLocation()))); High = FMath::Max(High, float(Chuck->GetActorLocation().Z - O->GetActorLocation().Z));
+                if (S < 3.2f) return;
+                const int32 Hits = O->GetLanded(ATempleSkeleton::EAttack::Cleave) - Landed0; const bool bOk = Trial == 3 ? Hits == 0 && Chuck->GetSanity() == Sanity0 : Hits == 1 && Chuck->GetSanity() == Sanity0 - ATempleSkeleton::CleaveDamage && Far > 220.f;
+                W->Failures += !bOk; UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_ORC trial=%d ok=%d hits=%d gap=%.0f sanity=%d far=%.0f high=%.0f"), Trial, bOk, Hits, O->GetLastStrikeGap(), Chuck->GetSanity(), Far, High);
+                O->ResetToPost(); O->SetHeld(true); ++Trial; W->Step = 1; W->At = Now; if (PC) PC->SetViewTarget(Chuck); return;
+            }
+            Chuck->SetSanity(5); if (T - Placed * 3. > 3.) { ++Placed; Chuck->ResetAtLocation(O->GetActorLocation() + F * (Placed % 2 ? 104.f : 80.f) + FVector(0, 0, -30.f)); }
+            if (T < 25.) return;
+            const int32 Cl = O->GetAttacks(ATempleSkeleton::EAttack::Cleave), Gr = O->GetAttacks(ATempleSkeleton::EAttack::Grab); const bool bOk = Cl >= 4 && !Gr; W->Failures += !bOk;
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_ORC own ok=%d cleave=%d kick=%d swat=%d grab=%d"), bOk, Cl, O->GetAttacks(ATempleSkeleton::EAttack::Kick), O->GetAttacks(ATempleSkeleton::EAttack::Swat), Gr);
+            Quit(TEXT("orc=1")); return;
         }
         if (W->Phase == 5)   // (slice 2) the four areas: what was built, a sack split, the chest opened, an orc and a skeleton after him, an orc put down, the pool waded
         {

@@ -85,7 +85,7 @@ ADockTownsfolk* ADockTownsfolk::Open(UWorld* World)
     if ((F->Bobert = F->Stand(U(K::BobertAwake), WardData::Bobert, 90.f, TEXT("Bobert"))) != nullptr)
     {
         F->Bobert->Tags.Add(TEXT("BobertAwake"));
-        F->Bobert->Lines = {TEXT("Chuck! Where have you been?"), TEXT("..."), TEXT("... did you bring back any smokes?")};
+        F->Bobert->SetupVoice(TEXT("Bobert")); F->Bobert->TalkOnAfter(.9f);   // (2026-12-30: the user's two recordings; ReadyToTalk says which)
     }
     // what these three say belongs to the first morning (the gate shut, the sewer open): quiet until the user gives them new lines
     for (TActorIterator<ADockNPC> E(World); E; ++E) if ((E->ActorHasTag(TEXT("DockGuard")) || E->ActorHasTag(TEXT("DockGuardB")) || E->ActorHasTag(TEXT("MarketWoman")))) E->Lines.Reset();

@@ -1,0 +1,113 @@
+{
+ "source": "BigSoundBank, Joseph Sardin, CC0 1.0 (Ward/manifest.json)",
+ "sounds": {
+  "SFX_WardCrowd_Loop": {
+   "loop": true,
+   "seconds": 52.0
+  },
+  "SFX_WardStreet_Loop": {
+   "loop": true,
+   "seconds": 46.0
+  },
+  "SFX_WardTalk_Loop_00": {
+   "loop": true,
+   "seconds": 31.0
+  },
+  "SFX_WardTalk_Loop_01": {
+   "loop": true,
+   "seconds": 37.0
+  },
+  "SFX_WardTalk_Loop_02": {
+   "loop": true,
+   "seconds": 34.0
+  },
+  "SFX_WardTalk_Loop_03": {
+   "loop": true,
+   "seconds": 29.0
+  },
+  "SFX_WardInn_Loop": {
+   "loop": true,
+   "seconds": 48.0
+  },
+  "SFX_WardChildren_Loop": {
+   "loop": true,
+   "seconds": 55.0
+  },
+  "SFX_WardLaugh_00": {
+   "loop": false,
+   "seconds": 2.2
+  },
+  "SFX_WardLaugh_01": {
+   "loop": false,
+   "seconds": 2.0
+  },
+  "SFX_WardLaugh_02": {
+   "loop": false,
+   "seconds": 2.6
+  },
+  "SFX_WardHooves_00": {
+   "loop": false,
+   "seconds": 32.0
+  },
+  "SFX_WardNeigh_00": {
+   "loop": false,
+   "seconds": 2.0
+  },
+  "SFX_WardNeigh_01": {
+   "loop": false,
+   "seconds": 1.1
+  },
+  "SFX_WardBell_00": {
+   "loop": false,
+   "seconds": 7.2
+  },
+  "SFX_WardPigeon_00": {
+   "loop": false,
+   "seconds": 2.4
+  },
+  "SFX_WardPigeon_01": {
+   "loop": false,
+   "seconds": 1.8
+  },
+  "SFX_WardPigeon_02": {
+   "loop": false,
+   "seconds": 1.6
+  },
+  "SFX_WardBroom_00": {
+   "loop": false,
+   "seconds": 6.0
+  },
+  "SFX_WardBroom_01": {
+   "loop": false,
+   "seconds": 5.8
+  },
+  "SFX_WardHammer_00": {
+   "loop": false,
+   "seconds": 5.2
+  },
+  "SFX_WardHammer_01": {
+   "loop": false,
+   "seconds": 5.2
+  },
+  "SFX_WardCoins_00": {
+   "loop": false,
+   "seconds": 2.2
+  },
+  "SFX_WardCoins_01": {
+   "loop": false,
+   "seconds": 2.6
+  },
+  "SFX_WardDog_00": {
+   "loop": false,
+   "seconds": 5.6
+  },
+  "SFX_WardDishes_00": {
+   "loop": false,
+   "seconds": 1.4
+  },
+  "SFX_WardDishes_01": {
+   "loop": false,
+   "seconds": 1.4
+  }
+ }
+}

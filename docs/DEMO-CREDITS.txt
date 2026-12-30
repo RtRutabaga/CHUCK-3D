@@ -73,3 +73,8 @@ bird and pigeon wings, butterfly chimes, feet in leaves, champagne cork, straw s
 splash, delirious laughter). https://bigsoundbank.com/licenses.html; each in
 SourceAssets/Audio/SFX/Feywild/Source/manifest.json.
 Displacer beast fur: ambientCG Fabric084, CC0-1.0. https://ambientcg.com/view?id=Fabric084
+
+The merchants' ward (2026-12-30): 25 recordings by Joseph Sardin (bigsoundbank.com), CC0-1.0: market and
+street murmur, talk, an inn, children, laughs, hooves, a bell, pigeons, a broom, hammers, coins, a dog,
+dishes. Each in SourceAssets/Audio/SFX/Ward/manifest.json.
+The hag's pumpkins (2026-12-30): "Pumpkin" by hoodedkian (opengameart.org/content/pumpkin-0), CC0.

@@ -6,6 +6,7 @@
 #include "DockSigns.h"
 #include "ChuckClimbable.h"
 #include "CityAwnings.h"
+#include "WardAmbience.h"
 #include "CitySetting.h"
 #include "DesertBlast.h"
 #include "Engine/World.h"
@@ -576,6 +577,7 @@ void BuildDockQuarter(UWorld* World)
     WardAwnings = World->SpawnActor<ACityAwnings>(CityOrigin(), FRotator::ZeroRotator);
     if (auto* A = WardAwnings.Get()) { A->Tags.Add(TEXT("CastleWard")); A->SetMaterial(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"))); }
     W.Build();
+    if (W.bOpen) World->SpawnActor<AWardAmbience>();   // (2026-12-30) its voices, its bell
     int32 Boxes = 0; for (const auto& B : W.Batches) if (B.Value) Boxes += B.Value->GetInstanceCount();
     UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_BUILT open=%d batches=%d instances=%d flowers=%d awnings=%d"), W.bOpen, W.Batches.Num(), Boxes, W.Flowers, WardAwnings.IsValid() ? WardAwnings->GetAwnings().Num() : 0);
 }

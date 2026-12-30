@@ -239,7 +239,7 @@ float pick=F.H(cell+floor(Vv.xy*14.)*7.31);
 #if CHUCK_SNOW
 cs*=.5;cell=floor(p/cs);pick=F.H(cell+floor(Vv.xy*14.)*7.31);
 #endif
-float sp=step(.985,pick)*(1.-smoothstep(400.,2600.,dist))*saturate(lit0*5.)*saturate(dot(n0,hv)*2.);
+float sp=step(.985,pick)*(1.-smoothstep(400.,2600.,dist))*saturate(lit0*5.)*saturate(dot(n0,hv)*2.)*smoothstep(.3,.5,abs(normalize(cross(ddx(P),ddy(P))).z));   // (2026-12-30: not down a skirt, lit as its ground)
 float3 fn=normalize(hv+float3(F.H(cell+3.1)-.5,F.H(cell+9.7)-.5,0)*.08);
 Rough=lerp(rough0,.12,sp);
 Spec=lerp(spec,1.,sp);

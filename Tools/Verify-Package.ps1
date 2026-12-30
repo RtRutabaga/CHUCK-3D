@@ -482,15 +482,15 @@ if($hellProcess.ExitCode -or !(Select-String -LiteralPath $hellLog -Pattern 'CHU
     throw "Fall to Phlegethos verification failed. Inspect $hellLog"
 }
 }
-# The river into the Feywild (Claude, 2026-11-19, FeyRiverScene.h): the dark, the score at 7 s, the plunge, washed up on the
+# The river into the Feywild (Claude, 2026-11-19, FeyRiverScene.h): the dark, the score at 3.5 s (2026-12-30: the user's arrival track), the plunge, washed up on the
 # pond's shore and back on his feet, then playable there. (2026-12-01: the recorded water sounds load; his paws splash on
 # his strokes, at least 30 of them.)
 Step 'feyRiver' {
 $feyRiverLog=Join-Path $evidence ('verify-fey-river-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $feyRiverProcess=Start-Game @('-ChuckChultTest','-ChuckFeyRiverTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$feyRiverLog+'"'))
 if($feyRiverProcess.ExitCode -or !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_START music=1 rush=1 roar=1 under=1 splashes=[1-9] paddles=[1-9]' -Quiet) -or
-   !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_SCORE at=7\.0' -Quiet) -or
-   !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_END at=36\.[0-9]+ skipped=0 surfacings=5 washed=1 rose=1 music_playing=[01] strokes=([3-9][0-9]|[1-9][0-9][0-9])' -Quiet) -or
+   !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_SCORE at=3\.5' -Quiet) -or
+   !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_END at=56\.[0-9]+ skipped=0 surfacings=5 washed=1 rose=1 music_playing=[01] strokes=([3-9][0-9]|[1-9][0-9][0-9])' -Quiet) -or
    !(Select-String -LiteralPath $feyRiverLog -Pattern 'CHUCK_FEY_RIVER_TEST failures=0 handoff=1 .* missing=0' -Quiet)) {
     throw "Feywild river cutscene verification failed. Inspect $feyRiverLog"
 }
@@ -769,6 +769,18 @@ if($desertProcess.ExitCode -or
    !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* plumes=1 crests=\d+ plumes_made=\d+ motes_made=\d+ wind_on=1 .* sand_fx=1 sand_steps=\d+ prints=\d+ sand_landings=[1-9]\d* slide_sprays=[1-9]\d* drift=[1-9]\d* .* sand_missing=0 .* tents=3 fires=4 palms=(2[4-9]|3\d) .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1 .* e1_built=1 .* e1_cross=1 .* rain_on=1 rain_shown=\d+ rain_out=0 rain_heard=1 rain_away=0 tear_fall=1 .*e2_built=1 .*snakes=8 .*e2_cross=1 .*scar_fall=1 .*e3_built=1 .*islands=4 redcaps=6 .*e3_hops=4 .*e3_bounce=[1-9]\d* e3_butte=1 .*e3_cross=1 redcaps_ground=7/7 rift_fall=1' -Quiet)) {
     throw "Desert verification failed. Inspect $desertLog"
 }
+}
+# (2026-12-30) an orc's weapon stroke: axe, club and a front hit land and fling him, a sidestep is missed; left alone they choose it often.
+Step 'desertOrc' {
+$orcLog=Join-Path $evidence ('verify-desert-orc-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$orcProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-ChuckDesertOrc','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$orcLog+'"'))
+if($orcProcess.ExitCode -or !(Select-String -LiteralPath $orcLog -Pattern 'CHUCK_DESERT_TEST failures=0 ' -Quiet)) { throw "An orc's weapon stroke failed. Inspect $orcLog" }
+}
+# (2026-12-30) the joins between the desert's grounds: no more slits or places the eye gets under than the reviewed ones.
+Step 'desertGaps' {
+$gapsLog=Join-Path $evidence ('verify-desert-gaps-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$gapsProcess=Start-Game @('-ChuckChultTest','-ChuckDesertTest','-ChuckDesertGaps','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$gapsLog+'"'))
+if($gapsProcess.ExitCode -or !(Select-String -LiteralPath $gapsLog -Pattern 'CHUCK_DESERT_TEST failures=0 ' -Quiet) -or !(Select-String -LiteralPath $gapsLog -Pattern 'CHUCK_DESERT_UNDERS n=\d+ .*skirts=\d{4,}' -Quiet)) { throw "The desert's joins have opened. Inspect $gapsLog" }
 }
 # (2026-12-25) the last fight's floor: his foot starts its clock; the west goes to the Sea, the east to the rift (never what is under him,
 # nor the heroes' shelf), then the worlds change over; the orcs come, one costs him a point; a death does not turn the clock back.
@@ -1070,6 +1082,8 @@ $wardProcess=Start-Game @('-ChuckWardTest','-ChuckReturned','-windowed','-ResX=1
 if ($wardProcess.ExitCode -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_EDGES open=1 swept=[1-9][0-9]{3,} gaps=0' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_SHIPS open=[01] ok=1 ' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_TEST_COMPLETE failures=0 reached=5 of=5' -Quiet)) {
     throw "Ward verification failed. Inspect $wardLog"
 }
+# (2026-12-30) and its sounds: the beds, the seven places and the now-and-then ones, all found and playing.
+if (!(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_SOUND open=1 ok=1' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_HEARD ok=1' -Quiet)) { throw "The ward's sounds failed. Inspect $wardLog" }
 }
 Step 'wardshut' {
 $shutLog=Join-Path $evidence ('verify-wardshut-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')

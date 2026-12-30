@@ -996,6 +996,19 @@ return normalize(float3(nn,1.));
 """
 
 
+# (2026-12-30) The pumpkins': their own photo-painted skin; R paler ones, G the earth on their undersides, B the green ones not yet ripe.
+PUMPKIN = NOISE + r"""
+float3 c=Texture2DSample(D,DSampler,UV).rgb;float r=Texture2DSample(R,RSampler,UV).r;
+float2 nn=Texture2DSample(NM,NMSampler,UV).rg*2-1;
+float l=dot(c,float3(.3,.6,.1));
+c=lerp(c,lerp(c,l.xxx*float3(1.5,1.12,.62),.45),VC.r*.7);
+c=lerp(c,l*float3(.62,.95,.26),VC.b*(.55+.45*F.B(UV*5.)));
+float e=saturate(VC.g*(.5+F.B(UV*11.)));
+Base=lerp(c,float3(.045,.034,.02),e*.8);Rough=lerp(clamp(r,.32,.9),.95,e);
+return normalize(float3(nn*1.1,1.));
+"""
+
+
 def hag_surface(m, code, asset):
     c = custom(m, code, {'UV': node(m, unreal.MaterialExpressionTextureCoordinate), 'VC': node(m, unreal.MaterialExpressionVertexColor),
                          'D': tobj(m, hag_texture(asset, 'diff'), 'diffuse'), 'NM': tobj(m, hag_texture(asset, 'nor_dx'), 'nor_dx'), 'R': tobj(m, hag_texture(asset, 'rough'), 'arm')},
@@ -1127,7 +1140,7 @@ def court_mat(m):
 
 mats = {}
 for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cloud),
-                 ('M_FeyHedgeLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.78, 1.02, .52), None, .3, 0)), ('M_FeySign', sign), ('M_FeyHangMoss', hang), ('M_FeyHangMossPurple', lambda m: hang(m, True)), ('M_FeyHangMossGreen', lambda m: hang(m, green=True)), ('M_FeyShaft', shaft), ('M_FeyBarkDense', lambda m: bark(m, BARK_DENSE)), ('M_FeyJelly', jelly_mat), ('M_FeyArchStone', archstone), ('M_FeyHagThatch', lambda m: hag_surface(m, HAGTHATCH, 'thatch_roof_angled')), ('M_FeyHagWall', lambda m: hag_surface(m, HAGWALL, 'worn_mossy_plasterwall')), ('M_FeyBlock', block), ('M_FeySky', sky), ('M_FeyGround', ground), ('M_FeyBark', bark), ('M_FeyPlant', plant), ('M_FeyWater', water), ('M_FeyRiver', river), ('M_FeyRoot', lambda m: bark(m, ROOT)), ('M_FeyPlank', plank), ('M_FeyFall', fall), ('M_FeyMote', mote), ('M_FeyMist', mist),
+                 ('M_FeyHedgeLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.78, 1.02, .52), None, .3, 0)), ('M_FeySign', sign), ('M_FeyHangMoss', hang), ('M_FeyHangMossPurple', lambda m: hang(m, True)), ('M_FeyHangMossGreen', lambda m: hang(m, green=True)), ('M_FeyShaft', shaft), ('M_FeyBarkDense', lambda m: bark(m, BARK_DENSE)), ('M_FeyJelly', jelly_mat), ('M_FeyArchStone', archstone), ('M_FeyHagThatch', lambda m: hag_surface(m, HAGTHATCH, 'thatch_roof_angled')), ('M_FeyHagWall', lambda m: hag_surface(m, HAGWALL, 'worn_mossy_plasterwall')), ('M_FeyPumpkin', lambda m: hag_surface(m, PUMPKIN, 'fey_pumpkin')), ('M_FeyBlock', block), ('M_FeySky', sky), ('M_FeyGround', ground), ('M_FeyBark', bark), ('M_FeyPlant', plant), ('M_FeyWater', water), ('M_FeyRiver', river), ('M_FeyRoot', lambda m: bark(m, ROOT)), ('M_FeyPlank', plank), ('M_FeyFall', fall), ('M_FeyMote', mote), ('M_FeyMist', mist),
                  ('M_FeyLeaf', lambda m: foliage(m, nat('T_island_tree_02_leaves_diff_2k'), nat('T_island_tree_02_leaves_nor_dx_2k'), nat('T_island_tree_02_leaves_arm_2k'), nat('T_island_tree_02_leaves_alpha_2k'), (.95, 1.02, .5), None, 2.2, 0, light=True)),
                  ('M_FeyGrass', lambda m: foliage(m, textures['grass_medium_02', 'diffuse'], textures['grass_medium_02', 'nor_dx'], textures['grass_medium_02', 'arm'], textures['grass_medium_02', 'alpha'], (.62, .88, .42), None, 1.6, 22., react=(80., 20., 9.))),
                  # (2026-11-24) The Feywild's own fern: Chult's fern_02 as M_ChultFern draws it, its fronds curling away from him (no
@@ -1145,7 +1158,7 @@ for name, fn in (('M_FeyStone', stone), ('M_FeyHedge', hedge), ('M_FeyCloud', cl
 if MESHES:
     SLOTS = {'FeyBark': 'M_FeyBark', 'FeyLeaf': 'M_FeyLeaf', 'FeyPlant': 'M_FeyPlant', 'FeyFungus': 'M_FeyFungus', 'FeyFungusBig': 'M_FeyFungusBig', 'FeyBlade': 'M_FeyBlade', 'FeyBladeRed': 'M_FeyBladeRed', 'FeyPetal': 'M_FeyPetal', 'FeyPad': 'M_FeyPad', 'FeyFar': 'M_FeyFar', 'grass_medium_02': 'M_FeyGrass', 'celandine_01': 'M_FeyCelandine', 'moss_01': 'M_FeyMoss', 'FeyHangMoss': 'M_FeyHangMoss', 'FeyHedgeLeaf': 'M_FeyHedgeLeaf',
              'FeyStone': 'M_FeyStone', 'FeyArchStone': 'M_FeyArchStone', 'FeyFall': 'M_FeyFall', 'FeyJelly': 'M_FeyJelly', 'FeyHangMossPurple': 'M_FeyHangMossPurple', 'FeyHangMossGreen': 'M_FeyHangMossGreen', 'FeyBarkDense': 'M_FeyBarkDense',
-             'FeyHagThatch': 'M_FeyHagThatch', 'FeyHagWall': 'M_FeyHagWall', 'FeyPlank': 'M_FeyPlank'}   # (2026-11-23, the wonder pass)
+             'FeyHagThatch': 'M_FeyHagThatch', 'FeyHagWall': 'M_FeyHagWall', 'FeyPlank': 'M_FeyPlank', 'FeyPumpkin': 'M_FeyPumpkin'}   # (2026-11-23, the wonder pass)
     subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     # (2026-11-29, the user: logs and branches in the dense woods vanishing and coming back as he walks) The dense oaks' first
     # reduction began about 30 m off and stripped their thin branches and roots; now it begins about 75 m off and keeps more.

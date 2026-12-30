@@ -52,8 +52,10 @@ namespace
             // Its leap, its mace's sweep, its wings' buffet (the trio's battle, 2026-11-17): over the idle, driven by FortressFiend.cpp.
             {TEXT("Idle"), 1.f, 1.f, 0.f, .04f, .1f, TEXT("hand_r"), TEXT("lowerarm_r"), 0.f, ATempleSkeleton::FiendBlow},
             {TEXT("Idle"), 1.f, 1.12f, 0.f, .04f, .1f, TEXT("hand_r"), TEXT("lowerarm_r"), 0.f, ATempleSkeleton::FiendBlow},
-            {TEXT("Idle"), 1.f, 1.4f, 0.f, .04f, .1f, TEXT("hand_r"), TEXT("lowerarm_r"), 0.f, 1}};
-        return Specs[FMath::Clamp(static_cast<int32>(Attack), 0, 8)];
+            {TEXT("Idle"), 1.f, 1.4f, 0.f, .04f, .1f, TEXT("hand_r"), TEXT("lowerarm_r"), 0.f, 1},
+            // The orcs' axe or club brought down in both fists (2026-12-30): over the idle, driven by TickCleave (OrcStrike.cpp).
+            {TEXT("Idle"), 1.f, 1.13f, 0.f, .04f, .1f, TEXT("hand_r"), TEXT("lowerarm_r"), 0.f, ATempleSkeleton::CleaveDamage}};
+        return Specs[FMath::Clamp(static_cast<int32>(Attack), 0, 9)];
     }
 
     // Spawned in play and in its own test only: the other automated runs keep the worlds their checks were written against.
@@ -215,14 +217,14 @@ void ATempleSkeleton::BeginPlay()
             GetMesh()->SetRelativeRotation(FRotator(0, -BodyForward.Rotation().Yaw, 0));
         }
     }
-    if (IsKnight())
+    if (IsKnight() || IsOrc())   // (2026-12-30: an orc's axe or club lies in the same fist, its head 57 cm along)
         if (const USkeletalMesh* M = Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()))   // (2026-12-27) where the sword is in his right hand: as the fiend's mace, from four joints (creatures.json)
         {
             const FReferenceSkeleton& Ref = M->GetRefSkeleton(); static const TCHAR* Joints[] = {TEXT("hand_r"), TEXT("upperarm_r"), TEXT("pelvis"), TEXT("ball_r")};
             const double Wg[] = {0.91739, 0.16948, -0.20989, 0.12303}, Wt[] = {-9.97797, 15.61686, -12.51713, 7.87824}; FVector G(0), Tp(0); double Sg = 0, St = 0; bool bAll = true;
             for (int32 I = 0; I < 4; ++I) { const int32 J = Ref.FindBoneIndex(Joints[I]); if (J == INDEX_NONE) { bAll = false; break; } const FVector P = RefComponentSpace(Ref, J).GetLocation(); G += P * Wg[I]; Tp += P * Wt[I]; Sg += Wg[I]; St += Wt[I]; }
             const int32 C = Ref.FindBoneIndex(TEXT("spine_03"));
-            if (bAll && C != INDEX_NONE) { SwordBone = Ref.FindBoneIndex(TEXT("hand_r")); const FTransform X = RefComponentSpace(Ref, SwordBone); GripLocal = X.InverseTransformPosition(G / Sg); TipLocal = X.InverseTransformPosition(Tp / St); ChestRest = RefComponentSpace(Ref, C).GetLocation(); }
+            if (bAll && C != INDEX_NONE) { SwordBone = Ref.FindBoneIndex(TEXT("hand_r")); const FTransform X = RefComponentSpace(Ref, SwordBone); GripLocal = X.InverseTransformPosition(G / Sg); TipLocal = X.InverseTransformPosition(IsOrc() ? G / Sg + (Tp / St - G / Sg).GetSafeNormal() * 57. : Tp / St); ChestRest = RefComponentSpace(Ref, C).GetLocation(); }
             UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_KNIGHT_SWORD bone=%d length=%.1f"), SwordBone, FVector::Dist(G / Sg, Tp / St));
         }
     if (IsKnight())   // (2026-12-23) the city people's walk (CMU 16_15) and stand, not the skeletons' stiff ones
@@ -317,7 +319,7 @@ int32 ATempleSkeleton::GetAnimEvaluations() const
 const TCHAR* ATempleSkeleton::AttackName(EAttack A)
 {
     switch (A) { case EAttack::Kick: return TEXT("Kick"); case EAttack::Grab: return TEXT("Grab"); case EAttack::Swat: return TEXT("Swat"); case EAttack::Strike: return TEXT("Strike"); case EAttack::Smash: return TEXT("Smash"); case EAttack::Hurl: return TEXT("Hurl");
-        case EAttack::Leap: return TEXT("Leap"); case EAttack::Sweep: return TEXT("Sweep"); case EAttack::Buffet: return TEXT("Buffet"); default: return TEXT("None"); }
+        case EAttack::Leap: return TEXT("Leap"); case EAttack::Sweep: return TEXT("Sweep"); case EAttack::Buffet: return TEXT("Buffet"); case EAttack::Cleave: return TEXT("Cleave"); default: return TEXT("None"); }
 }
 
 const TCHAR* ATempleSkeleton::GetStateName() const
@@ -474,7 +476,7 @@ void ATempleSkeleton::ResetToPost()
 void ATempleSkeleton::StartAttack(EAttack Kind)
 {
     Attack = Kind; LastAttack = Kind; bStruck = false; bSwung = false; LastStrikeGap = 1e9f;
-    Fm.bSmashInit = false; Fm.bImpact = false;
+    Fm.bSmashInit = false; Fm.bImpact = false; bCleaveOn = false;
     ++Attacks[static_cast<int32>(Kind)];
     const FAttackSpec& S = Spec(Kind);
     Animator.Play(S.Clip, false, S.Rate, true, .18f);
@@ -675,6 +677,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     Animator.SetTimeScale(GetWorld()->GetTimeSeconds() < HitStopUntil ? .03f : 1.f);
     const bool bLocoState = State == EState::Chase || State == EState::Return || ((IsFiend() || IsKnight()) && (State == EState::Guard || State == EState::Recover));   // (12-23: a knight's round was left out: its legs stood still as it went)
     if (IsKnight()) TickSword(DeltaSeconds);
+    if (IsOrc()) EaseCleave(DeltaSeconds);
     Animator.Tick(DeltaSeconds, bLocoState || (bFinishing && FinishPhase == 0) ? Travelled + TurnStep : 0.f);
     if (MaceBone != INDEX_NONE) TickMace();
     if (IsFortressFiend())
@@ -818,10 +821,12 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
         {
             if (IsFiend()) Kind = Dist < 58.f * Sc ? EAttack::Swat : Dist < 90.f * Sc ? (Random.FRand() < .4f ? EAttack::Kick : EAttack::Smash) : Dist < 125.f * Sc ? EAttack::Smash : EAttack::None;
             else if (IsKnight()) Kind = Dist < 46.f ? EAttack::Swat : Dist < 98.f ? EAttack::Kick : EAttack::None;   // (2026-12-27, the user: "don't have the knights pick and throw chuck")
+            else if (IsOrc()) Kind = Dist < 50.f * Sc ? EAttack::Swat : Dist < 98.f * Sc && Random.FRand() < .3f ? EAttack::Kick : Dist < 116.f * Sc ? EAttack::Cleave : EAttack::None;
             else Kind = Dist < 58.f * Sc ? EAttack::Swat : Dist < 98.f * Sc ? (Random.FRand() < .6f ? EAttack::Kick : EAttack::Grab) : EAttack::None;
         }
         if (IsKnight() && Kind == EAttack::Grab) Kind = EAttack::Kick;
-        const float Ready = (Kind == EAttack::Swat ? 62.f : Kind == EAttack::Kick ? 100.f : Kind == EAttack::Grab ? 100.f : Kind == EAttack::Smash ? 125.f : 0.f) * Sc;
+        if (IsOrc() && Kind == EAttack::Grab) Kind = EAttack::Cleave;
+        const float Ready = (Kind == EAttack::Swat ? 62.f : Kind == EAttack::Kick ? 100.f : Kind == EAttack::Grab ? 100.f : Kind == EAttack::Smash ? 125.f : Kind == EAttack::Cleave ? 114.f : 0.f) * Sc;
         if (bReach && Kind != EAttack::None && Dist < Ready && Facing > .55f) { Forced = EAttack::None; StartAttack(Kind); break; }
         if (bReach && Dist < 70.f * Sc) { Move->MaxWalkSpeed = 0; Face(ToChuck, 220.f, DeltaSeconds); Animator.Locomote(LocoSpeed); break; }
         if (GoalGap < 15.f) { Move->MaxWalkSpeed = 0; Face(ToChuck, 160.f, DeltaSeconds); Animator.Locomote(LocoSpeed); break; }   // at its edge, watching
@@ -832,6 +837,7 @@ void ATempleSkeleton::Tick(float DeltaSeconds)
     {
         Move->MaxWalkSpeed = 0;
         if (Attack == EAttack::Smash) { TickSmash(Chuck, DeltaSeconds); break; }
+        if (Attack == EAttack::Cleave) { TickCleave(Chuck, DeltaSeconds); break; }
         if (bFinishing && (FinishClock > 0.f || Animator.Time() > Spec(Attack).Strike + .3f)) { TickFinish(Chuck, DeltaSeconds); break; }
         const FAttackSpec& S = Spec(Attack);
         const float T = Animator.Time();

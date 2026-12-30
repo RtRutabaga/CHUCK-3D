@@ -195,7 +195,7 @@ bool FSkeletonAnimProxy::Evaluate(FPoseContext& Output)
     ++Evaluations;
 
     const bool bLook = !FMath::IsNearlyZero(Params.LookYaw, .05f) || !FMath::IsNearlyZero(Params.LookPitch, .05f);
-    if (!bLook && Params.Jaw < .05f && Params.Flinch < .05f && FMath::Abs(Params.Twist) < .05f && Params.HeadScale > .999f && !Params.Fiend.bOn && Params.Shod <= 0.f && Params.Arms.Weight[0] + Params.Arms.Weight[1] < .01f) return true;
+    if (!bLook && Params.Jaw < .05f && Params.Flinch < .05f && FMath::Abs(Params.Twist) < .05f && Params.HeadScale > .999f && !Params.Fiend.bOn && Params.Shod <= 0.f && Params.Arms.Weight[0] + Params.Arms.Weight[1] < .01f && !Params.Arms.Moves()) return true;
     // The layers, about the body's own axes: Up, and Side (its left), so that a
     // turn of + about Side tips the facing down.
     const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
@@ -242,7 +242,16 @@ bool FSkeletonAnimProxy::Evaluate(FPoseContext& Output)
         Turn(CS.Pose, Find(Bones, TEXT("spine_03")), Up, Params.Twist * .45f);
         Turn(CS.Pose, Find(Bones, TEXT("head")), Up, Params.Twist * .3f);
     }
-    if (Params.Arms.Weight[0] + Params.Arms.Weight[1] > .01f)
+    if (Params.Arms.Moves())
+    {
+        const FArmsPose& A = Params.Arms; static const TCHAR* LegBones[2][3] = {{TEXT("thigh_l"), TEXT("calf_l"), TEXT("foot_l")}, {TEXT("thigh_r"), TEXT("calf_r"), TEXT("foot_r")}};
+        FTransform Foot[2]; for (int32 I = 0; I < 2; ++I) if (const FCompactPoseBoneIndex F = Find(Bones, LegBones[I][2]); F != INDEX_NONE) { Foot[I] = CS.Pose.GetComponentSpaceTransform(F); Foot[I].AddToTranslation(A.Foot[I]); }
+        if (const FCompactPoseBoneIndex H = Find(Bones, TEXT("pelvis")); H != INDEX_NONE) { FTransform T = CS.Pose.GetComponentSpaceTransform(H); T.AddToTranslation(A.Shift - Up * A.Crouch); SetCS(CS.Pose, H, T); }
+        const FVector Fw = Params.Forward.GetSafeNormal();
+        for (int32 I = 0; I < 2; ++I) if (const FCompactPoseBoneIndex K = Find(Bones, LegBones[I][1]); K != INDEX_NONE) Reach(CS.Pose, Find(Bones, LegBones[I][0]), K, Find(Bones, LegBones[I][2]), Foot[I].GetLocation(), At(CS.Pose, K) + Fw * 60.f, Foot[I].GetRotation());
+        Turn(CS.Pose, Find(Bones, TEXT("spine_02")), Up, A.Twist * .45f); Turn(CS.Pose, Find(Bones, TEXT("spine_03")), Up, A.Twist * .55f);
+    }
+    if (Params.Arms.Weight[0] + Params.Arms.Weight[1] > .01f || FMath::Abs(Params.Arms.Lean) > .05f)
     {
         const FArmsPose& A = Params.Arms; Turn(CS.Pose, Find(Bones, TEXT("spine_01")), Side, A.Lean * .5f); Turn(CS.Pose, Find(Bones, TEXT("spine_02")), Side, A.Lean * .5f);
         static const TCHAR* ArmBones[2][3] = {{TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l")}, {TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r")}};

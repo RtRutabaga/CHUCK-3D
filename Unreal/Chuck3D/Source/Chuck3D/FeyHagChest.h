@@ -10,8 +10,8 @@ class ACigarettePickup;
 // The hag's chest (Claude, 2026-12-06; docs/regions/FEYWILD.md, the hag's cottage). The user: "make the hag's cottage open
 // and explorable with a gold leaf containing chest inside". In the cottage's back corner, iron-bound, its barrel lid on a
 // hinge along the back. Opened by Interact (close, facing it) or a slash; the lid swings back, a warm light comes up from
-// inside, and a golden leaf cigarette (ACigarettePickup::SpawnGolden: the golden leaf's 45 s of stamina) lies on the floor
-// before it. Once taken it stays taken for the session: the chest is built open and empty after a reload.
+// inside, and a golden carton (ACigarettePickup::SpawnCarton, as the captain's; 2026-12-30, before it a single golden leaf)
+// is thrown out onto the floor before it. Once taken it stays taken for the session: the chest is built open and empty after a reload.
 UCLASS()
 class CHUCK3D_API AFeyHagChest : public AChuckBreakable
 {

@@ -691,7 +691,7 @@
   {
    "file": "SM_FeyHagCottage.fbx",
    "source": "modelled",
-   "triangles": 174847,
+   "triangles": 224273,
    "dimensions_cm": [
     851.094,
     946.628,
@@ -703,9 +703,10 @@
     "FeyPlank",
     "FeyArchStone",
     "FeyPlant",
-    "FeyBlade"
+    "FeyBlade",
+    "FeyPumpkin"
    ],
-   "sha256": "D590F17A8F068B113FB91E95BFC8A03CAA7F9668564DEE729DFB1799CDB61A6D"
+   "sha256": "EA6F788B353E20E87CF78DD6B314AE682BC816E9776F4D876B164138FCBB90DE"
   }
  ]
 }

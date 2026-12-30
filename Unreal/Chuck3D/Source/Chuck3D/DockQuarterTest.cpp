@@ -1,6 +1,7 @@
 // -ChuckWardTest (Claude, 2026-12-28): Castle Ward's ways up, each done at the controls, and its edges swept for gaps. With
 // -ChuckReturned the gate is open; without it only the edges are looked at (nothing may lead over from the docks).
 #include "DockQuarter.h"
+#include "WardAmbience.h"
 #include "ChuckCharacter.h"
 #include "ChuckClimbable.h"
 #include "DockShips.h"
@@ -57,9 +58,11 @@ void StartWardTest(UWorld* World)
             UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_EDGES open=%d swept=%d gaps=%d"), bOpen, Tried, Gaps); W->Failures += Gaps > 0;
             // (2026-12-29, the user) The ships off the mouth are the return's alone, one to be seen at a time.
             const ADockShips* Sea = ADockShips::Get(World); const bool bSea = bOpen ? Sea && Sea->Shown() <= 1 : !Sea; W->Failures += !bSea; UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_SHIPS open=%d ok=%d shown=%d"), bOpen, bSea, Sea ? Sea->Shown() : 0);
+            // (2026-12-30) what is heard there: none of it at the docks' start, silent from the harbour, all of it from the square (checked at the end)
+            { const AWardAmbience* A = AWardAmbience::Get(); const bool bA = bOpen ? A && !A->GetMissing() && A->GetPlaces() == 7 : !A; W->Failures += !bA; UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_SOUND open=%d ok=%d places=%d missing=%d bed=%.2f playing=%d"), bOpen, bA, A ? A->GetPlaces() : 0, A ? A->GetMissing() : 0, A ? A->GetBed() : 0.f, A ? A->GetPlaying() : 0); }
             if (bOpen) W->Ways = WardWays(); W->Way = 0; W->Step = -1; return;
         }
-        if (W->Way >= W->Ways.Num()) { W->bDone = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_TEST_COMPLETE failures=%d reached=%d of=%d"), W->Failures, W->Reached, W->Ways.Num()); const int32 F = W->Failures; FTimerHandle K; World->GetTimerManager().SetTimer(K, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 1.5f, false); return; }
+        if (W->Way >= W->Ways.Num()) { W->bDone = true; if (const AWardAmbience* A = AWardAmbience::Get()) { const bool bA = A->GetBed() > .9f && A->GetHeard() >= 12 && A->GetPlaying() >= 7; W->Failures += !bA; UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_HEARD ok=%d bed=%.2f playing=%d heard=%d"), bA, A->GetBed(), A->GetPlaying(), A->GetHeard()); } UE_LOG(LogTemp, Display, TEXT("CHUCK_WARD_TEST_COMPLETE failures=%d reached=%d of=%d"), W->Failures, W->Reached, W->Ways.Num()); const int32 F = W->Failures; FTimerHandle K; World->GetTimerManager().SetTimer(K, [F]() { FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0); }, 1.5f, false); return; }
         const FWay& Way = W->Ways[W->Way];
         if (W->Step < 0) { C->ResetAtLocation(Way.Steps[0].P + FVector(0, 0, 38.f)); C->Recenter(); C->SetTestHoldWorld(FVector::ZeroVector); C->SetRunHeld(false); W->Deaths0 = C->GetFallDeaths(); W->Step = 1; W->Sub = 0; W->At = Now + .6; W->Best = 0; return; }
         if (T < 0) return;

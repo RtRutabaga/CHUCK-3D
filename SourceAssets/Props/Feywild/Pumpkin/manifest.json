@@ -1,0 +1,33 @@
+{
+  "model": "\"Pumpkin\" by hoodedkian, OpenGameArt, CC0 (https://opengameart.org/content/pumpkin-0)",
+  "downloaded": "2026-12-30 (Claude, at the user's request: free resources for the pumpkins outside the hag's cottage)",
+  "kept_in_git": "Pumkin.obj; the PNGs are fetched again from the page",
+  "used_by": "Tools/build_feywild_kit.py pumpkin_patch (shape), Tools/make_pumpkin_textures.py (PNGs to Hag/fey_pumpkin_*_2k.jpg), Tools/create_feywild_assets.py M_FeyPumpkin",
+  "files": [
+    {
+      "file": "Preview_181.png",
+      "bytes": 407552,
+      "sha256": "2ce03eeefba1d3be9fe1909ccd9e4424d194bb386203bfbf97674269f698a4d2"
+    },
+    {
+      "file": "Pumkin.obj",
+      "bytes": 68750,
+      "sha256": "597116922f680450826ef3d3ceaa355fc23f324eab956af0b4d39e51744ea9c8"
+    },
+    {
+      "file": "Pumpkin_Color.png",
+      "bytes": 20208263,
+      "sha256": "d3b2403be7846383ace8eccdbea5f699f831153ef9d8c246c09af0a7c45a1608"
+    },
+    {
+      "file": "Pumpkin_Normal.png",
+      "bytes": 16936524,
+      "sha256": "18ec0bdc7672ea0cc20139a3a4ffd05b79f98131fc6b8e50d06f24e478d7c661"
+    },
+    {
+      "file": "Pumpkin_Roughness.png",
+      "bytes": 9422744,
+      "sha256": "ef1fb963f63e50067be55618de5cab761fa5b6f2225d2003680663cfb9955dc7"
+    }
+  ]
+}

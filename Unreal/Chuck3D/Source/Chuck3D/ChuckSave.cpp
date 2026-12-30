@@ -36,7 +36,7 @@ UChuckSaveGame* ChuckSave::Load()
 bool ChuckSave::Write(const FString& Point, const FString& Label, bool bEvening, int32 Cigarettes, int32 Sanity)
 {
     UChuckSaveGame* Save = Cast<UChuckSaveGame>(UGameplayStatics::CreateSaveGameObject(UChuckSaveGame::StaticClass()));
-    Save->Point = Point; Save->Label = Label; Save->bEvening = bEvening; Save->Cigarettes = Cigarettes; Save->Sanity = Sanity; Save->Deaths = ADockEnding::Deaths;
+    Save->Point = Point; Save->Label = Label; Save->bEvening = bEvening; Save->Cigarettes = Cigarettes; Save->Sanity = Sanity; Save->Deaths = ADockEnding::Deaths; Save->Chests = ADockEnding::Chests;
     Save->SavedAt = FDateTime::Now();
     TArray<uint8> Bytes;
     const FString Path = SlotPath();

@@ -944,6 +944,22 @@
    "rate": 44100,
    "peaks": 98,
    "gain_db": -0.62
+  },
+  "Bobert/talk_00": {
+   "wav": "Voice/Bobert/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/Bobert/VO_Bobert_talk_00",
+   "seconds": 6.269,
+   "rate": 44100,
+   "peaks": 20,
+   "gain_db": 0.68
+  },
+  "Bobert/talk_01": {
+   "wav": "Voice/Bobert/talk_01.wav",
+   "asset": "/Game/Art/Audio/Voice/Bobert/VO_Bobert_talk_01",
+   "seconds": 7.314,
+   "rate": 44100,
+   "peaks": 31,
+   "gain_db": 0.58
   }
  }
 }

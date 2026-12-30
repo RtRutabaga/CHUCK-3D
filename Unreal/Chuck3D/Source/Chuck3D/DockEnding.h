@@ -25,6 +25,11 @@ public:
     EPage GetPage() const { return Page; }
     /** How often he has died since this game began (kept in the save), for the numbers. */
     static int32 Deaths;
+    /** (2026-12-30) The three chests with a golden carton in them that he has opened (kept in the save): all of them, and Bobert has
+     *  more to say. */
+    enum EChest : int32 { ShipChest = 1, HagChest = 2, DesertChest = 4, AllChests = 7 };
+    static int32 Chests;
+    static void Opened(EChest Which);
 private:
     void Turn(EPage To);
     void Pose(float Dt);

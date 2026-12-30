@@ -2303,17 +2303,17 @@ void ReviewFeyMap(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     Shot(TEXT("Hag_Interior"));
                     Chuck->Interact(); R->OrchidSub = 5; R->MinDist = Since;
                 }
-                if (R->OrchidSub == 5 && Since - R->MinDist > 2.f)
+                if (R->OrchidSub == 5 && Since - R->MinDist > 1.7f)   // (.6 s to the toss, 1.3 s more before he can have it)
                 {
                     Shot(TEXT("Hag_ChestOpen"));
                     Check(Chest->IsOpen() && Chest->GetLidAngle() > 90.f, TEXT("hag_chest_opens"));
-                    Check(Chest->HasDroppedLeaf(), TEXT("hag_chest_leaf"));
+                    Check(Chest->HasDroppedLeaf() && Chest->GetLeaf() && Chest->GetLeaf()->IsCarton(), TEXT("hag_chest_leaf"));
                     R->OrchidSub = 6; R->MinDist = Since;
                     Drive(FeyHagPoint(FVector(-106.f, -196.f, 0.f)) - C); Chuck->SetRunHeld(false);
                 }
                 if (R->OrchidSub == 6)
                 {
-                    if (Since - R->MinDist < 1.5f) { Drive(FeyHagPoint(FVector(-106.f, -196.f, 0.f)) - C); Chuck->SetRunHeld(false); return; }
+                    if (Since - R->MinDist < 2.5f && !AFeyHagChest::bTaken) { Drive((Chest->GetLeaf() ? FeyLocal(Chest->GetLeaf()->GetActorLocation()) : FeyHagPoint(FVector(-106.f, -196.f, 0.f))) - C); Chuck->SetRunHeld(false); return; }
                     Chuck->SetTestStickWorld(FVector::ZeroVector);
                     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_TEST at=%.0f,%.0f open=%d lid=%.0f leaf=%d taken=%d cam_outside=%d"), Hl.X, Hl.Y, Chest->IsOpen() ? 1 : 0, Chest->GetLidAngle(), Chest->HasDroppedLeaf() ? 1 : 0, AFeyHagChest::bTaken ? 1 : 0, R->Aimed0);
                     Check(AFeyHagChest::bTaken, TEXT("hag_leaf_taken"));

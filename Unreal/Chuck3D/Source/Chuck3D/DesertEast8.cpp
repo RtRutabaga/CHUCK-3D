@@ -331,7 +331,7 @@ void ADesertSetting::BuildEast8()
     { const float Zs = -3180.f; const int32 V = Sea.Vert({152000, -130000, Zs}, Up, {0, 0}, FColor::White); Sea.Vert({420000, -130000, Zs}, Up, {1, 0}, FColor::White); Sea.Vert({420000, 134000, Zs}, Up, {1, 1}, FColor::White); Sea.Vert({152000, 134000, Zs}, Up, {0, 1}, FColor::White); Sea.TriFacing(V, V + 1, V + 2, Up); Sea.TriFacing(V, V + 2, V + 3, Up); }
 
     for (int32 W = 0; W < VCount; ++W) if (G[W].V.Num()) E8Skin(*FString::Printf(TEXT("E8Ground%d"), W), G[W], W, true);
-    auto Dry = [this](UProceduralMeshComponent* M) { if (M) { auto* Mid = UMaterialInstanceDynamic::Create(M->GetMaterial(0), this); for (const TCHAR* N : {TEXT("RainK"), TEXT("Puddles")}) Mid->SetScalarParameterValue(N, 0.f); Mid->SetScalarParameterValue(TEXT("Wet"), .06f); M->SetMaterial(0, Mid); } };
+    auto Dry = [this](UProceduralMeshComponent* M) { if (M) { auto* Mid = UMaterialInstanceDynamic::Create(M->GetMaterial(0), this); for (const TCHAR* N : {TEXT("RainK"), TEXT("Puddles")}) Mid->SetScalarParameterValue(N, 0.f); Mid->SetScalarParameterValue(TEXT("Wet"), .06f); M->SetMaterial(0, Mid); if (M->GetNumSections() > 1) M->SetMaterial(1, Mid); } };
     Emit(TEXT("E8Rock"), Rock, TEXT("M_DesertWeatheredRock"), true, true); Dry(Emit(TEXT("E8Street"), Street, TEXT("/Game/Art/City/M_CityStreet.M_CityStreet"), false, true)); Emit(TEXT("E8Wood"), Wood, TEXT("M_DesertCourt"), true, true); Emit(TEXT("E8Stone"), Stone, TEXT("M_DesertCourt"), true, true);
     Emit(TEXT("E8Ruin"), Ruin, TEXT("/Game/Art/ChultTemple/M_TempleDungeonStone.M_TempleDungeonStone"), true, true); Emit(TEXT("E8Paint"), Paint, TEXT("M_DesertPaint"), false, false); Emit(TEXT("E8Basalt"), Basalt, TEXT("/Game/Art/Phlegethos/M_PhlegBasalt.M_PhlegBasalt"), false, true); Emit(TEXT("E8Lava"), Lava, TEXT("/Game/Art/Phlegethos/M_PhlegLava.M_PhlegLava"), false, false);
     Emit(TEXT("E8Ice"), Ice, TEXT("M_DesertFrost"), true, true); Emit(TEXT("E8Sail"), Cloth, TEXT("M_DesertSail"), false, true); Emit(TEXT("E8Banner"), Banner, TEXT("M_DesertBanner"), false, true); Emit(TEXT("E8Astral"), Sea, TEXT("M_DesertAstral"), false, false);
@@ -347,7 +347,7 @@ UProceduralMeshComponent* ADesertSetting::E8Skin(const TCHAR* Name, FMapSurf& S,
         TEXT("/Game/Art/Cutscenes/FallToChult/M_FallGround.M_FallGround"), TEXT("/Game/Art/ChultTemple/M_TempleDungeonStone.M_TempleDungeonStone")};
     UProceduralMeshComponent* M = Emit(Name, S, Mats[W], bSolid, true); if (!M) return M;
     if (W == VFrost || W == VSand) M->ComponentTags.Add(TEXT("Sand")); if (W == VFrost) M->ComponentTags.Add(TEXT("Snow"));
-    if (W == VCity) { auto* Mid = UMaterialInstanceDynamic::Create(M->GetMaterial(0), this); for (const TCHAR* N : {TEXT("RainK"), TEXT("Puddles")}) Mid->SetScalarParameterValue(N, 0.f); Mid->SetScalarParameterValue(TEXT("Wet"), .06f); Mid->SetScalarParameterValue(TEXT("Dim"), 1.9f); M->SetMaterial(0, Mid); }
+    if (W == VCity) { auto* Mid = UMaterialInstanceDynamic::Create(M->GetMaterial(0), this); for (const TCHAR* N : {TEXT("RainK"), TEXT("Puddles")}) Mid->SetScalarParameterValue(N, 0.f); Mid->SetScalarParameterValue(TEXT("Wet"), .06f); Mid->SetScalarParameterValue(TEXT("Dim"), 1.9f); M->SetMaterial(0, Mid); if (M->GetNumSections() > 1) M->SetMaterial(1, Mid); }
     return M;
 }
 

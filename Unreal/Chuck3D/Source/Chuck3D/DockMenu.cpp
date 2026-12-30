@@ -422,7 +422,7 @@ bool ADockGameMode::ContinueFromSave()
     auto* C=Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this,0));
     if(!Save || !C || !StartFromMenu(Save->Point)) return false;
     if(Save->bEvening) MarkDockSewerExited();
-    C->SetCigarettes(Save->Cigarettes); C->SetSanity(Save->Sanity); ADockEnding::Deaths=Save->Deaths;
+    C->SetCigarettes(Save->Cigarettes); C->SetSanity(Save->Sanity); ADockEnding::Deaths=Save->Deaths; ADockEnding::Chests=Save->Chests;
     UE_LOG(LogTemp,Display,TEXT("CHUCK_SAVE_CONTINUE point=%s evening=%d cigarettes=%d"),*Save->Point,Save->bEvening?1:0,C->GetCigarettes());
     return true;
 }
@@ -715,7 +715,7 @@ void ADockHUD::ShowMenu(bool Checkpoints)
             LeaveTitle();
             return FReply::Handled();
         });
-    Add(TEXT("New Game"),[Start](){ADockEnding::Deaths=0;return Start(TEXT("Waterdeep"));});
+    Add(TEXT("New Game"),[Start](){ADockEnding::Deaths=ADockEnding::Chests=0;return Start(TEXT("Waterdeep"));});
     Add(TEXT("Options"),[this](){ShowOptions(false);return FReply::Handled();});
     Add(TEXT("Dev Checkpoints"),[this](){ShowCheckpoints(CheckpointPage);return FReply::Handled();});
     Add(TEXT("Quit Game"),[this](){UKismetSystemLibrary::QuitGame(this,GetOwningPlayerController(),EQuitPreference::Quit,false);return FReply::Handled();});

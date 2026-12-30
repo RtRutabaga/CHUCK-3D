@@ -1,0 +1,9 @@
+# The pumpkins by the hag's cottage (2026-12-30), from CHUCK_FEY_HAG_BUILT's spot.
+at FeyDeepwood
+origin feywild
+wait 10
+fov 60
+shot patch -65641 -36759 118   -65696 -36482 8
+shot close -65573 -36556 58   -65696 -36482 6
+shot house -65432 -36980 158   -65723 -36163 98
+chuck beside -65724 -36779 78   -65714 -36579 18

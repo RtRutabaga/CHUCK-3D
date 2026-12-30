@@ -2595,6 +2595,14 @@ bool AChuckCharacter::Blasted(const FVector& From, float Speed, float Up)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_BLASTED velocity=%s"), *V.ToCompactString());
     return true;
 }
+bool AChuckCharacter::Hewn(const FVector& From, int32 Amount, float Speed, float Up)
+{
+    // (2026-12-30) A great weapon's blow (the orcs'): off his feet and away, end over end. A roll or the moment after another blow
+    // saves him; where he cannot be sent flying, or it takes the last of him, it is a blow like the others.
+    if (GetWorld()->GetTimeSeconds() < BiteImmuneUntil || IsDodging() || IsAstral()) return false;
+    if (Sanity <= Amount || !Blasted(From, Speed, Up)) return TakeBite(From, Amount, true);
+    ++BitesTaken; Sanity -= Amount; return true;
+}
 bool AChuckCharacter::KnockDown(AActor* By, const FVector& From, int32 Amount)
 {
     const float Now = GetWorld()->GetTimeSeconds();
@@ -2854,7 +2862,7 @@ void AChuckCharacter::Interact()
     }
     if (ADockNPC* NPC = GetTalkPrompt())
     {
-        TalkingTo = NPC; TalkLine = 0;
+        NPC->ReadyToTalk(); TalkingTo = NPC; TalkLine = 0;
         GetCharacterMovement()->StopMovementImmediately();
         // Chuck turns to face whoever he's listening to.
         SetActorRotation(FRotator(0, (NPC->GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0));

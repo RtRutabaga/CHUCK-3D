@@ -1,6 +1,7 @@
 #include "FeyRiverScene.h"
 #include "FeywildSetting.h"
 #include "ChuckCharacter.h"
+#include "ChuckClipData.h"
 #include "DockGameMode.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -30,10 +31,13 @@ namespace
     using F = AFeyRiverScene;
     const TCHAR* ShotName(float T)
     {
-        return T < F::Score ? TEXT("Dark") : T < F::Out ? TEXT("Glimpse") : T < F::Face ? TEXT("Mouth") : T < F::Ahead ? TEXT("Face") : T < F::Falls ? TEXT("Ahead")
-            : T < F::Shelf ? TEXT("Lip") : T < F::Drift ? TEXT("Plunge") : T < F::Wash ? TEXT("Drift") : T < F::Last ? TEXT("Shore") : TEXT("Glade");
+        return T < F::Glimpse ? TEXT("Dark") : T < F::Out ? TEXT("Glimpse") : T < F::Face ? TEXT("Mouth") : T < F::Ahead ? TEXT("Face") : T < F::Banks ? TEXT("Ahead") : T < F::Falls ? TEXT("Banks")
+            : T < F::Shelf ? TEXT("Lip") : T < F::Wide ? TEXT("Plunge") : T < F::Drift ? TEXT("Wide") : T < F::Wade ? TEXT("Drift") : T < F::Wash ? TEXT("Wade") : T < F::Last ? TEXT("Shore") : TEXT("Glade");
     }
-    const float ShotTimes[] = {2.5f, 5.5f, 7.5f, 8.6f, 9.6f, 11.f, 12.8f, 15.f, 18.5f, 20.6f, 21.6f, 22.9f, 23.4f, 24.8f, 25.9f, 26.75f, 27.7f, 29.f, 30.7f, 31.9f, 33.5f, 34.6f, 36.1f};
+    const float ShotTimes[] = {2.5f, 5.3f, 7.f, 9.5f, 12.f, 13.5f, 16.f, 17.7f, 19.5f, 21.6f, 24.f, 25.4f, 26.2f, 27.f, 27.35f, 28.6f, 29.4f, 31.f, 32.3f, 33.f, 34.2f, 35.2f, 37.5f, 39.f, 41.5f, 42.8f, 43.8f, 44.6f, 45.6f, 46.6f, 47.4f, 49.5f, 51.f, 51.9f, 52.5f, 54.f, 55.9f};
+    // (2026-12-30) Out of the pond: he is on all fours from CrawlFrom before the shore spot, in the water to his shoulders, and slows
+    // as his arms go; the last of it he falls forward.
+    constexpr float CrawlFrom = 150.f, CrawlFall = 12.f;
     // His head goes under here (the first seconds' dunks, at no steady rhythm, and the plunge).
     const FVector2D Dunks[] = {{0.f, 1.15f}, {2.05f, 2.9f}, {3.55f, 4.95f}, {5.6f, 6.05f}, {F::Plunge, F::Surface}};
     // The slice's stream above the falls, its shelf, and the pond (local): the water's surface and his centre on it.
@@ -64,7 +68,7 @@ AFeyRiverScene* AFeyRiverScene::Start(AChuckCharacter* Chuck)
         if (PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1.f, 1.f, .01f, FLinearColor::Black, false, true);
     }
     if (auto* Mode = World->GetAuthGameMode<ADockGameMode>()) Mode->FadeOutMusic(.6f);
-    if (auto* Song = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SW_FallToChult.SW_FallToChult")))
+    if (auto* Song = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Audio/SW_FeywildArrival.SW_FeywildArrival")))
         Scene->Music = UGameplayStatics::CreateSound2D(World, Song, .6f, 1.f, 0.f, nullptr, false, false);
     auto Loop = [World](const TCHAR* Name) -> UAudioComponent*
     {
@@ -107,9 +111,9 @@ void AFeyRiverScene::Skip()
 float AFeyRiverScene::RiverS(float T)
 {
     // Slow in the tunnel, gathering speed out of it, quick toward the falls.
-    if (T <= 6.f) return 250.f + 180.f * T;
-    if (T <= 8.f) { const float U = T - 6.f; return 1330.f + 180.f * U + 30.f * U * U; }
-    const float U = T - 8.f; return 1810.f + 300.f * U + 110.f * U * U / (Falls - 8.f);
+    if (T <= 9.8f) return 250.f + 115.f * T;
+    if (T <= 11.8f) { const float U = T - 9.8f; return 1377.f + 115.f * U + 50.f * U * U; }
+    const float U = T - 11.8f; return 1807.f + 315.f * U + 110.f * U * U / (Falls - 11.8f);
 }
 
 bool AFeyRiverScene::IsUnder(float T) const
@@ -215,28 +219,41 @@ void AFeyRiverScene::UpdateChuck(float DeltaSeconds)
         Loop(EClip::RiverStruggle, .8f);
         DriftFrom = FVector(SurfaceX, FallY + Weave, WaterZ + Float);
     }
-    else if (T < Wash)
+    else if (T < Wade)
     {
-        // The current calms, and carries him slowly in to the south shore.
+        // The current calms; he swims in to the south shore.
         const FVector Shore = FeyLocal(ShoreAt), Dir = (Shore - DriftFrom).GetSafeNormal2D();
-        const FVector Edge = Shore - Dir * 70.f;
-        const float U = Span(T, Surface, Wash), E = 1.f - FMath::Pow(1.f - U, 2.2f);
-        L = FMath::Lerp(DriftFrom, FVector(Edge.X, Edge.Y, WaterZ + Float), E) + FVector(0, 0, Bob * (1.f - U));
+        const FVector Edge = Shore - Dir * (CrawlFrom + 25.f);
+        const float U = Span(T, Surface, Wade), E = 1.f - FMath::Pow(1.f - U, 1.35f);
+        L = FMath::Lerp(DriftFrom, FVector(Edge.X, Edge.Y, WaterZ + Float), E) + FVector(0, 0, Bob * (1.f - .5f * U));
         R = Tossed(Dir.Rotation().Yaw, 1.f - .6f * U);
-        Loop(EClip::RiverStruggle, 1.f - .5f * U);
+        Loop(EClip::RiverStruggle, 1.f - .3f * U);
     }
     else
     {
-        // Set down on the shore: face down, still; then up onto all fours, and up (CrashLand: sprawled to .95 s, up by 2.2 s).
-        const FVector Shore = FeyLocal(ShoreAt) + FVector(0, 0, 36.65f);
-        const FVector Dir = (FeyLocal(ShoreAt) - DriftFrom).GetSafeNormal2D();
-        const float U = Ease(Span(T, Wash, Wash + .35f));
-        L = FMath::Lerp(Shore - Dir * 70.f, Shore, U);
-        R = FRotator(0, ShoreYawDeg, 0);
-        if (T < Stood)
+        // Out of it under his own strength: on all fours over the bottom and up the bank, slower and slower, till his arms give
+        // way; down, still; then up onto all fours, and up (CrashLand: sprawled at .95 s, up by 2.2 s).
+        const FVector Shore = FeyLocal(ShoreAt);
+        const FVector Dir = (Shore - DriftFrom).GetSafeNormal2D();
+        const float U = Span(T, Wade, Drop), Way = CrawlFrom * (1.f - FMath::Pow(1.f - U, 1.45f));   // (cm crawled, less the fall)
+        const float Go = FMath::Lerp(-CrawlFrom, -CrawlFall, Way / CrawlFrom) + CrawlFall * Ease(Span(T, Drop, Drop + .5f));
+        const FVector Mid = Shore + Dir * Go;
+        const float Fore = Ground(Mid.X + Dir.X * 17.f, Mid.Y + Dir.Y * 17.f), Hind = Ground(Mid.X - Dir.X * 17.f, Mid.Y - Dir.Y * 17.f);
+        const float Flat = Ease(Span(T, Rise, Stood));   // (on his feet he is upright, and stands where the game sets him)
+        L = FVector(Mid.X, Mid.Y, FMath::Lerp((Fore + Hind) * .5f, Ground(Mid.X, Mid.Y), Flat) + 36.65f);
+        const float Weary = Ease(Span(T, Wade, Drop));
+        R = FRotator(FMath::RadiansToDegrees(FMath::Atan2(Fore - Hind, 34.f)) * (1.f - Flat), FMath::Lerp(Dir.Rotation().Yaw, ShoreYawDeg, U) + 3.f * FMath::Sin(T * 2.1f) * (1.f - Weary),
+            2.5f * FMath::Sin(T * 3.3f) * (T < Drop ? 1.f : 1.f - Ease(Span(T, Drop, Drop + .4f))));
+        if (T < Drop)
         {
-            if (C->Base != EClip::CrashLand) C->SetClip(EClip::CrashLand, .12f, .3f);
-            C->BaseTime = T < Rise ? FMath::Min(.12f + (T - Wash), .95f) : .95f + (T - Rise) * (2.2f - .95f) / (Stood - Rise);
+            // (its paws keep pace with the ground: the clip's phase follows the way made)
+            if (C->Base != EClip::Crawl) C->SetClip(EClip::Crawl, 0, 0.f);
+            C->BaseTime = FMath::Fmod(Way * (CrawlFrom - CrawlFall) / CrawlFrom / ChuckClipData::CrawlStride, 1.f) * ChuckClipData::CrawlPeriod;
+        }
+        else if (T < Stood)
+        {
+            if (C->Base != EClip::CrashLand) C->SetClip(EClip::CrashLand, .95f, .55f);
+            C->BaseTime = T < Rise ? .95f : .95f + (T - Rise) * (2.2f - .95f) / (Stood - Rise);
         }
         else Loop(EClip::Idle, 1.f);
     }
@@ -253,7 +270,7 @@ void AFeyRiverScene::UpdateCamera()
     {
         const float S = RiverS(T);
         const FVector Side = RiverSide(S), Fwd = FVector::CrossProduct(Side, Up);
-        if (T < Score)
+        if (T < Glimpse)
         {
             // In the dark, close in front of him: the water and his head, barely.
             From = Him + Fwd * 135.f + Side * 45.f + Up * (12.f + 4.f * FMath::Sin(T * 1.7f));
@@ -273,12 +290,20 @@ void AFeyRiverScene::UpdateCamera()
             // view swings round behind him and follows him on, rising a little to the banks.
             const float Sc = RiverMouth + 650.f;
             const FVector Fixed = FeyWorld(RiverAt(Sc) + RiverSide(Sc) * 70.f + Up * 85.f);
-            const FVector Trail = Him - Fwd * 320.f + Side * 70.f + Up * FMath::Lerp(90.f, 150.f, Ease(Span(T, 11.5f, Face)));
-            const float Swing = Ease(Span(T, 10.4f, 11.8f));
+            const FVector Trail = Him - Fwd * 320.f + Side * 70.f + Up * FMath::Lerp(90.f, 150.f, Ease(Span(T, 15.4f, Face)));
+            const float Swing = Ease(Span(T, 14.3f, 15.7f));
             From = FMath::Lerp(Fixed, Trail, Swing);
-            const FVector Mouth = FeyWorld(RiverAt(RiverMouth)) + Up * 110.f;
+            const FVector Mouth = FeyWorld(RiverAt(RiverMouth)) + Up * 52.f;
             At = FMath::Lerp(FMath::Lerp(Mouth, Him + Up * 12.f, Ease(Span(T, Out + .6f, Out + 1.6f))), Him + Fwd * 200.f + Up * 20.f, Swing);
             Focal = 24.f; Stop = 8.f;
+        }
+        else if (T >= Banks)
+        {
+            // From the water's edge: he comes, is swept past, and is gone toward the falls.
+            const float Sc = RiverS(FMath::Lerp(Banks, Falls, .52f));
+            From = FeyWorld(RiverAt(Sc) + RiverSide(Sc) * (RiverHalf(Sc) * .42f) + Up * 46.f);   // (2026-12-30: in from the bank, whose rock and roots crossed the lens)
+            At = Him + Up * 8.f;
+            Focal = 30.f; Stop = 5.6f;
         }
         else if (T < Ahead)
         {
@@ -290,8 +315,10 @@ void AFeyRiverScene::UpdateCamera()
         else
         {
             // Behind and above him: the river ahead quickening, the low sun.
-            From = Him - Fwd * 380.f + Side * 60.f + Up * 210.f;
-            At = Him + Fwd * 450.f + Up * 10.f;
+            // (2026-12-30: nearer and lower, so that he is still someone in it)
+            const float In = Ease(Span(T, Ahead, Banks));
+            From = Him - Fwd * FMath::Lerp(300.f, 220.f, In) + Side * 45.f + Up * FMath::Lerp(170.f, 105.f, In);
+            At = Him + Fwd * 420.f + Up * 15.f;
             Focal = 24.f; Stop = 11.f;
         }
     }
@@ -303,9 +330,9 @@ void AFeyRiverScene::UpdateCamera()
         const float X = FMath::Lerp(FMath::Max(static_cast<float>(FeyLocal(Him).X), UpperLipX) + 170.f, UpperLipX + 60.f, Over);
         From = FeyWorld(FVector(X, FallY - FMath::Lerp(45.f, 70.f, Over), UpperZ + FMath::Lerp(48.f, 170.f, Over)));
         At = FMath::Lerp(Him + FVector(-420.f, 0, -90.f), Him, Over);
-        Focal = 24.f; Stop = 8.f;
+        Focal = 24.f; Stop = 8.f; Bias = FMath::Lerp(-1.6f, 0.f, Ease(Span(T, Falls + .2f, Falls + 1.8f)));   // (2026-12-30: his jacket was bleached pink after the cut out of the river's shade)
     }
-    else if (T < Drift)
+    else if (T < Wide)
     {
         // From the pond, up at the falls: the lip, him coming over it, the plunge, the water.
         From = FeyWorld(FVector(4300.f, 760.f, WaterZ + 65.f));
@@ -313,33 +340,62 @@ void AFeyRiverScene::UpdateCamera()
         At = FMath::Lerp(Lip, Him, Ease(Span(T, LowerLip - .1f, LowerLip + .35f)));
         Focal = 28.f; Stop = 8.f;
     }
-    else if (T < Wash)
+    else if (T < Drift)
     {
-        // Beside him, low on the water, as he drifts in.
-        const FVector Dir = (ShoreAt - FeyWorld(DriftFrom)).GetSafeNormal2D(), Perp(-Dir.Y, Dir.X, 0.f);
-        From = Him + Perp * 260.f - Dir * 70.f + Up * 40.f;
-        Focal = 35.f; Stop = 4.f;
+        // High over the pond, sinking slowly: the falls, the still water, and him small on it.
+        const float U = Span(T, Wide, Drift);
+        From = FeyWorld(FVector(FMath::Lerp(3480.f, 3560.f, U), FMath::Lerp(1020.f, 960.f, U), FMath::Lerp(430.f, 300.f, U)));
+        At = FMath::Lerp(FeyWorld(FVector(4750.f, FallY, 60.f)), Him, .35f + .3f * Ease(U));
+        Focal = 28.f; Stop = 11.f;
+    }
+    else if (T < Wade)
+    {
+        // Beside him on the pond's side, the lens at the water, as he swims in.
+        const FVector Dir = (ShoreAt - FeyWorld(DriftFrom)).GetSafeNormal2D(), Perp(Dir.Y, -Dir.X, 0.f);
+        const float U = Span(T, Drift, Wade);
+        From = Him + Perp * 150.f + Dir * FMath::Lerp(70.f, 30.f, U); From.Z = FeyWorld(FVector(0, 0, WaterZ)).Z + 24.f;
+        At = Him + Up * 6.f;
+        Focal = 40.f; Stop = 2.8f;
     }
     else if (T < Last)
     {
-        // Low over the water, three-quarters to his side (the grass is behind him): set down on the shore, still, and up.
-        const FVector Dir = FRotator(0, ShoreYawDeg, 0).Vector(), Perp(-Dir.Y, Dir.X, 0.f);
-        const FVector Spot = ShoreAt + Perp * 170.f - Dir * 175.f;
-        From = FVector(Spot.X, Spot.Y, FeyWorld(FVector(0, 0, WaterZ)).Z + 42.f);
-        At = ShoreAt + Up * 16.f;
-        Focal = 35.f; Stop = 2.8f;
+        const FVector Dir = (ShoreAt - FeyWorld(DriftFrom)).GetSafeNormal2D(), Perp(Dir.Y, -Dir.X, 0.f);
+        auto Low = [](FVector P, float Over) { const FVector G = FeyLocal(P); P.Z = FeyWorld(FVector(0, 0, FMath::Max(Fey::Ground(G.X, G.Y), WaterZ))).Z + Over; return P; };
+        if (T < Wash)
+        {
+            // From the shore, low: his head and shoulders come up out of the pond toward us, the falls behind.
+            From = Low(ShoreAt + Dir * 34.f + Perp * 50.f, 30.f);
+            At = Him + Dir * 22.f - Up * 2.f;
+            Focal = 40.f; Stop = 2.8f;
+        }
+        else if (T < Drop + .9f)
+        {
+            // From his side, as low: up the bank on all fours, and down.
+            From = Low(ShoreAt + Perp * 165.f - Dir * 25.f, 26.f);
+            At = FMath::Lerp(Him - Up * 8.f, ShoreAt + Up * 12.f, Ease(Span(T, Drop - .3f, Drop + .6f)));
+            Focal = 38.f; Stop = 2.8f;
+        }
+        else
+        {
+            // Down by his head, creeping in while he lies there; it lifts with him as he gets up.
+            const float Lie = Span(T, Drop + .9f, Rise), Lift = Ease(Span(T, Rise + .2f, Stood));
+            From = Low(ShoreAt + Dir * FMath::Lerp(62.f, 54.f, Lie) + Perp * FMath::Lerp(88.f, 74.f, Lie), FMath::Lerp(13.f, 30.f, Lift)) + (Perp * 60.f) * Lift;
+            At = ShoreAt + Dir * FMath::Lerp(16.f, 4.f, Lift) + Up * FMath::Lerp(11.f, 36.f, Lift);
+            Focal = 38.f; Stop = 2.f;
+        }
     }
     else
     {
         // Behind him, rising to where the game's camera takes over: the glade ahead of him.
         const FVector Dir = FRotator(0, ShoreYawDeg, 0).Vector();
         const float U = Ease(Span(T, Last, End));
-        From = FMath::Lerp(ShoreAt - Dir * 140.f + Up * 45.f, ShoreAt - Dir * 320.f + Up * 140.f, U);
-        At = ShoreAt + Dir * 600.f + Up * 60.f;
+        const float Crane = FMath::Sin(PI * FMath::Min(U * 1.15f, 1.f));   // (up over him as the score opens, and down to where the game's camera is)
+        From = FMath::Lerp(ShoreAt - Dir * 120.f + Up * 40.f, ShoreAt - Dir * 320.f + Up * 140.f, U) + Up * 45.f * Crane - Dir * 90.f * Crane;
+        At = ShoreAt + Dir * FMath::Lerp(600.f, 330.f, Crane) + Up * FMath::Lerp(75.f, 60.f, U) * (1.f - .45f * Crane);   // (looking down with the rise, so he stays in it)
         Focal = 28.f; Stop = 8.f;
     }
     Aim(From, At, Focal, Stop, Bias);
-    if (Glow) { Glow->SetWorldLocation(From + (Him - From) * .3f + Up * 30.f); Glow->SetIntensity(T < Score ? .5f * Ease(Span(T, Light, Light + 2.5f)) : T < Out ? .3f : 0.f); }
+    if (Glow) { Glow->SetWorldLocation(From + (Him - From) * .3f + Up * 30.f); Glow->SetIntensity(T < Glimpse ? .5f * Ease(Span(T, Light, Light + 2.5f)) : T < Out ? .3f : 0.f); }
 }
 
 void AFeyRiverScene::UpdateSound(float DeltaSeconds)
@@ -352,8 +408,8 @@ void AFeyRiverScene::UpdateSound(float DeltaSeconds)
         for (UAudioComponent* A : {Rush, Roar}) if (A) { A->SetLowPassFilterEnabled(bUnderNow); A->SetLowPassFilterFrequency(420.f); }
         bUnder = bUnderNow;
     }
-    const float RushWant = T < Score ? (bUnderNow ? .5f : 1.f) : T < Falls ? .8f : T < Plunge ? .7f : T < Surface ? .4f : FMath::Lerp(.3f, 0.f, Span(T, Surface + 1.f, Wash + .8f));
-    const float RoarWant = T < Score ? (bUnderNow ? .2f : .38f) : T < Ahead ? .3f : T < Falls ? FMath::Lerp(.3f, .85f, Span(T, Ahead, Falls)) : 0.f;
+    const float RushWant = T < Glimpse ? (bUnderNow ? .5f : 1.f) : T < Falls ? .8f : T < Plunge ? .7f : T < Surface ? .4f : FMath::Lerp(.3f, 0.f, Span(T, Surface + 1.f, Wade));
+    const float RoarWant = T < Glimpse ? (bUnderNow ? .2f : .38f) : T < Ahead ? .3f : T < Falls ? FMath::Lerp(.3f, .85f, Span(T, Ahead, Falls)) : 0.f;
     const float Rate = bUnderNow ? 6.f : 20.f;
     if (Rush) Rush->SetVolumeMultiplier(FMath::FInterpTo(Rush->VolumeMultiplier, RushWant, DeltaSeconds, Rate));
     if (Roar) Roar->SetVolumeMultiplier(FMath::FInterpTo(Roar->VolumeMultiplier, RoarWant, DeltaSeconds, T < Falls ? Rate : 3.f));
@@ -366,7 +422,7 @@ void AFeyRiverScene::UpdateSound(float DeltaSeconds)
     if (StrokeFrom >= 0.f && StrokeTo >= 0.f && !bUnderNow && Paddles.Num())
     {
         auto Passed = [this](float At) { return StrokeTo >= StrokeFrom ? (StrokeFrom < At && At <= StrokeTo) : (At > StrokeFrom || At <= StrokeTo); };
-        const float Near = T < Score ? .55f : T < Falls ? .42f : .32f;   // (under the torrent's wash; quieter once the falls roar)
+        const float Near = T < Glimpse ? .55f : T < Falls ? .42f : .32f;   // (under the torrent's wash; quieter once the falls roar)
         // ...and a small splash where the paw comes down: ahead of him, to the side of the paw (the strokes alternate, left first).
         AFeywildSetting* Set = AFeywildSetting::Get(GetWorld());
         const AChuckCharacter* C = Chuck.Get();
@@ -402,8 +458,8 @@ void AFeyRiverScene::Events(float From, float To)
     if (Crossed(Light) && Lens) Lens->StartCameraFade(1.f, 0.f, 2.6f, FLinearColor::Black, false, false);
     for (int32 I = 0; I < 4; ++I)
         if (Crossed(Dunks[I].Y)) { PlaySplash(Him, FMath::FRandRange(.7f, .95f), FMath::FRandRange(.86f, 1.1f)); ++Surfacings; }
-    if (Crossed(Score) && Music) { Music->Play(SongStart); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_SCORE at=%.2f song=%.1f"), To, SongStart); }
-    for (float At : {Out, Face, Ahead, Falls, Shelf, Drift, Wash, Last}) if (Crossed(At)) Cut();
+    if (Crossed(Score) && Music) { Music->Play(To - Score); UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_SCORE at=%.2f song=%.2f"), To, To - Score); }
+    for (float At : {Glimpse, Out, Face, Ahead, Banks, Falls, Shelf, Wide, Drift, Wade, Wash, Drop + .9f, Last}) if (Crossed(At)) Cut();
     if (Crossed(Falls) && S) { S->ShowRiver(false); S->SetShade(1.f); }
     if (Crossed(Shelf)) PlaySplash(Him, .75f, .95f);
     if (Crossed(Plunge))
@@ -413,10 +469,26 @@ void AFeyRiverScene::Events(float From, float To)
         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_PLUNGE at=%.2f where=%s"), To, *FeyLocal(Him).ToString());
     }
     if (Crossed(Surface)) { if (S) S->Splash(Him, .35f); PlaySplash(Him, .55f, 1.08f); ++Surfacings; }
-    if (Crossed(Wash))
+    if (Crossed(Wade)) { if (S) S->Splash(Him, .12f); PlaySplash(Him, .4f, 1.15f); }
+    if (Crossed(Wash)) { if (S) S->Splash(Him, .15f); PlaySplash(Him, .5f, 1.f); }
+    // his paws in the shallows, then on the bank: one sound for each hind-and-fore pair put down
+    if (To > Wade && From < Drop)
+        if (const AChuckCharacter* C = Chuck.Get())
+        {
+            const int32 Step = FMath::FloorToInt((FeyLocal(Him) - (FeyLocal(ShoreAt) - (FeyLocal(ShoreAt) - DriftFrom).GetSafeNormal2D() * CrawlFrom)).Size2D() / (ChuckClipData::CrawlStride * .5f));
+            if (Step > CrawlSteps)
+            {
+                CrawlSteps = Step; const FVector Fwd = C->GetActorForwardVector().GetSafeNormal2D(), P = FeyLocal(Him + Fwd * 18.f);
+                if (Fey::Ground(P.X, P.Y) < WaterZ - 1.f)
+                {
+                    if (Paddles.Num()) UGameplayStatics::PlaySound2D(this, Paddles[PaddleCount++ % Paddles.Num()], .5f, FMath::FRandRange(.85f, 1.f));
+                    if (S) S->PawSplash(FVector(Him.X, Him.Y, FeyWorld(FVector(0, 0, WaterZ)).Z + 1.f) + Fwd * 18.f);
+                }
+                else if (LandSound) UGameplayStatics::PlaySound2D(this, LandSound, .12f, FMath::FRandRange(1.05f, 1.25f));
+            }
+        }
+    if (Crossed(Drop + .3f))
     {
-        if (S) S->Splash(Him, .2f);
-        PlaySplash(Him, .4f, 1.15f);
         if (LandSound) UGameplayStatics::PlaySound2D(this, LandSound, .35f, .8f);
         bWashed = true;
         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_WASHED at=%.2f shore=%s"), To, *FeyLocal(ShoreAt).ToString());
@@ -449,7 +521,7 @@ void AFeyRiverScene::Finish()
     for (int32 I = 0; I < 3; ++I)
         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_FPS part=%s average=%.1f worst_frame_ms=%.1f"), I == 0 ? TEXT("river") : I == 1 ? TEXT("falls") : TEXT("shore"),
             PartTime[I] > 0 ? PartFrames[I] / PartTime[I] : 0.f, PartWorst[I] * 1000.f);
-    if (Music) Music->Stop();
+    if (Music && !bSkipping) Music->FadeOut(5.f, 0.f);   // (it goes on under the glade as the region's own comes up)
     for (UAudioComponent* A : {Rush, Roar}) if (A) A->Stop();
     if (AFeywildSetting* S = AFeywildSetting::Get(GetWorld())) { S->ShowRiver(false); S->SetShade(1.f); }
     AChuckCharacter* C = Chuck.Get();
@@ -475,8 +547,8 @@ void AFeyRiverScene::Tick(float DeltaSeconds)
     if (bSkipping && Clock - SkipAt >= .5f) { Finish(); return; }
     if (Clock >= End) { Finish(); return; }
     // In the tunnel the sky's light is all but gone; at the glimpse some of the day outside shows; out of it, all of it.
-    if (AFeywildSetting* S = AFeywildSetting::Get(GetWorld()); S && Clock < Falls) S->SetShade(Clock < Score ? .05f : FMath::Lerp(.3f, 1.f, Ease(Span(Clock, Out, Out + 1.4f))));
-    const int32 Part = Clock < Falls ? 0 : Clock < Wash ? 1 : 2;
+    if (AFeywildSetting* S = AFeywildSetting::Get(GetWorld()); S && Clock < Falls) S->SetShade(Clock < Glimpse ? .05f : FMath::Lerp(.3f, 1.f, Ease(Span(Clock, Out, Out + 1.4f))));
+    const int32 Part = Clock < Falls ? 0 : Clock < Wade ? 1 : 2;
     if (Clock > .5f) { PartFrames[Part] += 1; PartTime[Part] += DeltaSeconds; PartWorst[Part] = FMath::Max(PartWorst[Part], DeltaSeconds); }
     UpdateChuck(DeltaSeconds);
     UpdateSound(DeltaSeconds);

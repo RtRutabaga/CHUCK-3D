@@ -431,6 +431,16 @@ Development checkpoints for the opening desert, each E stage and the trio
 arena go through the existing checkpoint system, with no separate debug
 teleports.
 
+## The orcs' weapon stroke and the joins (2026-12-30)
+
+- **The stroke** (the user: an orc that does not pick him up and throw him should "deliver a powerful cool looking weapon strike").
+  `OrcStrike.cpp`: axe or club dropped back, both hands overhead, a stamp and a slam that flings him about 5 m and costs two Sanity; a sidestep
+  makes it miss and leaves the weapon in the sand for a moment. Camp, ruins and the trio's horde share it. Test: `-ChuckDesertOrc`.
+- **The joins.** Grounds had no thickness, so where one ended a little above the next the eye went in under its edge. Every open edge of a
+  ground now hangs a skirt of its own surface (`HangSkirts` in `DesertSetting.cpp`): 55 cm between grounds, and only a thin lip on the outer worlds'
+  cliffs, which keep the Astral's film. Audit: `-ChuckDesertGaps` (slits, steps, and low sight-lines that end under a ground). What it still
+  reports was looked at: undersides of the raised street, the sod islands and leaning ice, all solid. `-ChuckNoSkirts` shows it without.
+
 ## The sand skate (2026-12-30)
 
 A mount, ridden standing like a skateboard, and a scoured trough in the hub's

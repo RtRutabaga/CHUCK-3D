@@ -60,6 +60,11 @@ struct FArmsPose
     // hand's own space, and where it is to point (component space; zero: as the clip has it). Goal[1] moves with the chest by Follow.
     FVector HaftLocal = FVector::ZeroVector, HaftDir = FVector::ZeroVector, ChestRest = FVector::ZeroVector;
     float Follow = 0.f;
+    // (2026-12-30, the orcs' blow) the whole body behind it: the chest turned (deg, + to its right), the hips lowered (cm) and moved,
+    // and each foot (left, right) set off from where the clip has it; the knees take up the rest.
+    float Twist = 0.f, Crouch = 0.f;
+    FVector Shift = FVector::ZeroVector, Foot[2] = {FVector::ZeroVector, FVector::ZeroVector};
+    bool Moves() const { return FMath::Abs(Twist) > .05f || Crouch > .05f || Shift.SizeSquared() > .01 || Foot[0].SizeSquared() > .01 || Foot[1].SizeSquared() > .01; }
 };
 
 struct FSkeletonAnimParams

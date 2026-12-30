@@ -1,5 +1,6 @@
 #include "DockNPC.h"
 #include "DockSubtitles.h"
+#include "DockEnding.h"
 #include "ChuckCharacter.h"
 #include "CigarettePickup.h"
 #include "Components/CapsuleComponent.h"
@@ -1602,6 +1603,14 @@ void ADockNPC::Tick(float DeltaSeconds)
     UpdatePose(DeltaSeconds);
 }
 
+void ADockNPC::ReadyToTalk()
+{
+    if (!ActorHasTag(TEXT("BobertAwake")) || TalkVoiceCount < 2) return;
+    Lines.Reset(); const int32 Say = ADockEnding::Chests == ADockEnding::AllChests ? 2 : 1;
+    for (int32 I = 0; I < Say; ++I) Lines.Add(NPCVoiceData::Lines[VoiceLines[I]].Text);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_BOBERT_SAYS lines=%d chests=%d"), Say, ADockEnding::Chests);
+}
+
 int32 ADockNPC::SetupVoice(const TCHAR* Npc)
 {
     VoiceLines.Reset(); VoiceSounds.Reset();
@@ -1692,6 +1701,12 @@ void ADockNPC::TickVoice(float DeltaSeconds)
             }
         }
     }
+    // Someone who talks on by himself: the next line after a pause, and after his last the conversation is over.
+    if (TalkOn >= 0.f && HeardLine >= 0 && bTalking && !IsSpeaking() && PendingVoice < 0)
+    {
+        if ((TalkOnWait += DeltaSeconds) >= TalkOn) { TalkOnWait = 0.f; if (auto* Rat = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0))) Rat->Interact(); }
+    }
+    else TalkOnWait = 0.f;
     // The smith: hammer down first, then he speaks.
     if (PendingVoice >= 0)
     {
@@ -2626,6 +2641,12 @@ FString ADockNPC::GetTalkSubtitle(int32 Index) const
     if (!Lines.IsValidIndex(Index)) return FString();
     if (!VoiceLines.IsValidIndex(Index) || Index >= TalkVoiceCount) return Lines[Index];   // (ambient and scripted lines follow the talk ones)
     const NPCVoiceData::FLine& L = NPCVoiceData::Lines[VoiceLines[Index]];
+    if (L.CueCount)   // (a recording with its words timed)
+    {
+        FString Said; const float T = HeardLine != Index ? 0.f : VoiceLine == Index && VoiceTime >= 0.f ? VoiceTime : L.Seconds;
+        for (int32 I = 0; I < L.CueCount; ++I) if (T >= L.Cues[I].At || !I) Said = L.Cues[I].Text;
+        return Said;
+    }
     // The smith rests his hammer, then the recording has a sigh and a pause
     // before his first words at about 1.8 s. Show the ellipsis through both.
     const float Pause = IsSmith() ? 1.8f : 0.f;

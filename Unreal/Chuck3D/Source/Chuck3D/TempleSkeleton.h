@@ -45,7 +45,7 @@ public:
     ATempleSkeleton();
     virtual void Tick(float DeltaSeconds) override;
     enum class EState : uint8 { Dormant, Rise, Guard, Chase, Attack, Recover, Return, Settle, Dead };
-    enum class EAttack : uint8 { Kick, Grab, Swat, Strike, Smash, Hurl, Leap, Sweep, Buffet, None };   // (Smash: the Pit Fiend's mace; Hurl: its fire at a hero, the trio's battle; 2026-11-16. Leap, Sweep, Buffet: its moves on the trio, 2026-11-17)
+    enum class EAttack : uint8 { Kick, Grab, Swat, Strike, Smash, Hurl, Leap, Sweep, Buffet, Cleave, None };   // (Smash: the Pit Fiend's mace; Hurl: its fire at a hero, the trio's battle; 2026-11-16. Leap, Sweep, Buffet: its moves on the trio, 2026-11-17)
     /** How a hero's blow lands (docs/CHULT-TEMPLE-HEROES.md). */
     enum class EBlow : uint8 { Cut, Cleave, Decapitate, Bash, Arrow, Bolt };
     EState GetState() const { return State; }
@@ -159,6 +159,7 @@ public:
     static constexpr int32 Health = 10;              // scratches (2D: SKELETON_SCRATCHES 6 vs the zombie's 8; the 3D zombie takes 14)
     static constexpr int32 KickDamage = 2;
     static constexpr int32 GrabDamage = 1;
+    static constexpr int32 CleaveDamage = 2;
     static constexpr float CarryLift = .45f;        // s rising out of the stoop with him, before the pitch
     static constexpr float ThrowRate = 1.15f;       // the pitch's playback, a little quicker than the man's
     static constexpr float ThrowSpeed = 640.f;      // cm/s, out (a forceful throw)
@@ -335,7 +336,7 @@ private:
     float AttackReadyAt = 0;   // world time it may strike again (a pause after each attack)
     float StateTime = 0, Lost = 0, OutOfReach = 0, StepDistance = 0, TopSpeed = 0, WorstLeash = 0, LastStrikeGap = 1e9f, StuckTime = 0;
     int32 HitsTaken = 0, Strikes = 0, Rises = 0, Settles = 0, SoundsPlayed = 0, KnightScratches = 0;
-    int32 Attacks[9] = {}, Landed[9] = {};
+    int32 Attacks[10] = {}, Landed[10] = {};
     TWeakObjectPtr<ATempleSanctumBattle> Battle;
     TWeakObjectPtr<ATempleHero> Foe;
     UPROPERTY() TArray<UStaticMeshComponent*> StuckArrows;
@@ -367,6 +368,13 @@ private:
     bool bCarrying = false, bPitching = false; float CarryClock = 0.f; int32 Throws = 0;
     FVector ThrowDir = FVector::ForwardVector;
     void TickCarry(AChuckCharacter* Chuck, float DeltaSeconds);
+    // (2026-12-30, the user: no more picking him up for the orcs, "a powerful cool looking weapon strike") OrcStrike.cpp.
+    void TickCleave(AChuckCharacter* Chuck, float DeltaSeconds);
+    void EaseCleave(float DeltaSeconds);
+    void CleaveTrail(bool bLive);
+    bool bCleaveOn = false, bCleaveHit = false; FVector CleaveG = FVector::ZeroVector, CleaveD = FVector::UpVector, CleaveAim = FVector::ZeroVector;   // (its own frame)
+    struct FSmear { FVector In, Out; float At; }; TArray<FSmear> SmearAt;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Smear; UPROPERTY() TObjectPtr<class UMaterialInterface> SmearMat;
     // (2026-12-27) The knight's sword arm: carried clear of him whatever his legs do (TickSword); and, his kick landed, the walk up to
     // the one on his back, the sword raised in both fists and driven down through him (TickFinish).
     void TickSword(float DeltaSeconds);

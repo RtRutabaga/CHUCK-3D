@@ -332,6 +332,33 @@ ADesertSetting* ADesertSetting::Arrive(UWorld* World, float Drop, FVector* OutLa
     return Stage;
 }
 
+// (2026-12-30, the user: "some of the transitions have small gaps similar to the floor gaps we formerly fixed in feywild canyons")
+// Where one ground ends over another a little lower, the eye went in under its edge, the ground having no thickness. Every open edge of
+// a ground now hangs a skirt of its own surface down past the next one, lapping the cliff under it; it is only seen, never touched.
+static bool HangSkirts(const FString& Name, const FMapSurf& S, FMapSurf& Out)
+{
+    static const TCHAR* Grounds[] = {TEXT("DesertSand_"), TEXT("DesertE1Torn"), TEXT("DesertE3Sod"), TEXT("DesertE3FeyFloor"), TEXT("DesertE2Torn"), TEXT("DesertE3Torn"), TEXT("E5Sand"), TEXT("E6Sand"), TEXT("E6Snow"), TEXT("E6Ice"), TEXT("E6Frost"), TEXT("E6BackSnow"), TEXT("E6BackIce"), TEXT("E7Snow"), TEXT("E7Sand"), TEXT("E7Fey"), TEXT("E7Road"), TEXT("E7Deck"), TEXT("E7Yard"), TEXT("E7Street"), TEXT("E7Setts"), TEXT("E7Jungle"), TEXT("E7Chult"), TEXT("E8Ground"), TEXT("E8Ice")};
+    bool bGround = false; for (const TCHAR* G : Grounds) bGround |= Name.StartsWith(G); if (!bGround) return false;
+    // (the outer worlds stand on cliffs with the Astral's film along their tops: there only a thin lip, to close the slit and leave the film)
+    const float Deep = Name.StartsWith(TEXT("E7")) || Name.StartsWith(TEXT("E8")) ? 14.f : Name.EndsWith(TEXT("Torn")) || Name == TEXT("E6Snow") || Name.StartsWith(TEXT("DesertE3")) ? 24.f : 55.f;
+    // edges by place, not by index: some of these are laid face by face
+    TMap<FIntVector, int32> At; TArray<int32> Id; Id.SetNum(S.V.Num()); for (int32 I = 0; I < S.V.Num(); ++I) { const FIntVector K(FMath::RoundToInt(S.V[I].X * 4.), FMath::RoundToInt(S.V[I].Y * 4.), FMath::RoundToInt(S.V[I].Z * 4.)); Id[I] = At.FindOrAdd(K, I); }
+    TMap<uint64, int32> Uses; const auto Key = [](int32 A, int32 B) { return (uint64(uint32(FMath::Min(A, B))) << 32) | uint32(FMath::Max(A, B)); };
+    for (int32 I = 0; I + 2 < S.T.Num(); I += 3) for (int32 E = 0; E < 3; ++E) ++Uses.FindOrAdd(Key(Id[S.T[I + E]], Id[S.T[I + (E + 1) % 3]]));
+    for (int32 I = 0; I + 2 < S.T.Num(); I += 3)
+    {
+        const FVector &P0 = S.V[S.T[I]], &P1 = S.V[S.T[I + 1]], &P2 = S.V[S.T[I + 2]]; const FVector Mid = (P0 + P1 + P2) / 3.; if (FMath::Abs(FVector::CrossProduct(P1 - P0, P2 - P0).GetSafeNormal().Z) < .5) continue;   // (the lie of the ground only, not a side already there)
+        for (int32 E = 0; E < 3; ++E)
+        {
+            const int32 A = S.T[I + E], B = S.T[I + (E + 1) % 3]; if (Uses[Key(Id[A], Id[B])] != 1 || FVector::DistSquared2D(S.V[A], S.V[B]) < 1.) continue;
+            const FVector D = (S.V[B] - S.V[A]).GetSafeNormal2D(); FVector O(D.Y, -D.X, 0.); if (FVector::DotProduct(O, S.V[A] - Mid) < 0.) O = -O; const FVector Down = FVector(0, 0, -Deep) + O * 3.;
+            const auto V = [&](int32 K, bool bLow) { return Out.Vert(S.V[K] + (bLow ? Down : FVector::ZeroVector), S.N.IsValidIndex(K) ? S.N[K] : FVector::UpVector, S.UV.IsValidIndex(K) ? S.UV[K] + (bLow ? FVector2D(.03, Deep / 100.f) : FVector2D::ZeroVector) : FVector2D::ZeroVector, S.C.IsValidIndex(K) ? S.C[K] : FColor::White); };
+            const int32 A0 = V(A, false), B0 = V(B, false), B1 = V(B, true), A1 = V(A, true); Out.TriFacing(A0, B0, B1, O); Out.TriFacing(A0, B1, A1, O);
+        }
+    }
+    return Out.T.Num() > 0;
+}
+
 UProceduralMeshComponent* ADesertSetting::Emit(const TCHAR* Name, FMapSurf& S, const TCHAR* Material, bool bSolid, bool bShadow)
 {
     const FString Path = Material[0] == TEXT('/') ? FString(Material) : FString::Printf(TEXT("/Game/Art/Desert/%s.%s"), Material, Material);   // (slice 3: or a whole path)
@@ -339,6 +366,11 @@ UProceduralMeshComponent* ADesertSetting::Emit(const TCHAR* Name, FMapSurf& S, c
     auto* Mesh = NewObject<UProceduralMeshComponent>(this, FName(Name)); Mesh->SetupAttachment(RootComponent);
     Mesh->bUseComplexAsSimpleCollision = true; Mesh->bUseAsyncCooking = false; Mesh->RegisterComponent();
     Mesh->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, bSolid); Mesh->SetMaterial(0, M);
+    {
+        static const bool bSeen = FParse::Param(FCommandLine::Get(), TEXT("ChuckDesertGaps"));   // (for the audit alone they can be struck)
+        static const bool bBare = FParse::Param(FCommandLine::Get(), TEXT("ChuckNoSkirts"));   // (to compare)
+        FMapSurf Sk; if (!bBare && HangSkirts(Name, S, Sk)) { Mesh->CreateMeshSection(1, Sk.V, Sk.T, Sk.N, Sk.UV, Sk.C, Sk.Tan, bSeen && bSolid); Mesh->SetMaterial(1, M); Triangles += Sk.T.Num() / 3; Skirts += Sk.T.Num() / 6; }
+    }
     Mesh->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); if (bSolid) Mesh->SetCollisionProfileName(TEXT("BlockAll"));
     Mesh->SetCastShadow(bShadow); Mesh->bNeverDistanceCull = true; Triangles += S.T.Num() / 3;
     return Mesh;

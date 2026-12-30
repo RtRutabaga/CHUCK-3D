@@ -1,4 +1,5 @@
 #include "FeyHagChest.h"
+#include "DockEnding.h"
 #include "CigarettePickup.h"
 #include "ProceduralMeshComponent.h"
 #include "EngineUtils.h"
@@ -172,7 +173,7 @@ void AFeyHagChest::EndPlay(const EEndPlayReason::Type Reason)
 void AFeyHagChest::Open()
 {
     if (bOpen) return;
-    bOpen = true; bBroken = true; OpenClock = 0.f;
+    bOpen = true; bBroken = true; OpenClock = 0.f; ADockEnding::Opened(bCarton ? ADockEnding::DesertChest : ADockEnding::HagChest);
     if (USoundBase* S = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_ShipCreak_02.SFX_ShipCreak_02")))
         UGameplayStatics::PlaySoundAtLocation(this, S, GetActorLocation() + FVector(0, 0, 40), .45f, .9f);
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_CHEST_OPEN desert=%d"), bCarton ? 1 : 0);
@@ -181,7 +182,8 @@ void AFeyHagChest::Open()
 void AFeyHagChest::Tick(float Dt)
 {
     Super::Tick(Dt);
-    if (!bCarton && Leaf.IsValid() && !Leaf->IsGoldenAvailable() && !bTaken) { bTaken = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_LEAF_TAKEN")); }
+    if (!bCarton && bDropped && !bTaken && (!Leaf.IsValid() || !Leaf->IsGoldenAvailable()))   // (a carton is gone once collected)
+        { bTaken = true; UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_LEAF_TAKEN")); }
     if (!bOpen || OpenClock >= LidTime + 3.f) return;
     OpenClock += Dt;
     // The lid swings back past upright and settles (ease out, a little overshoot): about the hinge's Y, its front up.
@@ -189,7 +191,7 @@ void AFeyHagChest::Tick(float Dt)
     LidAngle = LidOpen * (1.f + 2.2f * FMath::Pow(U - 1.f, 3) + 1.2f * FMath::Pow(U - 1.f, 2));
     if (Hinge) Hinge->SetRelativeRotation(FRotator(LidAngle, 0, 0));
     if (Glow) Glow->SetIntensity(FMath::Lerp(0.f, 20.f, FMath::Clamp(OpenClock / .7f, 0.f, 1.f)) * (1.f - .5f * FMath::Clamp((OpenClock - 1.5f) / 2.f, 0.f, 1.f)));
-    // The golden leaf, laid on the floor before it (he steps up and it is his).
+    // The golden carton, out onto the floor before it (he steps up and it is his).
     if (!bDropped && OpenClock > .6f)
     {
         bDropped = true;
@@ -203,8 +205,9 @@ void AFeyHagChest::Tick(float Dt)
         if (!bTaken)
         {
             const FVector Front = GetActorForwardVector();
-            Leaf = ACigarettePickup::SpawnGolden(GetWorld(), GetActorLocation() + Front * (D * .5f + 30.f) + FVector(0, 0, 1.5f));
-            if (Leaf.IsValid()) Leaf->SetSoftAura();
+            // (2026-12-30, the user: a golden carton, as the other two chests', not a single gold cigarette) tossed gently: the room is small
+            Leaf = ACigarettePickup::SpawnCarton(GetWorld(), GetActorLocation() + FVector(0, 0, Body + 8.f), Front * 75.f - GetActorRightVector() * 105.f + FVector(0, 0, 200.f), static_cast<float>(GetActorLocation().Z));   // (to the open side, not into him)
+            if (Leaf.IsValid()) { Leaf->SetSoftAura(); Leaf->SetCollectDelay(1.3f); }
         }
         UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_HAG_LEAF dropped=%d"), Leaf.IsValid() ? 1 : 0);
     }
