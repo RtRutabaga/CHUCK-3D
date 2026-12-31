@@ -11,6 +11,8 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Source:** c595f154 and the commit after it. New: `OrcStrike.cpp`, `WardAmbience.*`, `DesertTrioTalk.cpp`, `HangSkirts` in
   `DesertSetting.cpp`. Downloads, CC0: 25 recordings from BigSoundBank, one pumpkin from OpenGameArt; manifests with them.
   Records: `FEYWILD.md`, `WATERDEEP-RETURN.md`, `COLLIDED-DESERT.md` in `docs/regions`.
+- **Package:** WardVoices (a2934354), promoted; all 81 steps, `hero` and `feyLife` (maze_mound_no_hedge) on a retry;
+  `Local/verify-package-20261230-120346.log`. The packaged battle says 30 of 30 lines, 30 heard.
 - **Validation (editor):** failures=0 in river, ward open and shut, ending, orc, gaps, desert (50 fps), trio, skate and interrupt. Feywild life
   failed its two carton checks (it was thrown into him and never marked as taken); fixed, and that step passes alone. Stills reviewed.
 - **Remaining flaws:** not played by hand and no sound listened to. The ward's talk is French, blended to a murmur. Saves from before this

@@ -4,7 +4,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
-- **December 30, Claude, launcher = SandSkate (9cfdbf95).** The desert has a mount: a sand skate Chuck rides standing, on sand, snow and
+- **December 30 (evening), Claude, launcher = WardVoices (a2934354).** The river to the Feywild recut to the user's arrival track, with a
+  crawl ashore; Bobert's return lines, the second when all three chests were opened; a golden carton in the hag's chest and new pumpkins;
+  skirts and lips closing the desert's joins; an orc weapon stroke; sounds in the merchants' ward; the trio's last fight voiced with the
+  user's 30 recordings, the blast waiting for the last. Package: all 81 steps (new: `desertOrc`, `desertGaps`), `hero` and `feyLife` on a
+  retry. Not played by hand, sounds not listened to. Waiting on the user: the district's name, Dougmond's and the townsfolk's lines.
+  Details and flaws in `docs/agent-handoffs/CLAUDE.md`.
+- **December 30, Claude, SandSkate (9cfdbf95).** The desert has a mount: a sand skate Chuck rides standing, on sand, snow and
   ice, with half-pipe jumps on steep dune faces. The opening desert's south-east has a new trough to ride wall to wall. Also in this build
   (38e13032): one slow ship at a time off Waterdeep, on the return only; dusk at the start again; the centaur trio's and Zephyros' recorded
   lines, with the lore scene ending in the hover and overarm throw. Package: all 79 steps (new: `skate`), `feyLife` on a retry. Not played
