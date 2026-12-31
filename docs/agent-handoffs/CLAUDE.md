@@ -17,6 +17,10 @@ Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-e
 - **Also fixed:** a start at a checkpoint of Chult, the ship or Phlegethos from within that region faded its music and never brought it back.
 - **Validation (editor):** trio voices failures=0 (left point measured); `-TitleTest` failures=0 at 12 checkpoints, Continue and New Game,
   with music; menu, pause and idle tests pass but for PhlegGorge, where a devil's spines push him off the spot (old). Stills of all reviewed.
+- **Package:** TitleLean (c56843e3), promoted; all 83 steps, `desertTrio` (no_third_pass) on a retry, `cityThrow` by `-CompleteFrom` after its
+  outdated pattern was corrected; `Local/verify-package-20261231-051417.log` (full run: `-005920.log`). Menu 53 of 54 (PhlegGorge, old).
+- **Remaining flaws:** not played by hand, sounds not listened to. 28 checkpoints have no wall to lean on. PhlegGorge's start spot is within
+  reach of a devil's spines.
 - **Contract:** rig, scale, controls and Chuck's clips unchanged.
 
 ## December 30 (night) — the squiggly body, the sluice terminal and five more notes (Claude)

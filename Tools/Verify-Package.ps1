@@ -538,7 +538,7 @@ $cityLog=Join-Path $evidence ('verify-city-throw-'+(Get-Date -Format 'yyyyMMdd-H
 $cityProcess=Start-Game @('-ChuckChultTest','-ChuckCityThrowTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$cityLog+'"'))
 if($cityProcess.ExitCode -or
    !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_END at=58\.[0-9]+ skipped=0 hit=1 landed=1 vanished=1 summoned=1 exhales=2 ' -Quiet) -or
-   !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_TEST talk ok=1 lines=22 ' -Quiet) -or
+   !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_TEST talk ok=1 wind=0\.00 lines=22 ' -Quiet) -or
    !(Select-String -LiteralPath $cityLog -Pattern 'CHUCK_CITY_THROW_TEST failures=0 handoff=1 walked=[0-9]+ music_region=60 ' -Quiet)) {
     throw "City throw verification failed. Inspect $cityLog"
 }

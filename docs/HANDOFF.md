@@ -4,7 +4,15 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
-- **December 30 (evening), Claude, launcher = WardVoices (a2934354).** The river to the Feywild recut to the user's arrival track, with a
+- **December 31, Claude, launcher = TitleLean (c56843e3).** The centaur trio gesture with their lines (the gnome points left on "LEFT").
+  The start screen is Chuck leaning and smoking on a wall of the region last saved in, at 118 of 146 checkpoints; at the rest he stands and
+  smokes. Music comes back on starts within Chult, the ship and Phlegethos. Also in this build (e9d2ef95): the squiggly body, griffons and
+  the vortex quiet while Zephyros talks, a sparking terminal at the first sluice gate, the skate's back arm, the drifting pieces' tops,
+  Chuck down on the ground in the Feywild arrival. Package: all 83 steps (new: `body`, `title`). `desertTrio` passed on a retry (first
+  time: the test's Chuck was not where the dragon's fire fell). `cityThrow` failed twice only because the check's pattern lacked the new
+  `wind=` field; pattern corrected, step passed with `-CompleteFrom`. Menu: 53 of 54 points; PhlegGorge fails as before (a devil's spines
+  push him off the spot). Not played by hand, sounds not listened to. Details in `docs/agent-handoffs/CLAUDE.md`.
+- **December 30 (evening), Claude, WardVoices (a2934354).** The river to the Feywild recut to the user's arrival track, with a
   crawl ashore; Bobert's return lines, the second when all three chests were opened; a golden carton in the hag's chest and new pumpkins;
   skirts and lips closing the desert's joins; an orc weapon stroke; sounds in the merchants' ward; the trio's last fight voiced with the
   user's 30 recordings, the blast waiting for the last. Package: all 81 steps (new: `desertOrc`, `desertGaps`), `hero` and `feyLife` on a
