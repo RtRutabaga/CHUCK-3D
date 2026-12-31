@@ -2847,6 +2847,8 @@ for lean, name in ((False, 'Smoke'), (True, 'Lean')):
 # his mesh a quarter. SkateStance: loose at the knees, head turned to where they go. SkateCrouch: down, wound up to pop (the
 # game blends it over the stance by how far his knees are bent). SkateAir: knees drawn up, arms out. SkateGrab: his back
 # hand down to its edge between his feet. The ground (its back) is z 0.
+# (2026-12-30, the user: "back arm is a little too far back make that a little less exaggerated and a little more like natural
+# surfing body posture") The back arm bent, its hand low and ahead of his hip, no longer straight out behind at his shoulder.
 SKATE_FEET = {'L': (Vector((2.4, 13.0, 1.0)), 28.), 'R': (Vector((2.0, -12.5, 1.0)), -6.)}
 
 def skate_pose(w, drop, lean, twist, look, wrists, shift=0., sway=1., tail=(16., 5.), fists=22., side=0.):
@@ -2879,13 +2881,13 @@ def skate_pose(w, drop, lean, twist, look, wrists, shift=0., sway=1., tail=(16.,
     return r
 
 def skate_stance(phase, f):
-    return skate_pose(TAU * phase, 4.4, 16., 26., 52., {'L': Vector((6.5, 22.8, 31.)), 'R': Vector((-2.5, -22., 33.))})
+    return skate_pose(TAU * phase, 4.4, 16., 26., 52., {'L': Vector((6.5, 21.8, 30.)), 'R': Vector((8.5, -17.5, 27.))})
 
 def skate_crouch(phase, f):
-    return skate_pose(TAU * phase, 9.6, 40., 22., 56., {'L': Vector((12., 21.5, 24.)), 'R': Vector((-2., -20.5, 30.))}, -2.2, .5, (24., 5.), 30.)
+    return skate_pose(TAU * phase, 9.6, 40., 22., 56., {'L': Vector((12., 21.5, 24.)), 'R': Vector((8., -17.5, 24.))}, -2.2, .5, (24., 5.), 30.)
 
 def skate_air(phase, f):
-    return skate_pose(TAU * phase, 8.0, 26., 20., 54., {'L': Vector((5., 21.5, 39.)), 'R': Vector((-1., -21., 41.))}, -1., .9, (30., 6.), 14.)
+    return skate_pose(TAU * phase, 8.0, 26., 20., 54., {'L': Vector((5., 21.5, 39.)), 'R': Vector((6., -19., 35.))}, -1., .9, (30., 6.), 14.)
 
 def skate_grab(phase, f):
     return skate_pose(TAU * phase, 11.0, 58., 4., 62., {'L': Vector((2., 17., 41.)), 'R': Vector((18.5, -7., 3.))}, -4.4, .5, (34., 5.), 40.)

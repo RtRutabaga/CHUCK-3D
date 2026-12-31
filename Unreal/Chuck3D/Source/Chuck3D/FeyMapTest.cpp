@@ -492,7 +492,7 @@ namespace
             if (R->Hits0 < 5)
             {
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_GRIFFON_TEST settles state=%s d=%.0f back=%.0f"), G0->GetStateName(), D, G0->GetBackHeight());
-                Check(G0->GetState() == AFeyGriffon::EState::Rest, TEXT("griffon_settles"));
+                Check(G0->GetState() == AFeyGriffon::EState::Rest, TEXT("griffon_settles")); Check(G0->Heard > 0, TEXT("griffon_heard_in_the_aerie"));
                 Cam(Nl + (C - Nl).GetSafeNormal2D() * 480.f + FVector(0, 0, 230.f), Nl + FVector(0, 0, 60.f));
                 R->Hits0 = 5; R->PkS0 = static_cast<float>(T); return;
             }

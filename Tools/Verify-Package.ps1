@@ -1068,6 +1068,15 @@ if ($intProcess.ExitCode -or !(Select-String -LiteralPath $intLog -Pattern 'CHUC
     throw "Interrupt verification failed. Inspect $intLog"
 }
 }
+Step 'body' {
+# (2026-12-30, the user: "Chuck's whole body still routinely gets all squiggly") Walks, stops on either paw, turns, jumps, rolls, slashes: no
+# joint of his ever leaves its place (ChuckBodyCapture.cpp). Only the package can show it: a name's case is not kept there.
+$bodyLog=Join-Path $evidence ('verify-body-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$bodyProcess=Start-Game @('-ChuckBodyCapture','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$bodyLog+'"'))
+if ($bodyProcess.ExitCode -or !(Select-String -LiteralPath $bodyLog -Pattern 'CHUCK_BODY_TEST failures=0 ' -Quiet)) {
+    throw "Body verification failed. Inspect $bodyLog"
+}
+}
 Step 'idle' {
 # (2026-12-27) Left standing he smokes his cigarette, leaning on a wall if one is close, and any move ends it at once (ChuckIdleTest.cpp).
 $idleLog=Join-Path $evidence ('verify-idle-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')

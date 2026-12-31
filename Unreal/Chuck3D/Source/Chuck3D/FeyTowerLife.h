@@ -36,6 +36,7 @@ public:
     static constexpr float ColumnR = 290.f;
     /** How strongly the wind sounds where he is (0..1), for tests. */
     float GetWindLevel() const { return WindLevel; }
+    float GetWindShare() const { return WindShare; }   // (0 through Zephyros's scene)
     AFeyZephyros* GetZephyros() const { return Zephyros; }
     const TArray<AFeyGriffon*>& GetGriffons() const { return Griffons; }
 
@@ -59,6 +60,6 @@ private:
     TArray<FMote> MoteState;
     struct FFeather { float A = 0, R = 0, Z = 0, Vz = 0, Spin = 0, Phase = 0; };
     TArray<FFeather> FeatherState;
-    float Clock = 0.f, WindLevel = 0.f, Top = 0.f;
+    float Clock = 0.f, WindLevel = 0.f, WindShare = 1.f, Top = 0.f;
     TArray<float> FlickerBase;
 };

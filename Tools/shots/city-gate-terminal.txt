@@ -1,0 +1,15 @@
+# The sluice gates' ruined control terminal (2026-12-30): off the catwalk toward it, close, its desk, its foot, its cables.
+# Tools/Take-Shots.ps1 Tools/shots/city-gate-terminal.txt
+at CitySewerDrainGates
+origin city
+wait 8
+fov 70
+shot TermWay 17965 8800 -1220  18040 8400 -1230
+shot TermFront 18030 8610 -1190  18080 8410 -1200
+shot TermClose 18060 8530 -1160  18092 8410 -1180
+shot TermFoot 18000 8510 -1230  18080 8430 -1270
+shot TermCables 17900 8560 -1180  18120 8400 -1020
+shot TermSpark1 18010 8620 -1200  18088 8410 -1190
+shot TermSpark2 18010 8620 -1200  18088 8410 -1190
+shot TermSpark3 18010 8620 -1200  18088 8410 -1190
+shot TermSpark4 18010 8620 -1200  18088 8410 -1190

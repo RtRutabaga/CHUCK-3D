@@ -1154,6 +1154,12 @@ void ADockGameMode::StartPlay()
         FTimerHandle IdleCheck;
         World->GetTimerManager().SetTimer(IdleCheck,[World](){StartChuckIdleReview(World);},5.f,false);
     }
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckBodyCapture")))
+    {
+        extern void StartChuckBodyCapture(UWorld*);
+        FTimerHandle BodyCheck;
+        World->GetTimerManager().SetTimer(BodyCheck,[World](){StartChuckBodyCapture(World);},5.f,false);
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckTailCapture")))
     {
         extern void StartChuckTailCapture(UWorld*);

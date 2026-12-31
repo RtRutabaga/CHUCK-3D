@@ -9,6 +9,14 @@ Sources:
 - the user's direction of 2026-12-08 (below);
 - the user's ten reference images in `References/City/`.
 
+## The sluice gates' control terminal (2026-12-30)
+
+At the foot of the catwalk, to the right of the way, its back to the first gate (`BuildGateTerminal`, `TickGateTerminal`, at the end of
+`CitySewer.cpp`). A split sludge pipe drips on it; the sludge has run over its hood, screens and desk to a pool that burns as all of it
+does. One screen still shows the two gates, the other is burst and spits sparks, a shower of them each time a gate slams. A pair of lamps
+for each gate, on the panel and on the gate's motor: green while it is up, red as it falls. Its cables run up the wall to the motors.
+Stills: `Tools/shots/city-gate-terminal.txt`. The crackle is the blue dragon's synthetic charge, pitched up.
+
 ## The user's direction (2026-12-08)
 
 - "Begin on the Zephyros throw through the sky into modern city, similar to 2d cut scene."

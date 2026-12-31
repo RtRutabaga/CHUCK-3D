@@ -55,8 +55,12 @@ void FChuckAnimProxy::Mirror(FCompactPose& Pose)
         {
             FString Name = Ref.GetBoneName(Bones.MakeMeshPoseIndex(Index).GetInt()).ToString();
             MirrorBones[Index.GetInt()] = Index;
-            const bool bLeft = Name.EndsWith(TEXT("_L"), ESearchCase::CaseSensitive);
-            if (bLeft || Name.EndsWith(TEXT("_R"), ESearchCase::CaseSensitive))
+            // (2026-12-30, the user's photo: "Chuck's whole body still routinely gets all squiggly") Any case: a packaged game does not
+            // keep the case of a name, so there "hand_L" may read "hand_l". Matched with its case, no limb found its pair in the
+            // package, and in every stop on the other paw each arm and leg was mirrored onto itself, its joints on the wrong side.
+            static const bool bAsItWas = FParse::Param(FCommandLine::Get(), TEXT("ChuckMirrorUnpaired"));   // (to see it in the editor)
+            const bool bLeft = !bAsItWas && Name.EndsWith(TEXT("_L"), ESearchCase::IgnoreCase);
+            if (bLeft || (!bAsItWas && Name.EndsWith(TEXT("_R"), ESearchCase::IgnoreCase)))
             {
                 Name = Name.LeftChop(1) + (bLeft ? TEXT("R") : TEXT("L"));
                 const FCompactPoseBoneIndex Other = Find(Bones, *Name);
@@ -68,6 +72,17 @@ void FChuckAnimProxy::Mirror(FCompactPose& Pose)
         }
     }
     FAnimationRuntime::MirrorPose(Pose, EAxis::Y, MirrorBones, MirrorRefRotations);
+    // His rest is not quite the same on both sides (the tail lies to one, up to 3 cm), and the skin is bound to it: only the turns are
+    // mirrored, and every joint but the root's, the pelvis's and the IK targets' stays where his skeleton has it.
+    static const bool bAsItWas = FParse::Param(FCommandLine::Get(), TEXT("ChuckMirrorUnpaired"));
+    const FCompactPoseBoneIndex Pelvis = Find(Bones, TEXT("pelvis"));
+    if (!bAsItWas && Pelvis != INDEX_NONE)
+        for (FCompactPoseBoneIndex Index(1); Index < Num; ++Index)
+        {
+            FCompactPoseBoneIndex Up = Bones.GetParentBoneIndex(Index);
+            while (Up != INDEX_NONE && Up != Pelvis) Up = Bones.GetParentBoneIndex(Up);
+            if (Up == Pelvis) Pose[Index].SetTranslation(Bones.GetRefPoseTransform(Index).GetTranslation());
+        }
 }
 
 void FChuckAnimProxy::Sample(UAnimSequence* Clip, float Time, float Period, bool bMirror, FPoseContext& Out)

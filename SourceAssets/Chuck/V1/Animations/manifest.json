@@ -2299,7 +2299,7 @@
    "loop": true,
    "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
    "root_motion": false,
-   "max_leg_reach_ratio": 0.9556,
+   "max_leg_reach_ratio": 0.939,
    "stance_intervals_s": {
     "foot_L": [],
     "foot_R": []
@@ -2317,7 +2317,7 @@
    "loop": true,
    "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
    "root_motion": false,
-   "max_leg_reach_ratio": 0.9518,
+   "max_leg_reach_ratio": 0.8562,
    "stance_intervals_s": {
     "foot_L": [],
     "foot_R": []
@@ -2335,7 +2335,7 @@
    "loop": true,
    "loop_note": "no duplicate endpoint sample; last frame interpolates to frame 0",
    "root_motion": false,
-   "max_leg_reach_ratio": 0.9481,
+   "max_leg_reach_ratio": 0.6857,
    "stance_intervals_s": {
     "foot_L": [],
     "foot_R": []

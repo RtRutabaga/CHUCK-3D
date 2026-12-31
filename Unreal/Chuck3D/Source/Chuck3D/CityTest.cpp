@@ -21,6 +21,7 @@
 #include "ChuckCharacter.h"
 #include "DockGameMode.h"
 #include "FeyZephyros.h"
+#include "FeyTowerLife.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -38,7 +39,7 @@ void ReviewCityThrow(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
     if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
     ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>();
     const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityThrow"));
-    struct FWait { FTimerHandle Timer; double Start = 0, Began = -1, Ended = -1; int32 Phase = 0, Failures = 0, RegionMid = -2; TSet<FString> Said; float Off = 0.f, Top = 0.f, Jaw = 0.f; bool bTalk = false; FVector Walk0 = FVector::ZeroVector; bool bDone = false; };
+    struct FWait { FTimerHandle Timer; double Start = 0, Began = -1, Ended = -1; int32 Phase = 0, Failures = 0, RegionMid = -2; TSet<FString> Said; float Off = 0.f, Top = 0.f, Jaw = 0.f, Wind = 0.f; bool bTalk = false; FVector Walk0 = FVector::ZeroVector; bool bDone = false; };
     auto W = MakeShared<FWait>(); W->Start = World->GetTimeSeconds(); W->Failures = Failures + !bStarted;
     Owner->GetWorldTimerManager().SetTimer(W->Timer, [Owner, Chuck, W]()
     {
@@ -70,11 +71,12 @@ void ReviewCityThrow(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                     FString Who, Text; if (AFeyZephyros::GetSubtitle(Who, Text)) W->Said.Add(Text);
                     FVector P, N; if (V > 6.8f && Z->GetPalm(P, N)) W->Off = FMath::Max(W->Off, static_cast<float>(FVector::Dist(P, Chuck->GetActorLocation())));
                     W->Top = FMath::Max(W->Top, Z->GetHover()); W->Jaw = Z->GetWidestJaw();
+                    if (V > .6f) for (TActorIterator<AFeyTowerLife> Tl(World); Tl; ++Tl) W->Wind = FMath::Max(W->Wind, Tl->GetWindShare());   // (2026-12-30) the vortex silent while he talks
                 }
                 else if (!W->bTalk)
                 {
-                    W->bTalk = true; const bool bOk = W->Said.Num() == 22 && W->Off < 60.f && W->Top > 330.f && W->Jaw > 4.f; W->Failures += !bOk;
-                    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_THROW_TEST talk ok=%d lines=%d from_palm=%.0f rise=%.0f jaw=%.1f"), bOk, W->Said.Num(), W->Off, W->Top, W->Jaw);
+                    W->bTalk = true; const bool bOk = W->Said.Num() == 22 && W->Off < 60.f && W->Top > 330.f && W->Jaw > 4.f && W->Wind == 0.f; W->Failures += !bOk;
+                    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_THROW_TEST talk ok=%d wind=%.2f lines=%d from_palm=%.0f rise=%.0f jaw=%.1f"), bOk, W->Wind, W->Said.Num(), W->Off, W->Top, W->Jaw);
                 }
                 // (2026-12-08) Mid-flight only the throw's own track plays: the Feywild's music is gone (counted by the mode).
                 if (W->RegionMid == -2 && T - W->Began > 75)

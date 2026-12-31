@@ -401,7 +401,10 @@ private:
     void AddColorLamp(const FVector& Local, const FLinearColor& Col, float Intensity, float Radius);
     void TickSteam(float Dt);
     // (2026-12-12, CitySewer.cpp) the storm drain's run from the reach up to the manhole's landing, and its traps
-    void BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep);
+    void BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge, FMapSurf& Deep);
+    // (2026-12-30) The sluice gates' control terminal, ruined by the sludge dripping on it (CitySewer.cpp, at its end).
+    void BuildGateTerminal(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge);
+    void TickGateTerminal(float Dt, bool bSlam, bool bNear);
     void TickSewerRun(float Dt);
     // (2026-12-12) the crane's golden leaf and its leap (CityDay.cpp): the leaf on the slewing deck (another while he has
     // none lit), the boosted leap off the counter-jib's end, steered onto the landing building's roof
@@ -423,10 +426,19 @@ private:
     struct FRunVent { FVector Nozzle = FVector::ZeroVector, Dir = FVector::ZeroVector; float Offset = 0.f; };
     struct FRunGate { UProceduralMeshComponent* Mesh = nullptr; float Y = 0.f, Offset = 0.f, LastBottom = 0.f; };
     TArray<FRunVent> RunVents; TArray<FRunGate> RunGates;
+    struct FTermSpark { FVector P, V; float Age = 0.f, Life = 1.f; };
+    struct FTermDrip { UProceduralMeshComponent* Mesh = nullptr; FVector From; float To = 0.f, Period = 2.f, Clock = 0.f; bool bLanded = false; };
+    TArray<FTermSpark> TermSparks; TArray<FTermDrip> TermDrips;
+    UPROPERTY() UProceduralMeshComponent* TermSparkMesh = nullptr;
+    UPROPERTY() UProceduralMeshComponent* TermScreen = nullptr;
+    UPROPERTY() TArray<UProceduralMeshComponent*> TermLamps;   // (gate 1 up, down; gate 2 up, down)
+    UPROPERTY() UPointLightComponent* TermFlash = nullptr;
+    UPROPERTY() class USoundAttenuation* TermAtt = nullptr;
+    float TermClock = 0.f, TermNext = 1.f, TermBlink = 0.f, TermFlashK = 0.f;
     float RunClock = 0.f, RunPuffClock = 0.f, RunHitWait = 0.f;
 public:
     bool bRunPaused = false;   // (the route trial: traps held still)
-    int32 RunSteamHits = 0, RunGateHits = 0;
+    int32 RunSteamHits = 0, RunGateHits = 0, TermBursts = 0, TermDripsFallen = 0;
     static FVector SewerRunChimneyFoot();
     bool IsRunGateDropping(int32 I) const;
     const TArray<FEscapeStep>& GetSewerRunRoute() const { return SewerRunRoute; }

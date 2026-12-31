@@ -2,6 +2,19 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 30 (night) — the squiggly body, the sluice terminal and five more notes (Claude)
+
+- **Asked:** Chuck's body "all squiggly" (with a photo); the griffons unheard until he is in the Aerie and the vortex silent in Zephyros'
+  scene; a sparking control terminal under dripping sludge before the first sluice gate; the skate's back arm less far back; the gap at the
+  top of the drifting pieces before the last fight; Chuck an inch off the ground in the Feywild arrival.
+- **The body:** a stop on his other paw plays the stop clip mirrored. The mirror paired limbs by `_L`/`_R` with the case; a packaged game
+  does not keep the case of a name, so no limb found its pair there and each was mirrored onto itself, its joints up to 13 cm off. The
+  editor never showed it. `-ChuckMirrorUnpaired` brings it back in the editor, and looks as the photo does. Now any case, and every joint
+  under the pelvis keeps its own place. `-ChuckBodyCapture` (ChuckBodyCapture.cpp) measures it; `body` is a new Verify-Package step.
+- **The shore:** scenes hold his mesh 32.5 cm under him, not the capsule's 36.65, so the whole of the shore was 4 cm up. It also follows the
+  drawn ground now, and he is laid level. `CHUCK_FEY_RIVER_LIE` logs how far his skin is off the ground.
+- **Contract:** rig, scale and controls unchanged. Clips SkateStance, SkateCrouch and SkateAir re-authored (the back arm).
+
 ## December 30 (day) — river recut, Bobert, ward sounds, orc stroke, desert joins, the trio's lines (Claude)
 
 - **Asked:** the Feywild arrival track over a recut river cutscene with a believable landing; Bobert's return lines, a second when all three

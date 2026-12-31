@@ -1,5 +1,7 @@
 #include "FeyGriffon.h"
 #include "ChuckCharacter.h"
+#include "FeywildSetting.h"
+#include "FeyTowerInside.h"
 #include "Components/BoxComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -141,7 +143,10 @@ float AFeyGriffon::GetBackHeight() const
 
 void AFeyGriffon::Sound(USoundBase* S, float Volume, float Pitch)
 {
-    if (S) UGameplayStatics::PlaySoundAtLocation(this, S, GetBeak(), Volume, Pitch, 0.f, Attenuation);
+    // (2026-12-30, the user: "don't have the griffins audible until you're in the aire rn they're too distracting when Zephyros talks")
+    const APawn* Him = UGameplayStatics::GetPlayerPawn(this, 0); const FVector L = Him ? FeyLocal(Him->GetActorLocation()) : FVector(0, 0, -1e6f);
+    if (!Him || !FeyTowerInside::Inside(L) || FeyTowerInside::FloorOf(static_cast<float>(L.Z)) != 2) { ++Hushed; return; }
+    if (S) { UGameplayStatics::PlaySoundAtLocation(this, S, GetBeak(), Volume, Pitch, 0.f, Attenuation); ++Heard; }
 }
 
 void AFeyGriffon::Tick(float Dt)

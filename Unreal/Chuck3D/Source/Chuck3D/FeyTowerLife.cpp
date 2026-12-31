@@ -313,7 +313,10 @@ void AFeyTowerLife::Tick(float Dt)
     if (const AChuckCharacter* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
     {
         WindLevel = FMath::FInterpTo(WindLevel, Chuck->IsInVortex() ? 1.f : 0.f, Dt, 2.f);
-        if (Wind) { Wind->SetVolumeMultiplier(.35f + .5f * WindLevel); Wind->SetPitchMultiplier(.95f + .1f * WindLevel); if (!Wind->IsPlaying()) Wind->Play(); }
-        if (AerieWind && !AerieWind->IsPlaying()) AerieWind->Play();
+        // (2026-12-30, the user: "for Zephyros cut scene audio mute the wind vortex") silent from his taking Chuck up until the scene ends
+        const bool bScene = Zephyros && IsValid(Zephyros) && Zephyros->GetState() == AFeyZephyros::EState::Throw;
+        WindShare = FMath::FInterpConstantTo(WindShare, bScene ? 0.f : 1.f, Dt, bScene ? 2.5f : .5f);
+        if (Wind) { Wind->SetVolumeMultiplier(FMath::Max(.0001f, (.35f + .5f * WindLevel) * WindShare)); Wind->SetPitchMultiplier(.95f + .1f * WindLevel); if (!Wind->IsPlaying()) Wind->Play(); }
+        if (AerieWind) { AerieWind->SetVolumeMultiplier(FMath::Max(.0001f, .22f * WindShare)); if (!AerieWind->IsPlaying()) AerieWind->Play(); }
     }
 }

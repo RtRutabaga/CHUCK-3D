@@ -11,6 +11,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimSequence.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -38,12 +39,30 @@ namespace
     // (2026-12-30) Out of the pond: he is on all fours from CrawlFrom before the shore spot, in the water to his shoulders, and slows
     // as his arms go; the last of it he falls forward.
     constexpr float CrawlFrom = 150.f, CrawlFall = 12.f;
+    constexpr float LieSink = 1.5f, LiePitch = 4.f;   // (cm, degrees: CrashLand's sprawl brought onto the ground, CHUCK_FEY_RIVER_LIE)
     // His head goes under here (the first seconds' dunks, at no steady rhythm, and the plunge).
     const FVector2D Dunks[] = {{0.f, 1.15f}, {2.05f, 2.9f}, {3.55f, 4.95f}, {5.6f, 6.05f}, {F::Plunge, F::Surface}};
     // The slice's stream above the falls, its shelf, and the pond (local): the water's surface and his centre on it.
     constexpr float UpperZ = Ledge2Top - 14.f, ShelfZ = LedgeTop - 14.f, Float = -10.f;   // (his centre against the surface: head and shoulders out)
     constexpr float StreamX0 = 7050.f, UpperLipX = Ledge2X + 46.f, ShelfX = 6146.f, LowerLipX = LedgeX + 46.f, PlungeX = 4737.f, SurfaceX = 4590.f;
     constexpr float Gravity = 490.f;   // (half of g, cm/s2)
+}
+
+// (test only, 2026-12-30, the user: "it looks like he's floating an inch of the ground") how far his skin is off the ground under it,
+// in twelve lengths from his nose to his tail's end: the lowest of each.
+static void MeasureLie(AChuckCharacter* C, float T)
+{
+#if WITH_EDITOR
+    USkeletalMeshComponent* M = C ? C->GetMesh() : nullptr; if (!M || !M->GetSkeletalMeshRenderData()) return;
+    TArray<FMatrix44f> Ref; M->CacheRefToLocalMatrices(Ref); TArray<FVector3f> P;
+    USkinnedMeshComponent::ComputeSkinnedPositions(M, P, Ref, M->GetSkeletalMeshRenderData()->LODRenderData[0], *M->GetSkinWeightBuffer(0));
+    const FTransform X = M->GetComponentTransform(); const FVector At = C->GetActorLocation(), Fwd = C->GetActorForwardVector().GetSafeNormal2D();
+    FVector Low[12]; for (FVector& L : Low) L = FVector(0, 0, 1e9f);
+    for (const FVector3f& V : P) { const FVector W = X.TransformPosition(FVector(V)); const int32 B = FMath::Clamp(FMath::FloorToInt32((FVector::DotProduct(W - At, Fwd) + 72.) / 12.), 0, 11); if (W.Z < Low[B].Z) Low[B] = W; }
+    FString S; FCollisionQueryParams Q(TEXT("Lie"), true, C);
+    for (const FVector& L : Low) { FHitResult H; if (L.Z > 1e8f) { S += TEXT(" -"); continue; } S += C->GetWorld()->LineTraceSingleByChannel(H, L + FVector(0, 0, 40), L - FVector(0, 0, 60), ECC_Visibility, Q) ? FString::Printf(TEXT(" %.1f"), L.Z - H.ImpactPoint.Z) : TEXT(" ?"); }
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_LIE t=%.1f off_ground_cm(tail..nose)%s"), T, *S);
+#endif
 }
 
 AFeyRiverScene::AFeyRiverScene()
@@ -238,11 +257,19 @@ void AFeyRiverScene::UpdateChuck(float DeltaSeconds)
         const float U = Span(T, Wade, Drop), Way = CrawlFrom * (1.f - FMath::Pow(1.f - U, 1.45f));   // (cm crawled, less the fall)
         const float Go = FMath::Lerp(-CrawlFrom, -CrawlFall, Way / CrawlFrom) + CrawlFall * Ease(Span(T, Drop, Drop + .5f));
         const FVector Mid = Shore + Dir * Go;
-        const float Fore = Ground(Mid.X + Dir.X * 17.f, Mid.Y + Dir.Y * 17.f), Hind = Ground(Mid.X - Dir.X * 17.f, Mid.Y - Dir.Y * 17.f);
+        // (2026-12-30, the user: "when Chuck is laying on his stomach it looks like he's floating an inch of the ground") The ground as it
+        // is drawn, which lies up to 3 cm under its formula here; and lying, he is let down onto it and laid level, chin, belly and legs.
+        const auto Drawn = [&](double X, double Y)
+        {
+            const float G = Ground(X, Y); FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(ChuckRiverShore), true, C); const FVector At = FeyWorld(FVector(X, Y, G));
+            const bool bHit = GetWorld()->LineTraceSingleByChannel(H, At + FVector(0, 0, 25), At - FVector(0, 0, 25), ECC_Visibility, Q); return bHit ? static_cast<float>(FeyLocal(H.ImpactPoint).Z) : G;
+        };
+        const float Lying = Ease(Span(T, Drop + .1f, Drop + .6f)) * (1.f - Ease(Span(T, Rise, Rise + .4f * (Stood - Rise))));
+        const float Fore = Drawn(Mid.X + Dir.X * 17.f, Mid.Y + Dir.Y * 17.f), Hind = Drawn(Mid.X - Dir.X * 17.f, Mid.Y - Dir.Y * 17.f);
         const float Flat = Ease(Span(T, Rise, Stood));   // (on his feet he is upright, and stands where the game sets him)
-        L = FVector(Mid.X, Mid.Y, FMath::Lerp((Fore + Hind) * .5f, Ground(Mid.X, Mid.Y), Flat) + 36.65f);
+        L = FVector(Mid.X, Mid.Y, FMath::Lerp((Fore + Hind) * .5f, Drawn(Mid.X, Mid.Y), Flat) - static_cast<float>(C->GetMesh()->GetRelativeLocation().Z) - LieSink * Lying);   // (the scenes hold his body 32.5 under him, not the capsule's 36.65: he went 4 cm over the ground)
         const float Weary = Ease(Span(T, Wade, Drop));
-        R = FRotator(FMath::RadiansToDegrees(FMath::Atan2(Fore - Hind, 34.f)) * (1.f - Flat), FMath::Lerp(Dir.Rotation().Yaw, ShoreYawDeg, U) + 3.f * FMath::Sin(T * 2.1f) * (1.f - Weary),
+        R = FRotator(FMath::RadiansToDegrees(FMath::Atan2(Fore - Hind, 34.f)) * (1.f - Flat) + LiePitch * Lying, FMath::Lerp(Dir.Rotation().Yaw, ShoreYawDeg, U) + 3.f * FMath::Sin(T * 2.1f) * (1.f - Weary),
             2.5f * FMath::Sin(T * 3.3f) * (T < Drop ? 1.f : 1.f - Ease(Span(T, Drop, Drop + .4f))));
         if (T < Drop)
         {
@@ -501,6 +528,7 @@ void AFeyRiverScene::Events(float From, float To)
             if (Crossed(At))
             {
                 FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("FeyRiver/T%04.1f_%s.png"), At, ShotName(At)), true, false);
+                if (At > 46.f && At < 52.f) MeasureLie(C, At);
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_SHOT t=%.1f shot=%s chuck=%s camera=%s"), At, ShotName(At), C ? *FeyLocal(C->GetActorLocation()).ToString() : TEXT("-"), *FeyLocal(Camera->GetActorLocation()).ToString());
             }
         if (Crossed(10.f)) UE_LOG(LogTemp, Display, TEXT("CHUCK_FEY_RIVER_MUSIC playing=%d"), IsMusicPlaying());

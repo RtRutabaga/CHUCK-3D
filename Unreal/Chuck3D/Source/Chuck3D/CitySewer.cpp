@@ -11,8 +11,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
-#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
 
@@ -1437,7 +1439,7 @@ namespace
 
 FVector ACitySetting::SewerRunChimneyFoot() { return FVector((ChX0 + ChX1) * .5f, ClimbY, RunZ); }
 
-void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
+void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge, FMapSurf& Deep)
 {
     using namespace City;
     const float Bot = RunZ - 800.f, Top = RunZ + RunH;
@@ -1517,6 +1519,8 @@ void ACitySetting::BuildSewerRun(FMapSurf& S, FMapSurf& Look, FMapSurf& Deep)
     }
     RunLamp(FVector((L3X0 + L3X1) * .5f, 8250.f, Top - 40.f), FLinearColor(1.f, .55f, .3f), 22.f, 800.f); ++Lights;
 
+    BuildGateTerminal(S, Look, Sludge);
+
     // ---- the chimney: from the gate passage's end through a low door west into a 1 m slot between the landing's east wall
     // and this wall, 9.7 m up to the landing's east opening (its sill the lip)
     Block(S, FVector(ChX1, ChY0 - 40.f, Bot), FVector(L3X0, DoorY0, Top + 40.f), OldBrick);
@@ -1582,6 +1586,7 @@ void ACitySetting::TickSewerRun(float Dt)
             { ++RunSteamHits; RunHitWait = .8f; UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RUN_STEAM sanity=%d at=%s"), Chuck->GetSanity(), *L.ToCompactString()); }
     }
     // the gates: up, slam down to 38 cm, hang, rise
+    bool bAnySlam = false;
     for (FRunGate& G : RunGates)
     {
         const float Ph = FMath::Fmod(RunClock + G.Offset, GatePeriod);
@@ -1591,7 +1596,7 @@ void ACitySetting::TickSewerRun(float Dt)
         else if (Ph < GateUp + GateDrop + GateHold) Bottom = GateLow;
         else Bottom = FMath::Lerp(GateLow, GateHigh, FMath::SmoothStep(0.f, 1.f, (Ph - GateUp - GateDrop - GateHold) / (GatePeriod - GateUp - GateDrop - GateHold)));
         const bool bSlam = G.LastBottom > GateLow + 1.f && Bottom <= GateLow + 1.f;
-        G.LastBottom = Bottom;
+        G.LastBottom = Bottom; bAnySlam |= bSlam;
         if (G.Mesh) G.Mesh->SetRelativeLocation(FVector((L3X0 + L3X1) * .5f, G.Y, RunZ + Bottom));
         if (bSlam && bNear) for (float X = L3X0 + 40.f; X < L3X1; X += 90.f) if (Fx || (Fx = AFeySpores::Get(GetWorld()))) Fx->Puff(CityWorld(FVector(X, G.Y, RunZ + 5.f)), 6, 80.f, FLinearColor(.3f, .28f, .25f), 10.f, 1, 35.f);
         const float Clear = Chuck && Chuck->IsRolling() ? 32.f : 60.f;
@@ -1605,6 +1610,7 @@ void ACitySetting::TickSewerRun(float Dt)
             UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_SEWER_RUN_GATE sanity=%d rolling=%d bottom=%.0f at=%s"), Chuck->GetSanity(), Chuck->IsRolling(), Bottom, *L.ToCompactString());
         }
     }
+    TickGateTerminal(Dt, bAnySlam, bNear);
 }
 
 bool ACitySetting::IsRunGateDropping(int32 I) const
@@ -1612,4 +1618,216 @@ bool ACitySetting::IsRunGateDropping(int32 I) const
     if (!RunGates.IsValidIndex(I)) return false;
     const float Ph = FMath::Fmod(RunClock + RunGates[I].Offset, GatePeriod);
     return Ph > GateUp - .12f && Ph < GateUp + GateDrop;
+}
+
+// ======================================================================================================================
+// The gates' control terminal (2026-12-30, the user: "In front of the first gate for the sluice gate challenge in the sewer add a
+// control terminal with the radioactive sludge dripping on the terminal and some sparks coming from it creating narrative setting
+// for why the gates are opening and closing like they are"). To the right of the way, its back to the first gate, facing him as he
+// comes off the catwalk: a steel cabinet with a sloped desk and two screens, its cables running up the wall to a motor on each
+// gate's channel. A sludge pipe over it has split at the elbow: the sludge has run over its hood, down its face and its desk and
+// lies at its foot (it burns, as all of it does). One screen still shows the gates; the other is burst, and sparks spit from it, a
+// shower of them each time a gate slams. A pair of lamps for each gate, green while it is up, red as it falls.
+// ======================================================================================================================
+
+namespace
+{
+    const FVector TermAt(18084.f, 8405.f, RunZ);   // the middle of its back's foot; it faces +Y
+    FVector Tm(float X, float Y, float Z) { return TermAt + FVector(X, Y, Z); }
+    // A run of sludge over a surface: along Pts (out of it by N), its edges wavering, thick in the middle, its end round.
+    void SludgeRun(FMapSurf& S, const TArray<FVector>& Pts, const TArray<FVector>& Ns, float Half, float Seed)
+    {
+        TArray<FVector> P, N; TArray<float> U; float Len = 0.f; for (int32 I = 0; I + 1 < Pts.Num(); ++I) Len += FVector::Dist(Pts[I], Pts[I + 1]);
+        float Run = 0.f;
+        for (int32 I = 0; I + 1 < Pts.Num(); ++I)
+        {
+            const float L = FVector::Dist(Pts[I], Pts[I + 1]); const int32 K = FMath::Max(1, FMath::CeilToInt(L / 2.5f));
+            for (int32 J = I ? 1 : 0; J <= K; ++J) { const float T = float(J) / K; P.Add(FMath::Lerp(Pts[I], Pts[I + 1], T)); N.Add(FMath::Lerp(Ns[I], Ns[I + 1], FMath::SmoothStep(0.f, 1.f, T)).GetSafeNormal()); U.Add(Run + L * T); }
+            Run += L;
+        }
+        constexpr int32 W = 8; const int32 Base = S.V.Num();
+        for (int32 I = 0; I < P.Num(); ++I)
+        {
+            const FVector D = (P[FMath::Min(I + 1, P.Num() - 1)] - P[FMath::Max(I - 1, 0)]).GetSafeNormal(), Side = FVector::CrossProduct(N[I], D).GetSafeNormal();
+            const float End = FMath::Sqrt(FMath::Clamp((Len - U[I]) / (Half * 1.1f), 0.f, 1.f)), Bead = 1.f + .45f * FMath::Exp(-FMath::Square((Len - U[I] - Half) / (Half * .9f)));
+            const float Hw = Half * End * Bead * (.82f + .16f * FMath::Sin(U[I] * .19f + Seed) + .1f * FMath::Sin(U[I] * .47f + Seed * 2.3f)), Th = (.7f + .16f * Half) * End * Bead;
+            for (int32 J = 0; J <= W; ++J)
+            {
+                const float A = PI * J / W, C = -FMath::Cos(A), Sn = FMath::Sin(A);
+                S.Vert(P[I] + Side * (Hw * C) + N[I] * (Th * Sn - .1f), (Side * (C * .7f) + N[I] * (Sn + .15f)).GetSafeNormal(), FVector2D(J * .1f, U[I] / 60.f), FColor::White);
+            }
+        }
+        for (int32 I = 0; I + 1 < P.Num(); ++I) for (int32 J = 0; J < W; ++J) { const int32 A = Base + I * (W + 1) + J, B = A + 1, C = A + W + 1, D = C + 1; const FVector Nn = S.N[A] + S.N[D]; S.TriFacing(A, B, D, Nn); S.TriFacing(A, D, C, Nn); }
+    }
+    // A pat of it lying on a flat top or the floor: its rim wavering, rounded down to it.
+    void SludgePat(FMapSurf& S, const FVector& C, float Rx, float Ry, float Th, float Seed)
+    {
+        constexpr int32 Ns = 36; const FVector2D Pf[] = {{0.f, 1.f}, {.6f, 1.f}, {.86f, .8f}, {.97f, .45f}, {1.f, 0.f}}; const int32 Base = S.V.Num();
+        for (const FVector2D& Q : Pf) for (int32 J = 0; J <= Ns; ++J)
+        {
+            const float A = 2.f * PI * J / Ns, R = Q.X * (1.f + .13f * FMath::Sin(3.f * A + Seed) + .08f * FMath::Sin(5.f * A + Seed * 2.f) + .04f * FMath::Sin(9.f * A + Seed * 3.f));
+            S.Vert(C + FVector(Rx * R * FMath::Cos(A), Ry * R * FMath::Sin(A), Th * Q.Y), FVector(FMath::Cos(A) * Q.X * Q.X, FMath::Sin(A) * Q.X * Q.X, .35f + Q.Y).GetSafeNormal(), FVector2D(R * FMath::Cos(A), R * FMath::Sin(A)), FColor::White);
+        }
+        for (int32 I = 0; I + 1 < UE_ARRAY_COUNT(Pf); ++I) for (int32 J = 0; J < Ns; ++J) { const int32 A = Base + I * (Ns + 1) + J, B = A + 1, Cc = A + Ns + 1, D = Cc + 1; if (I) S.TriFacing(A, B, D, FVector::UpVector); S.TriFacing(A, D, Cc, FVector::UpVector); }
+    }
+}
+
+void ACitySetting::BuildGateTerminal(FMapSurf& S, FMapSurf& Look, FMapSurf& Sludge)
+{
+    TermSparks.Reset(); TermDrips.Reset(); TermLamps.Reset();
+    // (the neon's material, far dimmer: at its own strength the picture and the lamps burn out to white)
+    UMaterialInterface* Lit = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityNeon.M_CityNeon"));
+    if (Lit) { auto* Mid = UMaterialInstanceDynamic::Create(Lit, this); Mid->SetScalarParameterValue(TEXT("Bright"), 1.3f); Lit = Mid; }
+    const FVector Fy(0, 1, 0); const FVector Sl = FVector(0, 24, 30).GetSafeNormal();   // (the desk's slope: out 30, down 24)
+    const FColor Case = K(KMetal, .17f, .24f, .2f), CaseDk = K(KMetal, .09f, .125f, .11f), Dead = K(KPaint, .02f, .026f, .024f), Dial = K(KPaint, .62f, .6f, .5f), Red = K(KPaint, .5f, .05f, .035f), Bone = K(KPaint, .55f, .52f, .44f);
+    // ---- the cabinet: plinth, body, the desk's wedge, the back panel, the hood
+    Block(S, Tm(-56, 0, 0), Tm(56, 44, 9), WConc);
+    Block(S, Tm(-52, 0, 9), Tm(52, 38, 78), Case);
+    {
+        const FVector A0 = Tm(-52, 16, 104), A1 = Tm(52, 16, 104), B0 = Tm(-52, 46, 80), B1 = Tm(52, 46, 80), C0 = Tm(-52, 46, 74), C1 = Tm(52, 46, 74), D0 = Tm(-52, 38, 74), D1 = Tm(52, 38, 74), E0 = Tm(-52, 16, 74), E1 = Tm(52, 16, 74);
+        S.Face(A0, A1, B1, B0, Sl, CaseDk); S.Face(B0, B1, C1, C0, Fy, Case); S.Face(C0, C1, D1, D0, FVector::DownVector, Case);
+        for (const float Sd : {-1.f, 1.f}) { const bool R = Sd > 0.f; S.Face(R ? A1 : A0, R ? B1 : B0, R ? C1 : C0, R ? E1 : E0, FVector(Sd, 0, 0), Case); }
+    }
+    Block(S, Tm(-52, 0, 78), Tm(52, 16, 168), Case);
+    Block(S, Tm(-56, -2, 168), Tm(56, 26, 173), Rust);
+    for (const float X : {-50.f, 50.f}) for (float Z = 16.f; Z < 74.f; Z += 14.f) WorksDisc(Look, Tm(X, 38.4f, Z), Fy, 0.f, 1.1f, 0.f, 2.f * PI, 6, Iron);   // rivets
+    for (const float X : {-50.f, 50.f}) for (float Z = 110.f; Z < 166.f; Z += 13.f) WorksDisc(Look, Tm(X, 16.4f, Z), Fy, 0.f, 1.1f, 0.f, 2.f * PI, 6, Iron);
+    for (float X = -52.f; X < 51.f; X += 13.f) Look.Face(Tm(X, 46.3f, 80), Tm(X + 6.5f, 46.3f, 80), Tm(X + 6.5f, 46.3f, 74), Tm(X, 46.3f, 74), Fy, WHazard);   // hazard paint along its lip
+    // ---- the cabinet's front: a plate with the trefoil, two dials, its door hanging open on dark works and torn wires
+    {
+        const FVector C = Tm(-30, 38.3f, 50); WorksDisc(Look, C, Fy, 0.f, 15.f, 0.f, 2.f * PI, 24, WYellow); WorksDisc(Look, C + Fy * .3f, Fy, 0.f, 2.6f, 0.f, 2.f * PI, 12, WBlack);
+        for (int32 I = 0; I < 3; ++I) { const float A = HALF_PI + I * 2.f * PI / 3.f; WorksDisc(Look, C + Fy * .3f, Fy, 4.f, 12.6f, A - PI / 6.f, A + PI / 6.f, 6, WBlack); }
+        Look.Face(Tm(2, 38.3f, 70), Tm(42, 38.3f, 70), Tm(42, 38.3f, 16), Tm(2, 38.3f, 16), Fy, Dead);
+        for (const float X : {2.f, 42.f}) Bar(Look, Tm(X, 38.6f, 15), Tm(X, 38.6f, 71), 2.f, CaseDk);
+        for (const float Z : {15.f, 71.f}) Bar(Look, Tm(1, 38.6f, Z), Tm(43, 38.6f, Z), 2.f, CaseDk);
+        TwoSided(Look, Tm(43, 39, 70), Tm(54, 62, 67), Tm(54, 62, 13), Tm(43, 39, 16), Case);   // the door
+        for (int32 I = 0; I < 3; ++I) Block(Look, Tm(6.f, 38.4f, 24.f + 14.f * I), Tm(38.f, 39.6f, 30.f + 14.f * I), I % 2 ? CaseDk : Rust);   // breakers in it
+        const FColor Wire[] = {Red, WYellow, K(KPaint, .06f, .12f, .4f), Bone};
+        for (int32 I = 0; I < 5; ++I) { FVector P = Tm(8.f + 6.5f * I, 39.f, 66.f - 3.f * (I % 2)); for (int32 J = 1; J <= 5; ++J) { const float T = J / 5.f; const FVector Q = Tm(8.f + 6.5f * I + 5.f * FMath::Sin(T * 2.4f + I * 1.7f), 39.f + 7.f * FMath::Sin(T * PI * .8f), 66.f - 3.f * (I % 2) - (18.f + 7.f * (I * 3 % 5)) * T); Bar(Look, P, Q, .9f, Wire[I % 4]); P = Q; } }
+    }
+    // ---- the desk: rows of buttons, a row of switches, the gates' two big levers thrown opposite ways
+    auto Desk = [&](float X, float U, float Up) { return Tm(X, FMath::Lerp(17.f, 45.f, U), FMath::Lerp(103.2f, 80.8f, U)) + Sl * Up; };
+    const FColor Keys[] = {Bone, Bone, Red, Bone, WYellow, K(KPaint, .06f, .22f, .09f), Bone, Dead};
+    for (int32 R = 0; R < 3; ++R) for (int32 I = 0; I < 8; ++I) Bar(Look, Desk(-46.f + 6.2f * I, .28f + .2f * R, 0.f), Desk(-46.f + 6.2f * I, .28f + .2f * R, (I * 5 + R * 3) % 7 == 0 ? .5f : 1.7f), 3.8f, Keys[(I + R * 3) % 8]);
+    for (int32 I = 0; I < 2; ++I)
+    {
+        const float X = 18.f + 20.f * I; const FVector A = Desk(X, .55f, 0.f), B = A + (Sl * .8f + FVector(0, I ? .9f : -.75f, I ? -.1f : .7f)).GetSafeNormal() * 19.f;
+        Look.Face(Desk(X - 2.f, .2f, .3f), Desk(X + 2.f, .2f, .3f), Desk(X + 2.f, .9f, .3f), Desk(X - 2.f, .9f, .3f), Sl, WBlack); Bar(Look, A, B, 1.8f, Iron); Bar(Look, B - (B - A).GetSafeNormal() * 5.f, B + (B - A).GetSafeNormal() * 2.f, 4.f, Red);
+    }
+    // ---- the panel: a screen that still shows the gates, a burst one, a dial by each lamp pair
+    auto Screen = [&](float X0, float X1)
+    {
+        for (const float Z : {120.f, 156.f}) Bar(Look, Tm(X0 - 2.f, 18, Z), Tm(X1 + 2.f, 18, Z), 5.f, WBlack);
+        for (const float X : {X0, X1}) Bar(Look, Tm(X, 18, 118), Tm(X, 18, 158), 5.f, WBlack);
+        Look.Face(Tm(X0, 16.6f, 156), Tm(X1, 16.6f, 156), Tm(X1, 16.6f, 120), Tm(X0, 16.6f, 120), Fy, Dead);
+    };
+    Screen(-46.f, -3.f); Screen(6.f, 46.f);
+    for (int32 I = 0; I < 9; ++I)   // the burst one: shards still in its frame, black within
+    {
+        const float A = 2.f * PI * I / 9.f + .3f, X = 26.f + 19.f * FMath::Cos(A), Z = 138.f + 17.f * FMath::Sin(A); const FVector In = Tm(26.f, 16.f, 138.f) - Tm(X, 16.f, Z), Sd = FVector::CrossProduct(In, Fy).GetSafeNormal() * (4.f + I % 3);
+        TwoSided(Look, Tm(X, 18.6f, Z) - Sd, Tm(X, 18.6f, Z) + Sd, Tm(X, 17.6f, Z) + In * (.24f + .07f * (I * 2 % 4)), Tm(X, 17.6f, Z) + In * (.22f + .07f * (I * 2 % 4)), K(KPaint, .1f, .15f, .13f));
+    }
+    for (int32 I = 0; I < 4; ++I) { FVector P = Tm(17.f + 6.f * I, 17.f, 150.f - 4.f * I); for (int32 J = 1; J <= 4; ++J) { const FVector Q = P + FVector(2.f * FMath::Sin(J * 1.9f + I), J < 3 ? 2.4f : -.8f, -(4.f + 2.f * (I % 2))); Bar(Look, P, Q, .8f, I % 2 ? Red : WYellow); P = Q; } }
+    for (const float X : {-46.f, 46.f}) { WorksDisc(Look, Tm(X * .87f, 17.f, 111.f), Fy, 0.f, 4.6f, 0.f, 2.f * PI, 16, Dial); WorksDisc(Look, Tm(X * .87f, 17.1f, 111.f), Fy, 4.2f, 5.2f, 0.f, 2.f * PI, 16, WBlack); Bar(Look, Tm(X * .87f, 17.6f, 111.f), Tm(X * .87f + (X < 0 ? 2.6f : -3.2f), 17.6f, X < 0 ? 113.6f : 111.4f), .6f, Red); }
+    {
+        // the lit picture: the frame of each gate, its bar, the water's line
+        FMapSurf G; const FColor Phos(20, 150, 52, 255), Dim(4, 34, 12, 255);
+        G.Face(Tm(-43.5f, 16.9f, 153.5f), Tm(-5.5f, 16.9f, 153.5f), Tm(-5.5f, 16.9f, 122.5f), Tm(-43.5f, 16.9f, 122.5f), Fy, FColor(0, 7, 3, 255));
+        auto Ln = [&](float X0, float Z0, float X1, float Z1, float W, const FColor& C) { const FVector A = Tm(X0, 17.2f, Z0), B = Tm(X1, 17.2f, Z1), N = FVector::CrossProduct((B - A).GetSafeNormal(), Fy) * W; G.Face(A - N, B - N, B + N, A + N, Fy, C); };
+        for (int32 I = 0; I < 2; ++I) { const float X = -39.f + 18.f * I; Ln(X, 126, X, 149, .4f, Phos); Ln(X + 11.f, 126, X + 11.f, 149, .4f, Phos); Ln(X, 149, X + 11.f, 149, .4f, Phos); for (int32 J = 0; J < 4; ++J) Ln(X + 1.5f, (I ? 131.f : 139.f) + 2.6f * J, X + 9.5f, (I ? 131.f : 139.f) + 2.6f * J, .7f, Phos); }
+        for (float Z = 123.5f; Z < 153.f; Z += 1.6f) Ln(-43.f, Z, -6.f, Z, .16f, Dim);
+        for (int32 J = 0; J < 9; ++J) Ln(-43.f + 4.f * J, 124.5f + (J % 2), -39.f + 4.f * J, 124.5f + ((J + 1) % 2), .3f, Phos);
+        TermScreen = Emit(TEXT("CitySewerTermScreen"), G, Lit, false, false);
+    }
+    for (int32 I = 0; I < 4; ++I)
+    {
+        // each gate's pair, on the panel and again on its motor
+        const bool bUp = I % 2 == 0; const float X = (I / 2 ? 10.f : -22.f) + (bUp ? 0.f : 11.f), Gy = GateY[I / 2] + 26.f; FMapSurf G; const FColor C = bUp ? FColor(14, 150, 40, 255) : FColor(190, 14, 6, 255);
+        WorksDisc(G, Tm(X, 18.2f, 111.f), Fy, 0.f, 2.7f, 0.f, 2.f * PI, 14, C); WorksDisc(G, FVector(L3X1 - 36.f, Gy + 13.2f, RunZ + (bUp ? 268.f : 256.f)), Fy, 0.f, 3.4f, 0.f, 2.f * PI, 14, C);
+        TermLamps.Add(Emit(*FString::Printf(TEXT("CitySewerTermLamp%d"), I), G, Lit, false, false));
+        WorksDisc(Look, Tm(X, 17.f, 111.f), Fy, 0.f, 3.8f, 0.f, 2.f * PI, 14, WBlack); WorksDisc(Look, FVector(L3X1 - 36.f, Gy + 13.1f, RunZ + (bUp ? 268.f : 256.f)), Fy, 0.f, 4.4f, 0.f, 2.f * PI, 14, WBlack);
+    }
+    // ---- its cables: out of its top, across to the wall, up it and along to a motor by each gate's channel
+    for (int32 I = 0; I < 2; ++I)
+    {
+        const float Zr = RunZ + 306.f + 13.f * I, Xw = L3X1 - 5.f, Gy = GateY[I] + 26.f; const FColor C = I ? Rust : Iron;
+        const FVector A = Tm(40.f + 8.f * I, 8.f, 173.f), B(A.X, A.Y, Zr - 26.f), Cc(Xw, A.Y, Zr - 10.f), D(Xw, A.Y, Zr), E(Xw, Gy, Zr), F(Xw - 14.f, Gy, RunZ + 284.f);
+        for (const TPair<FVector, FVector>& Q : {TPair<FVector, FVector>(A, B), {B, Cc}, {Cc, D}, {D, E}, {E, F}}) WorksTube(Look, Q.Key, Q.Value, 3.2f, 10, C);
+        Block(Look, FVector(L3X1 - 52.f, Gy - 12.f, RunZ + 244.f), FVector(L3X1, Gy + 12.f, RunZ + 284.f), Case); WorksTube(Look, FVector(L3X1 - 74.f, Gy, RunZ + 264.f), FVector(L3X1 - 52.f, Gy, RunZ + 264.f), 11.f, 14, Iron); WorksDisc(Look, FVector(L3X1 - 74.f, Gy, RunZ + 264.f), FVector(-1, 0, 0), 0.f, 11.f, 0.f, 2.f * PI, 14, Rust);
+    }
+    // ---- the split pipe over it, and what has run out of it
+    const float Pz = 232.f; const FVector Mouth = Tm(-6.f, 14.f, Pz - 22.f);
+    WorksTube(Look, FVector(L3X1, TermAt.Y + 14.f, RunZ + Pz), Tm(-6.f, 14.f, Pz), 11.f, 16, Rust); WorksTube(Look, Tm(-6.f, 14.f, Pz + 11.f), Mouth, 11.4f, 16, Rust); WorksDisc(Look, Tm(-6.f, 14.f, Pz + 11.f), FVector::UpVector, 0.f, 11.4f, 0.f, 2.f * PI, 16, Rust);
+    for (const float X : {18.f, 52.f}) WorksTube(Look, Tm(X, 14.f, Pz), Tm(X + 4.f, 14.f, Pz), 14.f, 16, Iron);
+    WorksDisc(Sludge, Mouth + FVector(0, 0, .6f), FVector::DownVector, 0.f, 10.8f, 0.f, 2.f * PI, 16, FColor::White);
+    { const FVector2D Pf[] = {{0.f, 14.f}, {8.f, 13.f}, {7.f, 6.f}, {3.6f, 0.f}, {2.f, -9.f}, {2.4f, -13.f}, {0.f, -16.f}}; Sludge.LatheSmooth(Mouth - FVector(0, 0, 10.f), Pf, 14, FColor::White, 3); }
+    SludgeRun(Sludge, {Tm(16, 25, Pz + 2), Tm(16, 25, Pz - 9), Tm(16, 22, Pz - 18)}, {Fy, Fy, FVector(0, .6f, -.8f)}, 4.f, .4f);
+    SludgePat(Sludge, Tm(-6, 12, 172.8f), 40.f, 12.f, 3.f, 1.1f);
+    const FVector Ho = Fy, Uz = FVector::UpVector;
+    auto Hang = [&](float X, float L, float H, float Sd) { SludgeRun(Sludge, {Tm(X, 16, 175), Tm(X, 26, 173.4f), Tm(X, 26.6f, 167), Tm(X, 26.2f, 167 - L)}, {Uz, (Uz + Ho).GetSafeNormal(), Ho, Ho}, H, Sd); };
+    Hang(-34, 9, 2.6f, 2.f); Hang(-24, 21, 3.6f, 3.f); Hang(9, 14, 3.f, 5.f); Hang(24, 6, 2.2f, 6.f);
+    // the great run: off the hood, down the panel between the screens, over the desk and its lip, down its front to the floor
+    SludgeRun(Sludge, {Tm(-7, 14, 175), Tm(-7, 26, 173.4f), Tm(-5, 25, 162), Tm(-1, 21.4f, 150), Tm(1, 21, 122), Tm(1, 18, 112), Tm(1, 17, 105), Tm(0, 45.4f, 81.2f), Tm(0, 47, 79), Tm(-1, 46.6f, 72), Tm(-2, 39.4f, 62), Tm(-2, 39, 14), Tm(-2, 44, 9), Tm(-2, 45, 1)},
+        {Uz, (Uz + Ho).GetSafeNormal(), Ho, Ho, Ho, Ho, (Ho + Sl).GetSafeNormal(), Sl, (Ho + Sl).GetSafeNormal(), Ho, Ho, Ho, (Uz + Ho).GetSafeNormal(), Ho}, 7.5f, .7f);
+    SludgeRun(Sludge, {Tm(-28, 16.6f, 119), Tm(-28, 17, 105), Tm(-27, 45.4f, 81.2f), Tm(-27, 47, 79), Tm(-27, 46.6f, 60)}, {Ho, (Ho + Sl).GetSafeNormal(), Sl, (Ho + Sl).GetSafeNormal(), Ho}, 4.2f, 1.9f);
+    SludgeRun(Sludge, {Tm(-13, 24, 97.6f), Tm(-12, 45.4f, 81.2f), Tm(-12, 47, 79), Tm(-12, 46.6f, 67)}, {Sl, Sl, (Ho + Sl).GetSafeNormal(), Ho}, 5.f, 4.1f);
+    SludgeRun(Sludge, {Tm(12, 30, 92.8f), Tm(13, 45.4f, 81.2f), Tm(13, 47, 79), Tm(13, 46.6f, 70)}, {Sl, Sl, (Ho + Sl).GetSafeNormal(), Ho}, 3.4f, 2.7f);
+    const FVector Pool = Tm(-6.f, 64.f, .4f); SludgePat(Sludge, Pool, 44.f, 25.f, 1.2f, 2.4f); SludgePat(Sludge, Tm(-52.f, 55.f, .4f), 8.f, 6.f, .9f, .3f);
+    SludgePools().Add({FRect2{static_cast<float>(Pool.X) - 36.f, static_cast<float>(Pool.Y) - 19.f, static_cast<float>(Pool.X) + 36.f, static_cast<float>(Pool.Y) + 19.f}, RunZ + 1.5f});
+    // ---- what moves: the drips, the sparks
+    UMaterialInterface* Ooze = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CitySludge.M_CitySludge"));
+    struct FFrom { FVector P; float To, Period; };
+    const FFrom Falls[] = {{Mouth - FVector(0, 0, 25.f), 177.f, 1.15f}, {Mouth + FVector(6.f, 2.f, -10.f), 176.f, 1.9f}, {Tm(-24, 26.2f, 147), 98.f, 2.3f}, {Tm(9, 26.2f, 154), 98.f, 2.9f}, {Tm(-27, 47, 60), 1.f, 2.1f}, {Tm(-12, 47, 67), 1.f, 1.7f}, {Tm(13, 47, 70), 1.f, 2.6f}};
+    for (int32 I = 0; I < UE_ARRAY_COUNT(Falls); ++I)
+    {
+        FMapSurf G; const float R = I == 0 ? 2.f : 1.35f; const FVector2D Pf[] = {{0.f, R * 3.4f}, {R * .3f, R * 2.f}, {R, 0.f}, {R * .75f, -R * .75f}, {0.f, -R * 1.05f}}; G.LatheSmooth(FVector::ZeroVector, Pf, 10, FColor::White, 3);
+        FTermDrip D; D.From = Falls[I].P; D.To = static_cast<float>(TermAt.Z) + Falls[I].To; D.Period = Falls[I].Period; D.Clock = .37f * I; D.Mesh = Emit(*FString::Printf(TEXT("CitySewerTermDrip%d"), I), G, Ooze, false, false); if (D.Mesh) D.Mesh->SetRelativeLocation(D.From); TermDrips.Add(D);
+    }
+    TermSparkMesh = NewObject<UProceduralMeshComponent>(this, TEXT("CitySewerTermSparks")); TermSparkMesh->SetupAttachment(RootComponent); TermSparkMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); TermSparkMesh->SetCastShadow(false); TermSparkMesh->RegisterComponent();
+    AddColorLamp(Tm(-6.f, 70.f, 120.f), FLinearColor(.3f, 1.f, .3f), 3.5f, 260.f); Lamps.Last()->SetSourceRadius(0.f); Lamps.Last()->SetSpecularScale(.3f);
+    AddColorLamp(Tm(26.f, 34.f, 138.f), FLinearColor(1.f, .72f, .42f), 0.f, 420.f); TermFlash = Lamps.Last(); TermFlash->SetSourceRadius(0.f);
+    TermAtt = NewObject<USoundAttenuation>(this); TermAtt->Attenuation.bAttenuate = true; TermAtt->Attenuation.bSpatialize = true; TermAtt->Attenuation.AttenuationShape = EAttenuationShape::Sphere; TermAtt->Attenuation.AttenuationShapeExtents = FVector(120.f, 0, 0); TermAtt->Attenuation.FalloffDistance = 900.f;
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_GATE_TERMINAL at=%s drips=%d lamps=%d"), *TermAt.ToCompactString(), TermDrips.Num(), TermLamps.Num());
+}
+
+void ACitySetting::TickGateTerminal(float Dt, bool bSlam, bool bNear)
+{
+    if (!TermSparkMesh) return;
+    if (!bNear) { if (TermSparks.Num()) { TermSparks.Reset(); TermSparkMesh->ClearAllMeshSections(); } if (TermFlash) TermFlash->SetIntensity(0.f); return; }
+    TermClock += Dt;
+    // the drips: each swells at its lip, lets go, and lands with a few green flecks
+    for (FTermDrip& D : TermDrips)
+    {
+        D.Clock += Dt; if (D.Clock > D.Period) { D.Clock -= D.Period; D.bLanded = false; }
+        const float Hangs = D.Period * .55f, T = D.Clock - Hangs, Z = static_cast<float>(D.From.Z) - (T > 0.f ? 490.f * T * T : 0.f); const bool bDown = Z <= D.To;
+        if (D.Mesh) { D.Mesh->SetRelativeLocation(FVector(D.From.X, D.From.Y, FMath::Max(Z, D.To))); D.Mesh->SetRelativeScale3D(FVector(bDown ? .001f : T > 0.f ? 1.f : FMath::Max(.05f, FMath::SmoothStep(0.f, 1.f, D.Clock / Hangs)))); }
+        if (bDown && !D.bLanded) { D.bLanded = true; ++TermDripsFallen; if (AFeySpores* Fx = AFeySpores::Get(GetWorld())) for (int32 I = 0; I < 3; ++I) Fx->Grain(CityWorld(FVector(D.From.X, D.From.Y, D.To + 1.f)), FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(0.f, 34.f), FMath::FRandRange(18.f, 46.f)), FLinearColor(.2f, .9f, .15f), .45f, 1.1f); }
+    }
+    // the sparks: a spit now and then, a shower when a gate slams; the screen and the lamps stutter with it
+    int32 Throw = 0; if ((TermNext -= Dt) <= 0.f) { TermNext = FMath::FRandRange(.45f, 1.7f); Throw = FMath::RandRange(4, 9); } if (bSlam) Throw = 26;
+    if (Throw)
+    {
+        const FVector From = Throw < 7 && FMath::FRand() < .4f ? Tm(22.f, 42.f, 56.f) : Tm(26.f, 19.f, 138.f); ++TermBursts;
+        for (int32 I = 0; I < Throw && TermSparks.Num() < 90; ++I) { FTermSpark P; P.P = From + FMath::VRand() * 4.f; const float A = FMath::FRandRange(-1.25f, 1.25f), Sp = FMath::FRandRange(70.f, bSlam ? 330.f : 220.f); P.V = FVector(FMath::Sin(A) * Sp, FMath::Cos(A) * Sp * .75f, FMath::FRandRange(-20.f, 210.f)); P.Life = FMath::FRandRange(.35f, 1.1f); TermSparks.Add(P); }
+        TermBlink = bSlam ? .38f : .14f; TermFlashK = bSlam ? 1.f : .5f;
+        if (TermFlash) TermFlash->SetRelativeLocation(From + FVector(0, 14, 0));
+        if (USoundBase* Fizz = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_DragonCharge_00.SFX_DragonCharge_00"))) UGameplayStatics::PlaySoundAtLocation(this, Fizz, CityWorld(From), bSlam ? .3f : .13f, FMath::FRandRange(1.7f, 2.3f), bSlam ? .55f : .8f, TermAtt);
+        if (bSlam) if (AFeySpores* Fx = AFeySpores::Get(GetWorld())) Fx->Puff(CityWorld(From + FVector(0, 6, 4)), 0, 14.f, FLinearColor(.24f, .24f, .23f), 26.f, 1, 20.f);
+    }
+    TermBlink = FMath::Max(0.f, TermBlink - Dt); TermFlashK = FMath::Max(0.f, TermFlashK - Dt * 3.2f);
+    const bool bOn = TermBlink <= 0.f || FMath::Fmod(TermClock * 17.f, 1.f) > .55f;
+    if (TermScreen) TermScreen->SetVisibility(bOn);
+    for (int32 I = 0; I < TermLamps.Num(); ++I) if (TermLamps[I] && RunGates.IsValidIndex(I / 2)) { const float Ph = FMath::Fmod(RunClock + RunGates[I / 2].Offset, GatePeriod); TermLamps[I]->SetVisibility(bOn && (I % 2 == 0) == (Ph < GateUp - .25f)); }
+    if (TermFlash) TermFlash->SetIntensity(26.f * TermFlashK * FMath::FRandRange(.35f, 1.f));
+    FMapSurf G; const APlayerController* PC = GetWorld()->GetFirstPlayerController(); const FVector Eye = PC && PC->PlayerCameraManager ? CityLocal(PC->PlayerCameraManager->GetCameraLocation()) : Tm(0, 200, 100);
+    for (int32 I = TermSparks.Num() - 1; I >= 0; --I)
+    {
+        FTermSpark& P = TermSparks[I]; if ((P.Age += Dt) > P.Life) { TermSparks.RemoveAtSwap(I); continue; }
+        P.V.Z -= 980.f * Dt; P.P += P.V * Dt; if (P.P.Z < RunZ + .6f) { P.P.Z = RunZ + .6f; P.V = FVector(P.V.X * .55f, P.V.Y * .55f, FMath::Abs(P.V.Z) * .3f); }
+        const float K0 = 1.f - P.Age / P.Life; const FVector D = P.V.GetSafeNormal(), A = P.P - D * FMath::Clamp(static_cast<float>(P.V.Size()) * .03f, 1.f, 9.f), X = FVector::CrossProduct(D, Eye - P.P).GetSafeNormal() * (.22f + .32f * K0);
+        G.Face(A - X, P.P - X, P.P + X, A + X, (Eye - P.P).GetSafeNormal(), FColor(255, uint8(70.f + 130.f * K0), uint8(10.f + 90.f * K0 * K0), 255));
+    }
+    if (!G.V.Num()) { TermSparkMesh->ClearAllMeshSections(); return; }
+    TermSparkMesh->CreateMeshSection(0, G.V, G.T, G.N, G.UV, G.C, G.Tan, false);
+    if (!TermSparkMesh->GetMaterial(0)) if (auto* Hot = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityNeon.M_CityNeon"))) { auto* Mid = UMaterialInstanceDynamic::Create(Hot, this); Mid->SetScalarParameterValue(TEXT("Bright"), 6.f); TermSparkMesh->SetMaterial(0, Mid); }
 }

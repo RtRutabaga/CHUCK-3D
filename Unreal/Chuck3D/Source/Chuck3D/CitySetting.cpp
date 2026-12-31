@@ -204,7 +204,7 @@ void ACitySetting::Build()
     BuildSewer(Sewer, SewerLook, SewerWater, SewerFalls);
     BuildToxicWorks(Sewer, SewerLook, SewerSludge, SewerDeep);   // (2026-12-10, S3)
     BuildReach(Sewer, SewerLook, SewerSludge);                   // (2026-12-10, S4: the alligator's reach)
-    BuildSewerRun(Sewer, SewerLook, SewerDeep);                  // (2026-12-12, the storm drain up to the manhole)
+    BuildSewerRun(Sewer, SewerLook, SewerSludge, SewerDeep);          // (2026-12-12, the storm drain up to the manhole)
     // (2026-12-10, the user: the works "too dark to complete") a soft warm fill over every third point of the way through the
     // works and the cistern's landings, so each next landing reads
     for (int32 I = 0; I < WorksRoute.Num(); I += 3) { AddColorLamp(WorksRoute[I].P + FVector(0, 0, 280.f), FLinearColor(1.f, .82f, .6f), 22.f, 950.f); Lamps.Last()->SetSourceRadius(0.f); Lamps.Last()->SetSpecularScale(0.f); }

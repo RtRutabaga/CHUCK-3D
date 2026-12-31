@@ -120,10 +120,11 @@ void ADesertSetting::BuildEast8()
             for (int32 J = 0; J + 1 < Nr; ++J) { const int32 A = Base + J * Ns + K, B = Base + J * Ns + K1, C = B + Ns, D = A + Ns; S.TriFacing(A, B, C, Up); S.TriFacing(A, C, D, Up); }
         }
         const float Share[] = {1.f, .985f, .9f, .74f, .5f, .3f, .1f, 0.f}, Down[] = {0.f, .035f, .14f, .3f, .52f, .72f, .92f, 1.f}; const int32 Nu = UE_ARRAY_COUNT(Share), Ub = Un.V.Num(); const FColor Cu = Under(I.W);
+        // (2026-12-30, the user: "the top of them has a gap") the rock begins at the very rim of the ground: it began 3 cm under it, and one saw through
         auto Ur = [&](int32 J, float A)
         {
             const float C = FMath::Cos(A), Sn = FMath::Sin(A), Rag = J > 0 && J + 1 < Nu ? .5f + .66f * Noise(C * 3.f + I.Seed + J * .5f, Sn * 3.f + J * .6f) + .34f * Noise(C * 9.f + I.Seed, Sn * 9.f + J * .9f) : 1.f, D = Rim(I, A, Rough) * Share[J] * (J > 1 ? Rag : 1.f);
-            const float Lean = I.Depth * Down[J] * .34f; return FVector(I.C.X + D * C + Lean * FMath::Sin(I.Seed * 7.f), I.C.Y + D * Sn + Lean * FMath::Cos(I.Seed * 5.f), I.C.Z - 3.f - I.Depth * Down[J] * (J > 0 && J + 1 < Nu ? .7f + .6f * Noise(C * 3.f + I.Seed * 2.f, Sn * 3.f + J) : 1.f));
+            const float Lean = I.Depth * Down[J] * .34f; return FVector(I.C.X + D * C + Lean * FMath::Sin(I.Seed * 7.f), I.C.Y + D * Sn + Lean * FMath::Cos(I.Seed * 5.f), (J == 0 ? I.C.Z : I.C.Z - 3.f) - I.Depth * Down[J] * (J > 0 && J + 1 < Nu ? .7f + .6f * Noise(C * 3.f + I.Seed * 2.f, Sn * 3.f + J) : 1.f));
         };
         for (int32 J = 0; J < Nu; ++J) for (int32 K = 0; K <= Ns; ++K)
         {

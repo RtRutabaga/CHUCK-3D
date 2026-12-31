@@ -42,6 +42,7 @@ public:
     int32 GetGrooms() const { return Grooms; }
     int32 GetCries() const { return Cries; }
     bool IsFlying() const { return bFlying; }
+    int32 Heard = 0, Hushed = 0;   // (its sounds played, and those kept back while he is not in the Aerie)
     bool HasRig() const { return Pose.bReady; }
     /** The beak's tip and the nest's middle (world). */
     FVector GetBeak() const;

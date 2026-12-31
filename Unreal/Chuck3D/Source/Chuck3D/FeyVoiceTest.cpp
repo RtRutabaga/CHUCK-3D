@@ -7,6 +7,7 @@
 #include "FeyTowerInside.h"
 #include "FeyTrio.h"
 #include "FeyZephyros.h"
+#include "FeyGriffon.h"
 #include "FeywildSetting.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -94,7 +95,9 @@ void ReviewFeyVoices(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (R->Mutters >= 2 && Z->GetMutter() < 0)
         {
             Check(R->Said.Num() == 11, FString::Printf(TEXT("his mutterings shown (%d)"), R->Said.Num())); Check(Z->GetWidestJaw() > 2.5f, FString::Printf(TEXT("his jaw moves (%.1f)"), Z->GetWidestJaw()));
-            Check(Z->GetState() == AFeyZephyros::EState::Work && Z->GetNotices() == 0, TEXT("he has not noticed Chuck")); Quit(); return;
+            Check(Z->GetState() == AFeyZephyros::EState::Work && Z->GetNotices() == 0, TEXT("he has not noticed Chuck"));
+            { int32 N = 0, Heard = 0, Hushed = 0; for (TActorIterator<AFeyGriffon> G(World); G; ++G) { ++N; Heard += G->Heard; Hushed += G->Hushed; } Check(N > 0 && Heard == 0, FString::Printf(TEXT("the griffons unheard from his study (%d of them, %d heard, %d kept back)"), N, Heard, Hushed)); }
+            Quit(); return;
         }
         if (T > 75) { Check(false, FString::Printf(TEXT("he mutters (%d)"), R->Mutters)); Quit(); }
     }, .05f, true);
