@@ -1,0 +1,115 @@
+# The start screen's places, picked from the stills of -ChuckTitleSurvey=all (2026-12-30). See Tools/pick_title_spots.py.
+Waterdeep 2
+Sewer 3
+SewerJump 1
+Night 1 4
+Pantry 0 3
+Chult 0
+ChultTemple 1
+ChultTempleWell 2
+ChultTempleHall 0
+ChultTempleSpikes 0
+ChultTemplePiers 1
+ChultTempleDarts 3 3
+ChultTempleSnakes 2
+ChultTempleClimb 0
+ChultTemplePits 2
+ChultTempleAxes 0
+ChultTempleFire 0
+ChultTempleSaws 1
+ChultTempleGauntlet 1
+ChultTempleWind1 1
+ChultTempleWind2 2
+ChultTempleWind3 0
+ChultTempleWind4 0
+ChultTempleWind5 0
+ChultTempleWind6 1
+ChultTempleWind7 0
+ChultTempleSanctum 1
+ChultTempleRubble 0 3
+ShipArrival 0
+ShipHold 0
+ShipQuarters 1
+ShipGalley 1
+ShipCabin 0
+ShipDeck 0
+PhlegArrival 0 8
+PhlegRoad 0
+PhlegLake 0
+PhlegLakeSlabs 1
+PhlegGorge 2
+PhlegGorgeShelf 1
+PhlegGorgeChains 0
+PhlegAscent 1 9
+PhlegAscentSteps 1 4
+PhlegAscentChimney 0 3
+PhlegFortress 0 3
+PhlegForecourt 0 9
+FeyArrival 0 5
+FeyDenseWood1 2 3
+FeyDeepwood 1 10
+FeyDenseWood2 0 3
+FeyMaze 0 7
+FeyRedcap 0 10
+FeyMazeHeart 1
+FeyDenseWood1Middle 0
+FeyDenseWood2Middle 0 6
+FeyTowerPlatform 1
+FeyTowerHall 0
+FeyTowerStudy 0
+FeyTowerAerie 1
+CityArrival 2
+CityAlleys 1 5
+CityJazz 0
+CityShops 1
+CityHighway 2 3
+CitySewerWorks 1
+CitySewerCanal 3
+CitySewerJunction 0 3
+CitySewerHall 2
+CitySewerToxic 0
+CitySewerJumps 2
+CitySewerReach 2
+CitySewerDrain 2
+CitySewerDrainPits 0
+CitySewerDrainLast 3
+CitySewerDrainSteam 2
+CitySewerDrainGates 0
+CitySewerDrainChimney 3
+CityDayAvenue 0
+CityDayPlaza 2
+CityDayQuarter 0
+CityDaySite 0
+CityDayCollided 1
+CityDayOverpass 3
+CityDayOverpassFar 1
+CityDayOverpassEast 0
+CityDayGantryFoot 2
+CityDaySagged 0
+CityDayCorridor 0
+CityDayRailway 1
+CityDayCatenary 1
+CityDayFallenTower 1
+CityDayTowerFoot 3
+CabinFront 3 9
+CabinRoom 1
+CabinKitchen 1
+CabinRear 0
+CabinFire 0
+DesertHub 0
+DesertEast 2
+DesertE1 3
+DesertE2 1
+DesertE3 2
+DesertE3East 2
+DesertE4 0
+DesertE5 0 10
+DesertE5Wall 3
+DesertE6 3
+DesertE7Ship 1
+DesertE8 2
+DesertE8Temple 1
+DesertE8Castle 0
+DesertE8Ice 1
+DesertE8Shore 1
+DesertTrio 0

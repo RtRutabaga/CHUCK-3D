@@ -2,6 +2,23 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 31 — the trio's body language and the start screen (Claude)
+
+- **Asked:** natural body language in the centaur trio's talks, the gnome not pointing the whole time (a left point on "LEFT"); the start
+  screen with Chuck leaning and smoking against a wall of the region he was last saved in, standing where nothing suits, in the exe too.
+- **The trio:** three clips each (`AS_<Name>_Talk0..2`, `Tools/build_fey_trio_talk.py`), gestures timed to the recordings' cues and laid over
+  the walking loop; the centaur stands while they talk. In the loop the gnome holds the satyr's horn and points only now and then.
+- **The start screen:** `TitleScene.*`, `TitleSpots.inl`. The title enters the saved checkpoint's region under a dark cover, sets him at a
+  wall picked for that checkpoint, then holds the world while weather, fires, water and people go on. `-ChuckTitleSurvey=all` finds and films
+  walls, `Tools/title_spots.txt` holds the picks, `Tools/pick_title_spots.py` writes the table. 113 of 146 checkpoints have a wall of their
+  own and five use a neighbour's; at the rest (open meadow, dunes, jungle clearings, clouds) he stands and smokes. A wall that is no longer
+  there is logged (`CHUCK_TITLE_WALL_GONE`) and he stands. A game started from a title in another region loads fresh docks first.
+- **A new checkpoint or a rebuilt region:** survey it (`-ChuckTitleSurvey=<point>`), add its line to `title_spots.txt`, write the table.
+- **Also fixed:** a start at a checkpoint of Chult, the ship or Phlegethos from within that region faded its music and never brought it back.
+- **Validation (editor):** trio voices failures=0 (left point measured); `-TitleTest` failures=0 at 12 checkpoints, Continue and New Game,
+  with music; menu, pause and idle tests pass but for PhlegGorge, where a devil's spines push him off the spot (old). Stills of all reviewed.
+- **Contract:** rig, scale, controls and Chuck's clips unchanged.
+
 ## December 30 (night) — the squiggly body, the sluice terminal and five more notes (Claude)
 
 - **Asked:** Chuck's body "all squiggly" (with a photo); the griffons unheard until he is in the Aerie and the vortex silent in Zephyros'

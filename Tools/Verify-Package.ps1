@@ -1077,6 +1077,18 @@ if ($bodyProcess.ExitCode -or !(Select-String -LiteralPath $bodyLog -Pattern 'CH
     throw "Body verification failed. Inspect $bodyLog"
 }
 }
+Step 'title' {
+# (2026-12-30, the user: Chuck leaning and smoking on the start screen, against a wall of the region he was saved in) A save in each of
+# these, the title over it, then Continue; and a new game from a title in another region (fresh docks). In a save slot of its own.
+foreach ($case in @('Waterdeep Continue','Night NewGame','ChultTempleHall Continue','ChultTempleHall NewGame','ShipHold Continue','FeyCrossroads NewGame','CityArrival Continue')) {
+    $point,$then=$case -split ' '
+    $titleLog=Join-Path $evidence ('verify-title-'+$point+'-'+$then+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+    $titleProcess=Start-Game @('-ChuckSaveSlot=TitleTest',('-TitleTest='+$point),('-TitleThen='+$then),'-windowed','-ResX=1280','-ResY=720',('-abslog="'+$titleLog+'"'))
+    if ($titleProcess.ExitCode -or !(Select-String -LiteralPath $titleLog -Pattern "CHUCK_TITLE_TEST failures=0 point=$point then=$then" -Quiet)) {
+        throw "Title verification failed ($case). Inspect $titleLog"
+    }
+}
+}
 Step 'idle' {
 # (2026-12-27) Left standing he smokes his cigarette, leaning on a wall if one is close, and any move ends it at once (ChuckIdleTest.cpp).
 $idleLog=Join-Path $evidence ('verify-idle-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')

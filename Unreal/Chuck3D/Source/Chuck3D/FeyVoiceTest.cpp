@@ -2,6 +2,10 @@
 // second, third, second, third; each speaker's own jaw on his own words, the words on the HUD, Chuck free to walk meanwhile),
 // then Zephyros' muttering at his desk (one recording, a pause, the other), before he has noticed Chuck.
 #include "ChuckCharacter.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "DockGameMode.h"
 #include "EngineUtils.h"
 #include "FeyTowerInside.h"
@@ -18,7 +22,7 @@
 
 void ReviewFeyVoices(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
 {
-    struct FRun { FTimerHandle Timer; int32 Phase = 0, Talk = 0, Failures = 0, Turns = 0, Words = 0, Mutters = 0, Frames = 0; double At = 0; TSet<FString> Said; bool bFree = false, bShot = false, bQuiet = true, bDone = false; FVector From = FVector::ZeroVector; float Pause = 0.f; };
+    struct FRun { FTimerHandle Timer; int32 Phase = 0, Talk = 0, Failures = 0, Turns = 0, Words = 0, Mutters = 0, Frames = 0; double At = 0; TSet<FString> Said; bool bFree = false, bShot = false, bQuiet = true, bDone = false; FVector From = FVector::ZeroVector; float Pause = 0.f; int32 Still = 0, Seen = 0, Raised = 0, Walked = 0; bool bLeft = false; };
     UWorld* World = Owner->GetWorld(); auto R = MakeShared<FRun>(); R->Failures = Failures; R->At = World->GetTimeSeconds();
     if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->ConsoleCommand(TEXT("t.MaxFPS 60"));
     World->GetAuthGameMode<ADockGameMode>()->StartFromMenu(TEXT("FeyCrossroads"));
@@ -60,7 +64,7 @@ void ReviewFeyVoices(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             Chuck->Interact(); static const int32 Want[5] = {0, 1, 2, 1, 2};
             Check(Trio->GetTake() == Want[R->Talk], FString::Printf(TEXT("talk %d plays recording %d"), R->Talk + 1, Trio->GetTake() + 1));
             Check(!Chuck->GetTrioPrompt(), TEXT("no prompt while they speak"));
-            R->Turns = 0; R->Said.Reset(); R->bShot = false; R->From = Chuck->GetActorLocation(); ++R->Talk; Next(2); return;
+            R->Turns = 0; R->Still = R->Seen = R->Raised = R->Walked = 0; R->Said.Reset(); R->bShot = false; R->From = Chuck->GetActorLocation(); ++R->Talk; Next(2); return;
         }
         if (R->Phase == 2)
         {
@@ -69,6 +73,18 @@ void ReviewFeyVoices(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 if (Trio->GetTurn() >= 0) R->Turns |= 1 << Trio->GetTurn();
                 if (AFeyTrio::GetSubtitle(Chuck->GetActorLocation(), Who, Text)) R->Said.Add(Who + TEXT(": ") + Text);
                 if (T > (R->Talk == 1 ? 6.4 : 3.6) && !R->bShot) { R->bShot = true; Shot(*FString::Printf(TEXT("Trio_%d"), R->Talk)); }
+                // (2026-12-30) their gestures: the gnome's left arm out to his left as he says LEFT, and not up all the time; the centaur stands to talk
+                const float At = Trio->GetVoiceTime(); const FVector L = Trio->GetHand(2, true), Rt = Trio->GetHand(2, false);
+                ++R->Seen; R->Raised += Rt.Z > -8.f && Rt.Size2D() > 14.f; R->Walked += Trio->IsWalking() && At > 13.f;
+                if (Trio->GetTake() == 1 && At > 18.2f && !R->bLeft) { R->bLeft = true; Check(L.Y > 18.f && L.Y > 2.f * FMath::Abs(L.X) && FMath::Abs(L.Z) < L.Y * .5f, FString::Printf(TEXT("the gnome points left (his left hand %.0f ahead, %.0f to his left, %.0f up)"), L.X, L.Y, L.Z)); }
+                static const bool bStills = FParse::Param(FCommandLine::Get(), TEXT("ChuckTrioStills"));
+                if (bStills)
+                {
+                    static const TArray<float> Times[3] = {{1.f, 2.8f, 4.2f, 7.8f, 9.3f, 11.3f, 13.5f, 15.1f}, {1.7f, 2.5f, 4.1f, 5.8f, 8.f, 9.5f, 11.4f, 13.5f, 15.7f, 18.6f, 20.2f, 22.5f, 26.2f}, {2.f, 3.4f, 5.5f, 7.3f, 9.2f, 11.2f, 12.6f, 13.4f, 14.8f, 15.25f, 17.9f, 19.f, 21.5f}};
+                    static ACameraActor* Cam = nullptr; if (!Cam) { Cam = World->SpawnActor<ACameraActor>(); Cam->GetCameraComponent()->bConstrainAspectRatio = false; Cam->GetCameraComponent()->SetFieldOfView(34.f); if (auto* PC = Cast<APlayerController>(Chuck->GetController())) PC->SetViewTarget(Cam); }
+                    const FVector Look = Trio->GetBodyAt() + FVector(0, 0, 95.f), Eye = Look + Trio->GetHeading().RotateVector(FVector(430.f, -190.f, 20.f)); Cam->SetActorLocationAndRotation(Eye, (Look - Eye).Rotation());
+                    const TArray<float>& W = Times[Trio->GetTake()]; if (R->Talk <= 3 && W.IsValidIndex(R->Still) && At >= W[R->Still]) { Shot(*FString::Printf(TEXT("Talk%d_%04.1f"), Trio->GetTake(), W[R->Still])); ++R->Still; }
+                }
                 if (R->Talk == 2 && T > 5.) { Chuck->SetTestHoldWorld((R->From - Trio->GetBodyAt()).GetSafeNormal2D()); if (T > 6.) { Chuck->SetTestHoldWorld(FVector::ZeroVector); R->bFree |= FVector::Dist2D(Chuck->GetActorLocation(), R->From) > 30.f; } }
                 if (R->Talk > 3 && T > 5. && Trio->GetVoiceTime() < 15.f) Trio->SkipTo(Trio->GetTake() == 1 ? 24.5f : 20.f);   // (heard whole once)
                 if (T > 40) { Check(false, TEXT("a talk ends")); Quit(); }
@@ -82,6 +98,8 @@ void ReviewFeyVoices(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 Check(R->Turns == 7 && R->Said.Num() == Lines[R->Talk - 1], FString::Printf(TEXT("talk %d: all three speak (%d), its lines shown (%d)"), R->Talk, R->Turns, R->Said.Num()));
                 Check(FMath::Min3(Trio->GetWidest(0), Trio->GetWidest(1), Trio->GetWidest(2)) > 3.f, FString::Printf(TEXT("talk %d: each one's jaw moves (%.1f %.1f %.1f)"), R->Talk, Trio->GetWidest(0), Trio->GetWidest(1), Trio->GetWidest(2)));
             }
+            if (R->Talk <= 3) Check(R->Raised < R->Seen * .55f && R->Walked == 0, FString::Printf(TEXT("talk %d: the gnome's right hand is up %d of %d looks, not all the while; the centaur walked on in %d"), R->Talk, R->Raised, R->Seen, R->Walked));
+            if (R->Talk == 2) Check(R->bLeft, TEXT("LEFT was reached"));
             if (R->Talk == 2) Check(R->bFree, FString::Printf(TEXT("he may walk while they talk (%.0f cm)"), FVector::Dist2D(Chuck->GetActorLocation(), R->From)));
             if (R->Talk < 5) { Next(0); return; }
             World->GetAuthGameMode<ADockGameMode>()->StartFromMenu(TEXT("FeyTowerStudy")); R->Said.Reset(); R->bShot = false; Next(3); return;

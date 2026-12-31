@@ -33,6 +33,9 @@
 #include "HAL/FileManager.h"
 #include "UnrealClient.h"
 #include "ChuckSave.h"
+#include "TitleScene.h"
+#include "UObject/UObjectIterator.h"
+#include "AudioDevice.h"
 #include "ChuckShots.h"
 #include "ShipEscape.h"
 #include "PhlegethosSetting.h"
@@ -169,16 +172,14 @@ namespace
         return Pages;
     }
     int32 CheckpointCount(){int32 N=0;for(const FCheckPage& P:CheckpointPages())for(const auto& C:P.Columns)N+=C.Num();return N;}
-    // (2026-12-03) The title's camera over the docks (BeginTitleScene): from A to B and back over TitleDrift seconds, looking
-    // from AimA to AimB.
-    // (2026-12-04, chosen from Tools/shots/title-candidates.txt t2) From behind the pier's foot, high over the boards: Chuck
-    // small at the pier's end, his back to us, the harbour and the city across the water; the left third (the shed) dark
-    // under the words.
-    constexpr float TitleFov=52.f,TitleDrift=80.f;
-    const FVector TitleA(-120.f,140.f,170.f),TitleB(-50.f,105.f,150.f),TitleAimA(900.f,-250.f,60.f),TitleAimB(900.f,-215.f,68.f);
-    const FVector TitleChuckAt(740.f,30.f,40.f); constexpr float TitleChuckYaw=-14.f;
-    FVector TitleCameraAt(float U){return FMath::Lerp(TitleA,TitleB,U);}
-    FRotator TitleCameraAim(float U){return (FMath::Lerp(TitleAimA,TitleAimB,U)-TitleCameraAt(U)).Rotation();}
+    constexpr float TitleDrift=80.f;   // (the title's camera, there and back)
+    /** Every checkpoint a save can hold, in the order of the regions: the dev ones left out. */
+    TArray<FString> TitlePoints()
+    {
+        TArray<FString> Out;
+        for(const FCheckPage& P:CheckpointPages()) for(const auto& C:P.Columns) for(const FCheckEntry& E:C) if(!E.Label.Contains(TEXT("(dev)"))) Out.Add(E.Point);
+        return Out;
+    }
     bool PhlegPoint(const FString& Point,FVector& Location,float& Yaw)
     {
         for(int32 I=0;I<UE_ARRAY_COUNT(PhlegPoints);++I)
@@ -302,7 +303,7 @@ bool ADockGameMode::StartFromMenu(const FString& Point)
     }
     if(C && PhlegPoint(Point,ShipAt,ShipYaw))
     {
-        FadeOutMusic(.1f);
+        FadeOutMusic(.1f); bMusicFaded=true;   // (2026-12-31: here, aboard and in Chult too, or a start where he already is goes silent)
         if(APhlegethosSetting* Stage=APhlegethosSetting::Enter(GetWorld(),true)) Stage->ResetHazards();
         C->ResetAtLocation(ShipAt);C->SetActorRotation(FRotator(0,ShipYaw,0));C->Recenter();
         UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU_START point=%s"),*Point);
@@ -310,7 +311,7 @@ bool ADockGameMode::StartFromMenu(const FString& Point)
     }
     if(C && ShipPoint(Point,ShipAt,ShipYaw))
     {
-        FadeOutMusic(.1f);
+        FadeOutMusic(.1f); bMusicFaded=true;
         AShipSetting::Enter(GetWorld());
         // A fresh start aboard: the ending's conditions forgotten (the chest shut, no storm); the storm checkpoint meets them all.
         ShipGate::Reset(GetWorld());
@@ -332,7 +333,7 @@ bool ADockGameMode::StartFromMenu(const FString& Point)
               Point!=TEXT("Night") && Point!=TEXT("Pantry") && !(bChult && ChultPoint(Point,ChultAt,ChultYaw,ChultRecovery)))) return false;
     if(bChult)
     {
-        FadeOutMusic(.1f);
+        FadeOutMusic(.1f); bMusicFaded=true;
         AChultLanding::EnterPreview(GetWorld());
         // Upriver spawns depend on the built grove; read them once it stands.
         ChultPoint(Point,ChultAt,ChultYaw,ChultRecovery);
@@ -427,6 +428,20 @@ bool ADockGameMode::ContinueFromSave()
     return true;
 }
 
+namespace
+{
+    // The title's own test (TickTitleTest) goes on across a level load.
+    struct FTitleTest { bool bOn = false, bRead = false; FString Point, Then; int32 Stage = 0, Failures = 0; double Next = 0, Began = 0, Clicked = 0; float Clip = 0.f, Seen = 0.f; int32 Breaths = 0; FVector Home = FVector::ZeroVector; };
+    FTitleTest& TitleTest()
+    {
+        static FTitleTest T;
+        if(!T.bRead) { T.bRead=true; FString Slot;
+            // (it writes a save: only ever in a slot of its own, never the player's)
+            T.bOn=FParse::Value(FCommandLine::Get(),TEXT("-ChuckSaveSlot="),Slot) && Slot!=TEXT("Chuck") && FParse::Value(FCommandLine::Get(),TEXT("-TitleTest="),T.Point); if(!FParse::Value(FCommandLine::Get(),TEXT("-TitleThen="),T.Then)) T.Then=TEXT("Continue"); }
+        return T;
+    }
+}
+
 // Source-only menus (Slate): the title, the dev checkpoints and the pause menu.
 void ADockHUD::BeginPlay()
 {
@@ -442,9 +457,11 @@ void ADockHUD::BeginPlay()
     }
 #endif
     if(ChuckShots::Start(this)) return;   // -ChuckShots=<file>: stills from a shot list (ChuckShots.h)
+    if(TitleScene::Survey(this,TitlePoints())) return;   // -ChuckTitleSurvey=<points>: walls for the start screen (TitleScene.h)
+    if(TitleTest().bOn) { SetTickableWhenPaused(true); if(TitleTest().Stage==0) { TitleTest().Stage=1; ChuckSave::Write(TitleTest().Point,TitleTest().Point,TitleTest().Point==TEXT("Night") || TitleTest().Point==TEXT("Pantry"),4,3); } }
     const auto* Mode=GetWorld()->GetAuthGameMode();
     // Scripted verification/capture entry points retain their direct startup.
-    if(FString(FCommandLine::Get()).Contains(TEXT("-Chuck")) ||
+    if((FString(FCommandLine::Get()).Contains(TEXT("-Chuck")) && !TitleTest().bOn) ||
        (Mode && UGameplayStatics::HasOption(Mode->OptionsString,TEXT("ChuckStart")))) return;
 #if !UE_BUILD_SHIPPING
     if(FParse::Value(FCommandLine::Get(),TEXT("MenuTest="),MenuTestPoint))
@@ -473,7 +490,8 @@ void ADockHUD::Tick(float DeltaSeconds)
         if(bPauseOpen) { if(bPausePressed) ClosePause(); }
         else if(bPausePressed && CanPause()) ShowPause();
     }
-    if(!bPauseOpen) UpdateTutorial();
+    if(!bPauseOpen && !bTitleScene) UpdateTutorial();
+    if(TitleTest().bOn) TickTitleTest();
 #if !UE_BUILD_SHIPPING
     if(!PauseTestPoint.IsEmpty()) TickPauseTest();
     // Exercise real Slate button delegates, including page changes and the
@@ -510,6 +528,7 @@ void ADockHUD::Tick(float DeltaSeconds)
         const TArray<FCheckPage> Pages=CheckpointPages();
         int32 Here=0; for(const auto& C:Pages[CheckpointPage].Columns) Here+=C.Num();
         Check(MenuWidget.IsValid() && MenuButtons.Num()==Here+Pages.Num()+1 && PC && PC->IsPaused(),TEXT("checkpoint page keeps the world paused"));
+        { const auto* C=Cast<AChuckCharacter>(GetOwningPawn()); Check(C && C->IsTitlePosed() && C->IsLeaning(),TEXT("he leans on a wall of theirs, smoking")); }
         Check(CheckpointCount()==6+UE_ARRAY_COUNT(ChultPoints)+UE_ARRAY_COUNT(TemplePoints)+UE_ARRAY_COUNT(ShipPoints)+UE_ARRAY_COUNT(PhlegPoints)+UE_ARRAY_COUNT(FeyPoints)+(FeyMap::SpotCount()-FeyExtraFirst)+CitySpots().Num()+1+CabinSpots().Num()+Desert::Spots().Num()+2,TEXT("every checkpoint is on a page"));
         // -MenuTestShot: a picture of each page, held a moment each, before Back.
         if(FParse::Param(FCommandLine::Get(),TEXT("MenuTestShot")) && MenuShotPage<Pages.Num())
@@ -702,9 +721,8 @@ void ADockHUD::ShowMenu(bool Checkpoints)
     {
         // This world is fresh and paused. Reloading it destroys actors while the
         // prototype's shared timer manager still has callbacks for the old world.
-        auto* Mode=GetWorld()->GetAuthGameMode<ADockGameMode>();
-        if(!Mode || !Mode->StartFromMenu(Point)) return FReply::Handled();
-        LeaveTitle();
+        // (2026-12-30: but a region entered for the title's sake has changed the docks: then it is loaded again, StartFromTitle)
+        StartFromTitle(Point);
         return FReply::Handled();
     };
     if(ChuckSave::Load())
@@ -758,9 +776,7 @@ void ADockHUD::ShowCheckpoints(int32 Page)
             const FString Point=E.Point;
             TSharedRef<SButton> B=MenuEntry(E.Label,FText::FromString(E.Label),[this,Point]()
             {
-                auto* Mode=GetWorld()->GetAuthGameMode<ADockGameMode>();
-                if(!Mode || !Mode->StartFromMenu(Point)) return FReply::Handled();
-                LeaveTitle();
+                StartFromTitle(Point);
                 return FReply::Handled();
             },16,true);
             Box->AddSlot().AutoHeight().Padding(0,0)[B];
@@ -823,51 +839,123 @@ void ADockHUD::ShowOptions(bool bFromPause)
     UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=options from=%s"),bFromPause?TEXT("pause"):TEXT("title"));
 }
 
+void ADockHUD::Hush(bool bOn)
+{
+    // The region is let run a moment under the dark, to come to rest: not heard doing it. (Not nothing at all: a sound at nothing is
+    // stopped for good, and the region's music would not be there when he goes on.)
+    if(bOn==bTitleHushed) return;
+    bTitleHushed=bOn;
+    if(FAudioDeviceHandle Device=GetWorld()->GetAudioDevice()) Device->SetTransientPrimaryVolume(bOn?.003f:1.f);
+}
+
 void ADockHUD::BeginTitleScene()
 {
-    // (2026-12-03, Claude's direction for the title; the user may change it) The docks at the start, at the hour the game
-    // opens, held still as if the moment were paused: Chuck small on the planks among the crates and the water, the camera
-    // low and far, drifting a little along the pier over a minute and back. No words but the name. The title track is the
-    // user's to give (/Game/Art/Audio/SW_Title): until it is in, the title is quiet.
-    bTitleScene=true; TitleClock=0.f;
+    // (2026-12-30, the user: "have Chuck doing his lean while smoking idle animation for the start screen but against a wall for
+    // the area the player is currently in") The world is taken to the save's checkpoint (none: the docks as a new game finds
+    // them), Chuck set against a wall near it (TitleScene.h), smoking, and then held still but for him, the weather, fires and
+    // water. It comes up out of the dark once that is done; the choices are there from the first. (Until then, 2026-12-03, it
+    // was always the docks, with him small at the pier's end.) The title track is the user's to give (/Game/Art/Audio/SW_Title).
+    bTitleScene=true; TitleClock=0.f; TitleStage=ETitle::Dark; TitleFrames=0; TitleCover=1.f; TitlePoint=TEXT("Waterdeep");
+    const UChuckSaveGame* Save=ChuckSave::Load(); FString Asked;
+    if(Save && MenuTestPoint.IsEmpty()) TitlePoint=TitleScene::Stand(Save->Point);
+    if(FParse::Value(FCommandLine::Get(),TEXT("-TitlePoint="),Asked)) TitlePoint=Asked;
+    if(!PauseTestPoint.IsEmpty()) TitlePoint=TEXT("Waterdeep");
     SetTickableWhenPaused(true);
+    if(GEngine && GEngine->GameViewport && !TitleCoverWidget.IsValid())
+    {
+        TWeakObjectPtr<ADockHUD> Me(this);
+        TitleCoverWidget=SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).Visibility(EVisibility::HitTestInvisible)
+            .BorderBackgroundColor_Lambda([Me](){return FSlateColor(FLinearColor(.006f,.005f,.01f,Me.IsValid()?FMath::SmoothStep(0.f,1.f,Me->TitleCover):0.f));});
+        GEngine->GameViewport->AddViewportWidgetContent(TitleCoverWidget.ToSharedRef(),90);   // (under the menu's words)
+    }
     if(auto* PC=GetOwningPlayerController())
     {
-        // him at the pier's end, looking out over the water (put back where he stood if the start leaves him there)
-        if(auto* C=Cast<AChuckCharacter>(PC->GetPawn()))
-        {
-            TitleHome=C->GetActorLocation(); TitleHomeFacing=C->GetActorRotation();
-            C->ResetAtLocation(TitleChuckAt); C->SetActorRotation(FRotator(0.f,TitleChuckYaw,0.f));
-        }
         FActorSpawnParameters Params; Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-        ACameraActor* Cam=GetWorld()->SpawnActor<ACameraActor>(TitleCameraAt(0.f),TitleCameraAim(0.f),Params);
-        if(Cam)
+        const APawn* P=PC->GetPawn(); const FVector Near=P?P->GetActorLocation():FVector::ZeroVector;
+        if(ACameraActor* Cam=GetWorld()->SpawnActor<ACameraActor>(Near+FVector(200.f,0.f,60.f),FRotator(-5.f,180.f,0.f),Params))
         {
-            Cam->GetCameraComponent()->SetFieldOfView(TitleFov);
+            Cam->GetCameraComponent()->SetFieldOfView(TitleScene::Fov);
             Cam->GetCameraComponent()->bConstrainAspectRatio=false;
             TitleCamera=Cam;
             PC->SetViewTarget(Cam);
         }
     }
-    if(USoundBase* Track=Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(),nullptr,TEXT("/Game/Art/Audio/SW_Title.SW_Title"),nullptr,LOAD_NoWarn|LOAD_Quiet)))
-    {
-        TitleMusic=UGameplayStatics::CreateSound2D(this,Track,1.f,1.f,0.f,nullptr,false,false);
-        if(TitleMusic) { TitleMusic->bIsUISound=true; TitleMusic->FadeIn(2.5f); }   // (a UI sound: it plays on while the world is held)
-    }
     ChuckSettings::Apply();
-    UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_SCENE camera=%d music=%d"),TitleCamera.IsValid()?1:0,TitleMusic?1:0);
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_SCENE camera=%d point=%s save=%s"),TitleCamera.IsValid()?1:0,*TitlePoint,Save?*Save->Point:TEXT("-"));
 }
 
 void ADockHUD::TickTitleScene(float DeltaSeconds)
 {
     if(!bTitleScene) return;
-    TitleClock+=FMath::Min(DeltaSeconds,.1f);
-    if(ACameraActor* Cam=TitleCamera.Get())
+    const float Dt=FMath::Min(DeltaSeconds,.1f);
+    auto* PC=GetOwningPlayerController(); auto* C=PC?Cast<AChuckCharacter>(PC->GetPawn()):nullptr; ACameraActor* Cam=TitleCamera.Get();
+    const auto Spot=[this](){TitleScene::FSpot S;S.At=TitleAt;S.Yaw=TitleSpot[0];S.Angle=TitleSpot[1];S.Dist=TitleSpot[2];S.Height=TitleSpot[3];S.Fill=TitleSpot[4];S.bLean=bTitleLean;return S;};
+    if(TitleStage==ETitle::Dark)
+    {
+        if(++TitleFrames<4 || !C) return;   // (the words are on the screen before the region is built)
+        const bool bAsOpened=TitlePoint==TEXT("Waterdeep");
+        auto* Mode=GetWorld()->GetAuthGameMode<ADockGameMode>();
+        if(!bAsOpened)
+        {
+            Hush(true);
+            if(!Mode || !Mode->StartFromMenu(TitlePoint)) { UE_LOG(LogTemp,Warning,TEXT("CHUCK_TITLE_NO_START %s"),*TitlePoint); TitlePoint=TEXT("Waterdeep"); }
+            else if(const UChuckSaveGame* Save=ChuckSave::Load()) if(Save->bEvening) MarkDockSewerExited();
+        }
+        if(auto* Ground=C->GetCharacterMovement()) Ground->StopMovementImmediately();
+        const TitleScene::FSpot S=TitleScene::Find(C,TitlePoint);
+        TitleAt=S.At; TitleSpot[0]=S.Yaw; TitleSpot[1]=S.Angle; TitleSpot[2]=S.Dist; TitleSpot[3]=S.Height; TitleSpot[4]=S.Fill; TitleScene::Light(Cam,S); bTitleLean=S.bLean;
+        C->BeginTitlePose(S.At,S.Yaw,S.bLean);
+        TitleSettle=MenuTestPoint.IsEmpty()?(bAsOpened?.6f:4.f):0.f; TitleStage=ETitle::Settle;
+        UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_PLACED point=%s lean=%d at=%s"),*TitlePoint,bTitleLean,*S.At.ToCompactString());
+    }
+    if(TitleStage==ETitle::Settle)
+    {
+        TitleSettle-=Dt;
+        if(C && !C->IsTitlePosed()) C->BeginTitlePose(TitleAt,TitleSpot[0],bTitleLean);   // (something at the checkpoint took him up)
+        if(PC && Cam && PC->GetViewTarget()!=Cam) PC->SetViewTarget(Cam);
+        if(TitleSettle>0.f) { if(PC && PC->IsPaused()) PC->SetPause(false); }
+        else
+        {
+            if(PC) PC->SetPause(true);
+            Hush(false); TitleScene::Liven(GetWorld(),true); TitleStage=ETitle::Held; TitleClock=0.f;
+            if(USoundBase* Track=Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(),nullptr,TEXT("/Game/Art/Audio/SW_Title.SW_Title"),nullptr,LOAD_NoWarn|LOAD_Quiet)))
+            {
+                TitleMusic=UGameplayStatics::CreateSound2D(this,Track,1.f,1.f,0.f,nullptr,false,false);
+                if(TitleMusic) { TitleMusic->bIsUISound=true; TitleMusic->FadeIn(2.5f); }   // (a UI sound: it plays on while the world is held)
+            }
+            UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_HELD point=%s lean=%d music=%d"),*TitlePoint,bTitleLean,TitleMusic?1:0);
+        }
+    }
+    if(TitleStage==ETitle::Held)
+    {
+        TitleClock+=Dt; TitleCover=FMath::Max(0.f,TitleCover-Dt/1.4f);
+        // The world is held, not its clock: the water, the leaves and his smoke go by it.
+        if(PC && PC->IsPaused()) GetWorld()->TimeSeconds+=Dt;
+    }
+    if(Cam)
     {
         // there and back over TitleDrift seconds, easing at each end
-        const float U=.5f-.5f*FMath::Cos(2.f*PI*TitleClock/TitleDrift);
-        Cam->SetActorLocationAndRotation(TitleCameraAt(U),TitleCameraAim(U));
+        FVector Eye; FRotator Aim; TitleScene::Lens(Spot(),.5f-.5f*FMath::Cos(2.f*PI*TitleClock/TitleDrift),Eye,Aim);
+        Cam->SetActorLocationAndRotation(Eye,Aim);
     }
+}
+
+bool ADockHUD::StartFromTitle(const FString& Point)
+{
+    auto* Mode=GetWorld()->GetAuthGameMode<ADockGameMode>();
+    if(!Mode) return false;
+    const bool bAsOpened=!bTitleScene || TitlePoint==TEXT("Waterdeep") || (TitleStage==ETitle::Dark && TitleFrames<4);
+    if(bAsOpened || Point==TitlePoint)
+    {
+        if(!Mode->StartFromMenu(Point)) return false;
+        LeaveTitle(); return true;
+    }
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_RELOAD from=%s to=%s"),*TitlePoint,*Point);
+    LeaveTitle();
+    if(auto* PC=GetOwningPlayerController()) if(PC->PlayerCameraManager) PC->PlayerCameraManager->SetManualCameraFade(1.f,FLinearColor::Black,false);
+    if(GEngine && GEngine->GameViewport) GEngine->GameViewport->SetSuppressTransitionMessage(true);
+    UGameplayStatics::OpenLevel(GetWorld(),FName(*UGameplayStatics::GetCurrentLevelName(this,true)),true,FString::Printf(TEXT("ChuckStart=%s"),*Point));
+    return true;
 }
 
 void ADockHUD::LeaveTitle()
@@ -877,18 +965,15 @@ void ADockHUD::LeaveTitle()
     auto* PC=GetOwningPlayerController();
     if(bTitleScene)
     {
-        bTitleScene=false;
+        bTitleScene=false; Hush(false);
+        if(TitleCoverWidget.IsValid() && GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(TitleCoverWidget.ToSharedRef());
+        TitleCoverWidget.Reset();
+        TitleScene::Liven(GetWorld(),false);
         if(TitleMusic) { TitleMusic->FadeOut(1.2f,0.f); TitleMusic=nullptr; }
-        if(auto* C=PC?Cast<AChuckCharacter>(PC->GetPawn()):nullptr)
-        {
-            // (a start that did not move him, e.g. Continue's own placement aside: back where the title found him)
-            if(FVector::Dist2D(C->GetActorLocation(),TitleChuckAt)<120.f) C->ResetAtLocation(TitleHome);
-            if(FVector::Dist2D(C->GetActorLocation(),TitleHome)<60.f) { C->SetActorRotation(TitleHomeFacing); C->Recenter(); }
-            PC->SetViewTarget(C);
-        }
+        if(auto* C=PC?Cast<AChuckCharacter>(PC->GetPawn()):nullptr) { C->EndTitlePose(); if(!C->IsInFallCutscene()) PC->SetViewTarget(C); }
         if(ACameraActor* Cam=TitleCamera.Get()) Cam->Destroy();
         TitleCamera.Reset();
-        if(PauseTestPoint.IsEmpty() && MenuTestPoint.IsEmpty()) SetTickableWhenPaused(false);
+        if(PauseTestPoint.IsEmpty() && MenuTestPoint.IsEmpty() && !TitleTest().bOn) SetTickableWhenPaused(false);
     }
     if(PC) { PC->SetPause(false); PC->bShowMouseCursor=false; PC->SetInputMode(FInputModeGameOnly()); }
     UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=closed from=title"));
@@ -948,6 +1033,62 @@ void ADockHUD::ClosePause()
     if(PauseTestPoint.IsEmpty()) SetTickableWhenPaused(false);
     if(PC) { PC->SetPause(false); PC->bShowMouseCursor=false; PC->SetInputMode(FInputModeGameOnly()); }
     UE_LOG(LogTemp,Display,TEXT("CHUCK_MENU page=closed"));
+}
+
+/** The long track playing now, whichever region's. */
+static FString TitleTune(const UWorld* World)
+{
+    for(TObjectIterator<UAudioComponent> It; It; ++It) if(It->GetWorld()==World && It->IsPlaying() && It->Sound && It->Sound->GetName().StartsWith(TEXT("SW_")) && It->Sound->GetDuration()>25.f) return It->Sound->GetName();
+    return FString();
+}
+
+void ADockHUD::TickTitleTest()
+{
+    FTitleTest& T=TitleTest(); const double Now=FPlatformTime::Seconds();
+    if(T.Began==0) T.Began=Now;
+    { static FString Was=TEXT("?"); const FString Is=TitleTune(GetWorld()); if(Is!=Was) { Was=Is; UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_TUNE %s stage=%d title=%d paused=%d"),*Is,T.Stage,int32(TitleStage),GetWorld()->IsPaused()); } }
+    if(Now<T.Next || T.Stage<1 || T.Stage>4) return;
+    T.Next=Now+.1;
+    auto* PC=GetOwningPlayerController(); auto* C=Cast<AChuckCharacter>(GetOwningPawn()); if(!PC || !C) return;
+    const auto Check=[&T](bool bOk,const FString& What){ T.Failures+=!bOk; UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_CHECK %s ok=%d"),*What,bOk?1:0); };
+    if(T.Stage==1)
+    {
+        if(TitleStage!=ETitle::Held || TitleCover>0.f) { if(Now-T.Began>90.) { Check(false,TEXT("the title comes up")); T.Stage=4; } return; }
+        Check(MenuWidget.IsValid() && PC->IsPaused() && MenuButtons.Contains(TEXT("Continue")),TEXT("the title is up, the world held, Continue offered"));
+        Check(TitlePoint==TitleScene::Stand(T.Point),FString::Printf(TEXT("it stands at %s"),*TitlePoint));
+        T.Clip=C->GetClipTime(); T.Seen=GetWorld()->GetTimeSeconds(); T.Breaths=C->GetIdleSmokes(); T.Home=C->GetActorLocation(); T.Stage=2; T.Next=Now+3.; return;
+    }
+    if(T.Stage==2)
+    {
+        Check(C->IsTitlePosed() && C->IsIdleSmoking() && C->GetClipTime()-T.Clip>1.5f && GetWorld()->GetTimeSeconds()-T.Seen>1.5,FString::Printf(TEXT("he smokes on (%.1f s of it), lean=%d"),C->GetClipTime()-T.Clip,C->IsLeaning()));
+        Check(C->IsLeaning()==bTitleLean && FVector::Dist(C->GetActorLocation(),T.Home)<.5f && FVector::Dist(C->GetActorLocation(),TitleAt)<2.f,TEXT("where he was set"));
+        { FHitResult H; FCollisionQueryParams Q(TEXT("TitleSeen"),true,C); const FVector Eye=TitleCamera.IsValid()?TitleCamera->GetActorLocation():FVector::ZeroVector; Check(!GetWorld()->LineTraceSingleByChannel(H,Eye,C->GetActorLocation()+FVector(0,0,10),ECC_Visibility,Q),TEXT("nothing between him and the camera")); }
+        FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir()/FString::Printf(TEXT("Title/Test_%s.png"),*T.Point),true,false);
+        T.Stage=3; T.Next=Now+1.; return;
+    }
+    if(T.Stage==3)
+    {
+        const TCHAR* Key=T.Then==TEXT("NewGame")?TEXT("New Game"):TEXT("Continue"); T.Stage=4; T.Clicked=Now; T.Next=Now+(T.Then==TEXT("NewGame")?6.:4.);
+        if(auto B=MenuButtons.FindRef(Key).Pin()) B->SimulateClick(); else Check(false,Key);
+        return;
+    }
+    if(T.Then!=TEXT("NewGame") && !C->GetCharacterMovement()->IsMovingOnGround() && Now-T.Clicked<9.) return;   // (a rat at him, a start in the air)
+    Check(!MenuWidget.IsValid() && !bTitleScene && !PC->IsPaused() && !C->IsTitlePosed() && !C->IsIdleSmoking() && PC->GetViewTarget()==C && !PC->IsMoveInputIgnored(),TEXT("play begins"));
+    if(T.Then==TEXT("NewGame"))
+    {
+        Check(FVector::Dist(C->GetActorLocation(),AChuckCharacter::StartLocation())<60.f && !HasExitedDockSewer() && CheckDockReturn(GetWorld(),false),TEXT("a new game: the docks, in the morning"));
+        Check(ADockEnding::Deaths==0 && ADockEnding::Chests==0,TEXT("nothing kept of the old one"));
+    }
+    else
+    {
+        FString Point,Label; if(auto* Mode=GetWorld()->GetAuthGameMode<ADockGameMode>()) Mode->CurrentSavePoint(Point,Label);
+        Check(Point==T.Point && C->GetCigarettes()==4,FString::Printf(TEXT("continued at %s with its cigarettes"),*Point));
+        Check(C->GetCharacterMovement()->IsMovingOnGround(),FString::Printf(TEXT("on his feet (mode=%d helpless=%d speed=%s at=%s)"),int32(C->GetCharacterMovement()->MovementMode),C->IsHelpless(),*C->GetVelocity().ToCompactString(),*C->GetActorLocation().ToCompactString()));
+    }
+    const FString Tune=TitleTune(GetWorld());
+    Check(!Tune.IsEmpty(),FString::Printf(TEXT("the region's music plays (%s)"),*Tune));
+    UE_LOG(LogTemp,Display,TEXT("CHUCK_TITLE_TEST failures=%d point=%s then=%s"),T.Failures,*T.Point,*T.Then);
+    T.Stage=5; FPlatformMisc::RequestExitWithStatus(false,T.Failures?1:0);
 }
 
 void ADockHUD::TickPauseTest()

@@ -821,3 +821,11 @@ Copied unchanged from the user's files to `References/Feywild/`.
 | `redcap-camp.png` | `Feywild_redcap_camp.png` | `935307f6e267c6083d75f62800de3ddcd851de3b5b98fac6e8be9c8d9a9b4c25` |
 | `hit-plant-closed.png` | `feywild_hit-plant_closed.png` | `964b09a91141acc5a5a3217d367ea66d2e1c674cf445a48ee96cfba24c2363d7` |
 | `hit-plant-open.png` | `feywild_hit-plant_open.png` | `b8eb8cb9d8cfb9d8e35789523339e137ea144d5a49888c6cb8a8506ecffa4ed6` |
+
+### Their body language (2026-12-31)
+
+The user: "more natural body language ... don't just have the gnome point the whole time (although a left point while saying they should go
+left would be a nice touch)". `Tools/build_fey_trio_talk.py` makes a clip for each of them for each recording: open hands, shrugs, a hand on
+the chest, wagged fingers, the gnome pointing right and left with the words, left again on "LEFT", and his face in his hand at the end. Whoever
+is not speaking looks at whoever is. `AFeyTrio::Gesture` lays them over the loop and keeps the centaur standing while they talk.
+`-ChuckTrioStills` with the voice test films each gesture.

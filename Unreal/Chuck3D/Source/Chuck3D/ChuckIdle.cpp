@@ -168,6 +168,34 @@ void AChuckCharacter::UpdateIdleAct(float DeltaSeconds, bool bInput)
     }
 }
 
+void AChuckCharacter::BeginTitlePose(const FVector& At, float Yaw, bool bLean)
+{
+    EndTitlePose(); ResetAtLocation(At); SetActorRotation(FRotator(0, Yaw, 0));
+    // His paws on what is drawn there (walking, his mesh's drop sees to it).
+    FHitResult Floor; const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    if (GetWorld()->LineTraceSingleByChannel(Floor, At, At - FVector(0, 0, Half + 12.f), ECC_Visibility, FCollisionQueryParams(SCENE_QUERY_STAT(ChuckTitleFloor), true, this)))
+        GetMesh()->SetRelativeLocation(FVector(0, 0, Floor.ImpactPoint.Z - At.Z));
+    GetCharacterMovement()->DisableMovement();
+    bTitlePose = true; bIdleLean = bLean; IdleAct = EIdleAct::Loop; IdleActClock = IdleClock = 0.f; LeanLeave = 0.f; LeanSpot = At; LeanYaw = Yaw; SmokeWas = -1.f;
+    SetClip(bLean ? EClip::LeanLoop : EClip::SmokeLoop, 0.f, 0.f);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_TITLE_POSE lean=%d at=%s yaw=%.0f"), bLean, *At.ToCompactString(), Yaw);
+}
+
+void AChuckCharacter::EndTitlePose()
+{
+    if (!bTitlePose) return;
+    bTitlePose = bIdleLean = false; IdleAct = EIdleAct::None; IdleClock = 0.f; SmokeWas = -1.f; SmokePuffs.Reset();
+    if (IsSmokeClip(Base)) SetClip(EClip::Idle, 0.f, 0.f);
+    if (GetCharacterMovement()->MovementMode == MOVE_None) GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+}
+
+void AChuckCharacter::UpdateTitlePose(float DeltaSeconds)
+{
+    BaseTime += DeltaSeconds;
+    UpdateCutscenePose(DeltaSeconds);
+    UpdateExhale(DeltaSeconds);
+}
+
 void AChuckCharacter::ApplyIdlePose(FChuckAnimParams& P) const
 {
     // Leaning, the paws are the clip's: one out before him, one up on the wall.

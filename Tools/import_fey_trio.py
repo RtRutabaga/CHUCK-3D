@@ -27,6 +27,34 @@ TOOLS, ASSETS = H.TOOLS, H.ASSETS
 ONLY = {x.strip() for x in os.environ.get('CHUCK_TRIO_ONLY', '').split(',') if x.strip()}
 
 
+def import_clips(name, folder, skeleton):
+    a = unreal.FbxImportUI()
+    a.import_mesh = False; a.import_as_skeletal = True; a.import_animations = True; a.mesh_type_to_import = unreal.FBXImportType.FBXIT_ANIMATION
+    a.automated_import_should_detect_type = False; a.skeleton = skeleton; a.import_materials = a.import_textures = False
+    ad = a.anim_sequence_import_data
+    ad.set_editor_property('use_default_sample_rate', False); ad.set_editor_property('custom_sample_rate', 30)
+    ad.set_editor_property('remove_redundant_keys', False); ad.set_editor_property('import_bone_tracks', True)
+    ad.set_editor_property('animation_length', unreal.FBXAnimationLengthImportType.FBXALIT_EXPORTED_TIME)
+    t = unreal.AssetImportTask(); t.filename = str(SOURCE / name / 'Anim' / f'AS_{name}_Mill.fbx'); t.destination_path = f'{folder}/Anim'; t.destination_name = f'AS_{name}_Mill'
+    t.automated = True; t.replace_existing = True; t.save = False; t.options = a
+    TOOLS.import_asset_tasks([t])
+    anim = unreal.load_asset(f'{folder}/Anim/AS_{name}_Mill')
+    if not isinstance(anim, unreal.AnimSequence) or anim.get_editor_property('skeleton') != skeleton: raise RuntimeError(f'{name}: clip')
+    anim.set_editor_property('enable_root_motion', False)
+    ASSETS.save_loaded_asset(anim, only_if_is_dirty=False)
+    # (2026-12-30) how each carries himself in each of the three recordings (Tools/build_fey_trio_talk.py)
+    for k in range(3):
+        clip = f'AS_{name}_Talk{k}'
+        t = unreal.AssetImportTask(); t.filename = str(SOURCE / name / 'Anim' / f'{clip}.fbx'); t.destination_path = f'{folder}/Anim'; t.destination_name = clip
+        t.automated = True; t.replace_existing = True; t.save = False; t.options = a
+        TOOLS.import_asset_tasks([t])
+        talk = unreal.load_asset(f'{folder}/Anim/{clip}')
+        if not isinstance(talk, unreal.AnimSequence) or talk.get_editor_property('skeleton') != skeleton: raise RuntimeError(f'{clip}: clip')
+        talk.set_editor_property('enable_root_motion', False); ASSETS.save_loaded_asset(talk, only_if_is_dirty=False)
+        unreal.log(f'CHUCK_TRIO_TALK_IMPORTED {clip} seconds={talk.get_editor_property("sequence_length"):.2f}')
+    return anim
+
+
 def import_one(name, info):
     folder = f'{DEST}/{name}'
     o = unreal.FbxImportUI()
@@ -75,24 +103,14 @@ def import_one(name, info):
         box = mesh.get_bounds().box_extent
         unreal.log(f'CHUCK_TRIO_IMPORTED {name} slots={len(materials)} extent=({box.x:.0f},{box.y:.0f},{box.z:.0f}) lod_ok={lod_ok} clip=none')
         return
-    a = unreal.FbxImportUI()
-    a.import_mesh = False; a.import_as_skeletal = True; a.import_animations = True; a.mesh_type_to_import = unreal.FBXImportType.FBXIT_ANIMATION
-    a.automated_import_should_detect_type = False; a.skeleton = skeleton; a.import_materials = a.import_textures = False
-    ad = a.anim_sequence_import_data
-    ad.set_editor_property('use_default_sample_rate', False); ad.set_editor_property('custom_sample_rate', 30)
-    ad.set_editor_property('remove_redundant_keys', False); ad.set_editor_property('import_bone_tracks', True)
-    ad.set_editor_property('animation_length', unreal.FBXAnimationLengthImportType.FBXALIT_EXPORTED_TIME)
-    t = unreal.AssetImportTask(); t.filename = str(SOURCE / name / 'Anim' / f'AS_{name}_Mill.fbx'); t.destination_path = f'{folder}/Anim'; t.destination_name = f'AS_{name}_Mill'
-    t.automated = True; t.replace_existing = True; t.save = False; t.options = a
-    TOOLS.import_asset_tasks([t])
-    anim = unreal.load_asset(f'{folder}/Anim/AS_{name}_Mill')
-    if not isinstance(anim, unreal.AnimSequence) or anim.get_editor_property('skeleton') != skeleton: raise RuntimeError(f'{name}: clip')
-    anim.set_editor_property('enable_root_motion', False)
-    ASSETS.save_loaded_asset(anim, only_if_is_dirty=False)
+    anim = import_clips(name, folder, skeleton)
     box = mesh.get_bounds().box_extent
     unreal.log(f'CHUCK_TRIO_IMPORTED {name} slots={len(materials)} extent=({box.x:.0f},{box.y:.0f},{box.z:.0f}) lod_ok={lod_ok} clip={anim.get_editor_property("sequence_length"):.2f}')
 
 
 for name, info in MANIFEST.items():
-    if not ONLY or name in ONLY: import_one(name, info)
+    if ONLY and name not in ONLY: continue
+    if os.environ.get('CHUCK_TRIO_CLIPS'):   # (2026-12-30: the clips alone, the meshes and their grooms as they are)
+        if (SOURCE / name / 'Anim' / f'AS_{name}_Mill.fbx').exists(): import_clips(name, f'{DEST}/{name}', unreal.load_asset(f'{DEST}/{name}/SKEL_{name}'))
+    else: import_one(name, info)
 unreal.log('CHUCK_TRIO_IMPORT_READY')

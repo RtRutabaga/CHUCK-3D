@@ -277,7 +277,7 @@ void ADockGameMode::StartPlay()
         // Held silent (the Fireball, 2026-10-26): when it lifts, whatever plays where he is comes back in.
         // (2026-11-29) After every track was faded (a menu start, a cutscene), whatever plays where he is comes in again, even
         // in the zone it was last in (it went silent when the menu started him in the same Feywild district).
-        if(Self.IsValid() && Self->bMusicFaded){Self->bMusicFaded=false;Region->Mode=-1;}
+        if(Self.IsValid() && Self->bMusicFaded){Self->bMusicFaded=false;Region->Mode=-1;Self->MusicHoldUntil=FMath::Max(Self->MusicHoldUntil,double(World->GetTimeSeconds())+.25);}   // (once the fade is over: a track fading out cannot be brought up again)
         if(Self.IsValid() && World->GetTimeSeconds()<Self->MusicHoldUntil){Region->Mode=-1;return;}
         // In the Feywild: its main track (50); since stage 3 (2026-11-19) by district, the dark (51), open (52) and maze (53)
         // tracks, crossfading slowly, each keeping its place while another plays. In a threshold whatever plays goes on.

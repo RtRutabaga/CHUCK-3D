@@ -7,8 +7,8 @@ blender --background --python Tools/build_fey_trio_anims.py [-- --review <dir>]
 
 The loop (the user: "have them mill around next to the giant tree"): the centaur stands (breathing, shifting his weight,
 his tail switching, looking about), walks half way round a circle 4 m across, stands again, walks the other half back to
-where he began, and stands; the gnome points the way (ahead while they walk, off to one side and another while they
-stand), his left hand on the satyr's horn; the satyr rides with his hands on the centaur's shoulders, laughing in bursts,
+where where he began, and stands; the gnome holds the satyr's horns and looks about, and now and then (2026-12-30, the user: "don't
+just have the gnome point the whole time") points the way: as they set off, and once off to a side (POINTS); the satyr rides with his hands on the centaur's shoulders, laughing in bursts,
 looking about. Every motion is periodic in the loop, so it runs on without a seam.
 
   * The centaur's Root bone carries him round the circle (the clip's root motion stays in it: the game does not move the
@@ -426,6 +426,10 @@ for side in 'lr':
 horn = empty('g_horn', S_OFF @ rest(S, 'head').lerp(S_OFF @ rest(S, 'head', True), .8) + V(-.01, .085, .005)); on_bone(horn, S, 'head')   # (the left horn's crown)
 helbow = empty('g_elbow_l', G_OFF @ rest(G, 'upperarm_l') + V(-.05, .25, -.1)); on_bone(helbow, S, 'spine_03')
 ik(G, 'lowerarm_l', horn, helbow)
+horn_r = empty('g_horn_r', S_OFF @ rest(S, 'head').lerp(S_OFF @ rest(S, 'head', True), .8) + V(-.01, -.085, .005)); on_bone(horn_r, S, 'head')
+helbow_r = empty('g_elbow_hold_r', G_OFF @ rest(G, 'upperarm_r') + V(-.05, -.25, -.1)); on_bone(helbow_r, S, 'spine_03')
+POINTS = [(6.8, 8.0, 10.6, 12.0), (24.2, 25.4, 27.6, 29.0), (30.9, 32.1, 34.6, 36.0)]   # his arm out from, there, back from, back on the horn (s)
+def pointing(t): return max(smooth(a, b, t) * (1. - smooth(c, d, t)) for a, b, c, d in POINTS)
 point = empty('g_point'); pelbow = empty('g_elbow_r')
 ik(G, 'lowerarm_r', point, pelbow)
 
@@ -490,12 +494,18 @@ for f in range(N + 1):
     aim.normalize(); AIMS.append(aim)
     sh = g_carry @ (G.matrix_world @ G.data.bones['upperarm_r'].head_local)
     arm_len = (rest(G, 'upperarm_r') - rest(G, 'hand_r')).length
-    point.location = sh + aim * arm_len * 1.05; pelbow.location = sh + aim * arm_len * .5 + V(0, 0, -.25) + Rh @ V(0, -.15, 0)
+    out = pointing(t); bpy.context.view_layer.update()
+    held, bent = horn_r.matrix_world.translation.copy(), helbow_r.matrix_world.translation.copy()
+    point.location = held.lerp(sh + aim * arm_len * 1.05, out) + V(0, 0, .06) * math.sin(math.pi * out)
+    pelbow.location = bent.lerp(sh + aim * arm_len * .5 + V(0, 0, -.25) + Rh @ V(0, -.15, 0), out)
     for o in (point, pelbow): o.keyframe_insert('location', frame=f)
     yaw = math.atan2(aim.y, aim.x) - h; yaw = (yaw + math.pi) % (2 * math.pi) - math.pi
     key_quat(G.pose.bones['spine_03'], about(G, 'spine_03', V(0, 0, 1), yaw * .25), f)
     key_quat(G.pose.bones['head'], about(G, 'head', V(0, 0, 1), yaw * .45) @ about(G, 'head', V(0, 1, 0), .05 * math.sin(W(9) * t)), f)
-    fingers(G, 'r', ('middle', 'ring', 'pinky'), 1.3, f, .8)
+    fingers(G, 'r', ('index', 'middle', 'ring', 'pinky'), 1.15 + .15 * out, f, .6 + .2 * out)
+    for j, k in ((1, .75), (2, 1.), (3, .8)):
+        pb = G.pose.bones.get(f'index_0{j}_r')
+        if pb: key_quat(pb, Quaternion(V(1, 0, 0), (1.15 + (.12 - 1.15) * out) * k), f)
     fingers(G, 'l', ('index', 'middle', 'ring', 'pinky'), 1.15, f, .6)
 print('CHUCK_TRIO_AUTHORED', N + 1)
 

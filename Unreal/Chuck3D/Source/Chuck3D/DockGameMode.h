@@ -286,11 +286,20 @@ private:
     void BeginTitleScene();
     void LeaveTitle();
     void TickTitleScene(float DeltaSeconds);
+    /** Any start from the title: where the world is still the one just opened, or already stands at Point, in place; else in fresh
+     *  docks (the level loaded again), since a region entered for the title has changed them. */
+    bool StartFromTitle(const FString& Point);
+    /** -TitleTest=<checkpoint>: a save there, the title as it comes up, then -TitleThen=<Continue|NewGame> (TickTitleTest). */
+    void TickTitleTest();
+    void Hush(bool bOn);
+    FString TitlePoint;                        // the checkpoint the title's world stands at ("Waterdeep": as opened)
+    enum class ETitle : uint8 { Dark, Settle, Held } TitleStage = ETitle::Dark;
+    int32 TitleFrames = 0; float TitleCover = 1.f, TitleSettle = 0.f; bool bTitleHushed = false;
+    FVector TitleAt = FVector::ZeroVector, TitleWay = FVector::ZeroVector; float TitleSpot[5] = {0.f, 0.f, 0.f, 0.f, 0.f}; bool bTitleLean = false;
+    TSharedPtr<class SWidget> TitleCoverWidget;
     TWeakObjectPtr<class ACameraActor> TitleCamera;
     float TitleClock = 0.f;
     bool bTitleScene = false;
-    FVector TitleHome = FVector::ZeroVector;   // where he stood before the title set him on the pier, and his facing
-    FRotator TitleHomeFacing = FRotator::ZeroRotator;
     UPROPERTY() class UAudioComponent* TitleMusic = nullptr;
     UPROPERTY() class UTexture2D* TitleShade = nullptr;
     TSharedPtr<struct FSlateBrush> TitleShadeBrush;

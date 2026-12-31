@@ -4649,6 +4649,7 @@ void AChuckCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (!TestHold.IsNearlyZero()) { SetTestStickWorld(TestHold); AddMovementInput(TestHold, 1.f, true); }   // (tests: a held stick)
+    if (bTitlePose) { UpdateTitlePose(DeltaSeconds); return; }   // (the start screen)
     auto* PC=Cast<APlayerController>(Controller);
     if(bDemoEnded)
     {

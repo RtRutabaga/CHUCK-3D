@@ -617,6 +617,12 @@ public:
     int32 GetIdleSmokes() const { return IdleSmokes; }
     /** A flat wall close enough to From to lean on, and where he would stand with his back to it. */
     bool FindLeanWall(const FVector& From, FVector& Spot, FVector& Normal) const;
+    /** (2026-12-30, the start screen: TitleScene.h) Set down there, already smoking, against the wall behind him or standing, and
+     *  kept so, whatever goes on round him, till EndTitlePose or the start of play. He needs only his own tick: the world may be held. */
+    void BeginTitlePose(const FVector& At, float Yaw, bool bLean);
+    void EndTitlePose();
+    bool IsTitlePosed() const { return bTitlePose; }
+    float GetClipTime() const { return BaseTime; }
     /** His mouth's corner, wherever the cigarette is (world). */
     FVector GetMouth() const;
     int32 GetSmokePuffsSpawned() const { return SmokePuffsSpawned; }
@@ -689,6 +695,8 @@ private:
     int32 IdleSanity = 0, IdleSmokes = 0;
     FVector LeanSpot = FVector::ZeroVector, IdleAt = FVector::ZeroVector, IdleCarried = FVector::ZeroVector;
     void UpdateIdleAct(float DeltaSeconds, bool bInput);
+    bool bTitlePose = false;
+    void UpdateTitlePose(float DeltaSeconds);
     void EndIdleAct();
     void ApplyIdlePose(struct FChuckAnimParams& P) const;
     float UpdateSmoking();

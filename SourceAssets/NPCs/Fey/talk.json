@@ -1,0 +1,17 @@
+{
+ "fps": 30,
+ "takes": [
+  {
+   "take": 0,
+   "seconds": 16.2
+  },
+  {
+   "take": 1,
+   "seconds": 28.0
+  },
+  {
+   "take": 2,
+   "seconds": 23.1
+  }
+ ]
+}
