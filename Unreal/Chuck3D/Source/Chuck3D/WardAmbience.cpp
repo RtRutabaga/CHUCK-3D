@@ -10,6 +10,7 @@
 #include "Sound/SoundBase.h"
 
 static TWeakObjectPtr<AWardAmbience> TheWardAmbience;
+static constexpr float WardLevel = .68f;   // (2026-12-31, the user: "slightly reduce the town background noises") all of it but the bell
 AWardAmbience* AWardAmbience::Get() { return TheWardAmbience.Get(); }
 AWardAmbience::AWardAmbience() { PrimaryActorTick.bCanEverTick = true; SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root"))); }
 
@@ -72,10 +73,10 @@ void AWardAmbience::Tick(float DeltaSeconds)
     Duck = FMath::FInterpTo(Duck, ADockEnding::Playing() ? 0.f : bTalk ? .38f : 1.f, DeltaSeconds, 1.8f); Bed = FMath::FInterpTo(Bed, In, DeltaSeconds, 2.f);
     const float All = Bed * Duck * (1.f - .55f * High); const bool bOn = Bed > .004f && Duck > .01f;
     const auto Keep = [bOn](UAudioComponent* C, float V, float Mind) { if (!C || !C->Sound) return; if (bOn && !C->IsPlaying()) C->Play(FMath::FRandRange(0.f, Mind)); else if (!bOn && C->IsPlaying()) C->Stop(); if (bOn) C->SetVolumeMultiplier(FMath::Max(V, .0005f)); };
-    Keep(Crowd, All * (.2f + .6f * Square), 40.f); Keep(Street, All * (.55f - .25f * Square), 40.f);
-    for (int32 I = 0; I < Places.Num(); ++I) Keep(Places[I], Duck * FMath::Min(1.f, Bed * 2.f) * PlaceVolume[I], 25.f);
+    Keep(Crowd, WardLevel * All * (.2f + .6f * Square), 40.f); Keep(Street, WardLevel * All * (.55f - .25f * Square), 40.f);
+    for (int32 I = 0; I < Places.Num(); ++I) Keep(Places[I], WardLevel * Duck * FMath::Min(1.f, Bed * 2.f) * PlaceVolume[I], 25.f);
     if (!bOn || Duck < .3f) { NextAt = FMath::Max(NextAt, T + 1.5); return; }
-    const auto Play = [&](int32 K) { const FNow& N = Nows[K]; const FVector At = N.At[Random.RandHelper(N.At.Num())]; if (USoundBase* S = Load(FString::Printf(TEXT("SFX_%s_%02d"), *N.Stem, Random.RandHelper(N.Count)))) { UGameplayStatics::PlaySoundAtLocation(this, S, At, N.Volume * Duck, Random.FRandRange(.95f, 1.05f), 0.f, N.Reach); ++Heard; } };
+    const auto Play = [&](int32 K) { const FNow& N = Nows[K]; const FVector At = N.At[Random.RandHelper(N.At.Num())]; if (USoundBase* S = Load(FString::Printf(TEXT("SFX_%s_%02d"), *N.Stem, Random.RandHelper(N.Count)))) { UGameplayStatics::PlaySoundAtLocation(this, S, At, WardLevel * N.Volume * Duck, Random.FRandRange(.95f, 1.05f), 0.f, N.Reach); ++Heard; } };
     // the bell: noon as he first comes in, twelve strokes; after that one for each five minutes
     if (BellAt < 0. && In > .95f) { BellAt = T + 6.; Strokes = 12; }
     if (BellAt > 0. && T > BellAt) { const FNow& N = Nows.Last(); if (USoundBase* S = Load(TEXT("SFX_WardBell_00"))) { UGameplayStatics::PlaySoundAtLocation(this, S, N.At[0], N.Volume * Duck, .84f, 0.f, N.Reach); ++Heard; } BellAt = T + (--Strokes > 0 ? 3.1 : 300.); if (Strokes <= 0) Strokes = 1; }

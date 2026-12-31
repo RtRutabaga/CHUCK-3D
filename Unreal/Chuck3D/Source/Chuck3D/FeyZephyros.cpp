@@ -44,15 +44,15 @@ namespace
     // +), nodding (down +) and turned aside (right +), his brows; where his left hand goes (his forward, right, up from his feet, cm),
     // its palm (0 down, 1 up, .5 inward, 2 to the front), how closed it is, and how far its forefinger stays out; the right palm's place.
     struct FBeat { float V, Lean, Tilt, Nod, Turn, Brow; FVector L; float Palm, Fist, Point; FVector R; };
-    const FVector LHang(30, -175, 400), RUp(235, 62, 640);
+    const FVector LHang(30, -175, 400), RUp(246, 62, 682);
     const FBeat SceneBeats[] = {
         {-9.f, 10, 0, 0, 0, 0, LHang, .5f, .2f, 0, RUp},
         {2.2f, 8, -5, -8, 0, 1.f, FVector(215, -170, 560), 1.f, .1f, 0, RUp},                      // "Yes... YES!"
         {4.3f, 8, 0, 4, 0, .3f, FVector(120, -190, 440), .5f, .2f, 0, RUp},                         // "The Entity said you would be coming."
         {7.0f, 5, 3, 0, 0, .4f, FVector(200, -190, 690), 1.f, .1f, 0, RUp},                         // "Now, as you know, the worlds"
-        {8.5f, 7, -4, 0, -6, .4f, FVector(225, -70, 700), .5f, .1f, 0, RUp},                        // "have been shuffled."
-        {9.95f, 13, 0, 9, 0, 0, FVector(215, -62, 610), .5f, 1.f, 0, RUp},                          // "Smashed."
-        {11.1f, 17, 8, 2, 0, .8f, FVector(205, -45, 735), .5f, .72f, .35f, RUp},                    // "A little bit crinkled."
+        {8.5f, 7, -4, 0, -6, .4f, FVector(210, -118, 712), .5f, .1f, 0, RUp},                        // "have been shuffled."
+        {9.95f, 13, 0, 9, 0, 0, FVector(200, -112, 610), .5f, 1.f, 0, RUp},                          // "Smashed."
+        {11.1f, 17, 8, 2, 0, .8f, FVector(195, -84, 735), .5f, .72f, .35f, RUp},                    // "A little bit crinkled."
         {12.7f, 6, 0, -3, 24, .1f, FVector(150, -190, 500), 1.f, .15f, 0, RUp},                     // "Most don't know. Most don't see."
         {15.5f, 19, -6, 4, 0, .3f, FVector(172, -62, 735), .4f, .75f, 1.f, RUp},                    // "like the halfling leaf inside a cigarette"
         {20.2f, 14, 5, 2, 0, .3f, FVector(200, -105, 680), .5f, .45f, 0, RUp},                      // "still neat inside the pack..."
@@ -60,8 +60,8 @@ namespace
         {24.7f, 18, -4, 14, 0, 0, FVector(215, -75, 575), 0.f, 1.f, 0, RUp},                        // "smashed together in the ashtray."
         {26.7f, 22, 5, 2, 0, .7f, FVector(120, -190, 470), .5f, .25f, 0, FVector(238, 50, 675)},   // "But you, Chuck..."
         {29.0f, 24, -3, 7, 0, .5f, FVector(120, -190, 470), .5f, .25f, 0, FVector(238, 50, 675)},  // "You're part of the ashtray. You see."
-        {31.2f, 9, 0, -14, -20, .2f, FVector(100, -45, 742), .6f, .5f, 0, RUp},                     // "The Entity has gone quiet." (his hand to his beard)
-        {34.4f, 15, 0, 6, 0, .6f, FVector(100, -45, 742), .6f, .5f, 0, RUp},                        // "It is frightened, Chuck. Yes... Yes..."
+        {31.2f, 9, 0, -10, -20, .2f, FVector(150, -98, 700), .5f, .45f, 0, RUp},                     // "The Entity has gone quiet." (his hand to his beard)
+        {34.4f, 15, 0, 6, 0, .6f, FVector(160, -96, 690), .5f, .45f, 0, RUp},                        // "It is frightened, Chuck. Yes... Yes..."
         {37.8f, 9, 0, 0, 0, -.2f, FVector(190, -110, 600), .5f, 1.f, 0, RUp},                       // "Something must be done."
         {39.9f, 0, 4, -8, 0, 1.f, FVector(205, -165, 745), 2.f, .05f, 0, FVector(255, 62, 625)},   // "Oh... No."
         {41.3f, 6, -5, 0, 9, .6f, FVector(225, -125, 770), 2.f, .05f, 0, RUp},                      // "Not you. Heavens, no."
@@ -93,6 +93,9 @@ namespace
         const float D = ThrowKeys[I + 1].V - ThrowKeys[I].V, U = (V - ThrowKeys[I].V) / D, U2 = U * U, U3 = U2 * U;
         return Get(ThrowKeys[I]) * (2 * U3 - 3 * U2 + 1) + Slope(I) * (D * (U3 - 2 * U2 + U)) + Get(ThrowKeys[I + 1]) * (3 * U2 - 2 * U3) + Slope(I + 1) * (D * (U3 - U2));
     }
+    // His trunk at rest (its robe): height, how far out it is in front and to the side (measured: -ChuckZephyrosClip).
+    struct FTrunkRow { float Z, Front, Side; };
+    const FTrunkRow Trunk[] = {{60, 13.1f, 21.6f}, {68, 13.2f, 21.2f}, {76, 13.2f, 20.8f}, {84, 13.5f, 19.8f}, {92, 14.5f, 20.f}, {100, 17.3f, 19.8f}, {108, 17.7f, 18.4f}, {116, 15.7f, 15.8f}, {124, 15.5f, 16.1f}, {132, 15.4f, 18.5f}, {140, 13.7f, 18.4f}, {148, 10.8f, 17.9f}};
     constexpr float HoverUp = 385.f, HoverFrom = 54.8f, HoverTo = 57.7f;   // up to where his hand lets go level with the window's middle
     constexpr int32 NumLines = UE_ARRAY_COUNT(Lines);
     constexpr int32 MaxPuffs = 260;
@@ -333,7 +336,7 @@ float AFeyZephyros::GetBeardClear() const
     if (!Pose.bReady || BeardAt == FVector::ZeroVector) return 0.f;
     const FTransform C = Body->GetComponentTransform();
     const FVector Front = C.TransformVectorNoScale(Fw).GetSafeNormal2D();
-    const FVector Tip = BeardAt + (FVector(0, 0, -1) + Front * .12f).GetSafeNormal() * (62.f * Scale);
+    const FVector Tip = BeardAt + BeardDir * (62.f * Scale);
     const FVector Chest = C.TransformPosition(Pose.Head[Bone[BSpine3]]);
     // the spine at the tip's height: from the upper back bone toward the pelvis
     const FVector Pelvis = C.TransformPosition(Pose.Head[Bone[BPelvis]]);
@@ -350,7 +353,7 @@ void AFeyZephyros::Tick(float Dt)
     Think(Dt);
     ThinkMutter(Dt); ThinkFace(Dt);
     Animate(Dt);
-    HangBeard();
+    HangBeard(); AuditClip(Dt);
     UpdateMist(Dt);
     if (Grooms.Num()) ChuckGroom::Want(this, GetHead());   // (strands stay white near the study's unshadowed lights)
 }
@@ -359,7 +362,7 @@ void AFeyZephyros::Drive(float T, float Dt)
 {
     Clock += Dt; StateClock += Dt; ThrowClock = T;
     if (SceneSpeech >= 0.f) { SceneSpeech = T - ACityThrow::Speech; if (SceneSpeech > VoiceTalk::Seconds(SceneLine()) + .3f) SceneSpeech = -1.f; }
-    ThinkThrow(Dt); ThinkFace(Dt); Animate(Dt); HangBeard(); UpdateMist(Dt);
+    ThinkThrow(Dt); ThinkFace(Dt); Animate(Dt); HangBeard(); AuditClip(Dt); UpdateMist(Dt);
     if (Grooms.Num()) ChuckGroom::Want(this, GetHead());
 }
 
@@ -519,6 +522,14 @@ void AFeyZephyros::Animate(float Dt)
                 const FQuat Hq = Pose.Turned[B]; const FVector Af = Hq.RotateVector(Fw), Ar = Hq.RotateVector(Rt), Au = Hq.RotateVector(Up);
                 Pose.Turn(B, Deg(Au, Ch[CTurn]) * Deg(Af, -Ch[CTilt]) * Deg(Ar, Ch[CNod] + 2.5f * Jaw * .3f));
             }
+            // (2026-12-31) However far down he looks, his chin stays out of his collar: his head comes up by what that needs.
+            const FQuat Hq = Pose.Turned[B]; const FVector Ar = Hq.RotateVector(Rt), Chin = Fw * 13.f + Up * 151.f - Pose.RestHead[B]; const int32 Sp = Bone[BSpine3];
+            const auto Clear = [&](float Up_)
+            {
+                const FVector D = Pose.Turned[Sp].UnrotateVector(Pose.Head[B] + (Deg(Ar, -Up_) * Hq).RotateVector(Chin) - Pose.Head[Sp]) + Pose.RestHead[Sp]; const float Z = float(D.Z), F = float(D | Fw);
+                return Z > 155.f || F > (Z > 148.f ? FMath::Lerp(11.2f, 8.5f, (Z - 148.f) / 7.f) : FMath::Lerp(14.f, 11.2f, FMath::Clamp((Z - 140.f) / 8.f, 0.f, 1.f))) + .5f;
+            };
+            if (!Clear(0.f)) { float Lo = 0.f, Hi = 48.f; for (int32 I = 0; I < 8; ++I) { const float M = (Lo + Hi) * .5f; if (Clear(M)) Hi = M; else Lo = M; } Pose.Turn(B, Deg(Ar, -Hi)); }
         }
         else if (B == Bone[BThighL] || B == Bone[BThighR])
         {
@@ -533,7 +544,7 @@ void AFeyZephyros::Animate(float Dt)
         {
             const int32 S = B == Bone[BUpR] ? 1 : 0;
             const int32 Lo = Bone[S ? BLoR : BLoL];
-            HandGoal[S] = GoalFor(S, Pose.Head[B]);
+            HandGoal[S] = GoalFor(S, Pose.Head[B]); if (!S || State != EState::Throw) HandGoal[S] = KeepOff(S, HandGoal[S]);   // (in the scene the right hand is where Chuck is)
             const FVector K = FChuckBonePose::Knee(Pose.Head[B], HandGoal[S], Pose.Len[B], Pose.Len[Lo], FMath::Lerp(Out[S] * .7f - Fw * .5f - Up * .2f, Out[S] - Fw * .35f + Up * .3f, S ? Overarm : 0.f));
             Pose.Aim(B, K - Pose.Head[B]);
         }
@@ -557,7 +568,42 @@ void AFeyZephyros::Animate(float Dt)
             if (!Palm[S].IsZero()) Pose.Roll(B, Palm[S], FMath::Lerp(-Up, Up, Open) + Out[S] * .1f, FMath::Max(AtDesk, Open));
         }
     }
+    for (int32 S = 0; S < 2; ++S) { const int32 H = Bone[S ? BHandR : BHandL], M = Bone[S ? BMiddleR : BMiddleL]; HandWay[S] = (M >= 0 ? Pose.Head[M] - Pose.Head[H] : Pose.Tip(H) - Pose.Head[H]).GetSafeNormal(); }
     Pose.Apply(Body);
+}
+
+int32 AFeyZephyros::TrunkBone(float Z) const { return Bone[Z < 104.f ? BPelvis : Z < 112.f ? BSpine1 : Z < 120.f ? BSpine2 : BSpine3]; }
+
+FVector AFeyZephyros::KeepOff(int32 S, const FVector& Wrist) const
+{
+    // The hand as three balls from the wrist to the fingers' middle joints; where one is inside him it is moved out the short way.
+    const FVector Way = HandWay[S].IsZero() ? FVector::ZeroVector : HandWay[S], Rt = FVector::UpVector ^ Fw; const FTransform C = Body->GetComponentTransform();
+    const FVector Chin = C.InverseTransformPosition(BeardAt), Hang = C.InverseTransformVectorNoScale(BeardDir).GetSafeNormal(), Skull = Pose.Head[Bone[BHead]] + Pose.Turned[Bone[BHead]].RotateVector(FVector::UpVector * 9.f + Fw * 2.f);
+    FVector Off = FVector::ZeroVector;
+    for (int32 Pass = 0; Pass < 4; ++Pass)
+    {
+        FVector Push = FVector::ZeroVector; const auto Take = [&Push](const FVector& Q) { if (Q.SizeSquared() > Push.SizeSquared()) Push = Q; };
+        for (int32 J = 0; J < 3; ++J)
+        {
+            const float R = J == 2 ? 4.5f : 5.f; const FVector P = Wrist + Off + Way * (8.f * J);
+            for (const FTrunkRow& T : Trunk)
+            {
+                const int32 B = TrunkBone(T.Z); const FQuat& Q = Pose.Turned[B]; const FVector D = Q.UnrotateVector(P - Pose.Head[B]) + Pose.RestHead[B];
+                if (FMath::Abs(D.Z - T.Z) > 4.5f) continue;
+                const float X = float(D | Fw), Y = float(D | Rt), Ax = T.Front + R, Ay = T.Side + R, E = FMath::Sqrt(FMath::Square(X / Ax) + FMath::Square(Y / Ay));
+                if (E < 1.f && X > -4.f) { const FVector N = (Fw * FMath::Max(X, 1.f) / (Ax * Ax) + Rt * Y / (Ay * Ay)).GetSafeNormal(); Take(Q.RotateVector(N) * ((1.f - E) * FMath::Min(Ax, Ay))); }
+            }
+            if (const FVector D = P - Skull; D.Size() < 10.5f + R) Take(D.GetSafeNormal() * (10.5f + R - D.Size()));
+            if (!BeardAt.IsZero())
+            {
+                const float U = FMath::Clamp(float((P - Chin) | Hang), 0.f, 60.f), Rb = FMath::Lerp(8.5f, 6.f, U / 60.f) + R; FVector D = P - Chin - Hang * U;
+                if (D.Size() < Rb) { FVector N = D + Out[S] * 1.5f + Fw; N = (N - Hang * (N | Hang)).GetSafeNormal(); Take(N * (Rb - D.Size())); }   // (to his own side of it, and before it)
+            }
+        }
+        if (Push.SizeSquared() < .01f) break;
+        Off += Push;
+    }
+    return Wrist + Off;
 }
 
 bool AFeyZephyros::ThrowsChuck()
@@ -658,15 +704,34 @@ void AFeyZephyros::HangBeard()
         const FTransform Rigid = BeardRest[I] * Body->GetSocketTransform(BeardBone[I], RTS_World);
         const FVector Pivot = Rigid.TransformPosition(BeardPivot[I]);
         const FVector Along = Rigid.TransformVectorNoScale(FVector(0, 0, -1)).GetSafeNormal();
-        // straight down, leaning a touch out in front of him
+        // straight down, out in front of him as far as his chest and belly need (2026-12-31)
         const FVector Front = Body->GetComponentTransform().TransformVectorNoScale(Fw).GetSafeNormal2D();
-        const FVector Down = (FVector(0, 0, -1) + Front * .12f).GetSafeNormal();
+        if (I == 0)
+        {
+            const FTransform C = Body->GetComponentTransform(); float Need = 7.f;
+            for (const FTrunkRow& R : Trunk)
+            {
+                const int32 B = TrunkBone(R.Z); const FVector P = C.TransformPosition(Pose.Head[B] + Pose.Turned[B].RotateVector(FVector::UpVector * R.Z - Pose.RestHead[B])) - Pivot;
+                const FVector A = C.TransformVectorNoScale(Pose.Turned[B].RotateVector(Fw)), S = C.TransformVectorNoScale(Pose.Turned[B].RotateVector(FVector::UpVector ^ Fw));   // (the oval's furthest out, however he is twisted)
+                const float Dn = -float(P.Z) / Scale - R.Front * float(A.Z), Fr = float(P | Front) / Scale + FMath::Sqrt(FMath::Square(R.Front * float(A | Front)) + FMath::Square(R.Side * float(S | Front))); if (Dn > 13.f && Dn < 64.f) Need = FMath::Max(Need, FMath::RadiansToDegrees(FMath::Atan2(Fr + 1.4f, Dn)));
+            }
+            BeardOut = FMath::FInterpTo(BeardOut, FMath::Min(Need, 55.f), GetWorld()->GetDeltaSeconds(), Need > BeardOut ? 45.f : 5.f);
+            // his right hand going by beneath him (laid down for Chuck, and up again) puts it aside
+            const FVector Rtw = FVector::UpVector ^ Front, Dn0 = FVector(0, 0, -1) * FMath::Cos(FMath::DegreesToRadians(BeardOut)) + Front * FMath::Sin(FMath::DegreesToRadians(BeardOut)); float Aside = 0.f;
+            if (State == EState::Throw) for (int32 J = 0; J < 3; ++J)
+            {
+                const FVector D = (C.TransformPosition(Pose.Head[Bone[BHandR]] + HandWay[1] * (8.f * J)) - Pivot) / Scale; const float U = float(D | Dn0), Fr = float((D - Dn0 * U) | Front), Sd = float(D | Rtw), R0 = FMath::Lerp(5.f, 2.f, FMath::Clamp(U / 60.f, 0.f, 1.f)) + 6.f;
+                if (U > 8.f && U < 64.f && FMath::Abs(Fr) < R0 && FMath::Abs(Sd) < R0 + 12.f) { const float Half = FMath::Sqrt(R0 * R0 - Fr * Fr); if (Sd - Half < 0.f && Sd > -4.f) Aside = FMath::Min(Aside, -FMath::RadiansToDegrees(FMath::Atan2(Half - Sd, U))); }
+            }
+            BeardAside = FMath::FInterpTo(BeardAside, FMath::Max(Aside, -28.f), GetWorld()->GetDeltaSeconds(), 9.f);
+        }
+        const FVector Down = (FVector(0, 0, -1) * FMath::Cos(FMath::DegreesToRadians(BeardOut)) + Front * FMath::Sin(FMath::DegreesToRadians(BeardOut)) + (FVector::UpVector ^ Front) * FMath::Tan(FMath::DegreesToRadians(BeardAside))).GetSafeNormal();
         const FQuat Q = FQuat::FindBetweenNormals(Along, Down);
         FTransform T = Rigid;
         T.SetRotation(Q * Rigid.GetRotation());
         T.SetLocation(Pivot + Q.RotateVector(Rigid.GetLocation() - Pivot));
         G->SetWorldTransform(T);
-        if (I == 0) { BeardHang = Q; BeardAt = Pivot; BeardTilt = FMath::RadiansToDegrees(static_cast<float>(Q.GetAngle())); }
+        if (I == 0) { BeardHang = Q; BeardAt = Pivot; BeardDir = Down; BeardTilt = FMath::RadiansToDegrees(static_cast<float>(Q.GetAngle())); }
         ++I;
     }
 }

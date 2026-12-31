@@ -1013,6 +1013,11 @@ void ADockGameMode::StartPlay()
             auto* Slope=Shape(TEXT("FarPitchedRoof"),FVector(3500,CenterY+Side*65,Height-8),FVector(280,164,12),TEXT("Roof"),nullptr,false);
             Slope->SetActorRotation(FRotator(0,0,Side*32));
         }
+        // (2026-12-31, the user: "don't have walls between the arches of their roofs") The gables: rows up under both slopes,
+        // each as wide at its foot as the slopes stand apart there; its top corners end inside their thickness.
+        const TCHAR* Wall=Building%2 ? TEXT("Roof") : TEXT("Stone"); const float Ridge=Height+32.6f-7.f;
+        for(float Z=Height-52; Z<Ridge-2; Z+=12)
+            Shape(TEXT("FarGable"),FVector(3500,CenterY,Z+6),FVector(250,FMath::Min(245.f,2*(Ridge-Z)/.62487f),12),Wall,nullptr,false);
         Shape(TEXT("FarChimney"),FVector(3540,CenterY+70,Height+38),FVector(32,34,115),TEXT("Stone"),nullptr,false);
         for(float Z=90; Z<Height-80; Z+=85) for(float Offset : {-65.f,0.f,65.f})
             Shape(TEXT("FarWindow"),FVector(3373,CenterY+Offset,Z),FVector(3,27,43),TEXT("Glass"),nullptr,false);
@@ -1022,7 +1027,7 @@ void ADockGameMode::StartPlay()
     if(RopeMesh) Prop(TEXT("RopeCoilArt"),FVector(425,56,0),RopeMesh);
     BuildDockSetting(World);
     BuildDockPlaza(World);
-    BuildDockQuarter(World);   // (2026-12-28) Castle Ward, behind the plaza's gate
+    BuildDockQuarter(World);   // (2026-12-28) Merchants' Ward, behind the plaza's gate
     // Shreddable grass tufts (after all collision exists: planted by ground traces).
     AGrassTuft::SpawnDockGrass(World);
     AClayJar::SpawnDockJars(World);

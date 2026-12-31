@@ -1,4 +1,4 @@
-// -ChuckWardTest (Claude, 2026-12-28): Castle Ward's ways up, each done at the controls, and its edges swept for gaps. With
+// -ChuckWardTest (Claude, 2026-12-28): Merchants' Ward's ways up, each done at the controls, and its edges swept for gaps. With
 // -ChuckReturned the gate is open; without it only the edges are looked at (nothing may lead over from the docks).
 #include "DockQuarter.h"
 #include "WardAmbience.h"

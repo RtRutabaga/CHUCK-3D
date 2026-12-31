@@ -51,10 +51,10 @@ ADockTownsfolk* ADockTownsfolk::Open(UWorld* World)
     F->Walk(U(K::WardHalflingMan), TEXT("Halfling"), 66.f, false, {{-700, -2450}, {-150, -2560}, {680, -2560}, {690, -3700}, {260, -3900}}, &Moss);
     F->Walk(U(K::WardLady), TEXT("Townswoman"), 88.f, false, {{-560, -2560}, {-420, -3320}, {-40, -3560}, {140, -3950}, {260, -4100}, {260, -4560}, {260, -5400}});
     F->Walk(U(K::Guard), TEXT("Guard"), 92.f, false, {{1000, 3080}, {1450, 3080}, {1900, 3060}, {2230, 3060}});
-    // ---- Castle Ward: Gate Street, the square, the bakers' lane, the garden
+    // ---- Merchants' Ward: Gate Street, the square, the bakers' lane, the garden
     F->Walk(U(K::WardGentleman), TEXT("Gentleman"), 100.f, false, {{200, -4560}, {200, -5700}, {250, -6300}, {250, -6600}, {520, -6780}, {840, -7100}, {880, -7600}});
     F->Walk(U(K::WardElfLady), TEXT("Elf"), 92.f, true, {{460, -6950}, {370, -7170}, {150, -7270}, {-70, -7170}, {-160, -6950}, {-70, -6730}, {150, -6640}, {370, -6730}});
-    F->Walk(U(K::WardDwarfMerchant), TEXT("Dwarf"), 70.f, false, {{-2150, -5575}, {-1000, -5575}, {-600, -5575}, {-20, -5575}, {330, -5600}, {330, -4700}});
+    F->Walk(U(K::WardDwarfMerchant), TEXT("Dwarf"), 70.f, false, {{-2040, -5575}, {-1000, -5575}, {-600, -5575}, {-20, -5575}, {330, -5600}, {330, -4700}});
     F->Walk(U(K::WardGnomeWoman), TEXT("Gnome"), 58.f, false, {{-945, -5700}, {-945, -6150}, {-700, -6260}, {-420, -6560}, {-420, -7000}, {-520, -7180}});
     F->Walk(U(K::WardApprentice), TEXT("Apprentice"), 108.f, false, {{330, -4500}, {330, -6150}, {600, -6280}, {900, -6400}, {900, -7300}, {980, -7700}, {1000, -8500}});
     F->Walk(U(K::WardHalflingWoman), TEXT("Halfling"), 64.f, false, {{-640, -7000}, {-820, -7250}, {-840, -7600}, {-340, -7640}, {200, -7640}}, &Wine);
@@ -68,7 +68,7 @@ ADockTownsfolk* ADockTownsfolk::Open(UWorld* World)
     Talk(F->Stand(U(K::WardLady), FVector(905, -6920, 0), -90.f, TEXT("Townswoman")), F->Stand(U(K::WardElfLord), FVector(905, -7020, 0), 90.f, TEXT("Elf")));
     Talk(F->Stand(U(K::WardDwarfMerchant), FVector(-1590, -6880, WardData::TerraceZ), -90.f, TEXT("Dwarf")), F->Stand(U(K::WardGnomeWoman), FVector(-1590, -6972, WardData::TerraceZ), 90.f, TEXT("Gnome")));
     Talk(F->Stand(U(K::WardApprentice), FVector(218, 2070, 0), 180.f, TEXT("Dockhand")), F->Stand(U(K::WardDwarfMerchant), FVector(120, 2070, 0), 0.f, TEXT("Dwarf")));
-    for (const auto& G : {TTuple<K, FVector, float, int32>(K::Guard, FVector(890, -8780, 0), 90.f, 1), TTuple<K, FVector, float, int32>(K::GuardWoman, FVector(1070, -8780, 0), 90.f, 0), TTuple<K, FVector, float, int32>(K::SideGuard, FVector(-2215, -5548, 0), 0.f, 1)})
+    for (const auto& G : {TTuple<K, FVector, float, int32>(K::Guard, FVector(890, -8780, 0), 90.f, 1), TTuple<K, FVector, float, int32>(K::GuardWoman, FVector(1070, -8780, 0), 90.f, 0), TTuple<K, FVector, float, int32>(K::SideGuard, FVector(-2180, -5584, 0), 0.f, 1)})
         if (ADockNPC* N = F->Stand(U(G.Get<0>()), G.Get<1>(), G.Get<2>(), TEXT("Guard"))) N->GiveSpear(G.Get<3>());
     // ---- the fisherman, his line in the harbour
     if ((F->Fisher = F->Stand(U(K::WardFisherman), FishAt, 90.f, TEXT("Fisherman"))) != nullptr)

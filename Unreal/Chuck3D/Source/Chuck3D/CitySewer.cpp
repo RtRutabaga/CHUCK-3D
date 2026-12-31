@@ -1362,7 +1362,7 @@ void ACitySetting::BuildManhole(FMapSurf& S, FMapSurf& Look, const FVector& O, b
     Block(S, P(Hx, S0, Land + 190.f), P(Hx + 40.f, 40.f, -2.f), MBrick);
     Block(S, P(Hx, S0, Land), P(Hx + 40.f, Sh + 10.f, Land + 190.f), MBrick);
     Block(S, P(Hx, -10.f, Land), P(Hx + 40.f, 40.f, Land + 190.f), MBrick);
-    if (bDayCity) Block(S, P(Hx + 40.f, Sh, Land - 40.f), P(Hx + 140.f, 0.f, Land + 230.f), MDark);
+    if (bDayCity) Block(S, P(Hx + 40.f, Sh, Land - 40.f), P(Hx + 140.f, 0.f, Land + 200.f), MDark);   // (2026-12-31: its top stood 20 cm up out of the sidewalk)
     Block(S, P(-Hx, 0.f, Base), P(Hx, 40.f, -2.f), MBrick);                        // north
     Block(S, P(-Hx, S0, bDayCity ? Base : Open), P(Hx, S0 + 40.f, -2.f), MBrick);   // south: over the hall's ceiling (whole by day)
     Block(S, P(-Hx, S0, Base), P(Hx, Sh, Floor), MConc);                            // the notch's floor
@@ -1693,10 +1693,13 @@ void ACitySetting::BuildGateTerminal(FMapSurf& S, FMapSurf& Look, FMapSurf& Slud
     for (const float X : {-50.f, 50.f}) for (float Z = 16.f; Z < 74.f; Z += 14.f) WorksDisc(Look, Tm(X, 38.4f, Z), Fy, 0.f, 1.1f, 0.f, 2.f * PI, 6, Iron);   // rivets
     for (const float X : {-50.f, 50.f}) for (float Z = 110.f; Z < 166.f; Z += 13.f) WorksDisc(Look, Tm(X, 16.4f, Z), Fy, 0.f, 1.1f, 0.f, 2.f * PI, 6, Iron);
     for (float X = -52.f; X < 51.f; X += 13.f) Look.Face(Tm(X, 46.3f, 80), Tm(X + 6.5f, 46.3f, 80), Tm(X + 6.5f, 46.3f, 74), Tm(X, 46.3f, 74), Fy, WHazard);   // hazard paint along its lip
-    // ---- the cabinet's front: a plate with the trefoil, two dials, its door hanging open on dark works and torn wires
+    // ---- the cabinet's front: a louvred vent, two dials, its door hanging open on dark works and torn wires
     {
-        const FVector C = Tm(-30, 38.3f, 50); WorksDisc(Look, C, Fy, 0.f, 15.f, 0.f, 2.f * PI, 24, WYellow); WorksDisc(Look, C + Fy * .3f, Fy, 0.f, 2.6f, 0.f, 2.f * PI, 12, WBlack);
-        for (int32 I = 0; I < 3; ++I) { const float A = HALF_PI + I * 2.f * PI / 3.f; WorksDisc(Look, C + Fy * .3f, Fy, 4.f, 12.6f, A - PI / 6.f, A + PI / 6.f, 6, WBlack); }
+        // (2026-12-31, the user: "remove the radioactive symbol") a plain louvred vent where it was
+        Look.Face(Tm(-46, 38.3f, 66), Tm(-14, 38.3f, 66), Tm(-14, 38.3f, 34), Tm(-46, 38.3f, 34), Fy, Dead);
+        for (int32 I = 0; I < 7; ++I) TwoSided(Look, Tm(-46, 38.3f, 38.f + 4.4f * I), Tm(-14, 38.3f, 38.f + 4.4f * I), Tm(-14, 40.4f, 35.f + 4.4f * I), Tm(-46, 40.4f, 35.f + 4.4f * I), CaseDk);
+        for (const float X : {-46.f, -14.f}) Bar(Look, Tm(X, 38.6f, 33), Tm(X, 38.6f, 67), 1.6f, CaseDk);
+        for (const float Z : {33.f, 67.f}) Bar(Look, Tm(-47, 38.6f, Z), Tm(-13, 38.6f, Z), 1.6f, CaseDk);
         Look.Face(Tm(2, 38.3f, 70), Tm(42, 38.3f, 70), Tm(42, 38.3f, 16), Tm(2, 38.3f, 16), Fy, Dead);
         for (const float X : {2.f, 42.f}) Bar(Look, Tm(X, 38.6f, 15), Tm(X, 38.6f, 71), 2.f, CaseDk);
         for (const float Z : {15.f, 71.f}) Bar(Look, Tm(1, 38.6f, Z), Tm(43, 38.6f, Z), 2.f, CaseDk);
@@ -1762,22 +1765,20 @@ void ACitySetting::BuildGateTerminal(FMapSurf& S, FMapSurf& Look, FMapSurf& Slud
     WorksDisc(Sludge, Mouth + FVector(0, 0, .6f), FVector::DownVector, 0.f, 10.8f, 0.f, 2.f * PI, 16, FColor::White);
     { const FVector2D Pf[] = {{0.f, 14.f}, {8.f, 13.f}, {7.f, 6.f}, {3.6f, 0.f}, {2.f, -9.f}, {2.4f, -13.f}, {0.f, -16.f}}; Sludge.LatheSmooth(Mouth - FVector(0, 0, 10.f), Pf, 14, FColor::White, 3); }
     SludgeRun(Sludge, {Tm(16, 25, Pz + 2), Tm(16, 25, Pz - 9), Tm(16, 22, Pz - 18)}, {Fy, Fy, FVector(0, .6f, -.8f)}, 4.f, .4f);
-    SludgePat(Sludge, Tm(-6, 12, 172.8f), 40.f, 12.f, 3.f, 1.1f);
+    SludgePat(Sludge, Tm(-6, 12, 172.8f), 29.f, 11.f, 2.6f, 1.1f);   // (2026-12-31, the user: "slightly reduce the amount": two runs down the desk of four, narrower)
     const FVector Ho = Fy, Uz = FVector::UpVector;
     auto Hang = [&](float X, float L, float H, float Sd) { SludgeRun(Sludge, {Tm(X, 16, 175), Tm(X, 26, 173.4f), Tm(X, 26.6f, 167), Tm(X, 26.2f, 167 - L)}, {Uz, (Uz + Ho).GetSafeNormal(), Ho, Ho}, H, Sd); };
-    Hang(-34, 9, 2.6f, 2.f); Hang(-24, 21, 3.6f, 3.f); Hang(9, 14, 3.f, 5.f); Hang(24, 6, 2.2f, 6.f);
+    Hang(-24, 17, 2.8f, 3.f); Hang(9, 11, 2.4f, 5.f);
     // the great run: off the hood, down the panel between the screens, over the desk and its lip, down its front to the floor
     SludgeRun(Sludge, {Tm(-7, 14, 175), Tm(-7, 26, 173.4f), Tm(-5, 25, 162), Tm(-1, 21.4f, 150), Tm(1, 21, 122), Tm(1, 18, 112), Tm(1, 17, 105), Tm(0, 45.4f, 81.2f), Tm(0, 47, 79), Tm(-1, 46.6f, 72), Tm(-2, 39.4f, 62), Tm(-2, 39, 14), Tm(-2, 44, 9), Tm(-2, 45, 1)},
-        {Uz, (Uz + Ho).GetSafeNormal(), Ho, Ho, Ho, Ho, (Ho + Sl).GetSafeNormal(), Sl, (Ho + Sl).GetSafeNormal(), Ho, Ho, Ho, (Uz + Ho).GetSafeNormal(), Ho}, 7.5f, .7f);
-    SludgeRun(Sludge, {Tm(-28, 16.6f, 119), Tm(-28, 17, 105), Tm(-27, 45.4f, 81.2f), Tm(-27, 47, 79), Tm(-27, 46.6f, 60)}, {Ho, (Ho + Sl).GetSafeNormal(), Sl, (Ho + Sl).GetSafeNormal(), Ho}, 4.2f, 1.9f);
-    SludgeRun(Sludge, {Tm(-13, 24, 97.6f), Tm(-12, 45.4f, 81.2f), Tm(-12, 47, 79), Tm(-12, 46.6f, 67)}, {Sl, Sl, (Ho + Sl).GetSafeNormal(), Ho}, 5.f, 4.1f);
-    SludgeRun(Sludge, {Tm(12, 30, 92.8f), Tm(13, 45.4f, 81.2f), Tm(13, 47, 79), Tm(13, 46.6f, 70)}, {Sl, Sl, (Ho + Sl).GetSafeNormal(), Ho}, 3.4f, 2.7f);
-    const FVector Pool = Tm(-6.f, 64.f, .4f); SludgePat(Sludge, Pool, 44.f, 25.f, 1.2f, 2.4f); SludgePat(Sludge, Tm(-52.f, 55.f, .4f), 8.f, 6.f, .9f, .3f);
-    SludgePools().Add({FRect2{static_cast<float>(Pool.X) - 36.f, static_cast<float>(Pool.Y) - 19.f, static_cast<float>(Pool.X) + 36.f, static_cast<float>(Pool.Y) + 19.f}, RunZ + 1.5f});
+        {Uz, (Uz + Ho).GetSafeNormal(), Ho, Ho, Ho, Ho, (Ho + Sl).GetSafeNormal(), Sl, (Ho + Sl).GetSafeNormal(), Ho, Ho, Ho, (Uz + Ho).GetSafeNormal(), Ho}, 5.4f, .7f);
+    SludgeRun(Sludge, {Tm(-13, 24, 97.6f), Tm(-12, 45.4f, 81.2f), Tm(-12, 47, 79), Tm(-12, 46.6f, 67)}, {Sl, Sl, (Ho + Sl).GetSafeNormal(), Ho}, 3.6f, 4.1f);
+    const FVector Pool = Tm(-6.f, 64.f, .4f); SludgePat(Sludge, Pool, 33.f, 20.f, 1.1f, 2.4f);
+    SludgePools().Add({FRect2{static_cast<float>(Pool.X) - 27.f, static_cast<float>(Pool.Y) - 15.f, static_cast<float>(Pool.X) + 27.f, static_cast<float>(Pool.Y) + 15.f}, RunZ + 1.5f});
     // ---- what moves: the drips, the sparks
     UMaterialInterface* Ooze = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CitySludge.M_CitySludge"));
     struct FFrom { FVector P; float To, Period; };
-    const FFrom Falls[] = {{Mouth - FVector(0, 0, 25.f), 177.f, 1.15f}, {Mouth + FVector(6.f, 2.f, -10.f), 176.f, 1.9f}, {Tm(-24, 26.2f, 147), 98.f, 2.3f}, {Tm(9, 26.2f, 154), 98.f, 2.9f}, {Tm(-27, 47, 60), 1.f, 2.1f}, {Tm(-12, 47, 67), 1.f, 1.7f}, {Tm(13, 47, 70), 1.f, 2.6f}};
+    const FFrom Falls[] = {{Mouth - FVector(0, 0, 25.f), 177.f, 1.15f}, {Mouth + FVector(6.f, 2.f, -10.f), 176.f, 1.9f}, {Tm(-24, 26.2f, 151), 98.f, 2.3f}, {Tm(9, 26.2f, 157), 98.f, 2.9f}, {Tm(-12, 47, 67), 1.f, 1.7f}};
     for (int32 I = 0; I < UE_ARRAY_COUNT(Falls); ++I)
     {
         FMapSurf G; const float R = I == 0 ? 2.f : 1.35f; const FVector2D Pf[] = {{0.f, R * 3.4f}, {R * .3f, R * 2.f}, {R, 0.f}, {R * .75f, -R * .75f}, {0.f, -R * 1.05f}}; G.LatheSmooth(FVector::ZeroVector, Pf, 10, FColor::White, 3);

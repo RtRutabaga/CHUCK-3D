@@ -286,6 +286,9 @@ void ACitySetting::Build()
     Trike = ACityTrike::PlaceAt(GetWorld(), CityWorld(FVector(3000.f - 60.f, WalkOut + 420.f, CurbH + 200.f)), 90.f);
     // (2026-12-12, the user: "I want a tricycle in day city") another, by the plaza's south-west bench, facing the fountain
     DayTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + FVector(-1500.f, 9700.f, CurbH + 200.f)), 48.f);
+    // (2026-12-31, the user: "I thought there was a tricycle near the sewer exit in day city") one more, just along the
+    // sidewalk from the manhole he climbs out of, pointed the way on
+    ExitTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + FVector(DayManhole.X + 205.f, DayManhole.Y - 25.f, CurbH + 120.f)), 12.f);
     // (2026-12-13, the user: "add a tricycle to the new day city part by the chult ground") on D6's road between the west
     // breach and Chult's patch, pointed east down the street (the raptor attack's ride)
     CollidedTrike = ACityTrike::PlaceAt(GetWorld(), CityWorld(DayAt + FVector(27850.f, 9250.f, 200.f)), 20.f);
@@ -295,7 +298,7 @@ void ACitySetting::Build()
     if (!ACityDayLife::Get(GetWorld())) GetWorld()->SpawnActor<ACityDayLife>(CityWorld(DayAt + DayFountain), FRotator::ZeroRotator);
     // (2026-12-13) D6's raptor attack (CityCarnage.cpp): asleep until he comes east of the building site
     if (!ACityCarnage::Get(GetWorld())) GetWorld()->SpawnActor<ACityCarnage>(CityWorld(DayAt + FVector(28000.f, 9600.f, 300.f)), FRotator::ZeroRotator);
-    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s day=%d collided=%d landing=%d"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"), DayTrike != nullptr, CollidedTrike != nullptr, LandingTrike != nullptr);
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_TRIKE placed=%d at=%s day=%d collided=%d landing=%d exit=%d"), Trike != nullptr, Trike ? *CityLocal(Trike->GetActorLocation()).ToCompactString() : TEXT("none"), DayTrike != nullptr, CollidedTrike != nullptr, LandingTrike != nullptr, ExitTrike != nullptr);
     // (2026-12-09) The night city's single cigarettes: fire-escape tops, each summit's top, the awning chain's roof, the tunnel.
     for (const FCitySummit& Sm : Summits) CigPockets.Add(Sm.Stand + FVector(0, 0, 0));
     // (2026-12-12, CITY.md building order 5) the day city's: one at the end of every day climb (scaffold tops, the far roof, the

@@ -2701,7 +2701,7 @@ SMOKE_HOLDS = {
     'flick': (Vector((8.2, 15.6, 29.5)), (.42, .86, -.18), (.68, -.1, -.6), (-.6, .7, -.3)),
     'lean': (Vector((7.4, 12.6, 30.6)), (.4, .8, .4), (.84, -.42, -.12), (-.55, .8, -.4)),
     'leanflick': (Vector((7.2, 15., 27.)), (.4, .88, -.12), (.72, -.05, -.62), (-.5, .85, -.1))}
-SMOKE_POCKET = (Vector((3.9, -9.7, 31.4)), (-.1, .6, -.8))   # the other hand, in the jacket's pocket: wrist, its fingers' way
+SMOKE_POCKET = (Vector((3.3, -7.4, 29.9)), (0., .95, -.3))   # the other hand, right inside the jacket's pocket to the cuff (2026-12-31): wrist, its fingers' way
 
 def smoke_pose(t, lean, hand_keys, yaw, chin, drags, breaths, flicks, pocket, period=None):
     """hand_keys: (time, 'idle'|'mouth'|a hold). drags, breaths: (from, to). lean, pocket: 0..1."""

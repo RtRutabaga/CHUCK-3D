@@ -142,10 +142,10 @@ void BuildCoastalVista(UWorld* World)
         for(float S : {-1.f,1.f})
             Shape(P+R.RotateVector(FVector(S*W*.25f,0,H+W*.1443f)),FVector(W*.57735f+25,D+30,15),DockHouseRoof(P),FRotator(-S*30,Angle,0));
         // Boarded gable closes the space under both slopes.
-        for(int32 J=0;J<8;++J)
+        for(int32 J=0;J<18;++J)   // (2026-12-31: 18 for 8, so the steps end inside the slopes and no sky shows between)
         {
-            const float LX=-W*.5f+(J+.5f)*W/8,GH=FMath::Max(2.f,W*.288675f-FMath::Abs(LX)*.57735f);
-            for(float Side : {-1.f,1.f}) Shape(P+R.RotateVector(FVector(LX,Side*D*.5f,H+GH*.5f)),FVector(W/8,8,GH),TEXT("Wood"),R);
+            const float LX=-W*.5f+(J+.5f)*W/18,GH=FMath::Max(2.f,W*.288675f-FMath::Abs(LX)*.57735f);
+            for(float Side : {-1.f,1.f}) Shape(P+R.RotateVector(FVector(LX,Side*D*.5f,H+GH*.5f)),FVector(W/18,8,GH),TEXT("Wood"),R);
         }
         for(float ZZ=180;ZZ<H-25;ZZ+=230)
         {
@@ -170,7 +170,7 @@ void BuildCoastalVista(UWorld* World)
     // Inland streets beyond the plaza gate: supported scenery connects west
     // into the existing city, while the harbor mouth remains open to the east.
     Shape(FVector(-1700,-7600,-130),FVector(6200,6500,260),TEXT("Stone"));
-    // (2026-12-28) Castle Ward (DockQuarter.cpp) stands on X -2370..1570, Y -8970..-4345 now; the town goes on all round it.
+    // (2026-12-28) Merchants' Ward (DockQuarter.cpp) stands on X -2370..1570, Y -8970..-4345 now; the town goes on all round it.
     Shape(FVector(-2600,-11600,-130),FVector(9400,5200,260),TEXT("Stone"));
     for(int32 Row=0;Row<11;++Row) for(int32 Col=0;Col<14;++Col)
     {

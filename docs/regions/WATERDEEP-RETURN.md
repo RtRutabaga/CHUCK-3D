@@ -19,7 +19,7 @@ Region 14 (2D Phase 14). Directed by the user on 2026-12-28; their message is th
 
 ## The district
 
-Working name **Castle Ward**: in D&D's Waterdeep it lies next to the Dock Ward, under Mount Waterdeep and the castle, and is the well-kept ward of guildhalls, inns and gardens. Only signs and code use the name, so it is easy to change.
+The user named it the **Merchants' Ward** (2026-12-31; it was built under the working name Castle Ward).
 
 Footprint: X -2300..1500, Y -4415..-8900 (38 x 45 m), ground z = 0, beyond the plaza's gate (X 60..460, Y -4336).
 

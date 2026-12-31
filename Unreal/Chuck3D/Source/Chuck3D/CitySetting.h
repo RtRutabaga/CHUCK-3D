@@ -355,6 +355,7 @@ private:
     UPROPERTY() TArray<class AEnemyRat*> SewerRats;
     UPROPERTY() class ACityAlligator* Gator = nullptr;
     UPROPERTY() class ACityTrike* Trike = nullptr;
+    UPROPERTY() class ACityTrike* ExitTrike = nullptr;  // (2026-12-31) by the manhole he climbs out of
     UPROPERTY() class ACityTrike* DayTrike = nullptr;   // (2026-12-12) the day city's, in the plaza
     UPROPERTY() class ACityTrike* LandingTrike = nullptr;    // (2026-12-13) D6's other, below the landing building
     UPROPERTY() class ACityTrike* CollidedTrike = nullptr;   // (2026-12-13) D6's, on the road by Chult's ground

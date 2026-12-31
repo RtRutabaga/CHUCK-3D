@@ -1,4 +1,4 @@
-# (2026-12-28) Castle Ward (docs/regions/WATERDEEP-RETURN.md). Tools/Take-Shots.ps1 Tools/shots/waterdeep-ward.txt -Extra -ChuckReturned
+# (2026-12-28) The Merchants' Ward (docs/regions/WATERDEEP-RETURN.md). Tools/Take-Shots.ps1 Tools/shots/waterdeep-ward.txt -Extra -ChuckReturned
 wait 10
 fov 80
 shot GateStreet 260 -4300 150  260 -6200 260

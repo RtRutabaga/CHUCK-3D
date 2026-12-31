@@ -1098,7 +1098,7 @@ if ($idleProcess.ExitCode -or !(Select-String -LiteralPath $idleLog -Pattern 'CH
 }
 }
 Step 'ward' {
-# (2026-12-28) Castle Ward (DockQuarterTest.cpp): on the return its ways up at the controls; at the start shut, no gap in its edges.
+# (2026-12-28) The Merchants' Ward (DockQuarterTest.cpp): on the return its ways up at the controls; at the start shut, no gap in its edges.
 $wardLog=Join-Path $evidence ('verify-ward-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $wardProcess=Start-Game @('-ChuckWardTest','-ChuckReturned','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$wardLog+'"'))
 if ($wardProcess.ExitCode -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_EDGES open=1 swept=[1-9][0-9]{3,} gaps=0' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_SHIPS open=[01] ok=1 ' -Quiet) -or !(Select-String -LiteralPath $wardLog -Pattern 'CHUCK_WARD_TEST_COMPLETE failures=0 reached=5 of=5' -Quiet)) {

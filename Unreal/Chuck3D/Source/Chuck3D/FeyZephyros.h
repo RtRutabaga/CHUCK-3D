@@ -110,6 +110,15 @@ private:
     TArray<FName> BeardBone;
     TArray<FVector> BeardPivot;     // its chin root, in its own (mesh rest) space
     FQuat BeardHang = FQuat::Identity; FVector BeardAt = FVector::ZeroVector;   // this frame's hanging turn and its pivot (world)
+    FVector BeardDir = FVector::ZeroVector;   // the way it hangs (world)
+    // (2026-12-31, the user: "zephyros's hands and beard and body sometimes intersect in wrong ways") His trunk as rows of ovals,
+    // each carried by its bone; the beard lies out over them, and the hands keep off them, his head and the beard.
+    float BeardAside = 0.f;                    // and to one side, pushed by his right hand passing
+    float BeardOut = 7.f;                      // degrees the beard hangs out from straight down
+    FVector HandWay[2] = {FVector::ZeroVector, FVector::ZeroVector};   // each hand, wrist to fingers, last frame (component space)
+    FVector KeepOff(int32 S, const FVector& Wrist) const;
+    int32 TrunkBone(float Z) const;
+    void AuditClip(float Dt);                  // -ChuckZephyrosClip (ZephyrosClip.cpp)
     float BeardTilt = 0.f;           // degrees the hang turned it from the head's frame (for the test)
 
     void Think(float Dt);

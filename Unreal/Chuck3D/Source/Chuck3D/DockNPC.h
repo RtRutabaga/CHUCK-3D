@@ -45,7 +45,7 @@ enum class EDockHuman : uint8 { Worker, Guard, MarketWoman, GuardWoman, SideGuar
     BusinessmanAsian, BusinesswomanCaucasian,
     // (2026-12-13) the day city's: the plaza's lady in red, Animal Control and the police (CityDayLife.cpp; D6's too)
     LadyInRed, AnimalControl, PoliceOfficer,
-    // (2026-12-28) Waterdeep on his return (DockTownsfolk.cpp): Castle Ward's people, the fisherman, and Bobert out of his barrel
+    // (2026-12-28) Waterdeep on his return (DockTownsfolk.cpp): Merchants' Ward's people, the fisherman, and Bobert out of his barrel
     WardElfLord, WardElfLady, WardDwarfMerchant, WardDwarfWoman, WardGnomeMan, WardGnomeWoman, WardHalflingMan, WardHalflingWoman, WardGentleman, WardLady, WardApprentice, WardFisherman,
     BobertAwake, Count };
 

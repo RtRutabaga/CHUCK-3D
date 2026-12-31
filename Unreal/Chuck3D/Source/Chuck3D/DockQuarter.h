@@ -4,7 +4,7 @@ class UWorld;
 class ACityAwnings;
 
 /**
- * Castle Ward (working name): the better quarter behind the plaza's gate (Claude, 2026-12-28; docs/regions/WATERDEEP-RETURN.md).
+ * Merchants' Ward (the user's name for it, 2026-12-31): the better quarter behind the plaza's gate (Claude, 2026-12-28; docs/regions/WATERDEEP-RETURN.md).
  * Built in every state of the docks. At the start the gate is shut and an invisible wall stands on the real one, all the way
  * round; on the return at midday (IsWaterdeepReturn) the gate is open and he may go over the wall between the two as well.
  */

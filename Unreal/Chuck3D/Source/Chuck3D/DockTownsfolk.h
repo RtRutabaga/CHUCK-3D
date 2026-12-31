@@ -6,7 +6,7 @@ class ADockNPC;
 
 /**
  * The people of Waterdeep at midday (Claude, 2026-12-28; docs/regions/WATERDEEP-RETURN.md): walkers with places to go in the
- * docks and in Castle Ward, shopkeepers, neighbours talking, the ward's guards at its shut gates, the fisherman on the big pier
+ * docks and in Merchants' Ward, shopkeepers, neighbours talking, the ward's guards at its shut gates, the fisherman on the big pier
  * and Bobert in his alley. Nobody has a line yet but Bobert (the 2D game's own); the user will give them theirs.
  */
 UCLASS()

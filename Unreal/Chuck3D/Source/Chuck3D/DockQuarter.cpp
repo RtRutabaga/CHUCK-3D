@@ -1,4 +1,4 @@
-// Castle Ward (DockQuarter.h). Everything he climbs is part of a building. The numbers it keeps to: a window's sill and the
+// Merchants' Ward (DockQuarter.h). Everything he climbs is part of a building. The numbers it keeps to: a window's sill and the
 // hood over it are a wall run apart (110 cm); lanes between houses are 110 to 120 cm, so he can kick up between them; ring
 // lamps hang 125 to 135 cm apart; the shops' awnings throw him up to the balconies over them.
 #include "DockQuarter.h"

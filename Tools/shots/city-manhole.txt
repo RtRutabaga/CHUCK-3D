@@ -7,3 +7,6 @@ fov 60
 shot ManholeLow -245780 -1000 70  -246000 -1090 15
 shot ManholeHigh -245700 -800 260  -246000 -1090 15
 shot ManholeAbove -246000 -1000 320  -246000 -1090 15
+# (2026-12-31) the tricycle beside it
+shot TrikeA -246350 -1000 130  -245800 -1150 40
+shot TrikeB -245600 -950 110  -245800 -1150 50
