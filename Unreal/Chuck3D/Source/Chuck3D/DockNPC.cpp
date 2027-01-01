@@ -2447,11 +2447,21 @@ void ADockNPC::EntityDelta(TArray<FQuat>& Delta) const
     const FEntityAct& E = EntityAct;
     if (E.Nod == 0.f && E.Turn == 0.f && E.Lean == 0.f && E.Despair == 0.f && E.Vision == 0.f && E.Talk == 0.f && SeatRecline == 0.f) return;
     const float Back = SeatRecline * (1.f - .6f * E.Lean - .8f * E.Despair);   // (leaning in or bent over, he comes forward off the backrest)
-    const float Bend = 9.f * E.Lean + 22.f * E.Despair - 9.f * E.Vision - Back;
+    const float Bend = 9.f * E.Lean + 30.f * E.Despair - 9.f * E.Vision - Back;
+    if (E.Despair > 0.f) { Delta[Pelvis] = Pitch(9.f * E.Despair) * Delta[Pelvis]; Delta[Spine1] = Pitch(12.f * E.Despair) * Delta[Spine1]; }   // (down until his elbows reach his knees)
     Delta[Spine2] = Pitch(.45f * Bend) * Yaw(.2f * E.Turn) * Delta[Spine2];
     Delta[Chest] = Pitch(.55f * Bend + .15f * E.Nod) * Yaw(.25f * E.Turn) * Delta[Chest];
-    Delta[Neck] = Yaw(.25f * E.Turn) * Pitch(.35f * E.Nod + 12.f * E.Despair - 8.f * E.Vision + .45f * Back) * Delta[Neck];
-    Delta[Head] = Yaw(.3f * E.Turn) * Pitch(.5f * E.Nod + 16.f * E.Despair - 12.f * E.Vision + .4f * Back) * Delta[Head];
+    Delta[Neck] = Yaw(.25f * E.Turn) * Pitch(.35f * E.Nod + 7.f * E.Despair - 8.f * E.Vision + .45f * Back) * Delta[Neck];
+    Delta[Head] = Yaw(.3f * E.Turn) * Pitch(.5f * E.Nod + 7.f * E.Despair - 12.f * E.Vision + .4f * Back) * Delta[Head];
+}
+
+float ADockNPC::GetSeatKnee() const
+{
+    if (BoneIndex.Contains(INDEX_NONE)) return 45.f;
+    TArray<FTransform> S; Solve(Rest, S); const FVector Hip = S[BoneIndex[ThighL]].GetLocation();
+    const float Lt = static_cast<float>(FVector::Dist(Hip, S[BoneIndex[CalfL]].GetLocation())), Lc = static_cast<float>(FVector::Dist(S[BoneIndex[CalfL]].GetLocation(), S[BoneIndex[FootL]].GetLocation()));
+    const float Rise = static_cast<float>(Hip.Z) + SeatDrop - AnkleRest - Lc * FMath::Cos(FMath::DegreesToRadians(ShinLean));   // (as PoseSeated)
+    return static_cast<float>(Hip.X) + FMath::Sqrt(FMath::Max(Lt * Lt - Rise * Rise, 1.f));
 }
 
 float ADockNPC::GetThighLength() const
@@ -2639,7 +2649,7 @@ void ADockNPC::StopAmbient(float Delay, float Fade)
 FString ADockNPC::GetTalkSubtitle(int32 Index) const
 {
     if (!Lines.IsValidIndex(Index)) return FString();
-    if (!VoiceLines.IsValidIndex(Index) || Index >= TalkVoiceCount) return Lines[Index];   // (ambient and scripted lines follow the talk ones)
+    if (EntityLineImage || !VoiceLines.IsValidIndex(Index) || Index >= TalkVoiceCount) return Lines[Index];   // (ambient and scripted lines follow the talk ones)
     const NPCVoiceData::FLine& L = NPCVoiceData::Lines[VoiceLines[Index]];
     if (L.CueCount)   // (a recording with its words timed)
     {
@@ -2755,13 +2765,27 @@ void ADockNPC::PoseSeated(TArray<FTransform>& Space)
             const FVector Sh = Space[BoneIndex[Of(UpperL, Side)]].GetLocation(), Hd = Space[BoneIndex[Head]].GetLocation();
             const FVector TalkAt = Sh + FVector(30.f + 5.f * FMath::Sin(E.TalkPhase), -Out * 6.f, -26.f + 6.f * FMath::Sin(E.TalkPhase * .7f + 1.f));
             const FVector TalkAlong = FVector(.8f, -Out * .35f, .3f).GetSafeNormal(), TalkThumb = FVector(0.f, Out, .2f).GetSafeNormal();
-            const FVector SeeAt = Sh + FVector(36.f, Out * 16.f, 6.f), SeeAlong = FVector(.3f, Out * .25f, .92f).GetSafeNormal(), SeeThumb = FVector(0.f, -Out, 0.f);
-            const FVector HoldAt = Hd + FVector(6.f, Out * 8.f, 6.f), HoldAlong = FVector(.15f, -Out * .25f, 1.f).GetSafeNormal(), HoldThumb = FVector(1.f, 0.f, 0.f);
+            // (2026-12-31, the user: "the entities move their hands into their heads when they do their hands up pose make it more
+            // natural") the way a thumb lies for a palm turned a wanted way; a vision: one hand reaching for it, the other lifted off
+            // his lap, its palm up, both drifting; his head in his hands: measured from the head as it is now, each palm against its
+            // own temple with the fingers up over the skull, the elbows down on the knees, coming up round the outside of the face
+            const auto ThumbFor = [&](const FVector& Palm0, const FVector& Al0) { return FVector::CrossProduct(Palm0 * PalmSign[Side], Al0).GetSafeNormal(); };
+            const float Now = GetWorld()->GetTimeSeconds(), Drift = FMath::Sin(Now * 1.1f + Side * 2.f), Drift2 = FMath::Sin(Now * .7f + Side);
+            const bool bLead = Side == E.TalkSide;
+            const FVector SeeAt = Sh + (bLead ? FVector(41.f + 2.f * Drift, -Out * 3.f, -3.f + 2.5f * Drift2) : FVector(31.f + 1.5f * Drift2, -Out * 3.f, -27.f + 2.f * Drift));
+            const FVector SeeAlong = (bLead ? FVector(.9f, -Out * .12f, .36f + .06f * Drift) : FVector(.8f, -Out * .42f, .3f)).GetSafeNormal();
+            const FVector SeeThumb = ThumbFor(bLead ? FVector(.3f, -Out * .25f, -.9f) : FVector(-.15f, -Out * .75f, .7f), SeeAlong);
+            const FQuat Turned = Space[BoneIndex[Head]].GetRotation() * HeadRefRotation.Inverse();
+            const int32 LidL = Body->GetBoneIndex(TEXT("lid_upper_l")), LidR = Body->GetBoneIndex(TEXT("lid_upper_r"));
+            const FVector Eyes = LidL != INDEX_NONE && LidR != INDEX_NONE ? (Space[LidL].GetLocation() + Space[LidR].GetLocation()) * .5f : Hd + Turned.RotateVector(FVector(9.f, 0.f, 7.f));
+            const FVector HoldAt = Eyes + Turned.RotateVector(FVector(-5.f, Out * HoldWide, 2.5f)) + FVector(11.f, Out * 7.f, 0.f) * FMath::Sin(UE_PI * FMath::Clamp(Wd, 0.f, 1.f));
+            const FVector HoldAlong = Turned.RotateVector(FVector(-.3f, -Out * .22f, .93f).GetSafeNormal()), HoldThumb = ThumbFor(Turned.RotateVector(FVector(0.f, -Out, 0.f)), HoldAlong);
+            const FVector ElbowOn = FMath::Lerp(Hip, Knee, .82f) + FVector(0.f, Out * 1.f, 9.f);
             const FVector At = Lap * W0 + TalkAt * Wt + SeeAt * Wv + HoldAt * Wd;
             const FVector Al = (Along * W0 + TalkAlong * Wt + SeeAlong * Wv + HoldAlong * Wd).GetSafeNormal();
             const FVector Th0 = (Thumb * W0 + TalkThumb * Wt + SeeThumb * Wv + HoldThumb * Wd);
             const FVector Th1 = FVector::VectorPlaneProject(Th0, Al).GetSafeNormal();
-            const FVector Pl = LapPole * W0 + FVector(-.3f, Out, -.6f) * Wt + FVector(-.2f, Out, -.8f) * Wv + FVector(.2f, Out * .3f, -1.f) * Wd;
+            const FVector Pl = LapPole * W0 + FVector(-.3f, Out, -.6f) * Wt + FVector(-.2f, Out * .7f, -1.f) * Wv + (ElbowOn - (Sh + HoldAt) * .5f).GetSafeNormal() * Wd - FVector(0.f, 0.f, 1.6f) * FMath::Sin(UE_PI * FMath::Clamp(Wd, 0.f, 1.f));
             PlaceHand(Space, Side, At, Al, Th1.IsNearlyZero() ? Thumb : Th1, Pl);
             continue;
         }

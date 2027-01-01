@@ -1,0 +1,105 @@
+{
+ "license": "CC0 recordings (RedDragon/manifest.json), the project's own sounds and synthesis; Tools/build_red_dragon_sfx.py",
+ "sounds": {
+  "SFX_RedDragonRoar_00": {
+   "loop": false,
+   "seconds": 8.4,
+   "source": "CC0 Deep Monster Roar, 80 CC0 creature SFX 1 and 2 (OpenGameArt), cow-moos (BigSoundBank), the project's T-rex, synthetic"
+  },
+  "SFX_RedDragonRoar_01": {
+   "loop": false,
+   "seconds": 5.7,
+   "source": "CC0 Deep Monster Roar, 80 CC0 creature SFX 1 and 2 (OpenGameArt), cow-moos (BigSoundBank), the project's T-rex, synthetic"
+  },
+  "SFX_RedDragonRoar_02": {
+   "loop": false,
+   "seconds": 5.2,
+   "source": "CC0 Deep Monster Roar, 80 CC0 creature SFX 1 and 2 (OpenGameArt), cow-moos (BigSoundBank), the project's T-rex, synthetic"
+  },
+  "SFX_RedDragonRoar_03": {
+   "loop": false,
+   "seconds": 6.2,
+   "source": "CC0 Deep Monster Roar, 80 CC0 creature SFX 1 and 2 (OpenGameArt), cow-moos (BigSoundBank), the project's T-rex, synthetic"
+  },
+  "SFX_RedDragonGrowl_00": {
+   "loop": false,
+   "seconds": 4.2,
+   "source": "80 CC0 creature SFX (OpenGameArt), synthetic"
+  },
+  "SFX_RedDragonGrowl_01": {
+   "loop": false,
+   "seconds": 3.7,
+   "source": "80 CC0 creature SFX (OpenGameArt), synthetic"
+  },
+  "SFX_RedDragonGrowl_02": {
+   "loop": false,
+   "seconds": 4.6,
+   "source": "80 CC0 creature SFX (OpenGameArt), synthetic"
+  },
+  "SFX_RedDragonIntake_00": {
+   "loop": false,
+   "seconds": 1.35,
+   "source": "80 CC0 creature SFX 2 (OpenGameArt), synthetic"
+  },
+  "SFX_RedDragonFire_Loop": {
+   "loop": true,
+   "seconds": 5.5,
+   "source": "blowtorch (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonFireBurst_00": {
+   "loop": false,
+   "seconds": 2.6,
+   "source": "gasoline-fire-1, explosion-far-away, blowtorch (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonFireTail_00": {
+   "loop": false,
+   "seconds": 4.6,
+   "source": "blowtorch (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonWing_00": {
+   "loop": false,
+   "seconds": 1.15,
+   "source": "Dragon Flap (OpenGameArt), flags (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonWing_01": {
+   "loop": false,
+   "seconds": 1.15,
+   "source": "Dragon Flap (OpenGameArt), flags (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonWing_02": {
+   "loop": false,
+   "seconds": 1.15,
+   "source": "Dragon Flap (OpenGameArt), flags (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonWing_03": {
+   "loop": false,
+   "seconds": 1.15,
+   "source": "Dragon Flap (OpenGameArt), flags (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonFlyBy_00": {
+   "loop": false,
+   "seconds": 5.6,
+   "source": "flag-in-the-wind-1 (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonLand_00": {
+   "loop": false,
+   "seconds": 5.0,
+   "source": "80 CC0 creature SFX 2 (OpenGameArt), explosions (BigSoundBank), the project's falling slabs, synthetic"
+  },
+  "SFX_RedDragonSpit_00": {
+   "loop": false,
+   "seconds": 1.5,
+   "source": "80 CC0 creature SFX (OpenGameArt), gasoline-fire-3, blowtorch (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonSpit_01": {
+   "loop": false,
+   "seconds": 1.5,
+   "source": "80 CC0 creature SFX (OpenGameArt), gasoline-fire-3, blowtorch (BigSoundBank), synthetic"
+  },
+  "SFX_RedDragonSpit_02": {
+   "loop": false,
+   "seconds": 1.5,
+   "source": "80 CC0 creature SFX (OpenGameArt), gasoline-fire-3, blowtorch (BigSoundBank), synthetic"
+  }
+ }
+}

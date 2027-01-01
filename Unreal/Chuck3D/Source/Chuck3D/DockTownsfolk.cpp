@@ -93,6 +93,7 @@ ADockTownsfolk* ADockTownsfolk::Open(UWorld* World)
     // what these three say belongs to the first morning (the gate shut, the sewer open): the guards at the open gate say what the
     // ward's do (2026-12-31); the market woman is quiet until the user gives her a new line
     for (TActorIterator<ADockNPC> E(World); E; ++E) if (E->ActorHasTag(TEXT("MarketWoman"))) E->Lines.Reset(); else if (E->ActorHasTag(TEXT("DockGuard"))) E->SetupVoice(TEXT("WardGuard")); else if (E->ActorHasTag(TEXT("DockGuardB"))) E->SetupVoice(TEXT("WardGuardWoman"));
+        else if (E->ActorHasTag(TEXT("Dwarf"))) E->SetupVoice(TEXT("DwarfReturned")); else if (E->ActorHasTag(TEXT("Alchemist"))) E->SetupVoice(TEXT("AlchemistReturned"));   // (2026-12-31, the user's recordings)
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FOLK_OPEN people=%d walkers=%d pairs=%d fisherman=%d bobert=%d"), F->People.Num(), F->Walkers.Num(), F->Pairs.Num(), F->Fisher != nullptr, F->Bobert != nullptr);
     return F;
 }

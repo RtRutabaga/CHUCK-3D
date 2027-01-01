@@ -447,6 +447,18 @@ teleports.
 A mount, ridden standing like a skateboard, and a scoured trough in the hub's
 south-east that is its half pipe: [SAND-SKATE.md](SAND-SKATE.md).
 
+## The red dragon's sounds (2026-12-31)
+
+The user: "Find and implement more impressive cinematic sounds for the dragon in the final encounter." It had the blue dragon's roars and the
+temple's fire, and they faded out at 108 m, while its passes begin 95 m off. Now it has 20 of its own, which travel with it and reach 182 m:
+four roars (arriving, each pass and take-off, leaving), growls on the floor, a breath drawn in the 1.35 s before the fire (its jaws part and
+glow), the fire catching, burning and dying away, wing beats, the rush of it passing overhead, its landing, and the balls it spits. The blue
+dragon is unchanged.
+
+Sources: CC0 recordings (`Tools/Fetch-RedDragonSounds.ps1`; each file's page, size and hash in `SourceAssets/Audio/SFX/RedDragon/manifest.json`)
+from BigSoundBank and OpenGameArt, layered with synthesis by `Tools/build_red_dragon_sfx.py`, imported with `Tools/import_desert_sfx.py`
+(`CHUCK_SFX_MANIFEST=red-dragon-sfx-manifest.json`). `CHUCK_DESERT_RED_DRAGON_HEARD` counts what was played. Judged by spectrum, not by ear.
+
 ## Rules for this region
 
 - No cabin props, light show, Entities or portal visible anywhere in the

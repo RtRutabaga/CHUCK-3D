@@ -26,7 +26,12 @@ public:
     EFlight GetFlight() const { return Flight; }
     /** On a pass and its fire falling: where it meets the floor (desert-local). */
     bool GetFoot(FVector2D& Out) const;
+    /** Where it will meet the floor in so many seconds, if its line will be set by then. */
+    bool GetFootIn(float Seconds, FVector2D& Out) const;
     void SetBreathing(bool b) { bBreathing = b; }
+    /** The breath it draws before its fire (once a pass): heard, its jaws parting on the glow. */
+    static constexpr float IntakeSeconds = 1.35f;
+    void DrawBreath();
     bool IsBreathing() const { return bBreathing; }
     /** Its line is set: until then it turns after him. */
     bool IsLocked() const { return bLocked; }
@@ -37,8 +42,20 @@ public:
     float GetFlightTime() const { return FlightTime; }
     /** Its jaws open for a fan of balls: the siege looses them (counts down from Spit). */
     void Spit() { SpitLeft = .5f; }
+    /** (2026-12-31) The balls leaving it. */
+    void SpitSound() { Sound(ESnd::Spit, .9f); }
     bool IsShown() const { return Flight != EFlight::Away; }
 private:
+    // (2026-12-31, the user: "more impressive cinematic sounds for the dragon in the final encounter"; Tools/build_red_dragon_sfx.py) Its own
+    // sounds, going with it, and heard from the far end of its lines: the blue dragon's reached 108 m, and its passes start 95 m off
+    enum class ESnd : uint8 { Arrive, Roar, Leave, Growl, Intake, Burst, Tail, Wing, FlyBy, Land, Spit, Num };
+    void Sound(ESnd What, float Volume, float Pitch = 1.f);
+    void HearFire();
+    void LogHeard() const;
+    TArray<TObjectPtr<USoundBase>> Set[int32(ESnd::Num)];   // (kept loaded by Kept)
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> Kept;
+    UPROPERTY() TObjectPtr<class UAudioComponent> FireLoop;
+    int32 Heard[int32(ESnd::Num)] = {}, LastPick[int32(ESnd::Num)] = {}, DrewOn = 0, BurstOn = 0, FlewOn = 0, GrowledOn = 0; float FireFor = 0.f, IntakeLeft = 0.f; bool bFireHeard = false;
     void SetFlight(EFlight To);
     void SetSolid(bool b);
     void Course(const FVector& To, const FVector& Vel, float Seconds);
@@ -51,6 +68,4 @@ private:
     FVector2D Through = FVector2D::ZeroVector, PassDir = FVector2D(1.f, 0.f);
     int32 Passes = 0, Landings = 0;
     bool bBreathing = false, bPrepared = false, bTouched = false, bLocked = false;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> Wings;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> Thuds;
 };

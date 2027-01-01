@@ -125,6 +125,11 @@ The user's recordings (`SourceAssets/NPCs/dialogue.json`, `Folk*`, `WardGuard*`,
 | "My belly is full of pie." | the halfling men (docks and ward) |
 | "Move along." / "Keep out of trouble." | the gate's guard and guardswoman; the docks' patrol says the first |
 | "The sale of Halfling Leaf is strictly prohibited here." | the guard in Bobert's alley |
+| "Ach, it's you again, ye scruffy wee bastard..." | the dwarf by the smithy (`DwarfReturned`) |
+| "Summon, tell your master I've still no word from Athkatla..." | the alchemist (`AlchemistReturned`) |
+
+The last two are of 2026-12-31 (night): on the return these two no longer say their lines of the start. The dwarf's line of the start has a new
+recording, the same words.
 
 Still silent, without recordings: the market woman on the return, the dwarf merchants, the second of each pair, the halfling woman at the toy
 window, the dockhand and the homeless man. The end of the gnome's line was written down by ear ("regarding the bucket", "Convenient, that").

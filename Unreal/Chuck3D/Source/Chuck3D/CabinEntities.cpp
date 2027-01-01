@@ -33,15 +33,15 @@ namespace
     // The look of each: what is built on his head, his build.
     enum class EEntityLook : uint8 { Cap, DarkBeard, Bald, Hood };
     // The plan's seats (CabinRoom.cpp): Hips over the seat, the seat's top over the floor, the way they face (the cabin's degrees,
-    // 0 toward +X), the body, the 2D game's line for that seat; where a couch's front edge is (its knees just past it; 0 a chair,
-    // where the hips stay put), his look, his build (1 as the body is).
+    // 0 toward +X), the body, the 2D game's line for that seat; where the seat's front edge is ahead of Hips (2026-12-31, all
+    // four: he is moved so that his shins hang clear of it), how far he sits back (deg), his look, his build (1 as the body is).
     // (2026-12-15, the user: "Entities should all read as male") four men's bodies.
-    struct FEntitySeat { FVector2D Hips; float Top, Faces; EDockHuman Body; const TCHAR* Line; float Front; EEntityLook Look; float Build; };
+    struct FEntitySeat { FVector2D Hips; float Top, Faces; EDockHuman Body; const TCHAR* Line; float Front, Recline; EEntityLook Look; float Build; };
     const FEntitySeat EntitySeats[] = {
-        {FVector2D(170.f, 312.f), 43.f, 90.f, EDockHuman::Worker, TEXT("cabin_entity_big_couch"), 348.f, EEntityLook::Cap, 1.f},             // the long couch by the fire
-        {FVector2D(470.f, 314.f), 47.f, 90.f, EDockHuman::Businessman, TEXT("cabin_entity_couch"), 362.f, EEntityLook::DarkBeard, 1.f},       // the futon, by the television
-        {FVector2D(53.f, 455.f), 43.f, -5.f, EDockHuman::BusinessmanAsian, TEXT("cabin_entity_chair_north"), 0.f, EEntityLook::Bald, 1.f},    // the rear mustard chair, nearest the fire
-        {FVector2D(54.f, 372.f), 43.f, 8.f, EDockHuman::HomelessMan, TEXT("cabin_entity_chair_south"), 0.f, EEntityLook::Hood, 1.07f},        // the front one, nearest the couch
+        {FVector2D(170.f, 312.f), 43.f, 90.f, EDockHuman::Worker, TEXT("cabin_entity_big_couch"), 36.f, 28.f, EEntityLook::Cap, 1.f},             // the long couch by the fire
+        {FVector2D(470.f, 314.f), 47.f, 90.f, EDockHuman::Businessman, TEXT("cabin_entity_couch"), 48.f, 28.f, EEntityLook::DarkBeard, 1.f},       // the futon, by the television
+        {FVector2D(53.f, 455.f), 45.5f, -5.f, EDockHuman::BusinessmanAsian, TEXT("cabin_entity_chair_north"), 34.5f, 10.f, EEntityLook::Bald, 1.f},    // the rear mustard chair, nearest the fire
+        {FVector2D(54.f, 372.f), 45.f, 8.f, EDockHuman::HomelessMan, TEXT("cabin_entity_chair_south"), 33.5f, 10.f, EEntityLook::Hood, 1.07f},        // the front one, nearest the couch
     };
     FLinearColor EntityHue(float T, int32 I) { return FLinearColor(360.f * FMath::Frac(T * .021f + I * .27f), .55f, 1.f).HSVToLinearRGB(); }
 
@@ -54,7 +54,7 @@ namespace
         {{26.f, 33.f, 1, 3}, {36.f, 41.f, 2, -1}, {44.f, 50.f, 4, 3}, {52.f, 55.5f, 3, -1}},   // the bald man
         {{24.f, 30.f, 1, 0}, {30.5f, 34.f, 4, 2}, {37.f, 42.f, 3, -1}, {44.f, 50.f, 1, 2}},    // the hood
     };
-    float Ramp(float From, float To, float T) { return FMath::SmoothStep(From, From + 1.2f, T) * (1.f - FMath::SmoothStep(To - 1.2f, To, T)); }
+    float Ramp(float From, float To, float T, float Over) { return FMath::SmoothStep(From, From + Over, T) * (1.f - FMath::SmoothStep(To - Over, To, T)); }
 
     // ---- what is built on their heads, in a frame at the head's pivot: X ahead, Y to his right, Z up (as the actor faces) ----
     const FColor Lit(200, 200, 200, 255);
@@ -140,17 +140,25 @@ void ACabinSetting::SpawnEntities()
         if (S.Build != 1.f) if (UPoseableMeshComponent* B = N->GetBody()) B->SetRelativeScale3D(B->GetRelativeScale3D() * FVector(S.Build, S.Build, 1.f));
         // on a couch, sat back so that his knees come just past its front edge and his shins hang clear of it (the user: the futon's
         // man's legs "sit naturally on couch")
-        FVector2D Hips = S.Hips;
-        if (S.Front > 0.f) Hips.Y = FMath::Clamp(S.Front + 5.f - N->GetThighLength(), S.Hips.Y - 10.f, S.Hips.Y + 14.f);
+        const FVector2D Hips = S.Hips;
         const FVector Feet = CabinWorld(FVector(Hips.X, Hips.Y, 0.f)), Ahead = CabinWorld(FVector(Hips.X + FMath::Cos(FMath::DegreesToRadians(S.Faces)) * 300.f, Hips.Y + FMath::Sin(FMath::DegreesToRadians(S.Faces)) * 300.f, 120.f));
         N->SetActorLocation(Feet + FVector(0, 0, 90.f), false, nullptr, ETeleportType::TeleportPhysics);   // (DockNPC.cpp's HalfHeight)
         N->DisplayName = TEXT("Entity"); N->Tags.Add(TEXT("CabinEntity"));
+        N->SetupVoice(*FString::Printf(TEXT("CabinEntity%d"), I + 1));   // (2026-12-31, the user's recordings; the words shown stay as they were)
         N->Lines = {FString(CabinEntityLines::Lines[I])};   // (the 2D game's, byte for byte: CabinEntityLines.h)
         N->EntityLineImage = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Art/Cabin/T_CabinEntityLine%d.T_CabinEntityLine%d"), I, I)); if (!N->EntityLineImage) ++Missing;
         N->SitOnCabinSeat(CabinGrow::Grow(FVector(Hips.X, Hips.Y, S.Top)).Z, Ahead);   // (the seat as tall as the room has grown)
         // (2026-12-17, the user: "have the entities legs naturally on the couches") the couches grew with the room, deeper than a thigh:
         // on one he sits back into the backrest, knees at its edge, rather than perched upright on its front
-        if (S.Front > 0.f) N->SeatRecline = I == 0 ? 20.f : 24.f;
+        N->SeatRecline = S.Recline; N->HoldWide = S.Look == EEntityLook::Hood ? 16.8f : S.Look == EEntityLook::Cap ? 13.f : S.Look == EEntityLook::Bald ? 12.6f : 14.6f;
+        // (2026-12-31, the user: "legs are still intersecting with seats some") the old rule reckoned in the plan before the room
+        // grew, so his knees stopped short of the edge and his shins stood in the seat. Now from the grown seat and his own legs: his
+        // knee's joint ShinClear past the front edge, and the hips wherever that puts them
+        {
+            constexpr float ShinClear = 9.f; const float Ang = FMath::DegreesToRadians(S.Faces); const FVector Edge = CabinWorld(FVector(S.Hips.X + FMath::Cos(Ang) * S.Front, S.Hips.Y + FMath::Sin(Ang) * S.Front, 0.f)), F = N->GetActorForwardVector();
+            const float Move = static_cast<float>((Edge - N->GetActorLocation()) | F) + ShinClear - N->GetSeatKnee(); N->SetActorLocation(N->GetActorLocation() + F * Move, false, nullptr, ETeleportType::TeleportPhysics);
+            UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_ENTITY_SEAT %d moved=%.1f knee=%.1f"), I, Move, N->GetSeatKnee());
+        }
         UMaterialInstanceDynamic* Mid = Light ? UMaterialInstanceDynamic::Create(Light, this) : nullptr; if (Mid) Mid->SetScalarParameterValue(TEXT("Phase"), I * .27f);
         Entities.Add(N); EntityGlow.Add(Mid);
         EntityLights.Add(Lamp(FVector(Hips.X, Hips.Y, 105.f), EntityHue(0.f, I), .7f, 240.f, false, 30.f));
@@ -229,7 +237,8 @@ void ACabinSetting::TickEntities(float T)
             if (bRunning)
                 for (const FEntityBeat& B : EntityBeats[I])
                 {
-                    const float W = Ramp(B.From, B.To, S); if (W <= 0.f) continue;
+                    const float W = Ramp(B.From, B.To, S, B.Kind == 3 ? 1.7f : 1.2f);   // (slower down into his hands)
+                    if (W <= 0.f) continue;
                     if (B.Kind == 1) Talk = W; else if (B.Kind == 2) See = W; else if (B.Kind == 3) Hold = W; else Listen = W;
                     if (B.Toward >= 0 && (B.Kind == 1 || B.Kind == 4)) Toward = B.Toward;
                 }
@@ -261,6 +270,6 @@ void ACabinSetting::TickEntities(float T)
             }
             if (bDone) E.Turn = 10.f * FMath::Sin(T * .11f + I * 1.9f);   // (an easy look about, the show on the walls)
         }
-        N->EntityAct = E;
+        if (!bHoldActs) N->EntityAct = E;
     }
 }

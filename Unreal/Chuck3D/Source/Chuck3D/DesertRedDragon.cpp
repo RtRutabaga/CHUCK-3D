@@ -6,6 +6,7 @@
 #include "TempleBeholder.h"
 #include "TempleSanctumBattle.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -42,21 +43,54 @@ bool ADesertRedDragon::Prepare()
         FString N = Was->GetName(); N.ReplaceInline(TEXT("Blue"), TEXT("Red")); if (auto* Red = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Art/Desert/%s.%s"), *N, *N))) Body->SetMaterial(I, Red); else { ++Missing; UE_LOG(LogTemp, Warning, TEXT("CHUCK_DESERT_MISSING %s"), *N); }
     }
     auto Load = [this](TArray<TObjectPtr<USoundBase>>& Set, const TCHAR* Stem, int32 Count) { for (int32 I = 0; I < Count; ++I) if (auto* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Art/Audio/SFX/%s_%02d.%s_%02d"), Stem, I, Stem, I))) Set.Add(S); Missing += Set.Num() != Count; };
-    Load(Growls, TEXT("SFX_DragonGrowl"), 3); Load(Roars, TEXT("SFX_DragonRoar"), 2); Load(Charges, TEXT("SFX_TempleRunFireHiss"), 2); Load(Strikes, TEXT("SFX_TempleRunFireRoar"), 2); Load(Wings, TEXT("SFX_FallFlap"), 1); Load(Thuds, TEXT("SFX_TempleSlabFall"), 2);
-    Far = NewObject<USoundAttenuation>(this); Far->Attenuation.bSpatialize = true; Far->Attenuation.bAttenuate = true; Far->Attenuation.AttenuationShapeExtents = FVector(1800.f); Far->Attenuation.FalloffDistance = 9000.f;
+    TArray<TObjectPtr<USoundBase>> Roar4, Loop; Load(Roar4, TEXT("SFX_RedDragonRoar"), 4); auto Of = [this](ESnd W) -> TArray<TObjectPtr<USoundBase>>& { return Set[int32(W)]; };
+    if (Roar4.Num() == 4) { Of(ESnd::Arrive) = {Roar4[0]}; Of(ESnd::Roar) = {Roar4[1], Roar4[2]}; Of(ESnd::Leave) = {Roar4[3]}; }
+    Load(Of(ESnd::Growl), TEXT("SFX_RedDragonGrowl"), 3); Load(Of(ESnd::Intake), TEXT("SFX_RedDragonIntake"), 1); Load(Of(ESnd::Burst), TEXT("SFX_RedDragonFireBurst"), 1); Load(Of(ESnd::Tail), TEXT("SFX_RedDragonFireTail"), 1); Load(Of(ESnd::Wing), TEXT("SFX_RedDragonWing"), 4);
+    Load(Of(ESnd::FlyBy), TEXT("SFX_RedDragonFlyBy"), 1); Load(Of(ESnd::Land), TEXT("SFX_RedDragonLand"), 1); Load(Of(ESnd::Spit), TEXT("SFX_RedDragonSpit"), 3); for (const auto& S : Set) Kept.Append(S);
+    if (auto* S = LoadObject<USoundBase>(nullptr, TEXT("/Game/Art/Audio/SFX/SFX_RedDragonFire_Loop.SFX_RedDragonFire_Loop"))) Loop.Add(S); else ++Missing;
+    Far = NewObject<USoundAttenuation>(this); Far->Attenuation.bSpatialize = true; Far->Attenuation.bAttenuate = true; Far->Attenuation.AttenuationShapeExtents = FVector(3200.f); Far->Attenuation.FalloffDistance = 15000.f;
+    FireLoop = NewObject<UAudioComponent>(this); FireLoop->bAutoActivate = false; FireLoop->bAutoDestroy = false; FireLoop->SetupAttachment(GetRootComponent()); FireLoop->RegisterComponent(); FireLoop->AttenuationSettings = Far; if (Loop.Num()) FireLoop->SetSound(Loop[0]);
     MouthLight->SetLightColor(FLinearColor(1.f, .5f, .16f)); MouthLight->SetCastShadows(false); LaneLight->SetVisibility(false); Bolts->SetVisibility(false); Lane->SetVisibility(false);
     Rand.Initialize(20261226); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_RED_DRAGON bones=%d missing=%d"), Bones.Num(), Missing); return IsReady();
 }
 
 void ADesertRedDragon::SetSolid(bool b) { TArray<UCapsuleComponent*> C; GetComponents(C); for (auto* K : C) K->SetCollisionEnabled(b ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); }
 void ADesertRedDragon::SetFlight(EFlight To) { UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_RED_DRAGON_FLIGHT %d passes=%d landings=%d at=%s"), int32(To), Passes, Landings, *At.ToString()); Flight = To; FlightTime = 0.f; if (To != EFlight::Pass) bBreathing = false; SetSolid(To == EFlight::Ground); }
-void ADesertRedDragon::Vanish() { SetFlight(EFlight::Away); SetActorHiddenInGame(true); MouthLight->SetIntensity(0.f); Passes = Landings = 0; SpitLeft = 0.f; }
-void ADesertRedDragon::Speak() { Play(Growls, GetMouth(), .8f, .85f); }
+void ADesertRedDragon::Vanish() { SetFlight(EFlight::Away); SetActorHiddenInGame(true); MouthLight->SetIntensity(0.f); Passes = Landings = 0; SpitLeft = IntakeLeft = FireFor = 0.f; bFireHeard = false; if (FireLoop) FireLoop->Stop(); DrewOn = BurstOn = FlewOn = GrowledOn = 0; }
+void ADesertRedDragon::Speak() { Sound(ESnd::Growl, .8f); }
+
+// going with it, from its mouth (its wings, its weight and the air it moves: from its middle); never the same one twice running
+void ADesertRedDragon::Sound(ESnd What, float Volume, float Pitch)
+{
+    const int32 W = int32(What); TArray<TObjectPtr<USoundBase>>& Of = Set[W]; if (!Of.Num()) return;
+    int32 K = Rand.RandRange(0, Of.Num() - 1); if (Of.Num() > 1 && K == LastPick[W]) K = (K + 1) % Of.Num(); LastPick[W] = K; ++Heard[W];
+    const bool bMouth = What != ESnd::Wing && What != ESnd::FlyBy && What != ESnd::Land; const FVector From = bMouth ? GetMouth() : GetActorLocation();
+    UGameplayStatics::SpawnSoundAttached(Of[K], GetRootComponent(), NAME_None, From, FRotator::ZeroRotator, EAttachLocation::KeepWorldPosition, false, Volume, Pitch * Rand.FRandRange(.97f, 1.03f), 0.f, Far);
+}
+
+void ADesertRedDragon::DrawBreath() { if (DrewOn == Passes || bBreathing) return; DrewOn = Passes; IntakeLeft = IntakeSeconds; Sound(ESnd::Intake, .85f); }
+
+// its fire: catching once a pass, burning as long as it falls (over the gaps in the floor it only sinks), and dying away
+void ADesertRedDragon::HearFire()
+{
+    if (!FireLoop) return;
+    if (bBreathing) { FVector2D Foot; const FVector M = GetMouth(); FireLoop->SetWorldLocation(GetFoot(Foot) ? (M + DesertWorld(FVector(Foot, RedDragonData::FloorZ + 100.))) * .5 : M); }
+    if (bBreathing == bFireHeard) return;
+    bFireHeard = bBreathing;
+    if (bBreathing) { FireFor = Clock; if (BurstOn != Passes) { BurstOn = Passes; Sound(ESnd::Burst, 1.f); } FireLoop->FadeIn(.18f, .8f, Rand.FRandRange(0.f, 4.f)); }
+    else { FireLoop->FadeOut(.35f, 0.f); if (Clock - FireFor > .5f) Sound(ESnd::Tail, .9f); }
+}
+
+void ADesertRedDragon::LogHeard() const
+{
+    auto N = [this](ESnd W) { return Heard[int32(W)]; };
+    UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_RED_DRAGON_HEARD roars=%d growls=%d intakes=%d bursts=%d tails=%d flybys=%d landings=%d spits=%d wings=%d"), N(ESnd::Arrive) + N(ESnd::Roar) + N(ESnd::Leave), N(ESnd::Growl), N(ESnd::Intake), N(ESnd::Burst), N(ESnd::Tail), N(ESnd::FlyBy), N(ESnd::Land), N(ESnd::Spit), N(ESnd::Wing));
+}
 
 void ADesertRedDragon::Begin(const FVector2D& Over, const FVector2D& Dir)
 {
     bLocked = true; Through = Over; PassDir = Dir.GetSafeNormal(); Along = Along0 = -9500.f; Height0 = 2500.f; At = FVector(Through + PassDir * Along, RedDragonData::FloorZ + Height0); Vel = FVector(PassDir * PassSpeed, 0.);
-    YawNow = float(FMath::RadiansToDegrees(FMath::Atan2(PassDir.Y, PassDir.X))); PitchNow = BankNow = 0.f; SetActorHiddenInGame(false); SetActorLocationAndRotation(DesertWorld(At), FRotator(0, YawNow, 0)); ++Passes; SetFlight(EFlight::Pass); Play(Roars, GetMouth(), 1.2f, .85f);
+    YawNow = float(FMath::RadiansToDegrees(FMath::Atan2(PassDir.Y, PassDir.X))); PitchNow = BankNow = 0.f; SetActorHiddenInGame(false); SetActorLocationAndRotation(DesertWorld(At), FRotator(0, YawNow, 0)); ++Passes; SetFlight(EFlight::Pass); Sound(ESnd::Arrive, 1.f);
 }
 
 void ADesertRedDragon::Course(const FVector& To, const FVector& V, float Seconds) { P0 = At; V0 = Vel; P1 = To; V1 = V; Span = FMath::Max(.5f, Seconds); }
@@ -92,15 +126,16 @@ void ADesertRedDragon::GoAway()
 {
     if (Flight == EFlight::Away || Flight == EFlight::Leave) return;
     const FVector2D D = Flight == EFlight::Ground ? FVector2D(FRotator(0, YawNow, 0).Vector()) : FVector2D(Vel).GetSafeNormal(); if (Flight == EFlight::Ground) Vel = FVector(D * 420., 520.);
-    Course(FVector(FVector2D(At) + D * 9000. + FVector2D(-D.Y, D.X) * 3500., 6500.), FVector(D * 1100., 500.), 9.f); SetFlight(EFlight::Leave); Play(Roars, GetMouth(), 1.f, .8f);
+    Course(FVector(FVector2D(At) + D * 9000. + FVector2D(-D.Y, D.X) * 3500., 6500.), FVector(D * 1100., 500.), 9.f); SetFlight(EFlight::Leave); Sound(ESnd::Leave, 1.f); LogHeard();
 }
 
 bool ADesertRedDragon::GetFoot(FVector2D& Out) const { if (Flight != EFlight::Pass) return false; Out = Through + PassDir * (Along + FootAhead); return true; }
+bool ADesertRedDragon::GetFootIn(float Seconds, FVector2D& Out) const { const float A = Along + FootAhead + PassSpeed * Seconds; if (Flight != EFlight::Pass || (!bLocked && A <= -1700.f)) return false; Out = Through + PassDir * A; return true; }
 
 void ADesertRedDragon::Tick(float Dt)
 {
     AActor::Tick(Dt); if (!bPrepared || Flight == EFlight::Away || !Bones.Num()) return;
-    using namespace RedDragonData; Clock += Dt; FlightTime += Dt; SpitLeft = FMath::Max(0.f, SpitLeft - Dt); auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); const FVector Was = At; const FVector2D Him = Chuck ? FVector2D(DesertLocal(Chuck->GetActorLocation())) : FVector2D(180350, 2350);
+    using namespace RedDragonData; Clock += Dt; FlightTime += Dt; SpitLeft = FMath::Max(0.f, SpitLeft - Dt); IntakeLeft = FMath::Max(0.f, IntakeLeft - Dt); auto* Chuck = Cast<AChuckCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); const FVector Was = At; const FVector2D Him = Chuck ? FVector2D(DesertLocal(Chuck->GetActorLocation())) : FVector2D(180350, 2350);
     auto OnCourse = [&]()
     {
         const float U = FMath::Clamp(FlightTime / Span, 0.f, 1.f), U2 = U * U, U3 = U2 * U; const FVector T0 = V0 * Span, T1 = V1 * Span;
@@ -120,6 +155,7 @@ void ADesertRedDragon::Tick(float Dt)
         }
         const float High = Low + 2600.f * Smooth((FMath::Abs(Along) - 3600.f) / 6500.f), Own = Smooth((Along - Along0) / 3200.f);
         At = FVector(Through + PassDir * Along, FloorZ + FMath::Lerp(FMath::Max(Height0 - (Along - Along0) * .1f, High), High, Own));
+        if (FlewOn != Passes && FVector2D::DotProduct(Him - FVector2D(At), PassDir) < 1.7 * PassSpeed) { FlewOn = Passes; Sound(ESnd::FlyBy, .8f); }   // (the recording is nearest 1.7 s in)
         if (Along > PassHalf)
         {
             Vel = (At - Was) / FMath::Max(Dt, .001f); const ADesertTrio* Trio = ADesertTrio::Get(GetWorld()); float Best = 1e9f; FVector2D Spot = Landings2[0];
@@ -129,11 +165,11 @@ void ADesertRedDragon::Tick(float Dt)
         break;
     }
     case EFlight::Descent:
-        if (OnCourse()) { ++Landings; Vel = FVector::ZeroVector; SetFlight(EFlight::Ground); Play(Thuds, DesertWorld(At), 1.1f, .7f); BeholderShake(GetWorld(), DesertWorld(At), .6f, 3500.f, 1); if (auto* B = ATempleSanctumBattle::GetDesert(GetWorld())) for (int32 K = 0; K < 10; ++K) B->Dust(DesertWorld(At + FVector(FMath::Cos(K * .63f) * 260., FMath::Sin(K * .63f) * 260., 8.)), FVector(FMath::Cos(K * .63f), FMath::Sin(K * .63f), .3f), 3, 90.f); }
+        if (OnCourse()) { ++Landings; Vel = FVector::ZeroVector; SetFlight(EFlight::Ground); Sound(ESnd::Land, 1.f); BeholderShake(GetWorld(), DesertWorld(At), .6f, 3500.f, 1); if (auto* B = ATempleSanctumBattle::GetDesert(GetWorld())) for (int32 K = 0; K < 10; ++K) B->Dust(DesertWorld(At + FVector(FMath::Cos(K * .63f) * 260., FMath::Sin(K * .63f) * 260., 8.)), FVector(FMath::Cos(K * .63f), FMath::Sin(K * .63f), .3f), 3, 90.f); }
         break;
-    case EFlight::Ground: if (FlightTime >= GroundSeconds) { ChooseClimb(Him); Play(Roars, GetMouth(), .9f, .95f); } break;
+    case EFlight::Ground: if (FlightTime > .7f && GrowledOn != Landings) { GrowledOn = Landings; Speak(); } if (FlightTime >= GroundSeconds) { ChooseClimb(Him); Sound(ESnd::Roar, .9f); } break;
     case EFlight::Climb:
-        if (OnCourse()) { float C; const FVector2D S(At); PassDir = Clear(S, Him, C); const double T = FVector2D::DotProduct(Him - S, PassDir); Through = S + PassDir * T; Along = Along0 = float(-T); Height0 = float(At.Z) - FloorZ; ++Passes; bLocked = false; SetFlight(EFlight::Pass); Play(Roars, GetMouth(), 1.2f, .85f); }
+        if (OnCourse()) { float C; const FVector2D S(At); PassDir = Clear(S, Him, C); const double T = FVector2D::DotProduct(Him - S, PassDir); Through = S + PassDir * T; Along = Along0 = float(-T); Height0 = float(At.Z) - FloorZ; ++Passes; bLocked = false; SetFlight(EFlight::Pass); Sound(ESnd::Roar, 1.f); }
         break;
     case EFlight::Leave: if (OnCourse()) { const int32 A = Passes, B = Landings; Vanish(); Passes = A; Landings = B; return; } break;
     default: break;
@@ -153,8 +189,8 @@ void ADesertRedDragon::Tick(float Dt)
     }
     // (settling onto its feet as it lands)
     SetActorLocationAndRotation(DesertWorld(At + FVector(0, 0, Flight == EFlight::Ground ? 0.f : 14.f * FMath::Sin(FlapPhase + .6f) * FlapAmp)), FRotator(PitchNow, YawNow, BankNow));
-    FlyPose(Dt, Chuck);
-    const float Flick = .75f + .25f * FMath::Sin(Clock * 43.f) * FMath::Sin(Clock * 29.f); MouthLight->SetWorldLocation(GetMouth()); MouthLight->SetIntensity((bBreathing ? 520.f : SpitLeft > 0.f ? 300.f : 0.f) * Flick);
+    FlyPose(Dt, Chuck); HearFire();
+    const float Flick = .75f + .25f * FMath::Sin(Clock * 43.f) * FMath::Sin(Clock * 29.f); MouthLight->SetWorldLocation(GetMouth()); MouthLight->SetIntensity((bBreathing ? 520.f : SpitLeft > 0.f ? 300.f : IntakeLeft > 0.f ? 170.f * (1.f - IntakeLeft / IntakeSeconds) : 0.f) * Flick);
 }
 
 // every bone turned from the pose it was sculpted in: sitting, its neck up and its wings half raised
@@ -163,8 +199,8 @@ void ADesertRedDragon::FlyPose(float Dt, const AChuckCharacter* Chuck)
     using namespace RedDragonData; const bool bDown = Flight == EFlight::Ground; const float T = Clock;
     const bool bHard = Flight == EFlight::Climb || Flight == EFlight::Leave || (Flight == EFlight::Descent && FlightTime > Span - 2.2f);
     auto To = [Dt](float& V, float Want, float Rate) { V = FMath::FInterpTo(V, Want, Dt, Rate); };
-    To(FlapAmp, bDown ? 0.f : bHard ? 1.f : Flight == EFlight::Pass && FMath::Abs(Along) < 3300.f ? .42f : .75f, 2.6f); To(NeckOut, bDown ? 0.f : 1.f, 2.4f); To(JawNow, bBreathing || SpitLeft > 0.f ? 1.f : bDown && FlightTime < .9f ? .5f : 0.f, 11.f);
-    const float Before = FMath::Fmod(FlapPhase, UE_TWO_PI); FlapPhase += Dt * UE_TWO_PI * (bHard ? 1.25f : .85f); if (FlapAmp > .3f && Before < 1.6f && FMath::Fmod(FlapPhase, UE_TWO_PI) >= 1.6f) Play(Wings, GetActorLocation(), .9f * FlapAmp, .55f);
+    To(FlapAmp, bDown ? 0.f : bHard ? 1.f : Flight == EFlight::Pass && FMath::Abs(Along) < 3300.f ? .42f : .75f, 2.6f); To(NeckOut, bDown ? 0.f : 1.f, 2.4f); To(JawNow, bBreathing || SpitLeft > 0.f ? 1.f : IntakeLeft > 0.f ? .35f : bDown && FlightTime < 1.9f ? .4f : 0.f, 11.f);
+    const float Before = FMath::Fmod(FlapPhase, UE_TWO_PI); FlapPhase += Dt * UE_TWO_PI * (bHard ? 1.25f : .85f); if (FlapAmp > .3f && Before < 1.6f && FMath::Fmod(FlapPhase, UE_TWO_PI) >= 1.6f) Sound(ESnd::Wing, .65f * FlapAmp, bHard ? 1.1f : .95f);
     // the ground target for its head: where its fire falls, or him
     const FTransform& X = Body->GetComponentTransform(); FVector Look(2500.f, 0.f, 200.f); FVector2D Foot; if (GetFoot(Foot) && bBreathing) Look = X.InverseTransformPosition(DesertWorld(FVector(Foot, FloorZ))); else if (bDown && Chuck) Look = X.InverseTransformPosition(Chuck->GetActorLocation());
     const FVector From = Pos[Head], D = Look - From; To(HeadYaw, FMath::Clamp(FMath::RadiansToDegrees(float(FMath::Atan2(D.Y, FMath::Max(D.X, 60.)))), -45.f, 45.f), 4.f); To(HeadPitch, FMath::Clamp(FMath::RadiansToDegrees(float(FMath::Atan2(-D.Z, D.Size2D()))), -14.f, 52.f), 5.f); To(NeckYaw, HeadYaw * .7f, 3.f);

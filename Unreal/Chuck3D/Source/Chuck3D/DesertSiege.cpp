@@ -111,7 +111,7 @@ void ADesertSiege::Build()
     for (int32 K = 0; K < BallPool; ++K) { Balls.AddDefaulted(); auto* M = Proc(TEXT("SiegeBall"), K, RootComponent, false); FMapSurf S; Lump(S, 19.f, K * 1.9f, FColor(255, 0, 0, 255), .3f); Put(M, S, Scorch); BallMeshes.Add(M); }
     for (int32 K = 0; K < 4; ++K) { auto* L = NewObject<UPointLightComponent>(this, *FString::Printf(TEXT("SiegeLight%d"), K)); L->SetupAttachment(RootComponent); L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(0.f); L->SetLightColor(FLinearColor(1.f, .46f, .14f)); L->SetAttenuationRadius(1300.f); L->SetSourceRadius(60.f); L->SetCastShadows(false); L->RegisterComponent(); FireLights.Add(L); }
     if (AChuckFlames* Fire = AChuckFlames::Get(GetWorld())) for (int32 K = 0; K < FlamePool; ++K) { FlameIds.Add(Fire->AddMoving(this, Nowhere, K % 3 == 2 ? 90.f : 115.f, K % 3 == 2 ? 120.f : 165.f)); FreeFlames.Add(K); } else ++Missing;
-    for (const TCHAR* N : {TEXT("SFX_ShipCreak_00"), TEXT("SFX_ShipCreak_01"), TEXT("SFX_ShipCreak_02"), TEXT("SFX_ShipCreak_03"), TEXT("SFX_TempleSlabFall_00"), TEXT("SFX_TempleSlabFall_01"), TEXT("SFX_TempleRunFireRoar_00"), TEXT("SFX_TempleRunFireRoar_01"), TEXT("SFX_HeroSwordWhoosh_00"), TEXT("SFX_DragonBreath_00")}) Load<USoundBase>(*FString::Printf(TEXT("/Game/Art/Audio/SFX/%s.%s"), N, N));
+    for (const TCHAR* N : {TEXT("SFX_ShipCreak_00"), TEXT("SFX_ShipCreak_01"), TEXT("SFX_ShipCreak_02"), TEXT("SFX_ShipCreak_03"), TEXT("SFX_TempleSlabFall_00"), TEXT("SFX_TempleSlabFall_01"), TEXT("SFX_HeroSwordWhoosh_00"), TEXT("SFX_DragonBreath_00")}) Load<USoundBase>(*FString::Printf(TEXT("/Game/Art/Audio/SFX/%s.%s"), N, N));
     Far = NewObject<USoundAttenuation>(this); Far->Attenuation.bSpatialize = true; Far->Attenuation.bAttenuate = true; Far->Attenuation.AttenuationShapeExtents = FVector(700.f); Far->Attenuation.FalloffDistance = 5200.f;
     FActorSpawnParameters P; P.Owner = GetOwner(); P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn; Dragon = GetWorld()->SpawnActor<ADesertRedDragon>(DesertWorld(FVector(170000, 2000, 6000)), FRotator::ZeroRotator, P); if (!Dragon || !Dragon->Prepare()) ++Missing;
     bBuilt = true; bUsed = true; Reset(); UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_SIEGE_BUILT men=%d flames=%d missing=%d"), Men.Num(), FlameIds.Num(), Missing);
@@ -352,12 +352,12 @@ void ADesertSiege::TickDragon(float Dt, float Clock, AChuckCharacter* Chuck)
     FVector2D Foot; if (Dragon->GetFoot(Foot))
     {
         if (LaneOf != Dragon->GetPasses() && Dragon->IsLocked()) { LaneOf = Dragon->GetPasses(); for (FPatch& Q : Patches) for (int32& S : Q.Slot) FreeFlame(S); Patches.Reset(); LaneO = Foot; LaneD = Dragon->GetPassDir(); LaneFrom = -1.f; }
-        bool bOn = Dragon->IsLocked() && !T->OpenAt(DesertWorld(FVector(Foot, FloorTop)), 0.f) && Foot.X > 176700.; for (const FVector2D& H : Holder) bOn &= FVector2D::Distance(H, Foot) > 300.;
-        if (bOn && !Dragon->IsBreathing()) { JetSound = 0.f; } Dragon->SetBreathing(bOn);
+        auto Falls = [&](const FVector2D& F) { bool b = !T->OpenAt(DesertWorld(FVector(F, FloorTop)), 0.f) && F.X > 176700.; for (const FVector2D& H : Holder) b &= FVector2D::Distance(H, F) > 300.; return b; };
+        const bool bOn = Dragon->IsLocked() && Falls(Foot); FVector2D Soon; if (!bOn && Dragon->GetFootIn(ADesertRedDragon::IntakeSeconds, Soon) && Falls(Soon)) Dragon->DrawBreath();
+        Dragon->SetBreathing(bOn);
         const float Along = float(FVector2D::DotProduct(Foot - LaneO, LaneD)); constexpr float Step = 118.f; if (bOn && (LaneFrom < 0.f || Along - LaneFrom >= Step)) { LaneFrom = LaneFrom < 0.f || Along - LaneFrom > 2.f * Step ? Along : LaneFrom + Step; FPatch& Q = Patches.AddDefaulted_GetRef(); Q.At = LaneO + LaneD * LaneFrom; Q.Laid = 0.f; }
         if (bOn)
         {
-            if ((JetSound -= Dt) <= 0.f) { JetSound = 1.1f; Play(Load<USoundBase>(TEXT("/Game/Art/Audio/SFX/SFX_TempleRunFireRoar_00.SFX_TempleRunFireRoar_00")), FVector(Foot, FloorTop + 200.), 1.3f, Rand.FRandRange(.7f, .85f)); }
             // the jet itself: from its mouth to the floor, and splashing there
             if (ATempleSanctumBattle* B = T->GetBattle()) { const FVector M = Dragon->GetMouth(), F = DesertWorld(FVector(Foot, FloorTop + 15.)), D = F - M, Go(FVector(LaneD, 0.) * ADesertRedDragon::PassSpeed); const int32 N = FMath::Clamp(FMath::RoundToInt(Dt * 330.f), 2, 9); for (int32 K = 0; K < N; ++K) { const float U = FMath::Sqrt(Rand.FRand()); B->FirePuffs(M + D * U, Go * .85f + D.GetSafeNormal() * 700.f, 1, FMath::Lerp(34.f, 125.f, U), true); } }
         }
@@ -378,7 +378,7 @@ void ADesertSiege::SpitFan(int32 N, const FVector2D& Him)
     {
         FBall* B = Balls.FindByPredicate([](const FBall& Q) { return !Q.bOn; }); if (!B) break; const float A = .40f * (K - .5f * (N - 1)); const FVector2D D(To.X * FMath::Cos(A) - To.Y * FMath::Sin(A), To.X * FMath::Sin(A) + To.Y * FMath::Cos(A)); *B = FBall(); B->bOn = true; B->At = O + D * 60.; B->Vel = D * Speed; B->Slot = TakeFlame(); ++BallsSpat;
     }
-    Play(Load<USoundBase>(TEXT("/Game/Art/Audio/SFX/SFX_TempleRunFireRoar_01.SFX_TempleRunFireRoar_01")), M, 1.1f, 1.15f); if (ATempleSanctumBattle* B = Trio->GetBattle()) for (int32 K = 0; K < 14; ++K) B->FirePuffs(DesertWorld(M), FVector(To, -.25) * Rand.FRandRange(150.f, 520.f), 1, 46.f, true);
+    Dragon->SpitSound(); if (ATempleSanctumBattle* B = Trio->GetBattle()) for (int32 K = 0; K < 14; ++K) B->FirePuffs(DesertWorld(M), FVector(To, -.25) * Rand.FRandRange(150.f, 520.f), 1, 46.f, true);
 }
 
 bool ADesertSiege::IsAlight(const FVector2D& P, float Margin, bool bGlow) const

@@ -382,12 +382,17 @@ public:
     /** (2026-12-16) A cabin Entity's acting, set each frame by the cabin (CabinEntities.cpp): Nod (deg, the head down on the beat),
      *  Turn (deg, the head and chest toward whoever he turns to, + to his left), Lean (0..1, in toward them), Talk (0..1, a hand up
      *  in front of him, its palm open, moving with what he says; TalkSide 0 left, 1 right; TalkPhase the hand's swing), Vision (0..1,
-     *  both hands out, palms forward, leaning back, the head up: something seen) and Despair (0..1, bent over, his head in his hands). */
+     *  leaning back, the head up, one hand reaching for what he sees, the other lifted off his lap) and Despair (0..1, bent over, his elbows
+     *  on his knees, his palms to his temples). */
     struct FEntityAct { float Nod = 0.f, Turn = 0.f, Lean = 0.f, Talk = 0.f, TalkPhase = 0.f, Vision = 0.f, Despair = 0.f; int32 TalkSide = 1; };
     FEntityAct EntityAct;
     /** (2026-12-17, the user: the couch Entities' legs natural on the couches) degrees he sits back into a deep couch's backrest,
      *  the spine bent back and the head brought up to look ahead again (0 upright, as in a chair). */
     float SeatRecline = 0.f;
+    /** (2026-12-31) How far ahead of him his knees are as he sits: where the seat's front edge has to be for his shins to hang clear. */
+    float GetSeatKnee() const;
+    /** (2026-12-31) Despair: how far out from his head's middle his palms lie (cm), wider over a cap or a hood. */
+    float HoldWide = 7.5f;
     /** (2026-12-16) The thigh's length (hip to knee), as this body is scaled: where a seat's front edge must be for the knees. */
     float GetThighLength() const;
     /** (2026-12-15) His line drawn as an image (the cabin's Entities: glyphs no font in the game has), shown in the subtitle's place. */

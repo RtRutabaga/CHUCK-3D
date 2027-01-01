@@ -43,6 +43,7 @@ public:
     int32 GetEntities() const { return Entities.Num(); }
     int32 GetEntitiesSpoken() const { return Spoken; }
     const TArray<TObjectPtr<class ADockNPC>>& GetEntityList() const { return Entities; }
+    bool bHoldActs = false;   // (EntityPoses.cpp holds them in each of their poses)
     /** The terrain's height at a point in the cabin's frame. */
     static float GroundZ(float X, float Y);
     /** How far (X, Y) is inside the open ground (the drive, the yard, the clearing), in cm: above 0 no trunk stands. */

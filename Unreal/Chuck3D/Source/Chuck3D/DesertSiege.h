@@ -102,7 +102,7 @@ private:
     TArray<FMan> Men; TArray<FShot> Flying; TArray<FRock> Rocks; TArray<FPatch> Patches; TArray<FBall> Balls;
     TArray<int32> FlameIds, FreeFlames; int32 WreckFlames[3] = {-1, -1, -1};
     FVector CatAt = FVector::ZeroVector; float CatYaw = 0.f, ArmAngle = 0.f, NextRock = 0.f, CatRoll = 0.f, WreckTime = 0.f, NextCreak = 0.f; bool bCatOut = false, bWreck = false, bRockLoaded = true;
-    float LaneFrom = 0.f, NextVolley = 0.f, JetSound = 0.f, Age = 0.f, BodyBearing = 0.f; int32 LaneOf = 0, Volleys = 0, VolleyOf = 0; FVector2D LaneO = FVector2D::ZeroVector, LaneD = FVector2D(1.f, 0.f);
+    float LaneFrom = 0.f, NextVolley = 0.f, Age = 0.f, BodyBearing = 0.f; int32 LaneOf = 0, Volleys = 0, VolleyOf = 0; FVector2D LaneO = FVector2D::ZeroVector, LaneD = FVector2D(1.f, 0.f);
     int32 Missing = 0, Posted = 0, Shots = 0, RocksThrown = 0, RocksRolled = 0, BallsSpat = 0, Burned = 0, FireHits = 0, BallHits = 0, RockHits = 0, ArrowHits = 0;
     bool bBuilt = false, bUsed = false; FRandomStream Rand;
 };

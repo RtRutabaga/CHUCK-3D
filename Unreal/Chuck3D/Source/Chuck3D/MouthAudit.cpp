@@ -127,7 +127,7 @@ void StartMouthAudit(UWorld* World)
         if (T < (R->At < 0 ? (bBack ? 6. : 9.) : 0.)) return;
         if (R->At < 0)
         {
-            for (TActorIterator<ADockNPC> It(World); It; ++It) if (It->GetVoiceSoundCount() && It->CanTalk() && (bBack ? It->ActorHasTag(TEXT("Townsfolk")) || It->ActorHasTag(TEXT("DockGuard")) || It->ActorHasTag(TEXT("DockGuardB")) : R->Stage == 0 ? It->ActorHasTag(TEXT("PhlegBusinessman")) : R->Stage == 1 ? It->ActorHasTag(TEXT("CityPerson")) : It->ActorHasTag(TEXT("CityStroller")) || It->ActorHasTag(TEXT("CityLadyInRed")))) R->Who.Add(*It);
+            for (TActorIterator<ADockNPC> It(World); It; ++It) if (It->GetVoiceSoundCount() && It->CanTalk() && (bBack ? It->ActorHasTag(TEXT("Townsfolk")) || It->ActorHasTag(TEXT("DockGuard")) || It->ActorHasTag(TEXT("DockGuardB")) || It->ActorHasTag(TEXT("Dwarf")) || It->ActorHasTag(TEXT("Alchemist")) : R->Stage == 0 ? It->ActorHasTag(TEXT("PhlegBusinessman")) : R->Stage == 1 ? It->ActorHasTag(TEXT("CityPerson")) : It->ActorHasTag(TEXT("CityStroller")) || It->ActorHasTag(TEXT("CityLadyInRed")))) R->Who.Add(*It);
             UE_LOG(LogTemp, Display, TEXT("CHUCK_MOUTH_STAGE %s speakers=%d"), R->Stages[R->Stage], R->Who.Num()); if (!R->Who.Num()) { if (T < 40.) return; ++R->Failures; NextStage(); return; }
             R->At = 0; R->bTalk = false; R->From = Now; R->Tries = 0;
         }

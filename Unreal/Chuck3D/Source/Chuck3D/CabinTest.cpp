@@ -127,6 +127,10 @@ void ReviewCabin(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_ENTITY %d talk=%d exact=%d image=%d seated=%d at=%s"), I, bTalk, bExact, N->EntityLineImage != nullptr, N->IsSeated(), *Nl.ToCompactString());
                 ++W->Step; W->At = Now; return;
             }
+            {   // (2026-12-31) he is heard, and his mouth goes with it
+                const bool bHeard = N->IsSpeaking() && N->GetVoiceSoundCount() == 1 && N->GetMaxJawOpen() > 1.5f; W->Failures += !bHeard;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CABIN_ENTITY_VOICE %d heard=%d voice=%s jaw=%.1f"), I, bHeard, *N->GetVoiceName(), N->GetMaxJawOpen());
+            }
             Chuck->Interact(); ++W->Step; W->At = Now; return;
         }
         if (W->Phase == 7)   // (2026-12-15) the activation: in through the front door, the drop, the ring ahead of the gap, the stutter, home, the portal

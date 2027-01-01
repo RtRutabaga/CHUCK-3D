@@ -4,10 +4,10 @@
   "Dwarf/talk_00": {
    "wav": "Voice/Dwarf/talk_00.wav",
    "asset": "/Game/Art/Audio/Voice/Dwarf/VO_Dwarf_talk_00",
-   "seconds": 5.486,
+   "seconds": 5.251,
    "rate": 44100,
-   "peaks": 13,
-   "gain_db": 2.91
+   "peaks": 21,
+   "gain_db": -2.02
   },
   "GuardWoman/talk_00": {
    "wav": "Voice/GuardWoman/talk_00.wav",
@@ -1344,6 +1344,54 @@
    "rate": 44100,
    "peaks": 20,
    "gain_db": 0.67
+  },
+  "DwarfReturned/talk_00": {
+   "wav": "Voice/DwarfReturned/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/DwarfReturned/VO_DwarfReturned_talk_00",
+   "seconds": 5.486,
+   "rate": 44100,
+   "peaks": 11,
+   "gain_db": 1.12
+  },
+  "AlchemistReturned/talk_00": {
+   "wav": "Voice/AlchemistReturned/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/AlchemistReturned/VO_AlchemistReturned_talk_00",
+   "seconds": 15.151,
+   "rate": 44100,
+   "peaks": 38,
+   "gain_db": 2.26
+  },
+  "CabinEntity1/talk_00": {
+   "wav": "Voice/CabinEntity1/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CabinEntity1/VO_CabinEntity1_talk_00",
+   "seconds": 6.5,
+   "rate": 48000,
+   "peaks": 15,
+   "gain_db": 1.98
+  },
+  "CabinEntity2/talk_00": {
+   "wav": "Voice/CabinEntity2/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CabinEntity2/VO_CabinEntity2_talk_00",
+   "seconds": 5.0,
+   "rate": 48000,
+   "peaks": 73,
+   "gain_db": -2.97
+  },
+  "CabinEntity3/talk_00": {
+   "wav": "Voice/CabinEntity3/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CabinEntity3/VO_CabinEntity3_talk_00",
+   "seconds": 5.0,
+   "rate": 48000,
+   "peaks": 36,
+   "gain_db": -3.37
+  },
+  "CabinEntity4/talk_00": {
+   "wav": "Voice/CabinEntity4/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CabinEntity4/VO_CabinEntity4_talk_00",
+   "seconds": 5.0,
+   "rate": 48000,
+   "peaks": 17,
+   "gain_db": -1.26
   }
  }
 }

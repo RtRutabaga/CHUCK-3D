@@ -94,6 +94,19 @@ steady beat fitted to its onsets, `CabinAwakenedBeat::BeatPeriod`; two of them n
 talk to one another with an open hand; both hands out, leaning back, at a vision; bent over with the head in the hands. Once the
 cabin is whole they nod to the cabin's own track (`CabinMusicBeat.h`, the playback time from `ADockGameMode::CabinMusicNow`).
 
+### Their voices, hands and seats (2026-12-31)
+
+The user's four recordings (`CabinEntity1..4`, `SetupVoice` in `CabinEntities.cpp`) play with the lines; the images of the words are
+unchanged. Files and seats are paired by number in `entity_lines.json`'s order: 1 the long couch, 2 the futon, 3 the chair nearest the
+fire, 4 the chair nearest the couch. They are the user's own pairing only if the files were numbered that way.
+
+- **Hands to the head:** the palms come to the temples from outside, the elbows on the knees; the vision is one hand reaching and the other
+  lifted palm up. Before, the backs of the hands went up to 5.5 cm into the heads.
+- **Legs:** the seats' places dated from before the room was made 26% bigger, so the shins stood 6 to 13 cm inside them. Each Entity now
+  sits by its seat's real front edge.
+- **The measure:** `-ChuckEntityPoses` (EntityPoses.cpp, editor only) holds each Entity in every pose and logs how deep hands, arms and
+  legs go into heads, trunks and seats, with stills.
+
 ## The activation (2026-12-15 evening)
 
 The user: "for the activation first the music for activation starts, the doors become astral sea fall hazards, the lights dim and

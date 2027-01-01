@@ -47,3 +47,4 @@ private:
 /** -ChuckEndingTest: talks to Bobert, watches the whole ending through, and walks away from it. */
 void StartDockEndingTest(UWorld* World);
 void StartMouthAudit(UWorld* World);   // -ChuckMouthAudit (MouthAudit.cpp)
+void StartEntityPoses(UWorld* World);   // -ChuckEntityPoses (EntityPoses.cpp)
