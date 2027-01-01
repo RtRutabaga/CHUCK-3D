@@ -295,6 +295,7 @@ public:
     int32 GetStrikesSinceSpeech() const { return StrikesAtSpeechEnd >= 0 ? Strikes - StrikesAtSpeechEnd : 0; }
     bool IsSpeaking() const { return VoiceTime >= 0.f; }
     int32 GetVoiceSoundCount() const { return VoiceSounds.Num(); }
+    const FString& GetVoiceName() const { return VoiceName; }   // (the last given him: SetupVoice)
     int32 GetFaceBoneCount() const;
     /** Jaw opening now and the widest since the line began (deg); blinks so far. */
     float GetJawOpen() const { return JawOpen; }
@@ -640,6 +641,7 @@ private:
     UPROPERTY() TObjectPtr<USoundAttenuation> RoomAttenuation;
     void EnsureVoiceAudio();
     void TickTavernNight(float DeltaSeconds);
+    FString VoiceName;
     float VoiceTime = -1.f, JawOpen = 0.f, MaxJawOpen = 0.f, BrowLift = 0.f, Blink = 0.f, BlinkTime = -1.f, NextBlink = 3.f;
     int32 FaceBone[5] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };   // jaw, lid l/r, brow l/r
     FQuat HeadRefRotation = FQuat::Identity;      // the head's component-space rotation in the model's pose

@@ -98,6 +98,7 @@ void UFeyTalkerMesh::FinalizeBoneTransform()
             for (const int32 I : Under) { S[I].SetTranslation(At + Q.RotateVector(S[I].GetTranslation() - At)); S[I].SetRotation(Q * S[I].GetRotation()); }
         }
         Now = S[Head].GetRotation() * HeadRest.Inverse();
+        FaceWay = GetComponentTransform().TransformVectorNoScale(Now.RotateVector(Front)).GetSafeNormal2D();
         if (Jaw != INDEX_NONE) S[Jaw].SetRotation(FQuat(Now.RotateVector(FVector::UpVector ^ Front), FMath::DegreesToRadians(JawOpen)) * S[Jaw].GetRotation());
     }
     Super::FinalizeBoneTransform();

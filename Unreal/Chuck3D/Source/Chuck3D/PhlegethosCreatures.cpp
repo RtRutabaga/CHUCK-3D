@@ -296,7 +296,7 @@ void SpawnPhlegethosCreatures(APhlegethosSetting* Stage)
         if (ADockNPC* Man = ADockNPC::SpawnHuman(World, EDockHuman::Businessman, PhlegWorld(FVector(At.X, At.Y, GroundAt(World, At.X, At.Y))), FMath::RadiansToDegrees(FMath::Atan2(Look.Y, Look.X))))
         {
             Man->DisplayName = TEXT("Businessman");
-            Man->Lines = {TEXT("Ah! A rat!")};
+            Man->Lines = {TEXT("Ah! A rat!")}; Man->SetupVoice(TEXT("CityMan1"));   // (2026-12-31: the user's recording)
             Man->Tags.Add(TEXT("PhlegBusinessman"));
             UE_LOG(LogTemp, Display, TEXT("CHUCK_PHLEG_BUSINESSMAN at=%s"), *PhlegLocal(Man->GetActorLocation()).ToString());
         }

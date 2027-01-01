@@ -1447,6 +1447,257 @@
      ]
     }
    ]
+  },
+  "CityMan1": {
+   "voice": "Recording supplied by the user (2026-12-31): the city's business people, the bus stop in Phlegethos too",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Ah! A rat!",
+     "source": "Voice/CityMan1/source/CityMan1.mp3"
+    }
+   ]
+  },
+  "CityMan2": {
+   "voice": "Recording supplied by the user (2026-12-31): the city's business people",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Ah! A rat!",
+     "source": "Voice/CityMan2/source/CityMan2.mp3"
+    }
+   ]
+  },
+  "CityMan3": {
+   "voice": "Recording supplied by the user (2026-12-31): the city's business people",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Ah! A rat!",
+     "source": "Voice/CityMan3/source/CityMan3.mp3"
+    }
+   ]
+  },
+  "CityWoman1": {
+   "voice": "Recording supplied by the user (2026-12-31): the city's business people",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Ah! A rat!",
+     "source": "Voice/CityWoman1/source/CityWoman1.mp3"
+    }
+   ]
+  },
+  "CityWoman2": {
+   "voice": "Recording supplied by the user (2026-12-31): the city's business people",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Ah! A rat!",
+     "source": "Voice/CityWoman2/source/CityWoman2.mp3"
+    }
+   ]
+  },
+  "CityWoman3": {
+   "voice": "Recording supplied by the user (2026-12-31): the city's business people",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Ah! A rat!",
+     "source": "Voice/CityWoman3/source/CityWoman3.mp3"
+    }
+   ]
+  },
+  "FolkGoodDay": {
+   "voice": "Recording supplied by the user (2026-12-31): Waterdeep on the return",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Good day.",
+     "source": "Voice/FolkGoodDay/source/FolkGoodDay.mp3"
+    }
+   ]
+  },
+  "FolkHello": {
+   "voice": "Recording supplied by the user (2026-12-31): Waterdeep on the return",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Hello, little fellow.",
+     "source": "Voice/FolkHello/source/FolkHello.mp3"
+    }
+   ]
+  },
+  "FolkOften": {
+   "voice": "Recording supplied by the user (2026-12-31): the Merchants' Ward",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Do you come to the Merchants' Ward often? Oh, what am I saying, of course you don't.",
+     "source": "Voice/FolkOften/source/FolkOften.mp3",
+     "cues": [
+      {
+       "at": 0.2,
+       "end": 2.4,
+       "text": "Do you come to the Merchants' Ward often?"
+      },
+      {
+       "at": 2.7,
+       "end": 5.4,
+       "text": "Oh, what am I saying, of course you don't."
+      }
+     ]
+    }
+   ]
+  },
+  "FolkLovely": {
+   "voice": "Recording supplied by the user (2026-12-31): Waterdeep on the return",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Lovely day, innit?",
+     "source": "Voice/FolkLovely/source/FolkLovely.mp3"
+    }
+   ]
+  },
+  "FolkVermin": {
+   "voice": "Recording supplied by the user (2026-12-31): the Merchants' Ward",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "The city guard should do a better job of keeping the vermin out.",
+     "source": "Voice/FolkVermin/source/FolkVermin.mp3"
+    }
+   ]
+  },
+  "FolkGoat": {
+   "voice": "Recording supplied by the user (2026-12-31): the Merchants' Ward, a gnome (from 'No, no' on, transcribed from the recording: its file name ends before)",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "And I told him, didn't I? The lower field before the bell, not the upper field after it! And now somehow the second goat is my responsibility, even though it was his sister who moved the stone. No, no, no, no. His uncle knows perfectly well what was agreed upon regarding the bucket, and not a word about the turnips, of course! Convenient, that.",
+     "source": "Voice/FolkGoat/source/FolkGoat.mp3",
+     "cues": [
+      {
+       "at": 0.2,
+       "end": 2.1,
+       "text": "And I told him, didn't I?"
+      },
+      {
+       "at": 2.4,
+       "end": 7.0,
+       "text": "The lower field before the bell, not the upper field after it!"
+      },
+      {
+       "at": 7.3,
+       "end": 10.6,
+       "text": "And now somehow the second goat is my responsibility,"
+      },
+      {
+       "at": 10.8,
+       "end": 13.5,
+       "text": "even though it was his sister who moved the stone."
+      },
+      {
+       "at": 13.8,
+       "end": 15.7,
+       "text": "No, no, no, no."
+      },
+      {
+       "at": 16.0,
+       "end": 19.9,
+       "text": "His uncle knows perfectly well what was agreed upon regarding the bucket,"
+      },
+      {
+       "at": 20.2,
+       "end": 22.6,
+       "text": "and not a word about the turnips, of course!"
+      },
+      {
+       "at": 22.9,
+       "end": 24.1,
+       "text": "Convenient, that."
+      }
+     ]
+    }
+   ]
+  },
+  "FolkCabbage": {
+   "voice": "Recording supplied by the user (2026-12-31): a dwarf woman",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Three copper for a cabbage! A cabbage! It's not as though the bloody thing's been enchanted.",
+     "source": "Voice/FolkCabbage/source/FolkCabbage.mp3",
+     "cues": [
+      {
+       "at": 0.1,
+       "end": 2.6,
+       "text": "Three copper for a cabbage!"
+      },
+      {
+       "at": 2.75,
+       "end": 3.9,
+       "text": "A cabbage!"
+      },
+      {
+       "at": 4.15,
+       "end": 6.7,
+       "text": "It's not as though the bloody thing's been enchanted."
+      }
+     ]
+    }
+   ]
+  },
+  "FolkBusy": {
+   "voice": "Recording supplied by the user (2026-12-31): a gnome or halfling woman",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Much to do, so little time.",
+     "source": "Voice/FolkBusy/source/FolkBusy.mp3"
+    }
+   ]
+  },
+  "FolkPie": {
+   "voice": "Recording supplied by the user (2026-12-31): a halfling or gnome man",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "My belly is full of pie.",
+     "source": "Voice/FolkPie/source/FolkPie.mp3"
+    }
+   ]
+  },
+  "WardGuard": {
+   "voice": "Recording supplied by the user (2026-12-31): the Merchants' Ward's gates",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Move along.",
+     "source": "Voice/WardGuard/source/WardGuard.mp3"
+    }
+   ]
+  },
+  "WardGuardWoman": {
+   "voice": "Recording supplied by the user (2026-12-31): the Merchants' Ward's gates",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "Keep out of trouble.",
+     "source": "Voice/WardGuardWoman/source/WardGuardWoman.mp3"
+    }
+   ]
+  },
+  "AlleyGuard": {
+   "voice": "Recording supplied by the user (2026-12-31): the Merchants' Ward's alley",
+   "talk": [
+    {
+     "id": "talk_00",
+     "text": "The sale of Halfling Leaf is strictly prohibited here.",
+     "source": "Voice/AlleyGuard/source/AlleyGuard.mp3"
+    }
+   ]
   }
  }
 }

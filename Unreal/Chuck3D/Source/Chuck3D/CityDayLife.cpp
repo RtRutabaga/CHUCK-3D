@@ -81,7 +81,7 @@ void ACityDayLife::BeginPlay()
     Super::BeginPlay();
     UWorld* World = GetWorld();
     // (the region's other trials walk and climb here: the officers leave those alone)
-    bOfficersBlind = FParse::Param(FCommandLine::Get(), TEXT("ChuckChultTest")) && !FParse::Param(FCommandLine::Get(), TEXT("ChuckCityDayLifeTest"));
+    bOfficersBlind = (FParse::Param(FCommandLine::Get(), TEXT("ChuckChultTest")) || FParse::Param(FCommandLine::Get(), TEXT("ChuckMouthAudit"))) && !FParse::Param(FCommandLine::Get(), TEXT("ChuckCityDayLifeTest"));
     const FVector2D F(DayFountain.X, DayFountain.Y);
     const auto OnRing = [&](float Ring, float Deg) { return F + FVector2D(FMath::Cos(FMath::DegreesToRadians(Deg)), FMath::Sin(FMath::DegreesToRadians(Deg))) * Ring; };
     // ---- the stream of black suits, round the fountain one way
@@ -89,7 +89,7 @@ void ACityDayLife::BeginPlay()
         EDockHuman::BusinessmanAsian, EDockHuman::Businessman, EDockHuman::BusinessmanAsian, EDockHuman::Businesswoman, EDockHuman::Businessman};
     const float Rings[] = {1430.f, 1600.f, 1350.f, 1690.f, 1510.f, 1400.f, 1640.f, 1340.f, 1560.f, 1470.f};
     const FLinearColor Black(.012f, .012f, .014f), White(.7f, .7f, .7f);
-    FRandomStream R(1999);
+    FRandomStream R(1999); int32 Said[2] = {0, 0};
     for (int32 I = 0; I < UE_ARRAY_COUNT(Kinds); ++I)
     {
         const float Deg = 170.f + I * 10.f + R.FRandRange(-3.f, 3.f);
@@ -98,7 +98,7 @@ void ACityDayLife::BeginPlay()
         ADockNPC* N = ADockNPC::SpawnHuman(World, Kinds[I], Feet, Deg + 90.f);
         if (!N) continue;
         N->DisplayName = N->IsMan() ? TEXT("Businessman") : TEXT("Businesswoman");
-        N->Lines = {TEXT("Ah! A rat!")};
+        N->Lines = {TEXT("Ah! A rat!")}; { static const TCHAR* const His[] = {TEXT("CityMan1"), TEXT("CityMan2"), TEXT("CityMan3")}; static const TCHAR* const Hers[] = {TEXT("CityWoman2"), TEXT("CityWoman3")}; int32& C = Said[N->IsMan()]; N->SetupVoice(N->IsMan() ? His[C % 3] : Hers[C % 2]); ++C; }   // (2026-12-31: the user's recordings)
         N->Tags.Add(TEXT("CityStroller"));
         N->TintSlot(TEXT("Coat"), Black); N->TintSlot(TEXT("Trousers"), Black); N->TintSlot(TEXT("Shirt"), White);
         if (N->IsMan()) N->TintSlot(TEXT("Tie"), Black);
@@ -113,7 +113,7 @@ void ACityDayLife::BeginPlay()
         if (GroundAt(World, OnRing(LadyRing, 60.f), Feet) && (Lady = ADockNPC::SpawnHuman(World, EDockHuman::LadyInRed, Feet, -30.f)) != nullptr)
         {
             Lady->DisplayName = TEXT("Lady in red");
-            Lady->Lines = {TEXT("Ah! A rat!")};
+            Lady->Lines = {TEXT("Ah! A rat!")}; Lady->SetupVoice(TEXT("CityWoman1"));
             Lady->Tags.Add(TEXT("CityLadyInRed"));
             Lady->BeginWalker(true, false);
         }

@@ -21,7 +21,7 @@ public:
     void Ready();                       // once its mesh is set
     virtual void FinalizeBoneTransform() override;
     float JawOpen = 0.f, LookWeight = 0.f, Nod = 0.f, MaxLook = 38.f;
-    FVector LookAt = FVector::ZeroVector;
+    FVector LookAt = FVector::ZeroVector, FaceWay = FVector::ForwardVector;
     bool HasJaw() const { return Jaw != INDEX_NONE && Head != INDEX_NONE; }
     /** (2026-12-30) How he carries himself as he talks: this clip at TalkTime laid over the loop by TalkWeight, all but his Root and
      *  the horse's bones (h_*); his head's part of it goes on top of the look. All of him first moved by Shift (what carries him has moved). */
@@ -79,6 +79,8 @@ public:
     /** Tests: the recording playing (0 to 2; -1 none), how far into it, whose turn it is (0 centaur, 1 satyr, 2 gnome; -1), and how wide each jaw has been. */
     int32 GetTake() const { return Voice >= 0 ? Take : -1; }
     float GetVoiceTime() const { return VoiceAt; }
+    UFeyTalkerMesh* GetPart(int32 Who) const { return Parts[Who]; }
+    FVector GetFaceWay(int32 Who) const { return Parts[Who]->FaceWay; }   // which way his face is turned (world)
     int32 GetTurn() const { return Turn; }
     float GetTalkWeight() const { return TalkWeight; }
     bool IsWalking() const;

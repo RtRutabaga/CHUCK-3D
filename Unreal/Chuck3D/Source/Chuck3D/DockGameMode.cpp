@@ -1087,6 +1087,7 @@ void ADockGameMode::StartPlay()
     if(!MenuStart.IsEmpty()) StartFromMenu(MenuStart);
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckWardTest"))) StartWardTest(World);
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckEndingTest"))) StartDockEndingTest(World);
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckMouthAudit"))) StartMouthAudit(World);   // (MouthAudit.cpp)
     if(ADesertBlast::IsReturn(World)) return;   // (2026-12-25: his return from the desert, in its own fresh level; what follows is the tests' and captures', begun in the first)
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckChultTest")))
     {

@@ -1200,6 +1200,150 @@
    "rate": 44100,
    "peaks": 31,
    "gain_db": 0.58
+  },
+  "CityMan1/talk_00": {
+   "wav": "Voice/CityMan1/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CityMan1/VO_CityMan1_talk_00",
+   "seconds": 1.724,
+   "rate": 44100,
+   "peaks": 2,
+   "gain_db": -2.61
+  },
+  "CityMan2/talk_00": {
+   "wav": "Voice/CityMan2/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CityMan2/VO_CityMan2_talk_00",
+   "seconds": 1.881,
+   "rate": 44100,
+   "peaks": 6,
+   "gain_db": 1.27
+  },
+  "CityMan3/talk_00": {
+   "wav": "Voice/CityMan3/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CityMan3/VO_CityMan3_talk_00",
+   "seconds": 1.802,
+   "rate": 44100,
+   "peaks": 6,
+   "gain_db": -4.08
+  },
+  "CityWoman1/talk_00": {
+   "wav": "Voice/CityWoman1/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CityWoman1/VO_CityWoman1_talk_00",
+   "seconds": 1.802,
+   "rate": 44100,
+   "peaks": 4,
+   "gain_db": 0.49
+  },
+  "CityWoman2/talk_00": {
+   "wav": "Voice/CityWoman2/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CityWoman2/VO_CityWoman2_talk_00",
+   "seconds": 1.959,
+   "rate": 44100,
+   "peaks": 5,
+   "gain_db": 3.83
+  },
+  "CityWoman3/talk_00": {
+   "wav": "Voice/CityWoman3/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/CityWoman3/VO_CityWoman3_talk_00",
+   "seconds": 1.959,
+   "rate": 44100,
+   "peaks": 5,
+   "gain_db": -3.59
+  },
+  "FolkGoodDay/talk_00": {
+   "wav": "Voice/FolkGoodDay/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkGoodDay/VO_FolkGoodDay_talk_00",
+   "seconds": 0.914,
+   "rate": 44100,
+   "peaks": 3,
+   "gain_db": 1.8
+  },
+  "FolkHello/talk_00": {
+   "wav": "Voice/FolkHello/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkHello/VO_FolkHello_talk_00",
+   "seconds": 1.881,
+   "rate": 44100,
+   "peaks": 9,
+   "gain_db": 4.18
+  },
+  "FolkOften/talk_00": {
+   "wav": "Voice/FolkOften/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkOften/VO_FolkOften_talk_00",
+   "seconds": 5.486,
+   "rate": 44100,
+   "peaks": 12,
+   "gain_db": 3.44
+  },
+  "FolkLovely/talk_00": {
+   "wav": "Voice/FolkLovely/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkLovely/VO_FolkLovely_talk_00",
+   "seconds": 1.881,
+   "rate": 44100,
+   "peaks": 6,
+   "gain_db": -0.1
+  },
+  "FolkVermin/talk_00": {
+   "wav": "Voice/FolkVermin/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkVermin/VO_FolkVermin_talk_00",
+   "seconds": 3.709,
+   "rate": 44100,
+   "peaks": 15,
+   "gain_db": -1.8
+  },
+  "FolkGoat/talk_00": {
+   "wav": "Voice/FolkGoat/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkGoat/VO_FolkGoat_talk_00",
+   "seconds": 24.189,
+   "rate": 44100,
+   "peaks": 73,
+   "gain_db": 0.86
+  },
+  "FolkCabbage/talk_00": {
+   "wav": "Voice/FolkCabbage/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkCabbage/VO_FolkCabbage_talk_00",
+   "seconds": 7.001,
+   "rate": 44100,
+   "peaks": 20,
+   "gain_db": -0.04
+  },
+  "FolkBusy/talk_00": {
+   "wav": "Voice/FolkBusy/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkBusy/VO_FolkBusy_talk_00",
+   "seconds": 3.004,
+   "rate": 44100,
+   "peaks": 12,
+   "gain_db": 4.93
+  },
+  "FolkPie/talk_00": {
+   "wav": "Voice/FolkPie/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/FolkPie/VO_FolkPie_talk_00",
+   "seconds": 2.847,
+   "rate": 44100,
+   "peaks": 13,
+   "gain_db": 5.28
+  },
+  "WardGuard/talk_00": {
+   "wav": "Voice/WardGuard/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/WardGuard/VO_WardGuard_talk_00",
+   "seconds": 1.228,
+   "rate": 44100,
+   "peaks": 8,
+   "gain_db": -2.93
+  },
+  "WardGuardWoman/talk_00": {
+   "wav": "Voice/WardGuardWoman/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/WardGuardWoman/VO_WardGuardWoman_talk_00",
+   "seconds": 1.567,
+   "rate": 44100,
+   "peaks": 5,
+   "gain_db": 4.34
+  },
+  "AlleyGuard/talk_00": {
+   "wav": "Voice/AlleyGuard/talk_00.wav",
+   "asset": "/Game/Art/Audio/Voice/AlleyGuard/VO_AlleyGuard_talk_00",
+   "seconds": 3.553,
+   "rate": 44100,
+   "peaks": 20,
+   "gain_db": 0.67
   }
  }
 }

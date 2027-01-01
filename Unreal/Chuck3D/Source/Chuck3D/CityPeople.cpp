@@ -83,7 +83,7 @@ void ACitySetting::BuildPeople()
         if (!N) continue;
         const bool bMan = P.Kind == EDockHuman::Businessman || P.Kind == EDockHuman::BusinessmanAsian;
         N->DisplayName = bMan ? TEXT("Businessman") : TEXT("Businesswoman");
-        N->Lines = {TEXT("Ah! A rat!")};
+        N->Lines = {TEXT("Ah! A rat!")}; { static const TCHAR* const Voices[2][3] = {{TEXT("CityWoman1"), TEXT("CityWoman2"), TEXT("CityWoman3")}, {TEXT("CityMan1"), TEXT("CityMan2"), TEXT("CityMan3")}}; N->SetupVoice(Voices[bMan][(bMan ? Men : Women) % 3]); }   // (2026-12-31: the user's recordings)
         N->Tags.Add(TEXT("CityPerson"));
         // a suit of their own
         const FLinearColor& Suit = Suits[(Men + Women * 2 + P.Look) % UE_ARRAY_COUNT(Suits)];

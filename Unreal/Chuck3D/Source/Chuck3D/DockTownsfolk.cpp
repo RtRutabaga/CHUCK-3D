@@ -32,10 +32,11 @@ ADockNPC* ADockTownsfolk::Stand(uint8 Kind, const FVector& Near, float Yaw, cons
     return N;
 }
 
-void ADockTownsfolk::Walk(uint8 Kind, const TCHAR* Name, float Speed, bool bRing, std::initializer_list<FVector2D> Way, const FLinearColor* Coat)
+void ADockTownsfolk::Walk(uint8 Kind, const TCHAR* Name, float Speed, bool bRing, std::initializer_list<FVector2D> Way, const FLinearColor* Coat, const TCHAR* Voice)
 {
     FWalker W; W.Way = TArray<FVector2D>(Way); W.bRing = bRing; W.Speed = Speed; const FVector2D D = W.Way[1] - W.Way[0];
     ADockNPC* N = Stand(Kind, FVector(W.Way[0], 0.f), FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)), Name); if (!N) return;
+    if (Voice) N->SetupVoice(Voice);
     if (Coat) for (const TCHAR* Slot : {TEXT("Coat"), TEXT("Jerkin"), TEXT("Vest"), TEXT("Gambeson"), TEXT("Bodice"), TEXT("Skirt")}) N->TintSlot(Slot, *Coat);
     N->BeginWalker(Kind == U(K::WardLady) || Kind == U(K::WardElfLady), true); W.N = N; Walkers.Add(W);
 }
@@ -46,30 +47,32 @@ ADockTownsfolk* ADockTownsfolk::Open(UWorld* World)
     const FLinearColor Rust(.24f, .09f, .045f), Moss(.09f, .13f, .055f), Slate(.075f, .10f, .15f), Wine(.17f, .03f, .05f);
     // ---- the docks: errands along the wharf, the streets and the plaza
     F->Walk(U(K::WardApprentice), TEXT("Dockhand"), 104.f, false, {{-550, -430}, {-1100, -430}, {-1100, -1450}, {-1100, -2150}, {-540, -2150}}, &Rust);
-    F->Walk(U(K::WardGentleman), TEXT("Clerk"), 98.f, false, {{-1110, 2300}, {-300, 2300}, {750, 2300}, {750, 1800}, {-1150, 1800}}, &Slate);
-    F->Walk(U(K::WardDwarfWoman), TEXT("Porter"), 72.f, false, {{750, 3300}, {-200, 3300}, {-1110, 3300}, {-1110, 2300}});
-    F->Walk(U(K::WardHalflingMan), TEXT("Halfling"), 66.f, false, {{-700, -2450}, {-150, -2560}, {680, -2560}, {690, -3700}, {260, -3900}}, &Moss);
-    F->Walk(U(K::WardLady), TEXT("Townswoman"), 88.f, false, {{-560, -2560}, {-420, -3320}, {-40, -3560}, {140, -3950}, {260, -4100}, {260, -4560}, {260, -5400}});
-    F->Walk(U(K::Guard), TEXT("Guard"), 92.f, false, {{1000, 3080}, {1450, 3080}, {1900, 3060}, {2230, 3060}});
+    F->Walk(U(K::WardGentleman), TEXT("Clerk"), 98.f, false, {{-1110, 2300}, {-300, 2300}, {750, 2300}, {750, 1800}, {-1150, 1800}}, &Slate, TEXT("FolkGoodDay"));
+    F->Walk(U(K::WardDwarfWoman), TEXT("Porter"), 72.f, false, {{750, 3300}, {-200, 3300}, {-1110, 3300}, {-1110, 2300}}, nullptr, TEXT("FolkCabbage"));
+    F->Walk(U(K::WardHalflingMan), TEXT("Halfling"), 66.f, false, {{-700, -2450}, {-150, -2560}, {680, -2560}, {690, -3700}, {260, -3900}}, &Moss, TEXT("FolkPie"));
+    F->Walk(U(K::WardLady), TEXT("Townswoman"), 88.f, false, {{-560, -2560}, {-420, -3320}, {-40, -3560}, {140, -3950}, {260, -4100}, {260, -4560}, {260, -5400}}, nullptr, TEXT("FolkHello"));
+    F->Walk(U(K::Guard), TEXT("Guard"), 92.f, false, {{1000, 3080}, {1450, 3080}, {1900, 3060}, {2230, 3060}}, nullptr, TEXT("WardGuard"));
     // ---- Merchants' Ward: Gate Street, the square, the bakers' lane, the garden
-    F->Walk(U(K::WardGentleman), TEXT("Gentleman"), 100.f, false, {{200, -4560}, {200, -5700}, {250, -6300}, {250, -6600}, {520, -6780}, {840, -7100}, {880, -7600}});
-    F->Walk(U(K::WardElfLady), TEXT("Elf"), 92.f, true, {{460, -6950}, {370, -7170}, {150, -7270}, {-70, -7170}, {-160, -6950}, {-70, -6730}, {150, -6640}, {370, -6730}});
+    F->Walk(U(K::WardGentleman), TEXT("Gentleman"), 100.f, false, {{200, -4560}, {200, -5700}, {250, -6300}, {250, -6600}, {520, -6780}, {840, -7100}, {880, -7600}}, nullptr, TEXT("FolkOften"));
+    F->Walk(U(K::WardElfLady), TEXT("Elf"), 92.f, true, {{460, -6950}, {370, -7170}, {150, -7270}, {-70, -7170}, {-160, -6950}, {-70, -6730}, {150, -6640}, {370, -6730}}, nullptr, TEXT("FolkHello"));
     F->Walk(U(K::WardDwarfMerchant), TEXT("Dwarf"), 70.f, false, {{-2040, -5575}, {-1000, -5575}, {-600, -5575}, {-20, -5575}, {330, -5600}, {330, -4700}});
-    F->Walk(U(K::WardGnomeWoman), TEXT("Gnome"), 58.f, false, {{-945, -5700}, {-945, -6150}, {-700, -6260}, {-420, -6560}, {-420, -7000}, {-520, -7180}});
-    F->Walk(U(K::WardApprentice), TEXT("Apprentice"), 108.f, false, {{330, -4500}, {330, -6150}, {600, -6280}, {900, -6400}, {900, -7300}, {980, -7700}, {1000, -8500}});
-    F->Walk(U(K::WardHalflingWoman), TEXT("Halfling"), 64.f, false, {{-640, -7000}, {-820, -7250}, {-840, -7600}, {-340, -7640}, {200, -7640}}, &Wine);
+    F->Walk(U(K::WardGnomeWoman), TEXT("Gnome"), 58.f, false, {{-945, -5700}, {-945, -6150}, {-700, -6260}, {-420, -6560}, {-420, -7000}, {-520, -7180}}, nullptr, TEXT("FolkBusy"));
+    F->Walk(U(K::WardApprentice), TEXT("Apprentice"), 108.f, false, {{330, -4500}, {330, -6150}, {600, -6280}, {900, -6400}, {900, -7300}, {980, -7700}, {1000, -8500}}, nullptr, TEXT("FolkLovely"));
+    F->Walk(U(K::WardHalflingWoman), TEXT("Halfling"), 64.f, false, {{-640, -7000}, {-820, -7250}, {-840, -7600}, {-340, -7640}, {200, -7640}}, &Wine, TEXT("FolkBusy"));
     // ---- behind the stalls and at their windows; neighbours; two gates kept
-    F->Stand(U(K::WardGnomeMan), FVector(-250, -6345, 0), -90.f, TEXT("Gnome"));
-    F->Stand(U(K::WardHalflingMan), FVector(420, -6352, 0), -90.f, TEXT("Halfling"));
-    F->Stand(U(K::WardDwarfWoman), FVector(-290, -7585, 0), 95.f, TEXT("Dwarf"));
+    // (2026-12-31, the user's recordings) each line with who can say it; the dwarf merchants, two of the elves and a few others have none
+    const auto Says = [](ADockNPC* N, const TCHAR* Voice) { if (N) N->SetupVoice(Voice); return N; };
+    Says(F->Stand(U(K::WardGnomeMan), FVector(-250, -6345, 0), -90.f, TEXT("Gnome")), TEXT("FolkGoat"));
+    Says(F->Stand(U(K::WardHalflingMan), FVector(420, -6352, 0), -90.f, TEXT("Halfling")), TEXT("FolkPie"));
+    Says(F->Stand(U(K::WardDwarfWoman), FVector(-290, -7585, 0), 95.f, TEXT("Dwarf")), TEXT("FolkCabbage"));
     if (ADockNPC* N = F->Stand(U(K::WardHalflingWoman), FVector(75, -5235, 0), 180.f, TEXT("Halfling"))) N->SetGlanceAt(FVector(8, -5235, 110), true);   // at the toymaker's window
-    if (ADockNPC* N = F->Stand(U(K::WardElfLord), FVector(1440, -6330, 0), 0.f, TEXT("Elf"))) N->SetGlanceAt(FVector(6000, -5600, 60), true);          // looking out to sea
+    if (ADockNPC* N = F->Stand(U(K::WardElfLord), FVector(1440, -6330, 0), 0.f, TEXT("Elf"))) Says(N, TEXT("FolkGoodDay"))->SetGlanceAt(FVector(6000, -5600, 60), true);          // looking out to sea
     const auto Talk = [F](ADockNPC* A, ADockNPC* B) { if (A && B) F->Pairs.Add({A, B}); };
-    Talk(F->Stand(U(K::WardLady), FVector(905, -6920, 0), -90.f, TEXT("Townswoman")), F->Stand(U(K::WardElfLord), FVector(905, -7020, 0), 90.f, TEXT("Elf")));
+    Talk(Says(F->Stand(U(K::WardLady), FVector(905, -6920, 0), -90.f, TEXT("Townswoman")), TEXT("FolkVermin")), F->Stand(U(K::WardElfLord), FVector(905, -7020, 0), 90.f, TEXT("Elf")));
     Talk(F->Stand(U(K::WardDwarfMerchant), FVector(-1590, -6880, WardData::TerraceZ), -90.f, TEXT("Dwarf")), F->Stand(U(K::WardGnomeWoman), FVector(-1590, -6972, WardData::TerraceZ), 90.f, TEXT("Gnome")));
     Talk(F->Stand(U(K::WardApprentice), FVector(218, 2070, 0), 180.f, TEXT("Dockhand")), F->Stand(U(K::WardDwarfMerchant), FVector(120, 2070, 0), 0.f, TEXT("Dwarf")));
     for (const auto& G : {TTuple<K, FVector, float, int32>(K::Guard, FVector(890, -8780, 0), 90.f, 1), TTuple<K, FVector, float, int32>(K::GuardWoman, FVector(1070, -8780, 0), 90.f, 0), TTuple<K, FVector, float, int32>(K::SideGuard, FVector(-2180, -5584, 0), 0.f, 1)})
-        if (ADockNPC* N = F->Stand(U(G.Get<0>()), G.Get<1>(), G.Get<2>(), TEXT("Guard"))) N->GiveSpear(G.Get<3>());
+        if (ADockNPC* N = F->Stand(U(G.Get<0>()), G.Get<1>(), G.Get<2>(), TEXT("Guard"))) Says(N, G.Get<0>() == K::Guard ? TEXT("WardGuard") : G.Get<0>() == K::GuardWoman ? TEXT("WardGuardWoman") : TEXT("AlleyGuard"))->GiveSpear(G.Get<3>());
     // ---- the fisherman, his line in the harbour
     if ((F->Fisher = F->Stand(U(K::WardFisherman), FishAt, 90.f, TEXT("Fisherman"))) != nullptr)
     {
@@ -79,7 +82,7 @@ ADockTownsfolk* ADockTownsfolk::Open(UWorld* World)
             auto* C = NewObject<UStaticMeshComponent>(F); C->SetupAttachment(F->RootComponent); C->SetStaticMesh(I < 3 ? Cyl : Ball); C->SetMaterial(0, DockSurface(I == 3 ? TEXT("Rose") : I == 2 ? TEXT("White") : TEXT("WoodLight")));
             C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(I < 2); C->RegisterComponent(); F->Rod.Add(C);
         }
-        F->Fisher->SetPole(FVector(0, .74f, .67f), 1.f, -4.f); F->Fisher->SetGlanceAt(FishAt + FVector(20, 230, SeaZ), true);
+        Says(F->Fisher, TEXT("FolkLovely")); F->Fisher->SetPole(FVector(0, .74f, .67f), 1.f, -4.f); F->Fisher->SetGlanceAt(FishAt + FVector(20, 230, SeaZ), true);
     }
     // ---- Bobert, on his feet, waiting where the bakery's alley ends (his words: the 2D game's, data/dialogue/waterdeep_docks.json)
     if ((F->Bobert = F->Stand(U(K::BobertAwake), WardData::Bobert, 90.f, TEXT("Bobert"))) != nullptr)
@@ -87,8 +90,9 @@ ADockTownsfolk* ADockTownsfolk::Open(UWorld* World)
         F->Bobert->Tags.Add(TEXT("BobertAwake"));
         F->Bobert->SetupVoice(TEXT("Bobert")); F->Bobert->TalkOnAfter(.9f);   // (2026-12-30: the user's two recordings; ReadyToTalk says which)
     }
-    // what these three say belongs to the first morning (the gate shut, the sewer open): quiet until the user gives them new lines
-    for (TActorIterator<ADockNPC> E(World); E; ++E) if ((E->ActorHasTag(TEXT("DockGuard")) || E->ActorHasTag(TEXT("DockGuardB")) || E->ActorHasTag(TEXT("MarketWoman")))) E->Lines.Reset();
+    // what these three say belongs to the first morning (the gate shut, the sewer open): the guards at the open gate say what the
+    // ward's do (2026-12-31); the market woman is quiet until the user gives her a new line
+    for (TActorIterator<ADockNPC> E(World); E; ++E) if (E->ActorHasTag(TEXT("MarketWoman"))) E->Lines.Reset(); else if (E->ActorHasTag(TEXT("DockGuard"))) E->SetupVoice(TEXT("WardGuard")); else if (E->ActorHasTag(TEXT("DockGuardB"))) E->SetupVoice(TEXT("WardGuardWoman"));
     UE_LOG(LogTemp, Display, TEXT("CHUCK_FOLK_OPEN people=%d walkers=%d pairs=%d fisherman=%d bobert=%d"), F->People.Num(), F->Walkers.Num(), F->Pairs.Num(), F->Fisher != nullptr, F->Bobert != nullptr);
     return F;
 }

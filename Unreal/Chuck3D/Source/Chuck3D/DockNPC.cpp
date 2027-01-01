@@ -1613,7 +1613,7 @@ void ADockNPC::ReadyToTalk()
 
 int32 ADockNPC::SetupVoice(const TCHAR* Npc)
 {
-    VoiceLines.Reset(); VoiceSounds.Reset();
+    VoiceLines.Reset(); VoiceSounds.Reset(); VoiceName = Npc;
     TArray<FString> Text;
     for (int32 I = 0; I < NPCVoiceData::LineCount; ++I)
     {
