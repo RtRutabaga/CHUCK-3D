@@ -298,6 +298,12 @@ The user's recordings (`SourceAssets/NPCs/Voice/Zephyros/source`), with their ow
 - Checks: `-ChuckChultTest -ChuckFeyVoiceTest` (muttering, with the Crossroads trio) and `-ChuckChultTest -ChuckCityThrowTest`
   (add `-ChuckThrowTalkOnly` to stop after the throw).
 
+## His hands and beard, 2026-12-31
+
+His hands keep off his trunk, head and beard, the beard lies out over his chest, and his chin stays out of his collar.
+`-ChuckZephyrosClip` measures it from the skinned mesh. What is left: the right hand up to 7 cm into the beard once, and 11 cm for half a
+second in the return; the beard up to 17 cm into his chest for half a second in the throw's wind-up.
+
 ## Music, 2026-12-14
 
 The user's "Wizard's Tower in the Clouds" (`SourceAssets/Audio/Zephyros_TowerClouds.wav`, `SW_ZephyrosTowerClouds`) loops up at the

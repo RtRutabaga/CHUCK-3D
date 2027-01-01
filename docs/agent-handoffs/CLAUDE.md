@@ -2,6 +2,24 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## December 31 (evening) — the Merchants' Ward, 18 recordings and everyone's lips (Claude)
+
+- **Asked:** seven notes (the ward's name and volume, a tricycle near the day sewer's exit, the alley guard's leg, Zephyros' hands and
+  beard, Chuck's pocket hand while leaning, no walls between the roof arches across the water, no radioactive sign on the terminal); then
+  18 recordings for the city, the bus stop and the return's townsfolk; mouths checked as they speak, the centaur trio's too.
+- **Source:** 439c2c36 and bb3d4a12. New: `MouthAudit.cpp`, `ZephyrosClip.cpp`, `Tools/make_lip_split.py`, `Tools/fix_mouth_weights.py`,
+  `Tools/import_mouth_weights.py`, `SourceAssets/NPCs/lip_split.json`. Who says what: `docs/regions/WATERDEEP-RETURN.md`.
+- **The lips:** the kit guessed the lip line face by face; skin bridged the lips on 41 of 47 people and the centaur's were sealed. The split
+  now comes from MakeHuman's own open mouth. The shipped meshes were mended in place, mouth weights only: a full kit rebuild drifts.
+- **Validation (editor):** `-ChuckMouthAudit` 22 of 22 and, with `-ChuckReturned`, 16 of 16, no bridged lips; geometry, bones, materials and
+  all other weights unchanged on all 47. The audit needs the editor and is not a package step.
+- **Package:** MerchantsWard (bb3d4a12), promoted; all 83 steps, no retries; `Local/verify-package-20261231-163559.log`. Menu 53 of 54:
+  PhlegGorge fails (old), which stops `Verify-Menu.ps1`, so the last three points were run by themselves.
+- **Remaining flaws:** not played by hand, sounds not listened to. Zephyros' right hand still goes up to 7 cm into his beard once and 11 cm
+  for half a second in the return; his beard goes up to 17 cm into his chest for half a second in the throw's wind-up. Some of the
+  townsfolk have no line yet (list in `WATERDEEP-RETURN.md`), nor has Dougmond.
+- **Contract:** rig, scale and controls unchanged. Clips SmokeIn, SmokeLoop, LeanIn and LeanLoop re-authored (the pocket hand).
+
 ## December 31 — the trio's body language and the start screen (Claude)
 
 - **Asked:** natural body language in the centaur trio's talks, the gnome not pointing the whole time (a left point on "LEFT"); the start

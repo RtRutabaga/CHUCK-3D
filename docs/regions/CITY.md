@@ -16,6 +16,7 @@ At the foot of the catwalk, to the right of the way, its back to the first gate 
 does. One screen still shows the two gates, the other is burst and spits sparks, a shower of them each time a gate slams. A pair of lamps
 for each gate, on the panel and on the gate's motor: green while it is up, red as it falls. Its cables run up the wall to the motors.
 Stills: `Tools/shots/city-gate-terminal.txt`. The crackle is the blue dragon's synthetic charge, pitched up.
+The user, 2026-12-31: no radioactive sign on it, and less sludge. Done.
 
 ## The user's direction (2026-12-08)
 
@@ -599,6 +600,7 @@ take's (the push-off 80%). `WalkClipSpeed` 114 (their planted-foot speed).
 - Hands on the tricycle: the paws are placed on the grips by two-bone IK in the anim instance (`GripCS`, palms down,
   knuckles over the grip), blended in as he mounts.
 - A tricycle in the day city, by the plaza's south-west bench facing the fountain.
+- Another by the manhole he climbs out of (2026-12-31); the slab that stuck out of the sidewalk there is sunk.
 - The manhole as in modern 3D games: open, both ways, no fade. One chamber is built in both places (`BuildManhole`:
   brick shaft, landing, ladder, the lid off to one side in the day city); climbing up the ladder past the halfway mark
   (or down it from the street) moves him across to the other copy at the same height, the camera cut that frame
@@ -658,7 +660,7 @@ summits come with D5-D6); 5. people, traffic, cigarettes; 6. Animal Control and 
 
 - **Businessman:** the Phlegethos bus-stop kit, with a few variations (suit colour, tie, hair, glasses, briefcase or
   coffee). Some stand; some walk a short stretch.
-  - His line: "Ah! A rat!" (PHASE-11.md: "Every businessperson uses this exact interaction text").
+  - His line: "Ah! A rat!" (PHASE-11.md: "Every businessperson uses this exact interaction text"). Voiced 2026-12-31: three men's and three women's recordings shared out (`CityMan1-3`, `CityWoman1-3`).
 - **Businesswoman:** a new kit human (skirt or trouser suit, coat, bag).
   - Her line: "Ah! A rat!"
 - **The homeless man** (night only): seated on the sidewalk among bottles; he does not walk.

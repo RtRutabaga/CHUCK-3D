@@ -4,7 +4,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
-- **December 31, Claude, launcher = TitleLean (c56843e3).** The centaur trio gesture with their lines (the gnome points left on "LEFT").
+- **December 31 (evening), Claude, launcher = MerchantsWard (bb3d4a12).** The user's 18 recordings: the "Ah, a rat!" lines in the city and
+  at the Phlegethos bus stop, and the townsfolk of the return. Lips mended on all 47 people: they had never been split properly (the
+  centaur's were sealed). Also in this build (439c2c36): the district is the Merchants' Ward, and quieter; Chuck's free hand in his pocket;
+  Zephyros' hands and beard; closed gables across the water; the alley guard; a tricycle by the day city's manhole; a plainer sluice
+  terminal. Package: all 83 steps, no retries. Menu: 53 of 54 points; PhlegGorge fails as before. Not played by hand, sounds not listened
+  to. Waiting on the user: Dougmond's line. Details in `docs/agent-handoffs/CLAUDE.md`.
+- **December 31, Claude, TitleLean (c56843e3).** The centaur trio gesture with their lines (the gnome points left on "LEFT").
   The start screen is Chuck leaning and smoking on a wall of the region last saved in, at 118 of 146 checkpoints; at the rest he stands and
   smokes. Music comes back on starts within Chult, the ship and Phlegethos. Also in this build (e9d2ef95): the squiggly body, griffons and
   the vortex quiet while Zephyros talks, a sparking terminal at the first sluice gate, the skate's back arm, the drifting pieces' tops,

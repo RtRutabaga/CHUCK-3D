@@ -144,3 +144,12 @@ User: "make all npc dialogue louder in relation to the music". `build_npc_voice.
 ## The sanctum heroes (October 25)
 
 The fighter, wizard and ranger speak their 2D sanctum lines from the user's ElevenLabs takes. They are `scene` lines in `dialogue.json` (`HeroFighter`, `HeroWizard`, `HeroRanger`), played by a timed script, not by talking. A line can cap its levelling with `max_gain_db` (the wizard's quiet breath). See [CHULT-TEMPLE-HEROES.md](CHULT-TEMPLE-HEROES.md#their-lines).
+
+## Mouths (2026-12-31)
+
+- **Check:** `-ChuckMouthAudit` (editor only; the bus stop, both city streets, the Crossroads trio in all three talks) and with `-ChuckReturned`
+  (the townsfolk). It talks to every voice, measures how far the skin at the jaw moves, counts edges of skin hung between the lips (`seams`,
+  none allowed) and takes a close-up (`Saved/Screenshots/Mouths`). A jaw bone turning proves nothing: the centaur's lips stayed shut for a month.
+- **Lips:** `SourceAssets/NPCs/lip_split.json` (`Tools/make_lip_split.py`) says which vertices of MakeHuman's base mesh go with the jaw, from its
+  own open mouth. `add_face_rig` uses it. Bodies made before were mended in place: `Tools/fix_mouth_weights.py`, then `Tools/import_mouth_weights.py`.
+  Rebuilding a person brings in whatever else the kit has changed since (the trio's gnome came out 2 cm taller), so mend, don't rebuild.

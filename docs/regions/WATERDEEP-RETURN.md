@@ -106,5 +106,25 @@ CC0 only, from Poly Haven (`Tools/Fetch-Waterdeep.ps1`, manifest with hashes). S
 
 ### Waiting for the user
 
-- Dougmond's line, lines for the ward's people and the fisherman.
-- The district's name.
+- Dougmond's line. (The ward's people and the fisherman have theirs, and the district its name, since 2026-12-31.)
+
+### 2026-12-31: the townsfolk's lines
+
+The user's recordings (`SourceAssets/NPCs/dialogue.json`, `Folk*`, `WardGuard*`, `AlleyGuard`), spoken when Chuck talks to them:
+
+| Recording | Said by |
+|---|---|
+| "Good day." | the clerk on the docks; the elf lord looking out to sea |
+| "Hello, little fellow." | the townswoman on the docks; the elf lady in the ward |
+| "Do you come to the Merchants' Ward often?..." | the gentleman |
+| "Lovely day, innit?" | the apprentice; the fisherman |
+| "The city guard should do a better job..." | the lady of the pair |
+| "And I told him, didn't I?..." (24 s) | the gnome at the stalls |
+| "Three copper for a cabbage!..." | the dwarf women (docks and ward) |
+| "Much to do, so little time." | the walking gnome and halfling women |
+| "My belly is full of pie." | the halfling men (docks and ward) |
+| "Move along." / "Keep out of trouble." | the gate's guard and guardswoman; the docks' patrol says the first |
+| "The sale of Halfling Leaf is strictly prohibited here." | the guard in Bobert's alley |
+
+Still silent, without recordings: the market woman on the return, the dwarf merchants, the second of each pair, the halfling woman at the toy
+window, the dockhand and the homeless man. The end of the gnome's line was written down by ear ("regarding the bucket", "Convenient, that").
