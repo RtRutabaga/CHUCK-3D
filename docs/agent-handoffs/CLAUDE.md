@@ -2,6 +2,20 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## January 1, 2027 (day) — the way home from the last fight, remade (Claude)
+
+- **Asked:** only part of a couple of land masses reassembling, no ding, Chuck not floating before each; more scenes of the worlds played
+  through being repaired, without him; close-ups of him in an astral vortex on his way home; the pacing and cameras of a big film.
+- **Source:** 2c6e93a5. New: `HomeVortex.*`, `HomeFilm.*`, `WorldHeal.*`, `GlowQuads.h`, `Tools/Film-Worlds.ps1`, `Tools/films/*.txt`,
+  `Tools/create_home_assets.py`, `Tools/build_home_sfx.py`, `Content/Art/Home`, `Content/Movies/Home` (141 MB, LFS). `DesertMend` cut to two lands.
+- **The films** are of the regions as they look today: film a region again when its look changes (how: `COLLIDED-DESERT.md`).
+- **Validation (editor):** blast alone, blast skipped and the whole trio fight, failures=0; films=9/9, none late or missing, 55 fps.
+- **Package:** Homeward, promoted; all 83 steps, no retries; `Local/verify-package-20270101-071428.log`. Menu 53 of 54 (PhlegGorge, old);
+  the last three points were run by themselves. The `desertTrio` step now checks the films and the two lands.
+- **Remaining flaws:** judged from stills: not watched in motion, sounds not listened to. The frames (14 GB) are still in
+  `Saved/Film`, kept for changes to the films; delete them once the user is content.
+- **Contract:** rig, scale, controls and Chuck's clips unchanged.
+
 ## January 1, 2027 — the Entities' voices, the dragon's sounds, two return lines (Claude)
 
 - **Asked:** voices for the cabin's Entities 1 to 4 (their subtitles stay); their hands out of their heads in the hands-up pose, their

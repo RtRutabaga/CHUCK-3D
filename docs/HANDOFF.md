@@ -4,7 +4,12 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
-- **January 1, 2027, Claude, launcher = DragonVoice (7aa8db77).** The user's seven recordings: the cabin's four light Entities (subtitles
+- **January 1, 2027 (day), Claude, launcher = Homeward (2c6e93a5).** The cutscene after the last fight is remade (about 82 s, cut to the
+  arrival track): the real worlds heal in films shot in the game, without Chuck; between them he flies through an astral vortex; only the
+  castle and the frost are still seen coming together, with no bell. Package: all 83 steps, no retries; all nine films play in it. Menu: 53
+  of 54 points; PhlegGorge fails as before. Judged from stills only: not watched in motion or played by hand, sounds not listened to.
+  Waiting on the user: Dougmond's line. Details in `docs/agent-handoffs/CLAUDE.md`; design in `docs/regions/COLLIDED-DESERT.md`.
+- **January 1, 2027, Claude, DragonVoice (7aa8db77).** The user's seven recordings: the cabin's four light Entities (subtitles
   unchanged), the dwarf's new voice with a return line, the alchemist's return line. The Entities no longer put their hands into their
   heads nor their legs into the seats. The red dragon of the last fight has sounds of its own (CC0). Package: all 83 steps;
   `sound-Waterdeep` (eight rat, zombie and anvil sounds from wanderers; that code is untouched) and `feyLife` passed on a retry. Menu: 53 of
