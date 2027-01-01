@@ -2,6 +2,22 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## January 1, 2027 — the Entities' voices, the dragon's sounds, two return lines (Claude)
+
+- **Asked:** voices for the cabin's Entities 1 to 4 (their subtitles stay); their hands out of their heads in the hands-up pose, their
+  legs out of the seats; more impressive, cinematic sounds for the dragon of the last fight; the dwarf's new voice and return line; the
+  alchemist's return line.
+- **Source:** 7aa8db77.
+- **Who is who:** Entity 1 the long couch (cap), 2 the futon, 3 the chair nearest the fire (bald), 4 the chair nearest the couch (hood).
+- **The dragon:** sounds cut and layered from CC0 recordings of BigSoundBank and OpenGameArt (cc0-deep-monster-roar, node/129587,
+  monster-sound-effects-pack, 80-cc0-creature-sfx, 80-cc0-creture-sfx-2).
+- **Validation (editor):** desert trio failures=0 with the dragon heard; cabin failures=0 with all four Entities heard; mouth audit
+  failures=0, 18 heard; Entity poses failures=0.
+- **Package:** DragonVoice, promoted; all 83 steps, `sound-Waterdeep` and `feyLife` on a retry;
+  `Local/verify-package-20270101-001512.log`. Menu 53 of 54 (PhlegGorge, old); the last three points were run by themselves.
+- **Remaining flaws:** not played by hand, sounds not listened to. Entity 1's recording is cut at 6.5 s. Dougmond has no return line.
+- **Contract:** rig, scale, controls and Chuck's clips unchanged.
+
 ## December 31 (evening) — the Merchants' Ward, 18 recordings and everyone's lips (Claude)
 
 - **Asked:** seven notes (the ward's name and volume, a tricycle near the day sewer's exit, the alley guard's leg, Zephyros' hands and

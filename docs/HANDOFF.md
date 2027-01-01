@@ -4,7 +4,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
-- **December 31 (evening), Claude, launcher = MerchantsWard (bb3d4a12).** The user's 18 recordings: the "Ah, a rat!" lines in the city and
+- **January 1, 2027, Claude, launcher = DragonVoice (7aa8db77).** The user's seven recordings: the cabin's four light Entities (subtitles
+  unchanged), the dwarf's new voice with a return line, the alchemist's return line. The Entities no longer put their hands into their
+  heads nor their legs into the seats. The red dragon of the last fight has sounds of its own (CC0). Package: all 83 steps;
+  `sound-Waterdeep` (eight rat, zombie and anvil sounds from wanderers; that code is untouched) and `feyLife` passed on a retry. Menu: 53 of
+  54 points; PhlegGorge fails as before. Not played by hand, sounds not listened to. Waiting on the user: Dougmond's line. Details in
+  `docs/agent-handoffs/CLAUDE.md`.
+- **December 31 (evening), Claude, MerchantsWard (bb3d4a12).** The user's 18 recordings: the "Ah, a rat!" lines in the city and
   at the Phlegethos bus stop, and the townsfolk of the return. Lips mended on all 47 people: they had never been split properly (the
   centaur's were sealed). Also in this build (439c2c36): the district is the Merchants' Ward, and quieter; Chuck's free hand in his pocket;
   Zephyros' hands and beard; closed gables across the water; the alley guard; a tricycle by the day city's manhole; a plainer sluice
