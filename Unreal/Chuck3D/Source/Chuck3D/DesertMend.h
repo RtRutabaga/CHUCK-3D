@@ -12,14 +12,10 @@ struct FStreamableHandle;
 struct FMendPlan;
 
 /**
- * The worlds mending (Claude, 2026-12-27; the user: the return to Waterdeep "should be longer taking up more of the song, and it should
- * show more of the worlds repairing themselves, make it look very cinematic and cool"). The long middle of the way home, between the
- * flight and the docks (DesertBlast.h owns the clock, the lens and him; this owns the worlds).
- *
- * Nine islands hang broken in the starry Astral. One after another, in the 2D scene's order, each is seen to come together: the pieces of
- * its ground and of one thing that stands for it fly in and lock, their broken faces glowing with the Astral's oil; the last break shuts
- * in a ring of light; and then its life comes back to it (windows light, leaves grow, water falls, lava rises, sails fill, banners drop).
- * At the end all nine hang whole before him and leave, each for where it came from.
+ * Two of the collided lands mending, the castle and the frost (Claude, 2026-12-27: nine of them, each with Chuck before it; the user,
+ * 2027-01-01: "only have part of a couple of the current land masses reassembling", no bell, and no Chuck in front of each). A bar of the
+ * song apiece in the middle of the way home (HomeVortex.h has its clock): the last pieces of the ground and of what stood on it fly in and
+ * lock, the break shuts in a ring of light, and its life comes back (banners drop, ice grows).
  *
  * Built ahead of time while the last fight goes on: the shapes on another thread, then a few pieces a frame. Everything is a function of
  * the clock, so a slow frame changes nothing.
@@ -38,23 +34,16 @@ public:
     /** The worlds as they are T seconds into the blast scene. */
     void Stage(float T, float Before, const FVector& Eye);
     /** The lens at T; false when the shot is not one of its own. Focus: how far off it is sharp. */
-    bool Lens(float T, const FVector& Him, FVector& At, FVector& To, float& Focal, float& Stop, float& Roll, float& Focus) const;
-    /** Where he drifts at T (his actor's place). */
-    void Him(float T, FVector& At, FRotator& Turn) const;
+    bool Lens(float T, FVector& At, FVector& To, float& Focal, float& Stop, float& Roll, float& Focus) const;
+    static bool IsOn(float T);
     /** The times a shot begins, for the cuts. */
     static void Cuts(TArray<float>& Out);
 
-    static constexpr int32 Worlds = 9;
-    static constexpr float Start = 14.2f;     // the nine of them, broken
-    static constexpr float First = 19.f;      // the first comes together
-    static constexpr float Whole = 67.4f;     // all nine, whole; then they leave
-    static constexpr float Last = 75.f;       // him, and the light of home
-    static constexpr float HomeCut = 2.1f;     // then over his shoulder, into it
-    static float CutAt(int32 I);              // when the I-th in order has the picture (I = Worlds: Whole)
+    static constexpr int32 Worlds = 2;
+    static float GetStart();
+    static float GetEnd();
     int32 GetPieces() const { return Pieces; }
-    int32 GetLocked() const { return Locked; }
     int32 GetMended() const { return Mended; }
-    int32 GetGone() const { return Gone; }
     int32 GetMissing() const { return Missing; }
     int32 GetLeft() const { return Queue.Num() - Next; }
     FVector GetCentre() const;
@@ -71,10 +60,8 @@ private:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Light;
     UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> Lock;
-    UPROPERTY() TObjectPtr<USoundBase> Join;
-    UPROPERTY() TObjectPtr<USoundBase> Chime;
     TArray<FVector> Lv, Ln; TArray<FVector2D> Lu; TArray<FColor> Lc;
-    int32 Sprites = 0, Pieces = 0, Locked = 0, Mended = 0, Gone = 0, Missing = 0; double Began = 0., Worst = 0.; float SoundAt = -1.f; bool bQueued = false;
+    int32 Sprites = 0, Pieces = 0, Mended = 0, Missing = 0; double Began = 0., Worst = 0.; float SoundAt = -1.f; bool bQueued = false;
 
     void Enqueue();
     bool Emit(double Budget);

@@ -37,6 +37,7 @@
 #include "UObject/UObjectIterator.h"
 #include "AudioDevice.h"
 #include "ChuckShots.h"
+#include "WorldHeal.h"
 #include "ShipEscape.h"
 #include "PhlegethosSetting.h"
 #include "FeywildSetting.h"
@@ -456,6 +457,7 @@ void ADockHUD::BeginPlay()
         PauseTestNext=FPlatformTime::Seconds()+3.;
     }
 #endif
+    if(AWorldHeal::Start(this)) return;   // -ChuckFilm=<file>: a world mending, filmed for the way home (WorldHeal.h)
     if(ChuckShots::Start(this)) return;   // -ChuckShots=<file>: stills from a shot list (ChuckShots.h)
     if(TitleScene::Survey(this,TitlePoints())) return;   // -ChuckTitleSurvey=<points>: walls for the start screen (TitleScene.h)
     if(TitleTest().bOn) { SetTickableWhenPaused(true); if(TitleTest().Stage==0) { TitleTest().Stage=1; ChuckSave::Write(TitleTest().Point,TitleTest().Point,TitleTest().Point==TEXT("Night") || TitleTest().Point==TEXT("Pantry"),4,3); } }

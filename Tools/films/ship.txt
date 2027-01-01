@@ -1,0 +1,15 @@
+# The ship under sail, her sea and sky torn
+at ShipDeck
+origin ship
+settle 10
+length 4.6
+lens 24
+eye 4500 -3300 260   3600 -2700 900
+aim 200 0 900   100 0 1150
+roll -6 2
+lamp 3000
+rent air -6500 1600 3000 1000 0 7200 .2 1.0 3.4
+rent air -500 7000 3000 1000 0 4600 .17 .6 2.5
+before .45 .84 .86 1.1 .85
+after 1.08 1.05 1.0 .93 1.08
+still .3 1.6 2.7 3.45 4.2

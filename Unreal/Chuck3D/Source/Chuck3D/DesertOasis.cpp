@@ -348,4 +348,3 @@ void ADesertSetting::TickOasis(float Dt)
     }
 }
 
-namespace Desert { void MendPalm(FMapSurf& Trunk, FMapSurf& Leaves, int32 Seed, float Height, float LeanYaw, float Lean) { FRandomStream R(Seed); DatePalm(Trunk, Leaves, R, FVector::ZeroVector, Height, FRotator(0.f, LeanYaw, 0.f).Vector(), Lean, false); } }   // (DesertMend.cpp)

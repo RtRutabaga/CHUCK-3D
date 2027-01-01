@@ -1,0 +1,19 @@
+# The glade and its fall
+at FeyLook
+origin feywild
+settle 16
+length 4.6
+lens 22
+eye 620 -760 130   1180 -330 230
+aim 3600 350 260   4900 1000 330
+roll -7 2
+earth .2 .15 .1
+lamp 450
+stone Desert/Tex/T_forrest_ground_01 Desert/Tex/T_rock_face
+rent ground 2350 300 60 1000 1700 .25 1.1 3.4
+slabs 44 85 420
+rent air 5300 -350 1300 1000 0 2500 .19 .7 2.7
+seal 3.4 2350 300 60 2600 .7 1 .6
+before .5 .84 .9 1.1 .9
+after 1.12 1.04 1.02 .94 1.08
+still .3 1.6 2.7 3.45 4.2

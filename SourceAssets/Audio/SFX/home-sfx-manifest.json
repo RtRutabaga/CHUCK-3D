@@ -1,0 +1,49 @@
+{
+ "sounds": {
+  "SFX_HomeBoom_00": {
+   "loop": false,
+   "seconds": 5.5,
+   "source": "the project's own sounds, synthetic"
+  },
+  "SFX_HomeBoom_01": {
+   "loop": false,
+   "seconds": 3.4,
+   "source": "the project's own sounds, synthetic"
+  },
+  "SFX_HomeRiser_00": {
+   "loop": false,
+   "seconds": 2.0,
+   "source": "the project's own sounds, synthetic"
+  },
+  "SFX_HomeWhoosh_00": {
+   "loop": false,
+   "seconds": 1.2,
+   "source": "synthetic"
+  },
+  "SFX_HomeWhoosh_01": {
+   "loop": false,
+   "seconds": 0.95,
+   "source": "synthetic"
+  },
+  "SFX_HomeWhoosh_02": {
+   "loop": false,
+   "seconds": 1.5,
+   "source": "synthetic"
+  },
+  "SFX_HomeVortex_Loop": {
+   "loop": true,
+   "seconds": 14.0,
+   "source": "the project's own sounds, synthetic"
+  },
+  "SFX_HomeMend_00": {
+   "loop": false,
+   "seconds": 5.2,
+   "source": "the project's own sounds, synthetic"
+  },
+  "SFX_HomeMend_01": {
+   "loop": false,
+   "seconds": 5.2,
+   "source": "the project's own sounds, synthetic"
+  }
+ }
+}

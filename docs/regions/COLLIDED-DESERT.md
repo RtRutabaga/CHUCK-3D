@@ -403,6 +403,21 @@ wind on the sand, realistic sand going down the dunes, free resources welcome.
 blue shade; notched rims (never below the old rim), steps varying round each butte, bays and spurs, buttressed back mesas,
 rain-cut runnels in the rock.
 
+**The return, remade (2027-01-01; the user; this replaces the flight and "The return, longer" below):** about 82 s, cut to the arrival
+track (`HomeTime`, `HomeVortex.h`). Lifted, his face, the whole arena from far off, the blast; then three kinds of shot by turns:
+
+- **The vortex**, live, with Chuck in it (`AHomeVortex`; materials from `Tools/create_home_assets.py`): a nebula wall, veils, ribbons,
+  splinters of glass with the worlds in them, lightning, and a warp on the picture. Each great hit of the track changes its colour and
+  speed; after the last it turns gold and slow. In close shots he floats; only in the fast ones does he flail.
+- **The real worlds healing**, without him: Chult's gorge, the temple, the ship, Phlegethos, the Feywild, the night city, the cabin, the
+  desert's oasis, then a montage of all eight, and Waterdeep's harbour in the last rent. Only one region can stand at a time, so these are
+  films shot in the real game (`AWorldHeal`, `-ChuckFilm=`) and played by `AHomeFilm` from `Content/Movies/Home/*.mp4`. Each shot's cameras,
+  rents and colours are in `Tools/films/<name>.txt`. **When a region's look changes, film it again:** `Tools/Film-Worlds.ps1 <name>` (about
+  3 minutes), then `Tools/Film-Worlds.ps1 montage -EncodeOnly` while all the frames are in `Saved/Film`. `-Stills` gives a quick look.
+- **Two collided lands coming together**, the castle and the frost, one bar each (`ADesertMend`), close and in part. No bell, no Chuck.
+
+Sounds: `Tools/build_home_sfx.py` (booms, risers, whooshes, the vortex, a world shutting), made from the project's own sounds.
+
 **Slice 8 notes (2026-12-25):** `DesertBlast.h/.cpp`, 19.4 s in the desert and 14.6 s on the docks, no control, Esc skips either half.
 - At the clock's end (180 s) he is lifted wherever he stands and turned from the rift while the arena's own plates part around him; from
   far off, only the heroes' shelf still stands; the blast; white.

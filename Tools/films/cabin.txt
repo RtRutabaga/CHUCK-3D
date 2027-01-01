@@ -1,0 +1,20 @@
+# The clearing behind the cabin, the fire, the stars
+at CabinFront
+origin cabin
+settle 16
+length 4.6
+lens 21
+eye 190 2130 50   330 1850 140
+aim 380 1100 110   330 1000 190
+roll -6 1
+earth .2 .13 .08
+lamp 110
+rent ground 470 1470 -20 1000 720 .24 1.1 3.4
+stone Desert/Tex/T_forrest_ground_01 Desert/Tex/T_rock_face
+slabs 30 36 190
+hide 3.38 M_AstralDepth
+rent air 700 300 760 1000 0 1300 .2 .7 2.9
+seal 3.4 470 1470 -20 1300 1 .8 .5
+before .55 .84 .88 1.12 .95
+after 1.1 1.06 1.0 .92 1.15
+still .3 1.6 2.7 3.45 4.2
