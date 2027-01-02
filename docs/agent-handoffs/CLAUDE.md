@@ -2,6 +2,21 @@
 
 Per-session log, newest first. Template: [TEMPLATE.md](TEMPLATE.md). Prototype-era entries (character, rig, traversal, camera, sewer, NPCs) are in [../archive/agent-handoffs/CLAUDE-PROTOTYPE.md](../archive/agent-handoffs/CLAUDE-PROTOTYPE.md). October 2026 is in [../archive/agent-handoffs/CLAUDE-2026-10.md](../archive/agent-handoffs/CLAUDE-2026-10.md).
 
+## January 2, 2027 — the great jump, help text, the lost tiefling (Claude)
+
+- **Asked:** (1) skate fins that shift the sand, more skates, a half pipe and great jump for the mushroom crossing, a lone raven, the loud
+  wind bug, three amounts of help text, better cars; (2) the wizard's "invisible leg" and better swords for the knights; (3) the user's
+  tiefling, lost at the dead end of Chult's road, silent until the user gives lines.
+- **Source:** 16b3d528, 0508b785, 717ded72. Design: `regions/SAND-SKATE.md`, `TUTORIAL-TEXT.md`, `regions/CITY.md` (cars),
+  `regions/CHULT.md` (tiefling), `CHULT-TEMPLE-HEROES.md` (robe), `regions/COLLIDED-DESERT.md` (swords).
+- **The wind:** a looping recording was played as a one-shot at each fall, so every death left another copy sounding.
+- **Validation (editor):** tiefling failures=0; jungle life, and the whole `-ChuckChultTest` after the plants were cleared, failures=0;
+  sanctum portraits failures=0; knights' courtyard run passed (sword length and reach as before).
+- **Package:** GreatJump, promoted; all 86 steps, no retries; `Local/verify-package-20270102-004309.log`. Menu: all 54 points.
+- **Remaining flaws:** not played by hand, sounds not listened to. The tiefling's cape sleeve stands open stiffly when that arm is raised;
+  some leaves still come between him and the camera from the sides. Other people in long skirts have no legs inside them (not seen so far).
+- **Contract:** rig, scale, controls and Chuck's clips unchanged.
+
 ## January 1, 2027 (day) — the way home from the last fight, remade (Claude)
 
 - **Asked:** only part of a couple of land masses reassembling, no ding, Chuck not floating before each; more scenes of the worlds played

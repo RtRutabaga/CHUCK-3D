@@ -4,7 +4,13 @@ Started 2026-10-12, when the Waterdeep prototype was declared done. Newest entri
 
 ## Current state
 
-- **January 1, 2027 (day), Claude, launcher = Homeward (2c6e93a5).** The cutscene after the last fight is remade (about 82 s, cut to the
+- **January 2, 2027, Claude, launcher = GreatJump (717ded72).** Sand skates push the sand and snow aside and ride on top of ice; more of
+  them about the desert; the mushroom crossing replaced by a half pipe and a great jump over the canyon; a lone raven; the deafening
+  wind after many deaths fixed; help text Off / Essential / Full; better cars. Also a lost tiefling at the dead end of Chult's road, legs in
+  the wizard's robe, and real swords for the knights. Package: all 86 steps (new: `skate`, `raven`, `tips`, `tiefling` among them), no retries.
+  Menu: all 54 points, PhlegGorge too this time. Judged from stills and tests: not played by hand, sounds not listened to.
+  Waiting on the user: the tiefling's lines, Dougmond's line. Details in `docs/agent-handoffs/CLAUDE.md`.
+- **January 1, 2027 (day), Claude, Homeward (2c6e93a5).** The cutscene after the last fight is remade (about 82 s, cut to the
   arrival track): the real worlds heal in films shot in the game, without Chuck; between them he flies through an astral vortex; only the
   castle and the frost are still seen coming together, with no bell. Package: all 83 steps, no retries; all nine films play in it. Menu: 53
   of 54 points; PhlegGorge fails as before. Judged from stills only: not watched in motion or played by hand, sounds not listened to.
