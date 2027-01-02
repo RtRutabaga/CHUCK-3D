@@ -43,6 +43,16 @@ It is not a walking capsule. It is a point on the ground with a velocity (`ASand
 
 **Where it goes.** Loose sand, snow and ice. On rock, stone or other worlds' turf it only crawls. It turns away from torn edges and will not cross them, so the parkour between the pieces stays his.
 
+## Second pass (2027-01-01, the user)
+
+- **Fins and the ground:** where a fin dips in, the sand (or snow) heaps and shifts round it: a collar of grains that rises, runs back along the
+  fin and slumps as it turns. On ice and on anything hard the fins are held clear of the ground.
+- **Twenty-three of them:** one or more wherever a new stretch of sand begins, such as beyond the piece of city street. None waits in the snow:
+  they lie in the last sand before it, to be ridden in.
+- **The half pipe and the great jump (E3):** the stones, the cap bounce and the rock stack over the Feywild canyon are gone. Beside the Feywild
+  land the sand is a half pipe, 335 cm of ramp at its end. Crouching (Space held) on the way down and letting go at the lip adds speed each time;
+  in time with the slope it adds more. Fast enough, the ramp carries him over the Astral canyon; without pumping it does not.
+
 ## Checks
 
 `-ChuckChultTest -ChuckSkateTest` (SandSkateTest.cpp), the `skate` step of `Tools/Verify-Package.ps1`: F and a jump mount it, cruise, run, carve, a spin, a grab, a flip, the arrival dune's face three times, the trough wall to wall, a crest, three edges it must not cross, a flip landed late, snow, ice, stepping off, all nine home after a reset. Its stills go to `Saved/Screenshots/.../Skate`.

@@ -8,6 +8,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
@@ -20,7 +21,7 @@ using namespace City;
 namespace
 {
     // M_CityCar's surfaces (Tools/create_city_assets.py): vertex alpha the kind, RGB the tint.
-    enum ECarKind : uint8 { CPaint, CGlass, CGlow, CRubber, CChrome, CTrim };
+    enum ECarKind : uint8 { CPaint, CGlass, CGlow, CRubber, CChrome, CTrim, CWheelRubber, CWheelChrome };
     FColor KC(ECarKind Kind, float R, float G, float B)
     {
         return FColor(uint8(R * 255.f + .5f), uint8(G * 255.f + .5f), uint8(B * 255.f + .5f), uint8(12 + 25 * Kind));
@@ -55,148 +56,342 @@ namespace
     const FLinearColor Paints[] = {{.012f, .012f, .014f}, {.05f, .052f, .056f}, {.32f, .33f, .34f}, {.015f, .025f, .07f}, {.12f, .015f, .018f},
                                    {.02f, .05f, .03f}, {.6f, .6f, .58f}, {.3f, .25f, .17f}, {.07f, .08f, .1f}};
 
-    // A vehicle body lofted along X (forward) from stations: its roof line, its belt (glass above it), the glass's run, its
-    // width and ground clearance, wheel arches; then wheels, lights, grille and trim. Local: X forward, Y right, Z up, the
-    // origin on the road under its middle.
+    // (2027-01-01, the user: "make cars look better in all places they appear") A vehicle as it is built: a lower body (bumpers, flanks
+    // with a crease, a hood and a trunk) lofted round its plan, its wheel arches cut out of it and lined; a cabin of panes and pillars
+    // on that; tyres and spoked rims (turned by the material at the car's speed), lamps, grille, plates, seams, handles, mirrors.
+    // Local: X forward, Y right, Z up, the origin on the road under its middle.
     struct FBody
     {
-        float Len = 460.f, HalfW = 90.f, Clear = 28.f, Belt = 98.f, G0 = -120.f, G1 = 98.f, WheelR = 32.f;
-        TArray<FVector2D> Roof;   // (x, top z), rear to front
-        TArray<float> Wheels;     // x of each axle
-        TArray<float> Pillars;    // x of the side pillars between windows
-        bool bBox = false;        // a van's or bus' near-flat sides (a squarer section)
-        bool bLitInside = false;  // a bus: its side windows lit from within
-        bool bDark = false;       // (2026-12-19) abandoned: head and tail lamps unlit lenses
+        float Len = 464.f, HalfW = 90.f, Clear = 24.f, Mid = 64.f, Belt = 96.f, WheelR = 33.f, WheelW = 22.f, Corner = 30.f, Bow = 11.f, Crown = 5.f;
+        TArray<FVector2D> Deck;              // (x, z): the lower body's top, rear to front (trunk, waist, hood)
+        float Rb = -128.f, Rt = -72.f, Fb = 100.f, Ft = 32.f, Top = 142.f, Wb = 78.f, Wt = 60.f;   // the cabin: rear and front at its foot and its roof, half widths
+        TArray<FVector2D> Panes;             // the side panes, as fractions of the cabin's length from its rear
+        TArray<float> Wheels, Seams, Handles;
+        FVector2D Door = FVector2D(-14.f, 66.f), Head = FVector2D(66.f, 79.f), Tail = FVector2D(68.f, 84.f), Grille = FVector2D(46.f, 63.f);
+        int32 Spokes = 5;
+        bool bBox = false, bBus = false, bLitInside = false, bDark = false;
+        int32 Open = 0;                      // a front door standing open: +1 the right, -1 the left
         FColor Paint = FColor::Black, Glass = KC(CGlass, .25f, .3f, .33f);
     };
-    float RoofAt(const FBody& B, float X)
+    FColor CarTrim(float G = .025f) { return KC(CTrim, G, G, G * 1.05f); }
+    float DeckAt(const FBody& B, float X)
     {
-        if (X <= B.Roof[0].X) return B.Roof[0].Y;
-        for (int32 I = 0; I + 1 < B.Roof.Num(); ++I)
-            if (X <= B.Roof[I + 1].X) return FMath::Lerp(B.Roof[I].Y, B.Roof[I + 1].Y, (X - B.Roof[I].X) / FMath::Max(1.f, B.Roof[I + 1].X - B.Roof[I].X));
-        return B.Roof.Last().Y;
+        if (X <= B.Deck[0].X) return B.Deck[0].Y;
+        for (int32 I = 0; I + 1 < B.Deck.Num(); ++I)
+            if (X <= B.Deck[I + 1].X)
+            {
+                auto Slope = [&](int32 K) { const FVector2D D = B.Deck[FMath::Min(K + 1, B.Deck.Num() - 1)] - B.Deck[FMath::Max(K - 1, 0)]; return static_cast<float>(D.Y / FMath::Max(1., D.X)); };
+                const float W = B.Deck[I + 1].X - B.Deck[I].X; return FMath::CubicInterp<float, float>(B.Deck[I].Y, Slope(I) * W, B.Deck[I + 1].Y, Slope(I + 1) * W, (X - B.Deck[I].X) / FMath::Max(1.f, W));
+            }
+        return B.Deck.Last().Y;
     }
-    float FloorAt(const FBody& B, float X)
+    // The hood, the trunk and the waist arch over toward the middle, one surface from the flanks to the nose.
+    float TopAt(const FBody& B, float X, float Y) { return DeckAt(B, X) + B.Crown * (1.f - FMath::Square(FMath::Min(1.f, FMath::Abs(Y) / (B.HalfW - 11.f)))); }
+    // A right half, its columns from the middle of the tail round the flank to the middle of the nose, its rows going up and in to the
+    // middle line; the left half is its mirror.
+    struct FHalf
     {
-        float Z = B.Clear;
-        for (const float Wx : B.Wheels)
+        int32 Nc = 0, Nl = 0; TArray<FVector> P, N;
+        void Init(int32 C, int32 L) { Nc = C; Nl = L; P.SetNumZeroed(C * L); N.SetNumZeroed(C * L); }
+        FVector& At(int32 C, int32 L) { return P[C * Nl + L]; }
+        const FVector& At(int32 C, int32 L) const { return P[C * Nl + L]; }
+        void Smooth()
         {
-            const float U = (X - Wx) / (B.WheelR * 1.25f);
-            if (FMath::Abs(U) < 1.f) Z = FMath::Max(Z, B.Clear + (B.WheelR * 1.12f + 4.f - B.Clear) * FMath::Sqrt(1.f - U * U));
+            for (int32 C = 0; C + 1 < Nc; ++C) for (int32 L = 0; L + 1 < Nl; ++L)
+            {
+                const FVector F = FVector::CrossProduct(At(C, L + 1) + At(C + 1, L + 1) - At(C, L) - At(C + 1, L), At(C + 1, L) + At(C + 1, L + 1) - At(C, L) - At(C, L + 1));
+                for (const int32 K : {C * Nl + L, C * Nl + L + 1, (C + 1) * Nl + L, (C + 1) * Nl + L + 1}) N[K] += F;
+            }
+            for (int32 K = 0; K < P.Num(); ++K) { if (FMath::Abs(P[K].Y) < .01f) N[K].Y = 0.f; if (!N[K].Normalize()) N[K] = FVector(0, P[K].Y > .01f ? 1 : 0, P[K].Y > .01f ? 0 : 1); }
         }
-        return Z;
-    }
-    void Wheel(FMapSurf& S, const FVector& C, float R, float W, float Side)
-    {
-        constexpr int32 N = 16;
-        const FColor Tyre = KC(CRubber, .03f, .03f, .03f), Hub = KC(CChrome, .55f, .56f, .58f);
-        for (int32 I = 0; I < N; ++I)
+        FVector Mix(const TArray<FVector>& A, float C, float L) const
         {
-            const float A0 = 2.f * PI * I / N, A1 = 2.f * PI * (I + 1) / N;
-            const FVector D0(FMath::Cos(A0), 0, FMath::Sin(A0)), D1(FMath::Cos(A1), 0, FMath::Sin(A1));
-            const FVector In(0, -Side * W * .5f, 0), Out(0, Side * W * .5f, 0);
-            const int32 I0 = S.Vert(C + D0 * R + In, D0, FVector2D::ZeroVector, Tyre), I1 = S.Vert(C + D1 * R + In, D1, FVector2D::ZeroVector, Tyre);
-            const int32 I2 = S.Vert(C + D1 * R + Out, D1, FVector2D::ZeroVector, Tyre), I3 = S.Vert(C + D0 * R + Out, D0, FVector2D::ZeroVector, Tyre);
-            S.TriFacing(I0, I1, I2, (D0 + D1) * .5f); S.TriFacing(I0, I2, I3, (D0 + D1) * .5f);
-            // the side wall to the rim, the rim to the hub
-            const FVector Fn(0, Side, 0);
-            S.Face(C + Out + D0 * R, C + Out + D1 * R, C + Out + D1 * R * .68f, C + Out + D0 * R * .68f, Fn, Tyre);
-            const int32 H0 = S.Vert(C + Out + D0 * R * .68f, (Fn + D0 * .3f).GetSafeNormal(), FVector2D::ZeroVector, Hub), H1 = S.Vert(C + Out + D1 * R * .68f, (Fn + D1 * .3f).GetSafeNormal(), FVector2D::ZeroVector, Hub);
-            const int32 Hc = S.Vert(C + Out + Fn * 2.f, Fn, FVector2D::ZeroVector, Hub);
-            S.TriFacing(H0, H1, Hc, Fn);
+            const int32 C0 = FMath::Clamp(FMath::FloorToInt(C), 0, Nc - 2), L0 = FMath::Clamp(FMath::FloorToInt(L), 0, Nl - 2); const float U = FMath::Clamp(C - C0, 0.f, 1.f), W = FMath::Clamp(L - L0, 0.f, 1.f);
+            return FMath::Lerp(FMath::Lerp(A[C0 * Nl + L0], A[(C0 + 1) * Nl + L0], U), FMath::Lerp(A[C0 * Nl + L0 + 1], A[(C0 + 1) * Nl + L0 + 1], U), W);
+        }
+        float Row(float C, float Z, int32 Rows) const { for (int32 L = 0; L + 1 < Rows; ++L) { const float A = Mix(P, C, L).Z, B = Mix(P, C, L + 1).Z; if (Z <= B) return L + FMath::Clamp((Z - A) / FMath::Max(.01f, B - A), 0.f, 1.f); } return Rows - 1.f; }
+    };
+    FVector CarFlip(const FVector& V) { return FVector(V.X, -V.Y, V.Z); }
+    void CarQuad(FMapSurf& S, const FVector (&P)[4], const FVector (&N)[4], const FVector2D (&Uv)[4], const FColor& Col, bool bFlip)
+    {
+        int32 I[4]; FVector M(0); for (int32 K = 0; K < 4; ++K) { const FVector Nn = bFlip ? CarFlip(N[K]) : N[K]; I[K] = S.Vert(bFlip ? CarFlip(P[K]) : P[K], Nn, Uv[K], Col); M += Nn; }
+        if (FVector::CrossProduct(P[1] - P[0], P[2] - P[0]).SizeSquared() > .0004f) S.TriFacing(I[0], I[1], I[2], M);
+        if (FVector::CrossProduct(P[2] - P[0], P[3] - P[0]).SizeSquared() > .0004f) S.TriFacing(I[0], I[2], I[3], M);
+    }
+    FVector2D CarUv(float X, float V) { return FVector2D(20.f + X / 100.f, V); }   // (the material's: where on the vehicle; wheels and plain boxes are under 5)
+    // A rounded lump: mirror shells, handles.
+    void Pod(FMapSurf& S, const FVector& C, const FVector& H, const FColor& Col, float Ex = 3.5f, int32 Na = 12, int32 Nb = 6)
+    {
+        auto Sp = [&](float V) { return FMath::Sign(V) * FMath::Pow(FMath::Abs(V), 2.f / Ex); };
+        const int32 Base = S.V.Num();
+        for (int32 J = 0; J <= Nb; ++J) for (int32 I = 0; I <= Na; ++I)
+        {
+            const float A = 2.f * PI * I / Na, E = PI * (float(J) / Nb - .5f);
+            const FVector D(Sp(FMath::Cos(E)) * Sp(FMath::Cos(A)), Sp(FMath::Cos(E)) * Sp(FMath::Sin(A)), Sp(FMath::Sin(E)));
+            const FVector Nn = FVector(FMath::Sign(D.X) * FMath::Pow(FMath::Abs(D.X), Ex - 1.f) / H.X, FMath::Sign(D.Y) * FMath::Pow(FMath::Abs(D.Y), Ex - 1.f) / H.Y, FMath::Sign(D.Z) * FMath::Pow(FMath::Abs(D.Z), Ex - 1.f) / H.Z).GetSafeNormal();
+            S.Vert(C + D * H, Nn, CarUv(C.X, 1.f), Col);
+        }
+        for (int32 J = 0; J < Nb; ++J) for (int32 I = 0; I < Na; ++I)
+        {
+            const int32 A = Base + J * (Na + 1) + I, B = A + 1, D = A + Na + 1, E = D + 1; const FVector M = S.N[A] + S.N[B] + S.N[D] + S.N[E];
+            if (J > 0) S.TriFacing(A, B, E, M); if (J < Nb - 1) S.TriFacing(A, E, D, M);
         }
     }
-    void Lamp(FMapSurf& S, const FVector& C, const FVector& H, const FColor& Col)
+    void Lamp(FMapSurf& S, const FVector& C, const FVector& H, const FColor& Col) { S.Box(C, H, 0.f, Col); }
+    // A tyre with its shoulders and its side wall, a rim with a lip, a barrel, a brake disc and spokes. Its UVs are where on the wheel
+    // (from its axle, m), by which M_CityCar turns it.
+    void Wheel(FMapSurf& S, const FVector& C, float R, float W, float Side, int32 Spokes, bool bBus)
     {
-        S.Box(C, H, 0.f, Col);
+        constexpr int32 N = 30; const float Rr = bBus ? .6f : .7f, H = W * .5f;
+        const FColor Tyre = KC(CWheelRubber, .022f, .022f, .023f), Wall = KC(CWheelRubber, .032f, .032f, .033f), Rim = KC(CWheelChrome, .5f, .51f, .53f), Dark = KC(CWheelRubber, .012f, .012f, .012f), Disc = KC(CWheelChrome, .2f, .2f, .21f);
+        auto V = [&](float A, float Rad, float Y, const FVector& Nn, const FColor& Col) { const FVector D(FMath::Cos(A), 0, FMath::Sin(A)); return S.Vert(C + D * Rad + FVector(0, Side * Y, 0), (D * Nn.X + FVector(0, Side * Nn.Y, 0)).GetSafeNormal(), FVector2D(D.X * Rad, D.Z * Rad) / 100.f, Col); };
+        struct FRing { float R0, Y0, R1, Y1, Nr0, Ny0, Nr1, Ny1; FColor Col; };
+        const FRing Rings[] = {{.72f, -H, .95f, -H, 0, -1, .3f, -1, Wall}, {.95f, -H, 1.f, -H + 3.f, .3f, -1, 1, -.2f, Tyre}, {1.f, -H + 3.f, 1.f, H - 3.f, 1, 0, 1, 0, Tyre}, {1.f, H - 3.f, .95f, H, 1, .2f, .4f, 1, Tyre}, {.95f, H, Rr + .03f, H - .3f, .35f, 1, -.1f, 1, Wall},
+                               {Rr + .03f, H - .3f, Rr + .01f, H + .6f, .5f, 1, 0, 1, Rim}, {Rr + .01f, H + .6f, Rr - .035f, H - .6f, 0, 1, -.7f, 1, Rim}, {Rr - .035f, H - .6f, Rr - .06f, H - 11.f, -1, .2f, -1, 0, Rim}, {Rr - .06f, H - 11.f, .02f, H - 11.f, 0, 1, 0, 1, Dark}, {.46f, H - 8.5f, .2f, H - 8.5f, 0, 1, 0, 1, Disc}};
+        for (const FRing& G : Rings) for (int32 I = 0; I < N; ++I)
+        {
+            const float A0 = 2.f * PI * I / N, A1 = 2.f * PI * (I + 1) / N, Am = (A0 + A1) * .5f; const FVector N0(G.Nr0, G.Ny0, 0), N1(G.Nr1, G.Ny1, 0);
+            const int32 P0 = V(A0, R * G.R0, G.Y0, N0, G.Col), P1 = V(A1, R * G.R0, G.Y0, N0, G.Col), P2 = V(A1, R * G.R1, G.Y1, N1, G.Col), P3 = V(A0, R * G.R1, G.Y1, N1, G.Col);
+            const FVector F = FVector(FMath::Cos(Am), 0, FMath::Sin(Am)) * (G.Nr0 + G.Nr1) + FVector(0, Side * (G.Ny0 + G.Ny1), 0); S.TriFacing(P0, P1, P2, F); S.TriFacing(P0, P2, P3, F);
+        }
+        auto Bar = [&](float A, float Ra, float Rb_, float Wa, float Wb_, float Ya, float Yb, float Deep)   // a spoke, its face and its two sides
+        {
+            const FVector D(FMath::Cos(A), 0, FMath::Sin(A)), T(-D.Z, 0, D.X), O(0, Side, 0);
+            const FVector Q[4] = {D * Ra - T * Wa + O * Ya, D * Ra + T * Wa + O * Ya, D * Rb_ + T * Wb_ + O * Yb, D * Rb_ - T * Wb_ + O * Yb};
+            auto Put = [&](const FVector& P, const FVector& Nn) { return S.Vert(C + P, Nn, FVector2D(P.X, P.Z) / 100.f, Rim); };
+            { const int32 I0 = Put(Q[0], (O - T * .35f).GetSafeNormal()), I1 = Put(Q[1], (O + T * .35f).GetSafeNormal()), I2 = Put(Q[2], (O + T * .35f).GetSafeNormal()), I3 = Put(Q[3], (O - T * .35f).GetSafeNormal()); S.TriFacing(I0, I1, I2, O); S.TriFacing(I0, I2, I3, O); }
+            for (const float Sg : {-1.f, 1.f}) { const FVector& E0 = Sg < 0 ? Q[0] : Q[1]; const FVector& E1 = Sg < 0 ? Q[3] : Q[2]; const int32 I0 = Put(E0, T * Sg), I1 = Put(E1, T * Sg), I2 = Put(E1 - O * Deep, T * Sg), I3 = Put(E0 - O * Deep, T * Sg); S.TriFacing(I0, I1, I2, T * Sg); S.TriFacing(I0, I2, I3, T * Sg); }
+        };
+        for (int32 K = 0; K < Spokes; ++K)
+        {
+            const float A = 2.f * PI * (K + .25f) / Spokes;
+            if (bBus) Bar(A, R * .2f, R * (Rr - .02f), 4.2f, 5.4f, H - 5.f, H - 1.f, 3.f);
+            else for (const float Sg : {-1.f, 1.f}) Bar(A + Sg * .15f, R * .12f, R * (Rr - .02f), 1.7f, 1.45f, H - 2.6f, H - .8f, 3.2f);
+        }
+        const float Hr = R * (bBus ? .24f : .17f);   // the hub
+        for (int32 I = 0; I < 14; ++I) { const float A0 = 2.f * PI * I / 14, A1 = 2.f * PI * (I + 1) / 14; const int32 P0 = V(A0, Hr, H - 1.8f, FVector(.5f, 1, 0), Rim), P1 = V(A1, Hr, H - 1.8f, FVector(.5f, 1, 0), Rim), Pc = V(A0, 0.f, H - .6f, FVector(0, 1, 0), Rim); S.TriFacing(P0, P1, Pc, FVector(0, Side, 0)); }
     }
     void BuildBody(FMapSurf& S, const FBody& B)
     {
-        constexpr int32 NS = 30, NR = 24;
-        const float X0 = -B.Len * .5f, X1 = B.Len * .5f;
-        TArray<FVector> P; P.SetNum((NS + 1) * NR);
-        const float Ex = B.bBox ? 8.f : 3.2f;   // the section's superellipse exponent: rounder for a car, squarer for a box
-        for (int32 I = 0; I <= NS; ++I)
+        const float X1 = B.Len * .5f, X0 = -X1, SideR = X0 + B.Corner + 8.f, SideF = X1 - B.Corner - 8.f, Ra = B.WheelR * 1.17f;
+        constexpr int32 Mf = 5, Mc = 6, Nb = 11, Nr = Nb + 3;   // columns over half an end, round a corner; rows up the flank, and with the deck's
+        // where the flank's columns stand: every 24 cm, at the arches' curves, at the doors' edges
+        TArray<float> Xs; for (float X = SideR; X < SideF; X += B.bBus ? 48.f : 24.f) Xs.Add(X); Xs.Add(SideF);
+        for (const float Wx : B.Wheels) for (int32 K = 0; K <= 16; ++K) { const float X = Wx - Ra * FMath::Cos(PI * K / 16.f); if (X > SideR && X < SideF) Xs.Add(X); if (K == 0) Xs.Add(X - .3f); if (K == 16) Xs.Add(X + .3f); }
+        Xs.Add(B.Door.X); Xs.Add(B.Door.Y); Xs.Sort(); for (int32 K = Xs.Num() - 1; K > 0; --K) if (Xs[K] - Xs[K - 1] < .12f) Xs.RemoveAt(K);
+        auto Arch = [&](float X) { float Z = -1.f; for (const float Wx : B.Wheels) { const float D = FMath::Abs(X - Wx); if (D < Ra + .05f) Z = FMath::Max(Z, B.WheelR + FMath::Sqrt(FMath::Max(0.f, Ra * Ra - D * D))); } return Z; };
+        static const float DyCar[Nb] = {7.f, 3.f, 1.f, 0.f, .2f, .6f, 2.2f, 2.9f, 4.3f, 7.f, 11.5f}, DyBox[Nb] = {5.f, 2.f, .8f, 0.f, 0.f, 0.f, .5f, .7f, 1.f, 1.5f, 2.5f};
+        static const float DfCar[Nb] = {11.f, 3.5f, .5f, 0.f, 1.5f, 3.f, 4.f, 6.5f, 10.f, 14.f, 21.f}, DrCar[Nb] = {12.f, 4.f, .5f, 0.f, 1.f, 1.6f, 2.f, 2.6f, 3.6f, 6.f, 12.f};
+        static const float DfBox[Nb] = {9.f, 3.f, .5f, 0.f, .5f, 1.f, 1.5f, 2.f, 2.6f, 3.4f, 5.f}, DrBox[Nb] = {6.f, 2.f, .5f, 0.f, 0.f, 0.f, .3f, .5f, .8f, 1.2f, 2.f};
+        const float* Dy = B.bBox ? DyBox : DyCar; const float* Df = B.bBox && B.bBus ? DfBox : DfCar; const float* Dr = B.bBox ? DrBox : DrCar;
+        auto RowZ = [&](int32 L, float Zs) { static const float F[5] = {.08f, .4f, .75f, .93f, 1.f}; const float C = B.Clear; switch (L) { case 0: return C; case 1: return C + 7.f; case 2: return C + 16.f; case 3: return (C + 16.f + B.Mid) * .5f; case 4: return B.Mid - 2.f; case 5: return B.Mid; default: return FMath::Lerp(B.Mid, Zs, F[L - 6]); } };
+        const int32 Ns = Xs.Num(), Cs = Mf + Mc, Ce = Cs + Ns - 1, Nc = Ce + Mc + Mf + 1;   // (the flank: columns Cs..Ce)
+        FHalf G; G.Init(Nc, Nr);
+        for (int32 C = 0; C < Nc; ++C)
         {
-            const float U = float(I) / NS;
-            const float X = FMath::Lerp(X0, X1, .5f - .5f * FMath::Cos(PI * U));    // closer stations at the ends
-            const float End = FMath::Min(X - X0, X1 - X);
-            const float Taper = B.bBox ? FMath::Clamp(End / 12.f, 0.f, 1.f) : FMath::Clamp(End / 30.f, 0.f, 1.f);
-            const float Zt = RoofAt(B, X), Zb = FloorAt(B, X);
-            const float Hz = FMath::Max(2.f, (Zt - Zb) * .5f * FMath::Lerp(.6f, 1.f, FMath::Sqrt(Taper))), Zc = Zb + (Zt - Zb) * .5f;
-            const float W = B.HalfW * FMath::Lerp(.82f, 1.f, FMath::Sqrt(Taper));
-            const bool bHouse = X > B.G0 - 20.f && X < B.G1 + 20.f;
-            for (int32 K = 0; K < NR; ++K)
+            const bool bSide = C >= Cs && C <= Ce, bRear = C < Cs; const int32 E = bRear ? Cs - C : C - Ce;   // (how far round from the flank)
+            float Edge = 0.f, EdgeX = 0.f, Zs = 0.f;
+            for (int32 L = 0; L < Nr; ++L)
             {
-                const float A = 2.f * PI * K / NR;
-                const float C = FMath::Cos(A), Sn = FMath::Sin(A);
-                float Y = W * FMath::Sign(C) * FMath::Pow(FMath::Abs(C), 2.f / Ex);
-                const float Z = Zc + Hz * FMath::Sign(Sn) * FMath::Pow(FMath::Abs(Sn), 2.f / Ex);
-                if (bHouse && Z > B.Belt) Y *= FMath::Lerp(1.f, B.bBox ? .96f : .8f, FMath::Clamp((Z - B.Belt) / FMath::Max(10.f, Zt - B.Belt), 0.f, 1.f));   // the glasshouse leans in
-                P[I * NR + K] = FVector(X, Y, Z);
+                const int32 Lb = FMath::Min(L, Nb - 1); FVector P;
+                auto Plan = [&](float Ins, float Back) { FVector2D Q; const float W = B.HalfW - Ins;
+                    auto Flank = [&](float X) { const float U = FMath::Abs(X) / X1; return W - (B.bBox ? 2.f : 7.f) * U * U * U * U; };
+                    if (bSide) Q = {Xs[C - Cs], Flank(Xs[C - Cs])};
+                    else
+                    {
+                        const float Xs0 = bRear ? SideR : SideF, Xe = bRear ? X0 + Back : X1 - Back, Ws = Flank(Xs0), Wi = Ws - B.Corner, Dip = B.Bow * FMath::Square(Wi / B.HalfW), Sg = bRear ? -1.f : 1.f;
+                        if (E <= Mc) { const float A = .5f * PI * E / Mc; Q = {Xs0 + (Xe - Sg * Dip - Xs0) * FMath::Sin(A), Wi + B.Corner * FMath::Cos(A)}; }
+                        else { const float Y = Wi * (1.f - float(E - Mc) / Mf); Q = {Xe - Sg * B.Bow * FMath::Square(Y / B.HalfW), Y}; }
+                    } return Q; };
+                if (L < Nb)
+                {
+                    if (L == 0) { const FVector2D Qt = Plan(Dy[Nb - 1], bRear ? Dr[Nb - 1] : Df[Nb - 1]); Zs = TopAt(B, Qt.X, Qt.Y); }
+                    FVector2D Q = Plan(Dy[L], bRear ? Dr[L] : Df[L]); float Z = RowZ(L, Zs);
+                    if (bSide) if (const float Za = Arch(Q.X); Z < Za) { Z = Za; for (int32 K = 0; K + 1 < Nb; ++K) { const float A = RowZ(K, Zs), D = RowZ(K + 1, Zs); if (Z >= A && Z <= D) Q.Y = Plan(FMath::Lerp(Dy[K], Dy[K + 1], (Z - A) / FMath::Max(.01f, D - A)), 0.f).Y; } }
+                    P = FVector(Q.X, Q.Y, Z); Edge = Q.Y; EdgeX = Q.X;
+                }
+                else { const float F = L == Nb ? .8f : L == Nb + 1 ? .45f : 0.f; P = FVector(EdgeX, Edge * F, TopAt(B, EdgeX, Edge * F)); }
+                G.At(C, L) = P;
             }
         }
-        auto At = [&](int32 I, int32 K) -> const FVector& { return P[FMath::Clamp(I, 0, NS) * NR + ((K % NR) + NR) % NR]; };
-        auto Normal = [&](int32 I, int32 K)
+        G.Smooth();
+        // an open door's pieces, swung out about its front edge
+        const float DoorY = B.HalfW - 2.f, DoorA = FMath::DegreesToRadians(60.f);
+        auto Swing = [&](const FVector& P, bool bPoint) { const FVector D = bPoint ? P - FVector(B.Door.Y, DoorY, 0) : P; const float Ca = FMath::Cos(DoorA), Sa = FMath::Sin(DoorA); return FVector(D.X * Ca + D.Y * Sa, -D.X * Sa + D.Y * Ca, D.Z) + (bPoint ? FVector(B.Door.Y, DoorY, 0) : FVector::ZeroVector); };
+        auto Put = [&](const FVector (&P)[4], const FVector (&N)[4], const FVector2D (&Uv)[4], const FColor& Col, bool bInDoor, bool bPane)
         {
-            const FVector Dk = At(I, K + 1) - At(I, K - 1), Di = At(I + 1, K) - At(I - 1, K);
-            FVector Nn = FVector::CrossProduct(Di, Dk).GetSafeNormal();
-            const FVector Out = At(I, K) - FVector(At(I, K).X, 0, (RoofAt(B, At(I, K).X) + FloorAt(B, At(I, K).X)) * .5f);
-            if (FVector::DotProduct(Nn, Out) < 0) Nn = -Nn;
-            if (Nn.IsNearlyZero()) Nn = Out.GetSafeNormal();
-            return Nn;
+            for (const int32 Sd : {1, -1})
+            {
+                if (!bInDoor || Sd != B.Open) { CarQuad(S, P, N, Uv, Col, Sd < 0); continue; }
+                if (bPane) continue;   // (its window down, no frame)
+                FVector Q[4], M[4], Qi[4], Mi[4]; for (int32 K = 0; K < 4; ++K) { Q[K] = Swing(P[K], true); M[K] = Swing(N[K], false); Qi[K] = Swing(P[K] - FVector(0, 5.f, 0), true); Mi[K] = -M[K]; }
+                CarQuad(S, Q, M, Uv, Col, Sd < 0); CarQuad(S, Qi, Mi, Uv, CarTrim(.05f), Sd < 0);
+            }
         };
-        for (int32 I = 0; I < NS; ++I)
-            for (int32 K = 0; K < NR; ++K)
-            {
-                const FVector Q[4] = {At(I, K), At(I + 1, K), At(I + 1, K + 1), At(I, K + 1)};
-                const FVector Ce = (Q[0] + Q[1] + Q[2] + Q[3]) * .25f;
-                const FVector Nc = (Normal(I, K) + Normal(I + 1, K + 1)).GetSafeNormal();
-                const float Zt = RoofAt(B, Ce.X);
-                FColor Col = B.Paint;
-                const bool bAbove = Ce.Z > B.Belt + 3.f && Ce.X > B.G0 && Ce.X < B.G1;
-                bool bPillar = false; for (const float Px : B.Pillars) bPillar |= FMath::Abs(Ce.X - Px) < 7.f;
-                // (2026-12-15, the user: "give the cars in the city front and back windshields") Where the roof line slopes down
-                // to the hood or the trunk, its top faces are the screens, framed by the roof's edge, the pillars and the belt.
-                auto Slope = [&](float X) { return FMath::Abs(RoofAt(B, X + 5.f) - RoofAt(B, X - 5.f)) / 10.f; };
-                const bool bScreen = Ce.X > B.G0 && Ce.X < B.G1 && Ce.Z > B.Belt + 6.f && FMath::Min3(Slope(Ce.X - 10.f), Slope(Ce.X), Slope(Ce.X + 10.f)) > .3f;
-                if (bScreen && FMath::Abs(Nc.Y) < .42f) Col = B.Glass;
-                else if (bScreen && FMath::Abs(Nc.Y) < .8f) Col = B.Paint;
-                else if (bAbove && Nc.Z < .8f && Ce.Z < Zt - 3.f && !(bPillar && FMath::Abs(Nc.Y) > .5f))
-                    Col = B.bLitInside && FMath::Abs(Nc.Y) > .5f ? KC(CGlow, .3f, .24f, .14f) : B.Glass;
-                else if (Ce.Z < FloorAt(B, Ce.X) + 16.f && Nc.Z < .3f) Col = KC(CTrim, .03f, .03f, .032f);   // bumpers and sills
-                const int32 V[4] = {S.Vert(Q[0], Normal(I, K), FVector2D::ZeroVector, Col), S.Vert(Q[1], Normal(I + 1, K), FVector2D::ZeroVector, Col),
-                                    S.Vert(Q[2], Normal(I + 1, K + 1), FVector2D::ZeroVector, Col), S.Vert(Q[3], Normal(I, K + 1), FVector2D::ZeroVector, Col)};
-                S.TriFacing(V[0], V[1], V[2], Nc); S.TriFacing(V[0], V[2], V[3], Nc);
-            }
-        // the ends' caps (the bumper faces)
-        for (const int32 I : {0, NS})
+        auto Snap = [&](float X) { float Best = Xs[0]; for (const float V : Xs) if (FMath::Abs(V - X) < FMath::Abs(Best - X)) Best = V; return Best; };
+        const float InX0 = Snap(B.Door.X - 30.f), InX1 = Snap(B.Door.Y + 14.f);
+        for (int32 C = 0; C + 1 < Nc; ++C) for (int32 L = 0; L + 1 < Nr; ++L)
         {
-            const FVector Fn(I == 0 ? -1.f : 1.f, 0, 0);
-            FVector Ce = FVector::ZeroVector; for (int32 K = 0; K < NR; ++K) Ce += At(I, K); Ce /= NR;
-            const int32 C = S.Vert(Ce, Fn, FVector2D::ZeroVector, B.Paint);
-            for (int32 K = 0; K < NR; ++K) S.TriFacing(C, S.Vert(At(I, K), Fn, FVector2D::ZeroVector, B.Paint), S.Vert(At(I, K + 1), Fn, FVector2D::ZeroVector, B.Paint), Fn);
+            const FVector P[4] = {G.At(C, L), G.At(C + 1, L), G.At(C + 1, L + 1), G.At(C, L + 1)}, N[4] = {G.N[C * Nr + L], G.N[(C + 1) * Nr + L], G.N[(C + 1) * Nr + L + 1], G.N[C * Nr + L + 1]};
+            const FVector2D Uv[4] = {CarUv(P[0].X, P[0].Z / 100.f), CarUv(P[1].X, P[1].Z / 100.f), CarUv(P[2].X, P[2].Z / 100.f), CarUv(P[3].X, P[3].Z / 100.f)};
+            const float Xm = (P[0].X + P[1].X) * .5f; const bool bFlank = C >= Cs && C < Ce;
+            if (B.Open && bFlank && L >= Nb - 1 && Xm > InX0 && Xm < InX1) continue;   // (no deck through an open car's inside)
+            Put(P, N, Uv, L < (bFlank ? 1 : 2) || (B.bBox && !B.bBus && L < 4 && !bFlank) ? CarTrim() : B.Paint, bFlank && Xm > B.Door.X && Xm < B.Door.Y && L >= 2 && L < Nb - 1, false);
         }
-        // a box's flat ends (the van's back, the bus' front and back): their glass set on the end caps
-        if (B.bBox)
-            for (const int32 I : {0, NS})
+        // ---- pieces laid on that skin: between columns C0 and C1 and heights Z0 and Z1, standing Off off it, rounder by Bulge
+        auto Patch = [&](float C0, float C1, float Z0, float Z1, int32 Nu, int32 Nv, float Off, float Bulge, const FColor& Col)
+        {
+            Nu = FMath::Max(Nu, FMath::CeilToInt((C1 - C0) * 3.f)); Nv = FMath::Max(Nv, FMath::CeilToInt((Z1 - Z0) / 3.f));   // (fine enough that the skin never shows through)
+            FHalf Q; Q.Init(Nu + 1, Nv + 1);
+            for (int32 I = 0; I <= Nu; ++I) for (int32 J = 0; J <= Nv; ++J)
             {
-                const float X = I == 0 ? X0 : X1, Zt = RoofAt(B, X), Zb = FloorAt(B, X), Zc = Zb + (Zt - Zb) * .5f, Hz = (Zt - Zb) * .5f * .6f;
-                const bool bFront = I == NS; if (bFront && B.Len < 700.f) continue;   // (the van's front is its sloped screen)
-                const float Lo = FMath::Max(B.Belt + 8.f, Zc - Hz * .2f), Hi = Zc + Hz * .88f;
-                if (Hi > Lo + 10.f) Lamp(S, FVector(X + (bFront ? .8f : -.8f), 0.f, (Lo + Hi) * .5f), FVector(1.f, B.HalfW * .82f * .78f, (Hi - Lo) * .5f), B.Glass);
+                const float C = FMath::Lerp(C0, C1, float(I) / Nu), L = G.Row(C, FMath::Lerp(Z0, Z1, float(J) / Nv), Nb), U = 2.f * I / Nu - 1.f, W = 2.f * J / Nv - 1.f;
+                const FVector P = G.Mix(G.P, C, L), N = G.Mix(G.N, C, L).GetSafeNormal(); Q.At(I, J) = P + N * (Off + Bulge * (1.f - U * U) * (1.f - W * W));
             }
+            Q.Smooth();
+            for (int32 I = 0; I < Nu; ++I) for (int32 J = 0; J < Nv; ++J)
+            {
+                const FVector P[4] = {Q.At(I, J), Q.At(I + 1, J), Q.At(I + 1, J + 1), Q.At(I, J + 1)}, N[4] = {Q.N[I * Q.Nl + J], Q.N[(I + 1) * Q.Nl + J], Q.N[(I + 1) * Q.Nl + J + 1], Q.N[I * Q.Nl + J + 1]};
+                const FVector2D Uv[4] = {CarUv(P[0].X, 1.f), CarUv(P[1].X, 1.f), CarUv(P[2].X, 1.f), CarUv(P[3].X, 1.f)}; for (const bool bF : {false, true}) CarQuad(S, P, N, Uv, Col, bF);
+            }
+        };
+        auto ColOf = [&](float X) { int32 K = 0; while (K + 2 < Ns && Xs[K + 1] < X) ++K; return Cs + K + FMath::Clamp((X - Xs[K]) / FMath::Max(.01f, Xs[K + 1] - Xs[K]), 0.f, 1.f); };
+        const float F0 = Ce + Mc, FMid = Nc - 1.f, R0 = Cs - Mc;   // (the nose's flat from F0 to its middle; the tail's from 0 to R0)
+        const FColor Black = CarTrim(.012f), Chrome = KC(CChrome, .62f, .63f, .65f), Lens = B.bDark ? KC(CChrome, .55f, .56f, .56f) : KC(CGlow, 1.f, .9f, .72f), Red = B.bDark ? KC(CGlass, .3f, .012f, .01f) : KC(CGlow, .5f, .008f, .004f), Amber = KC(CGlass, .38f, .17f, .03f);
+        // headlamps: a dark housing round the corner, two lenses in it, a running strip under, an amber corner
+        const float Hz0 = B.Head.X, Hz1 = B.Head.Y, Hh = Hz1 - Hz0;
+        Patch(F0 - 3.6f, F0 + 1.5f, Hz0, Hz1, 9, 4, .6f, .5f, KC(CGlass, .1f, .11f, .12f));
+        Patch(F0 + .25f, F0 + 1.3f, Hz0 + Hh * .28f, Hz1 - Hh * .14f, 4, 4, 1.3f, 1.5f, Lens); Patch(F0 - 1.3f, F0 - .05f, Hz0 + Hh * .28f, Hz1 - Hh * .14f, 4, 4, 1.3f, 1.5f, Lens);
+        Patch(F0 - 2.4f, F0 + 1.4f, Hz0 + Hh * .06f, Hz0 + Hh * .17f, 7, 1, 1.5f, 0.f, B.bDark ? Chrome : KC(CGlow, .8f, .78f, .72f)); Patch(F0 - 3.4f, F0 - 1.6f, Hz0 + Hh * .3f, Hz1 - Hh * .2f, 4, 3, 1.5f, .4f, Amber);
+        // tail lamps round the other corner, a reversing lamp in each
+        const float Tz0 = B.Tail.X, Tz1 = B.Tail.Y, Th = Tz1 - Tz0;
+        Patch(B.bBox ? R0 - .7f : R0 - 1.9f, R0 + 3.5f, Tz0, Tz1, 8, 4, .35f, .4f, KC(CGlass, .1f, .012f, .01f));
+        Patch(B.bBox ? R0 - .5f : R0 - 1.7f, R0 + 3.1f, Tz0 + Th * .5f, Tz1 - Th * .1f, 8, 3, .8f, .7f, Red); Patch(R0 + .6f, R0 + 3.1f, Tz0 + Th * .1f, Tz0 + Th * .42f, 5, 3, .8f, .6f, B.bDark ? Red : KC(CGlow, .24f, .004f, .002f)); Patch(R0 - .6f, R0 + .4f, Tz0 + Th * .1f, Tz0 + Th * .42f, 3, 2, .8f, .4f, KC(CChrome, .6f, .6f, .6f));
+        // the grille and its bars, the intake below it, fog lamps; plates
+        const float Gz0 = B.Grille.X, Gz1 = B.Grille.Y;
+        Patch(F0 + 1.6f, FMid, Gz0, Gz1, 6, 2, .7f, 0.f, Black); const int32 Bars = B.bBus ? 2 : 4;
+        for (int32 K = 0; K <= Bars; ++K) { const float Z = FMath::Lerp(Gz0, Gz1 - 1.1f, float(K) / Bars); Patch(F0 + 1.6f, FMid, Z, Z + (K == 0 || K == Bars ? 1.1f : .7f), 6, 1, 1.6f, 0.f, K == 0 || K == Bars ? Chrome : KC(CChrome, .22f, .22f, .23f)); }
+        Patch(F0 - .6f, FMid, B.Clear + 8.f, B.Clear + 17.f, 7, 2, .35f, 0.f, Black); Patch(F0 - .45f, F0 + .45f, B.Clear + 9.3f, B.Clear + 15.7f, 3, 3, .9f, .9f, KC(CGlass, .42f, .43f, .42f));
+        Patch(0.f, R0 - .2f, B.Clear + 6.f, B.Clear + 14.f, 5, 1, .35f, 0.f, Black); Patch(R0 - 1.2f, R0 + 1.6f, B.Clear + 17.f, B.Clear + 20.f, 5, 1, .5f, .2f, KC(CGlass, .3f, .012f, .01f));
+        if (B.bBus) { Patch(0.f, R0 - .6f, 62.f, 112.f, 5, 2, .4f, 0.f, Black); for (int32 K = 0; K < 9; ++K) Patch(0.f, R0 - .7f, 65.f + 5.f * K, 66.6f + 5.f * K, 5, 1, 1.4f, 0.f, CarTrim(.07f)); }
+        else if (!B.bBox) Patch(0.f, R0 - 1.8f, Tz0 + Th * .42f, Tz0 + Th * .56f, 4, 1, .8f, .2f, Chrome);
+        auto Plate = [&](float C, float Z, float Dir)
+        {
+            const FVector P = G.Mix(G.P, C, G.Row(C, Z, Nb)); const FVector At(P.X + Dir * 1.2f, 0, Z); S.Box(At, FVector(1.f, 16.5f, 8.f), 0.f, KC(CTrim, .06f, .06f, .06f)); S.Box(At + FVector(Dir * .5f, 0, 0), FVector(.8f, 15.5f, 7.f), 0.f, KC(CTrim, .62f, .62f, .56f));
+            // three letters and three figures, each on a grid of 3 by 5
+            static const uint16 Letters[] = {0x5F7A, 0x6BAE, 0x4924 | 0x7, 0x5BED, 0x72C9 | 0x6, 0x5AAD, 0x5B6F, 0x7927}, Figures[] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7292, 0x7BEF, 0x7BCF};
+            const int32 Id = B.Paint.R * 7 + B.Paint.G * 3 + B.Paint.B * 5 + static_cast<int32>(B.Len); const FColor Ink = KC(CTrim, .03f, .04f, .12f);
+            for (int32 K = 0; K < 6; ++K)
+            {
+                const uint16 M = K < 3 ? Letters[(Id + K * 3) % 8] : Figures[(Id / 3 + K * 7) % 10]; const float Y0 = -12.6f + 4.2f * K + (K > 2 ? 1.6f : 0.f);
+                for (int32 J = 0; J < 5; ++J) for (int32 I = 0; I < 3; ++I) if (M >> (14 - J * 3 - I) & 1)
+                {
+                    const float Ya = Y0 + .98f * I, Zc = 3.4f - 1.75f * J; const FVector O = At + FVector(Dir * 1.38f, 0, 0);   // (read from in front: rightward is -Y at the nose, +Y at the tail)
+                    S.Face(O + FVector(0, -Dir * Ya, Zc), O + FVector(0, -Dir * (Ya + .98f), Zc), O + FVector(0, -Dir * (Ya + .98f), Zc - 1.75f), O + FVector(0, -Dir * Ya, Zc - 1.75f), FVector(Dir, 0, 0), Ink);
+                }
+            }
+        };
+        Plate(FMid, B.bBox ? B.Clear + 24.f : B.Clear + 16.f, 1.f); Plate(0.f, B.bBus ? 52.f : B.bBox ? 60.f : B.Clear + 32.f, -1.f);
+        // the seams of the doors, the hood and the trunk; the handles
+        auto Seam = [&](float X, float Z0, float Z1)
+        {
+            const float C = ColOf(X); for (int32 K = 0; K < 8; ++K)
+            {
+                FVector P[4], N[4]; FVector2D Uv[4]; const float Za = FMath::Lerp(Z0, Z1, K / 8.f), Zb = FMath::Lerp(Z0, Z1, (K + 1) / 8.f); int32 I = 0;
+                for (const FVector2D& Q : {FVector2D(-.45f, Za), FVector2D(.45f, Za), FVector2D(.45f, Zb), FVector2D(-.45f, Zb)}) { const FVector V = G.Mix(G.P, C, G.Row(C, Q.Y, Nb)); P[I] = FVector(X + Q.X, V.Y + .3f, V.Z); N[I] = FVector(0, 1, 0); Uv[I++] = FVector2D::ZeroVector; }
+                for (const int32 Sd : {1, -1}) if (!(Sd == B.Open && X > B.Door.X - 1.f && X < B.Door.Y + 1.f)) CarQuad(S, P, N, Uv, Black, Sd < 0);
+            }
+        };
+        for (const float X : B.Seams) Seam(X, FMath::Max(B.Clear + 16.f, Arch(X) + 3.f), DeckAt(B, X) - .6f);
+        for (const float X : B.Handles) { const float Z = FMath::Lerp(B.Mid, DeckAt(B, X), .5f), C = ColOf(X); const FVector P = G.Mix(G.P, C, G.Row(C, Z, Nb)); for (const float Sd : {1.f, -1.f}) if (!(Sd == B.Open && X > B.Door.X && X < B.Door.Y)) Pod(S, FVector(X, Sd * (P.Y + 1.3f), Z), FVector(8.f, 1.5f, 1.5f), B.bBox ? CarTrim(.03f) : Chrome, 3.f, 8, 4); }
+        auto Across = [&](float X) { const float C = ColOf(X), W = G.Mix(G.P, C, Nb - 1.f).Y; for (int32 K = 0; K < 8; ++K) { auto At = [&](float U, float Dx) { const float F = FMath::Abs(U); return FVector(X + Dx - 5.f * F * F * FMath::Sign(X), U * W, TopAt(B, X + Dx - 5.f * F * F * FMath::Sign(X), U * W) + .6f); }; const float U0 = -.96f + .24f * K, U1 = U0 + .24f; S.Face(At(U0, -.5f), At(U1, -.5f), At(U1, .5f), At(U0, .5f), FVector(0, 0, 1), Black); } };
+        if (!B.bBus) { Across(B.Fb + 9.f); if (!B.bBox) Across(B.Rb - 6.f); }
+        // the arches: a lip round each, a dark liner, its back wall; the belly
         for (const float Wx : B.Wheels)
-            for (const float Side : {-1.f, 1.f}) Wheel(S, FVector(Wx, Side * (B.HalfW - 12.f), B.WheelR), B.WheelR, 22.f, Side);
-        // lights: head (warm white), tail (red); the grille between the headlights; a dark underside
-        const float Hz = B.bBox ? B.Clear + 45.f : B.Clear + 44.f, Tz = B.bBox ? B.Clear + 60.f : B.Clear + 50.f;
-        for (const float Side : {-1.f, 1.f})
         {
-            Lamp(S, FVector(X1 - 3.f, Side * (B.HalfW - 26.f), Hz), FVector(4.f, 14.f, 7.f), B.bDark ? KC(CTrim, .5f, .5f, .48f) : KC(CGlow, 1.f, .9f, .72f));
-            Lamp(S, FVector(X0 + 3.f, Side * (B.HalfW - 22.f), Tz), FVector(4.f, 15.f, 8.f), B.bDark ? KC(CTrim, .22f, .02f, .015f) : KC(CGlow, .5f, .008f, .004f));
+            const float In = B.HalfW - B.WheelW - 16.f;
+            for (int32 K = 0; K < 16; ++K)
+            {
+                const float A0 = PI * K / 16.f, A1 = PI * (K + 1) / 16.f; const FVector D0(-FMath::Cos(A0), 0, FMath::Sin(A0)), D1(-FMath::Cos(A1), 0, FMath::Sin(A1)), Ctr(Wx, 0, B.WheelR);
+                auto Skin = [&](const FVector& D, float R) { const FVector P = Ctr + D * R; const float X = FMath::Clamp(static_cast<float>(P.X), SideR, SideF), C = ColOf(X); return FVector(P.X, G.Mix(G.P, C, G.Row(C, P.Z, Nb)).Y, P.Z); };
+                const FVector E0 = Skin(D0, Ra + .2f), E1 = Skin(D1, Ra + .2f), L0 = Skin(D0, Ra + 4.f), L1 = Skin(D1, Ra + 4.f), O(0, 1.5f, 0);
+                const FColor Lip = B.bBox ? CarTrim(.03f) : B.Paint; const FVector2D Uv[4] = {CarUv(E0.X, .6f), CarUv(E1.X, .6f), CarUv(L1.X, .6f), CarUv(L0.X, .6f)};
+                const FVector Pl[4] = {E0 + O, E1 + O, L1 + FVector(0, .1f, 0), L0 + FVector(0, .1f, 0)}, Nl[4] = {(FVector(0, 1, 0) + D0 * .15f).GetSafeNormal(), (FVector(0, 1, 0) + D1 * .15f).GetSafeNormal(), (FVector(0, 1, 0) + D1 * .6f).GetSafeNormal(), (FVector(0, 1, 0) + D0 * .6f).GetSafeNormal()};
+                const FVector Pw[4] = {E0 + O, E1 + O, FVector(E1.X, In, E1.Z), FVector(E0.X, In, E0.Z)}, Nw[4] = {-D0, -D1, -D1, -D0}; const FVector Pb[4] = {FVector(E0.X, In, E0.Z), FVector(E1.X, In, E1.Z), FVector(E1.X, In, B.Clear), FVector(E0.X, In, B.Clear)}, Nb_[4] = {FVector(0, 1, 0), FVector(0, 1, 0), FVector(0, 1, 0), FVector(0, 1, 0)};
+                for (const bool bF : {false, true}) { CarQuad(S, Pl, Nl, Uv, Lip, bF); CarQuad(S, Pw, Nw, Uv, Black, bF); CarQuad(S, Pb, Nb_, Uv, Black, bF); }
+            }
+            for (const float Sd : {-1.f, 1.f}) Wheel(S, FVector(Wx, Sd * (B.HalfW - B.WheelW * .5f - 2.5f), B.WheelR), B.WheelR, B.WheelW, Sd, B.Spokes, B.bBus);
         }
-        Lamp(S, FVector(X1 - 2.f, 0.f, Hz - 6.f), FVector(4.f, B.HalfW - 46.f, 9.f), KC(CTrim, .02f, .02f, .022f));
-        Lamp(S, FVector(0.f, 0.f, B.Clear + 2.f), FVector(B.Len * .5f - 20.f, B.HalfW - 6.f, 2.f), KC(CTrim, .01f, .01f, .01f));
+        S.Box(FVector(0, 0, B.Clear + 3.f), FVector(X1 - 26.f, B.HalfW - B.WheelW - 16.f, 2.5f), 0.f, Black); S.Face(FVector(X0 + 30.f, -B.HalfW + 9.f, B.Clear + .6f), FVector(X0 + 30.f, B.HalfW - 9.f, B.Clear + .6f), FVector(X1 - 30.f, B.HalfW - 9.f, B.Clear + .6f), FVector(X1 - 30.f, -B.HalfW + 9.f, B.Clear + .6f), FVector(0, 0, -1), Black);
+        { const FVector Pipe[] = {FVector(X0 + 40.f, -B.HalfW * .55f, B.Clear + 2.f), FVector(X0 + 3.f, -B.HalfW * .55f, B.Clear + 1.f)}; S.Pipe(Pipe, 2.6f, 2.6f, 8, 1, KC(CChrome, .13f, .125f, .12f), 0.f, nullptr, nullptr, 0.f); }
+        // ---- the cabin: rows up it (its foot, a seal, the panes, a seal, the roof's rail), then the roof in to the middle
+        static const float Vr[] = {0.f, .045f, .075f, .3f, .6f, .86f, .895f, 1.f}; constexpr int32 Nv = UE_ARRAY_COUNT(Vr), Nq = Nv + 3;
+        TArray<float> Ss = {0.f, 1.f}; for (const FVector2D& Pn : B.Panes) { const float M = (Pn.X + Pn.Y) * .5f, E = 1.3f / (B.Fb - B.Rb); for (const double V : {Pn.X, Pn.X + E, (double)M, Pn.Y - E, Pn.Y}) Ss.AddUnique(static_cast<float>(V)); } Ss.Sort();
+        const int32 Ms = Ss.Num(), Ks = Mf + Mc, Ke = Ks + Ms - 1, Kc = Ke + Mc + Mf + 1; FHalf K_; K_.Init(Kc, Nq); const float Foot = B.Belt - 3.f, Rail = B.Top - (B.bBox ? 9.f : 6.f), Cr = B.bBox ? 11.f : 15.f;
+        for (int32 C = 0; C < Kc; ++C)
+        {
+            const bool bSide = C >= Ks && C <= Ke, bRear = C < Ks; const int32 E = bRear ? Ks - C : C - Ke; FVector Last(0);
+            auto At = [&](float V)   // (where round the cabin this column stands, V of the way up it)
+            {
+                const float Sn = FMath::Sin(PI * V); const float Xr = FMath::Lerp(B.Rb, B.Rt, V) - (B.bBox ? 0.f : 4.f) * Sn, Xf = FMath::Lerp(B.Fb, B.Ft, V) + (B.bBus ? 0.f : 4.f) * Sn, W = FMath::Lerp(B.Wb, B.Wt, V) + (B.bBox ? .5f : 1.8f) * Sn;
+                const float Xa = Xr + Cr + 3.f, Xb = Xf - Cr - 3.f, Bw = B.bBus ? 5.f : B.bBox && bRear ? 2.f : 9.f; FVector P;
+                if (bSide) P = FVector(FMath::Lerp(Xa, Xb, Ss[C - Ks]), W, 0);
+                else { const float Xs0 = bRear ? Xa : Xb, Xe = bRear ? Xr : Xf, Wi = W - Cr, Sg = bRear ? -1.f : 1.f, Dip = Bw * FMath::Square(Wi / B.Wb); if (E <= Mc) { const float A = .5f * PI * E / Mc; P = FVector(Xs0 + (Xe - Sg * Dip - Xs0) * FMath::Sin(A), Wi + Cr * FMath::Cos(A), 0); } else { const float Y = Wi * (1.f - float(E - Mc) / Mf); P = FVector(Xe - Sg * Bw * FMath::Square(Y / B.Wb), Y, 0); } }
+                return P;
+            };
+            // the roof is one surface, arched across and falling a little fore and aft; the screens' and side panes' tops meet it
+            auto Roof = [&](const FVector& P) { const float Fall = B.bBox ? 0.f : 6.f * FMath::Min(1.2f, FMath::Square((2.f * static_cast<float>(P.X) - B.Rt - B.Ft) / (B.Ft - B.Rt))), Y = FMath::Min(1.f, FMath::Abs(static_cast<float>(P.Y)) / B.Wt); return FMath::Lerp(B.Top - Fall, Rail - Fall, FMath::Pow(Y, B.bBox ? 6.f : 3.f)); };
+            const FVector Head = At(1.f); const float HeadZ = Roof(Head);
+            for (int32 L = 0; L < Nq; ++L)
+            {
+                FVector P;
+                if (L < Nv) { P = At(Vr[L]); P.Z = FMath::Lerp(Foot, HeadZ, Vr[L]); }
+                else
+                {
+                    const float Ends = bSide ? 0.f : FMath::Clamp(float(E) / Mc, 0.f, 1.f), F = L == Nv ? 1.f - 6.f / B.Wt : L == Nv + 1 ? .5f : 0.f, In = L == Nv ? 5.f : L == Nv + 1 ? 11.f : 14.f;
+                    P = FVector(Head.X + (bRear ? 1.f : -1.f) * In * Ends, Head.Y * F, 0); P.Z = Roof(P);
+                }
+                K_.At(C, L) = P;
+            }
+        }
+        K_.Smooth();
+        for (int32 C = 0; C + 1 < Kc; ++C) for (int32 L = 0; L + 1 < Nq; ++L)
+        {
+            const FVector P[4] = {K_.At(C, L), K_.At(C + 1, L), K_.At(C + 1, L + 1), K_.At(C, L + 1)}, N[4] = {K_.N[C * Nq + L], K_.N[(C + 1) * Nq + L], K_.N[(C + 1) * Nq + L + 1], K_.N[C * Nq + L + 1]};
+            const bool bSide = C >= Ks && C < Ke, bRear = C < Ks; const int32 E = bRear ? Ks - C - 1 : C - Ke; bool bOver = false, bPane = false, bEdge = false, bFront = false, bBetween = false;
+            if (bSide) { const float Sm = (Ss[C - Ks] + Ss[C - Ks + 1]) * .5f, Ed = 1.35f / (B.Fb - B.Rb); for (int32 K = 0; K < B.Panes.Num(); ++K) { const FVector2D& Pn = B.Panes[K]; if (Sm > Pn.X && Sm < Pn.Y) { bPane = true; bEdge = Sm < Pn.X + Ed || Sm > Pn.Y - Ed; bFront = K == B.Panes.Num() - 1; } if (K && Sm > B.Panes[K - 1].Y && Sm < Pn.X) bBetween = true; } }
+            else { bPane = E >= 4; bEdge = E == 4; if (B.bBox && !B.bBus && bRear && C == 0) bEdge = true; }   // (the screens, and round a little onto the corners; a van's two doors behind)
+            bOver = L >= 1 && L < Nv - 2; const bool bGlass = bPane && !bEdge && L >= 2 && L < Nv - 3; if (B.bBus && !bSide && !bRear && L < 2 && E >= 4) bEdge = true;
+            FColor Col = B.Paint; if (bOver && (bPane || bBetween)) Col = bGlass ? (B.bLitInside && bSide ? KC(CGlow, .3f, .24f, .14f) : B.Glass) : Black; if (bGlass && B.bBus && bRear) Col = B.Glass;
+            FVector2D Uv[4]; for (int32 K = 0; K < 4; ++K) Uv[K] = CarUv(P[K].X, bGlass ? (P[K].Z - Foot) / (Rail - Foot) : P[K].Z / 100.f);
+            Put(P, N, Uv, Col, bSide && bFront && L < Nv - 2, bSide && bFront && L < Nv - 2);
+            if (B.Open) for (const int32 Sd : {1, -1})   // (its lining, seen through the open door)
+            {
+                if (Sd == B.Open && bSide && bFront && L < Nv - 2) continue;
+                FVector Pi[4], Ni[4]; for (int32 K = 0; K < 4; ++K) { Pi[K] = P[K] - N[K] * 2.f; Ni[K] = -N[K]; } CarQuad(S, Pi, Ni, Uv, bGlass ? KC(CTrim, .17f, .185f, .2f) : CarTrim(L >= Nv - 1 ? .12f : .04f), Sd < 0);
+            }
+        }
+        // mirrors on their arms, wipers
+        for (const float Sd : {1.f, -1.f})
+        {
+            const FVector M = B.bBus ? FVector(X1 + 4.f, Sd * (B.HalfW + 9.f), 205.f) : FVector(FMath::Lerp(B.Fb, B.Ft, .22f) - 22.f, Sd * (B.HalfW + 7.f), B.Belt + (B.bBox ? 24.f : 9.f)); const FVector H = B.bBus ? FVector(5.f, 9.f, 21.f) : B.bBox ? FVector(6.f, 8.f, 13.f) : FVector(6.5f, 10.f, 6.5f);
+            Pod(S, M, H, B.bBox ? CarTrim(.03f) : B.Paint); S.Box(M - FVector(H.X + .2f, 0, 0), FVector(.5f, H.Y * .8f, H.Z * .78f), 0.f, KC(CChrome, .7f, .72f, .75f));
+            if (B.bBus) { const FVector Arm[] = {M + FVector(0, 0, 18.f), FVector(X1 - 8.f, Sd * (B.HalfW - 8.f), 270.f)}; S.Pipe(Arm, 1.8f, 1.8f, 6, 1, CarTrim(.03f), 0.f, nullptr, nullptr, 0.f); } else S.Box(M - FVector(0, Sd * 11.f, 3.f), FVector(3.5f, 8.f, 2.f), 0.f, CarTrim(.03f));
+        }
+        for (const float Y : {-.52f, .04f}) { auto W = [&](float V, float Yw) { return FVector(FMath::Lerp(B.Fb, B.Ft, V) + (B.bBus ? 0.f : 4.f) * FMath::Sin(PI * V) - 9.f * FMath::Square(Yw / B.Wb) + 1.2f, Yw, FMath::Lerp(Foot, Rail, V) + 1.f); }; const float Y0 = Y * B.Wb, Y1 = Y0 + B.Wb * .5f; const FVector Blade[] = {W(.08f, Y0), W(.15f, (Y0 + Y1) * .5f), W(.16f, Y1)}; S.Pipe(Blade, .7f, .5f, 4, 1, Black, 0.f, nullptr, nullptr, 0.f); }
+        // the door that stands open: what is behind it
+        if (B.Open)
+        {
+            const float Sd = B.Open, Xa = InX0, Xb = InX1, Yo = Sd * (B.HalfW - 9.f), Yi = -Yo, Z0 = B.Clear + 15.f, Z1 = B.Belt + 1.f, Ym = Sd * 31.f; const FColor In = CarTrim(.035f), Seat = KC(CTrim, .075f, .07f, .065f);
+            S.Face(FVector(Xa, Yo, Z0), FVector(Xb, Yo, Z0), FVector(Xb, Yi, Z0), FVector(Xa, Yi, Z0), FVector(0, 0, 1), In); S.Face(FVector(Xa, Yi, Z0), FVector(Xb, Yi, Z0), FVector(Xb, Yi, Z1), FVector(Xa, Yi, Z1), FVector(0, Sd, 0), In);
+            S.Face(FVector(Xa, Yo, Z0), FVector(Xa, Yi, Z0), FVector(Xa, Yi, Z1), FVector(Xa, Yo, Z1), FVector(1, 0, 0), In); S.Face(FVector(Xb, Yo, Z0), FVector(Xb, Yi, Z0), FVector(Xb, Yi, Z1), FVector(Xb, Yo, Z1), FVector(-1, 0, 0), In);
+            for (const float Y : {Ym, -Ym})
+            {
+                Pod(S, FVector(B.Door.X + 26.f, Y, Z0 + 18.f), FVector(27.f, 24.f, 9.f), Seat); Pod(S, FVector(B.Door.X + 1.f, Y, Z0 + 44.f), FVector(8.f, 23.f, 30.f), Seat); Pod(S, FVector(B.Door.X - 2.f, Y, Z0 + 81.f), FVector(5.f, 12.f, 7.f), Seat);
+            }
+            Pod(S, FVector(Xb - 12.f, 0, B.Belt - 12.f), FVector(16.f, B.HalfW - 14.f, 13.f), CarTrim(.03f));   // (the dashboard)
+            if (B.Open < 0) { TArray<FVector> Rg; for (int32 K = 0; K <= 16; ++K) { const float A = 2.f * PI * K / 16; Rg.Add(FVector(Xb - 30.f - 7.f * FMath::Sin(A), Ym + 17.f * FMath::Cos(A), B.Belt - 8.f + 16.f * FMath::Sin(A))); } S.Pipe(Rg, 1.5f, 1.5f, 6, 1, Black, 0.f, nullptr, nullptr, 0.f); }
+        }
     }
     FBody Spec(ACityTraffic::EType Type, const FColor& Paint)
     {
@@ -204,21 +399,45 @@ namespace
         switch (Type)
         {
         case ACityTraffic::Van:
-            B.Len = 520.f; B.HalfW = 100.f; B.Clear = 32.f; B.Belt = 120.f; B.G0 = 150.f; B.G1 = 200.f; B.WheelR = 34.f; B.bBox = true;
-            B.Roof = {{-260.f, 205.f}, {150.f, 210.f}, {205.f, 150.f}, {260.f, 110.f}};
-            B.Wheels = {-170.f, 175.f}; B.Pillars = {};
+            B.Len = 520.f; B.HalfW = 100.f; B.Crown = 1.5f; B.Clear = 28.f; B.Mid = 78.f; B.Belt = 118.f; B.WheelR = 35.f; B.Corner = 24.f; B.Bow = 12.f; B.bBox = true;
+            B.Deck = {{-260.f, 120.f}, {150.f, 120.f}, {206.f, 128.f}, {238.f, 116.f}, {260.f, 102.f}};
+            B.Rb = -256.f; B.Rt = -252.f; B.Fb = 214.f; B.Ft = 140.f; B.Top = 210.f; B.Wb = 97.f; B.Wt = 89.f; B.Panes = {{.79f, .985f}};
+            B.Wheels = {-165.f, 178.f}; B.Seams = {128.f, 38.f, -72.f}; B.Handles = {50.f, 24.f}; B.Door = {38.f, 128.f}; B.Head = {84.f, 103.f}; B.Tail = {84.f, 117.f}; B.Grille = {62.f, 80.f};
             break;
         case ACityTraffic::Bus:
-            B.Len = 1200.f; B.HalfW = 127.f; B.Clear = 34.f; B.Belt = 150.f; B.G0 = -560.f; B.G1 = 597.f; B.WheelR = 50.f; B.bBox = true; B.bLitInside = true;
-            B.Roof = {{-600.f, 300.f}, {580.f, 305.f}, {600.f, 285.f}};
-            B.Wheels = {-330.f, 410.f}; B.Pillars = {-420.f, -280.f, -140.f, 0.f, 140.f, 280.f, 420.f};
+            B.Len = 1200.f; B.HalfW = 127.f; B.Clear = 32.f; B.Mid = 92.f; B.Belt = 128.f; B.WheelR = 49.f; B.WheelW = 28.f; B.Corner = 20.f; B.Bow = 7.f; B.Crown = 0.f; B.bBox = true; B.bBus = true; B.bLitInside = true; B.Spokes = 8;
+            B.Deck = {{-600.f, 130.f}, {600.f, 130.f}};
+            B.Rb = -597.f; B.Rt = -592.f; B.Fb = 597.f; B.Ft = 588.f; B.Top = 305.f; B.Wb = 124.f; B.Wt = 120.f;
+            for (int32 K = 0; K < 8; ++K) B.Panes.Add({.02f + .1215f * K, .02f + .1215f * K + .112f});
+            B.Wheels = {-330.f, 410.f}; B.Seams = {478.f, 552.f, 60.f, -60.f, -480.f, -170.f, 220.f}; B.Door = {478.f, 552.f}; B.Head = {64.f, 84.f}; B.Tail = {72.f, 112.f}; B.Grille = {88.f, 98.f};
             break;
         default:   // a saloon (and the taxi on the same body)
-            B.Roof = {{-232.f, 62.f}, {-226.f, 92.f}, {-200.f, 98.f}, {-150.f, 100.f}, {-118.f, 106.f}, {-64.f, 140.f}, {38.f, 142.f}, {96.f, 104.f}, {150.f, 95.f}, {214.f, 88.f}, {232.f, 62.f}};
-            B.Wheels = {-140.f, 135.f}; B.Pillars = {-8.f};
+            B.Deck = {{-232.f, 88.f}, {-214.f, 97.f}, {-150.f, 99.f}, {-60.f, 97.f}, {60.f, 95.f}, {104.f, 96.f}, {150.f, 93.f}, {200.f, 86.f}, {232.f, 79.f}};
+            B.Rb = -154.f; B.Rt = -78.f; B.Fb = 114.f; B.Ft = 26.f; B.Top = 145.f; B.Wt = 61.f;
+            B.Panes = {{.17f, .495f}, {.53f, .975f}}; B.Wheels = {-140.f, 137.f}; B.Seams = {66.f, -14.f, -88.f}; B.Handles = {-4.f, -78.f};
             break;
         }
         return B;
+    }
+}
+
+namespace
+{
+    // What makes a taxi a taxi (its lit sign, a chequered band) and a bus a bus (its route board, roof hatches, a cream band).
+    void Extras(FMapSurf& S, ACityTraffic::EType Type, bool bDark)
+    {
+        if (Type == ACityTraffic::Taxi)
+        {
+            Pod(S, FVector(-24.f, 0.f, 153.f), FVector(11.f, 27.f, 7.5f), bDark ? KC(CTrim, .5f, .42f, .2f) : KC(CGlow, 1.f, .78f, .3f)); S.Box(FVector(-24.f, 0.f, 145.6f), FVector(10.f, 21.f, 1.6f), 0.f, CarTrim());
+            for (int32 K = 0; K < 30; ++K) for (const float Sd : {1.f, -1.f}) { const float X = -94.f + 6.f * K; S.Box(FVector(X + 1.5f, Sd * 88.9f, 69.f + 3.f * (K & 1)), FVector(3.f, .35f, 1.5f), 0.f, CarTrim(.012f)); }
+        }
+        if (Type == ACityTraffic::Bus)
+        {
+            S.Box(FVector(594.f, 0.f, 276.f), FVector(4.f, 86.f, 15.f), 0.f, CarTrim(.012f));
+            for (int32 K = 0; K < 11; ++K) S.Box(FVector(598.2f, -66.f + 13.f * K, 276.f), FVector(.5f, K % 4 == 3 ? 1.5f : 4.6f, 7.5f), 0.f, bDark ? CarTrim(.05f) : KC(CGlow, 1.f, .55f, .1f));   // (the route board's lit cells)
+            for (const float X : {-330.f, 60.f, 400.f}) Pod(S, FVector(X, 0, 304.f), FVector(38.f, 34.f, 4.f), KC(CTrim, .42f, .41f, .38f));
+            for (const float Sd : {1.f, -1.f}) S.Box(FVector(0, Sd * 126.6f, 119.f), FVector(562.f, .5f, 4.f), 0.f, KC(CPaint, .68f, .62f, .5f));
+        }
     }
 }
 
@@ -246,14 +465,13 @@ FColor ACityTraffic::BodyPaint(EType Type, int32 Paint)
     return Type == Taxi ? KC(CPaint, .75f, .52f, .04f) : Type == Bus ? KC(CPaint, .55f, .1f, .07f) : KC(CPaint, Pc.R, Pc.G, Pc.B);
 }
 
-void ACityTraffic::Shape(FMapSurf& S, EType Type, int32 Paint, bool bDark, bool bCrazed)
+void ACityTraffic::Shape(FMapSurf& S, EType Type, int32 Paint, bool bDark, bool bCrazed, int32 OpenDoor)
 {
     FBody B = Spec(Type, BodyPaint(Type, Paint));
-    B.bLitInside = false; B.bDark = bDark;
+    B.bLitInside = false; B.bDark = bDark; B.Open = Type == Bus ? 0 : OpenDoor;
     if (bCrazed) B.Glass = KC(CGlass, .5f, .53f, .55f);   // (a crash: the glass crazed white)
     BuildBody(S, B);
-    if (Type == Taxi) { Lamp(S, FVector(-20.f, 0.f, 150.f), FVector(16.f, 26.f, 7.f), KC(CTrim, .5f, .42f, .2f)); Lamp(S, FVector(-20.f, 0.f, 142.f), FVector(10.f, 20.f, 2.f), KC(CTrim, .02f, .02f, .02f)); }
-    if (Type == Bus) Lamp(S, FVector(597.f, 0.f, 268.f), FVector(3.f, 85.f, 16.f), KC(CTrim, .02f, .02f, .02f));
+    Extras(S, Type, bDark);
 }
 
 void ACityTraffic::Build()
@@ -282,21 +500,17 @@ void ACityTraffic::Build()
             const FColor Paint = Car.Type == Taxi ? KC(CPaint, .75f, .52f, .04f) : Car.Type == Bus ? KC(CPaint, .55f, .1f, .07f)
                 : [&]() { const FLinearColor& Pc = Paints[R.RandRange(0, static_cast<int32>(UE_ARRAY_COUNT(Paints)) - 1)]; return KC(CPaint, Pc.R, Pc.G, Pc.B); }();
             const FBody B = Spec(Car.Type, Paint);
-            Car.Len = B.Len; Car.HalfW = B.HalfW; Car.H = 0.f; for (const FVector2D& Rp : B.Roof) Car.H = FMath::Max(Car.H, Rp.Y);
+            Car.Len = B.Len; Car.HalfW = B.HalfW; Car.H = B.Top;
             FMapSurf Surf;
             BuildBody(Surf, B);
-            if (Car.Type == Taxi)
-            {
-                Lamp(Surf, FVector(-20.f, 0.f, 150.f), FVector(16.f, 26.f, 7.f), KC(CGlow, 1.f, .78f, .3f));   // the roof sign, lit
-                Lamp(Surf, FVector(-20.f, 0.f, 142.f), FVector(10.f, 20.f, 2.f), KC(CTrim, .02f, .02f, .02f));
-            }
-            if (Car.Type == Bus) Lamp(Surf, FVector(597.f, 0.f, 268.f), FVector(3.f, 85.f, 16.f), KC(CGlow, 1.f, .55f, .1f));   // the route board
+            Extras(Surf, Car.Type, false);
             auto* Mesh = NewObject<UProceduralMeshComponent>(this);
             Mesh->SetupAttachment(RootComponent); Mesh->bUseAsyncCooking = false;
             Mesh->SetMobility(EComponentMobility::Movable);
             Mesh->RegisterComponent();
             Mesh->CreateMeshSection(0, Surf.V, Surf.T, Surf.N, Surf.UV, Surf.C, Surf.Tan, false);
-            Mesh->SetMaterial(0, Mat);
+            // (2027-01-01) its wheels turn at its lane's speed (rad/s), in the material
+            if (Mat) { auto* Turn = UMaterialInstanceDynamic::Create(Mat, Mesh); Turn->SetScalarParameterValue(TEXT("Spin"), L.Speed / B.WheelR); Mesh->SetMaterial(0, Turn); }
             Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Mesh->SetCastShadow(true);
             Mesh->SetRelativeRotation(FRotator(0, bDay ? (L.Dir > 0 ? 0.f : 180.f) : (L.Dir > 0 ? 90.f : -90.f), 0));

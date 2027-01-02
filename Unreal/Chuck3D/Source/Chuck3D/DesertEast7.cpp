@@ -8,6 +8,7 @@
 //  - off the jungle's ledge onto a Waterdeep shop's awning, and up from it onto the shop's roof; down its stair to the desert again.
 // North and south of the line lie the side branches, each world's own creatures in it. The east ends at a torn edge, E8's causeway leaving it.
 #include "DesertSetting.h"
+#include "ChuckSfx.h"
 #include "DesertLayout.h"
 #include "DesertSack.h"
 #include "FeyMesh.h"
@@ -390,6 +391,6 @@ void ADesertSetting::TickEast7(float Dt)
     if (L.X < AwnX0 - 12.f || L.X > ShopX0 || L.Y < AwnY0 - 12.f || L.Y > AwnY1 + 12.f || Prev < E7Awn - 4.f || Feet > E7Awn + 1.f) return;
     const FVector Was = Chuck->GetActorLocation(); Chuck->SetActorLocation(Was + FVector(0, 0, E7Awn + 1.f - Feet), false, nullptr, ETeleportType::TeleportPhysics);
     const float Fall = FMath::Max(-Vz, 0.f), Went = Chuck->AwningBounce(Fall); if (Went <= 0.f) { Chuck->SetActorLocation(Was, false, nullptr, ETeleportType::TeleportPhysics); return; }
-    E7PrevFeet = E7Awn + 1.f; ++E7Bounces; E7Squash = 1.f; if (E7FlapSound) UGameplayStatics::PlaySoundAtLocation(this, E7FlapSound, DesertWorld({148790.f, L.Y, E7Awn}), FMath::Clamp(.35f + Fall / 1400.f, .35f, .9f), FMath::FRandRange(.85f, 1.f));
+    E7PrevFeet = E7Awn + 1.f; ++E7Bounces; E7Squash = 1.f; if (E7FlapSound) ChuckSfx::Burst(this, E7FlapSound, DesertWorld({148790.f, L.Y, E7Awn}), FMath::Clamp(.35f + Fall / 1400.f, .35f, .9f), FMath::FRandRange(.85f, 1.f));
     UE_LOG(LogTemp, Display, TEXT("CHUCK_DESERT_E7_BOUNCE fall=%.0f up=%.0f at=%s"), Fall, Went, *L.ToCompactString());
 }

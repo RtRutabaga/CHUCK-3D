@@ -10,7 +10,8 @@
 
 FString ChuckSave::SlotPath()
 {
-    FString Slot = TEXT("Chuck");
+    // (2027-01-01: the pause test deletes the save it starts from; never the player's own)
+    FString Slot = FCString::Stristr(FCommandLine::Get(), TEXT("-ChuckPauseTest")) ? TEXT("PauseTest") : TEXT("Chuck");
     FParse::Value(FCommandLine::Get(), TEXT("ChuckSaveSlot="), Slot);
     return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("CHUCK3D"), TEXT("SaveGames"), Slot + TEXT(".sav"));
 }

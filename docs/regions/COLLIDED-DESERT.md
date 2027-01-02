@@ -148,6 +148,9 @@ starfield beneath.
   jump held for the full height, onto a butte of the desert's rock 3 m over the banks against the far bank; he drops from it to the
   far bank. Checkpoints Desert Feywild Mass, Desert Feywild Rift (west bank), Desert Feywild East. On the road east a fall now brings
   him back to the last checkpoint behind him, not the nearest (`DesertRespawn`). On turf or jungle floor a step raises no sand.
+  *Changed 01-01 (the user):* the islands, the cap bounce and the butte are gone. The Feywild land stays on this side of the rift;
+  beside it the sand is a half pipe for the sand skates with a ramp at its end, and a skate at speed jumps the rift
+  ([SAND-SKATE.md](SAND-SKATE.md)). A lone raven now and then flies high over the rock canyons (`DesertRaven.cpp`).
 - **E4 — Phlegethos** [basalt, three lava channels with fords, a lava fall
   into the Astral, spined devils]
   - Basalt column stepping-stones across lava.

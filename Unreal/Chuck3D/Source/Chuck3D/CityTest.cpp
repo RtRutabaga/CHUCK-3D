@@ -1,5 +1,6 @@
 // -ChuckChultTest -ChuckCityThrowTest (Claude, 2026-12-08; CityThrow.h): the dev checkpoint "CityThrow" (on Zephyros' desk), his
 // lines, the whole throw with its stills (CityThrow/), the handoff by the curbside bin, then a short walk under his own control.
+#include "FeyMesh.h"
 #include "CitySetting.h"
 #include "EnemyRat.h"
 #include "EngineUtils.h"
@@ -582,6 +583,40 @@ void ReviewCityRaccoons(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
 // along the highway, of a vehicle close and of a tunnel mouth; every lane's gaps where N1 crosses it (the crossing can be
 // learned: a gap long enough in each lane, no vehicle nose to tail); a vehicle bearing down on him in its lane sounds its
 // horn and hits him: thrown clear, two Sanity, never pinned.
+// -ChuckChultTest -ChuckCarReview (2027-01-01): the vehicles parked on the day avenue, each from in front and behind, close.
+void ReviewCityCars(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
+{
+    UWorld* World = Owner->GetWorld(); ADockGameMode* Mode = World->GetAuthGameMode<ADockGameMode>(); const bool bStarted = Mode && Mode->StartFromMenu(TEXT("CityDayAvenue"));
+    struct FRun { FTimerHandle Timer; double At = 0; int32 Shot = -1, Tris = 0; bool bTaken = false; TWeakObjectPtr<ACameraActor> Cam; FVector O = FVector::ZeroVector; };
+    auto R = MakeShared<FRun>(); R->At = World->GetTimeSeconds();
+    Owner->GetWorldTimerManager().SetTimer(R->Timer, [Owner, Chuck, R, World, bStarted]()
+    {
+        const double T = World->GetTimeSeconds() - R->At; auto* PC = Cast<APlayerController>(Chuck->GetController());
+        struct FOne { ACityTraffic::EType Type; int32 Paint; float X, Y, Yaw; bool bDark, bCrazed; int32 Door; };
+        static const FOne Cars[] = {{ACityTraffic::Sedan, 4, 0, -225, 0, false, false, 0}, {ACityTraffic::Taxi, 0, 800, -225, 0, false, false, 0}, {ACityTraffic::Van, 6, 1600, -225, 0, false, false, 0}, {ACityTraffic::Bus, 0, 2900, -225, 0, false, false, 0}, {ACityTraffic::Sedan, 2, 0, 350, 0, true, true, -1}, {ACityTraffic::Sedan, 3, 800, 350, 0, true, false, 1}};
+        if (R->Shot < 0)
+        {
+            if (T < 6.) return;
+            if (ACityTraffic* Tr = ACityTraffic::Get(World)) { Tr->SetFrozen(true); Tr->SetActorHiddenInGame(true); }
+            R->O = CityLocal(Chuck->GetActorLocation()); R->O.Y = City::DayAt.Y; FHitResult H; const FVector Top = CityWorld(R->O + FVector(0, -225, 300)); R->O.Z = World->LineTraceSingleByChannel(H, Top, Top - FVector(0, 0, 900), ECC_Visibility) ? CityLocal(H.ImpactPoint).Z : 0.;
+            auto* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/City/M_CityCar.M_CityCar"));
+            AActor* Lot = World->SpawnActor<AActor>();
+            for (const FOne& C : Cars)
+            {
+                FMapSurf S; ACityTraffic::Shape(S, C.Type, C.Paint, C.bDark, C.bCrazed, C.Door); auto* M = NewObject<UProceduralMeshComponent>(Lot); M->RegisterComponent(); M->SetWorldLocationAndRotation(CityWorld(R->O + FVector(C.X, C.Y, 0)), FRotator(0, C.Yaw, 0));
+                M->CreateMeshSection(0, S.V, S.T, S.N, S.UV, S.C, S.Tan, false); M->SetMaterial(0, Mat); R->Tris += S.T.Num() / 3; FBox Bx(ForceInit); for (const FVector& V : S.V) Bx += V;
+                UE_LOG(LogTemp, Display, TEXT("CHUCK_CAR type=%d tris=%d box=%s..%s"), C.Type, S.T.Num() / 3, *Bx.Min.ToCompactString(), *Bx.Max.ToCompactString());
+            }
+            R->Cam = World->SpawnActor<ACameraActor>(); R->Cam->GetCameraComponent()->SetFieldOfView(50.f); if (PC) PC->SetViewTarget(R->Cam.Get()); R->Shot = 0; R->At = World->GetTimeSeconds(); return;
+        }
+        struct FView { int32 Car; FVector From, At; }; static const FView Views[] = {{0, {470, -330, 150}, {20, 0, 65}}, {0, {-470, -330, 170}, {-20, 0, 65}}, {0, {10, -520, 110}, {10, 0, 70}}, {1, {430, -300, 110}, {20, 0, 65}}, {2, {520, -360, 170}, {20, 0, 95}}, {2, {-520, -360, 190}, {-20, 0, 95}}, {3, {950, -560, 230}, {150, 0, 130}}, {3, {-950, -560, 230}, {-150, 0, 130}}, {4, {330, -420, 190}, {0, 0, 65}}, {5, {260, 400, 190}, {0, 0, 65}}, {0, {200, -190, 75}, {137, -90, 40}}, {0, {360, -60, 62}, {232, -30, 62}}};
+        if (R->Shot >= UE_ARRAY_COUNT(Views)) { UE_LOG(LogTemp, Display, TEXT("CHUCK_CAR_REVIEW failures=%d tris=%d"), bStarted ? 0 : 1, R->Tris); FPlatformMisc::RequestExitWithStatus(false, bStarted ? 0 : 1); return; }
+        const FView& V = Views[R->Shot]; const FVector Base = R->O + FVector(Cars[V.Car].X, Cars[V.Car].Y, 0); R->Cam->SetActorLocationAndRotation(CityWorld(Base + V.From), (V.At - V.From).Rotation());
+        if (T > 1. && !R->bTaken) { R->bTaken = true; FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Cars/%02d.png"), R->Shot), false, false); }
+        if (T > 1.4) { R->bTaken = false; ++R->Shot; R->At = World->GetTimeSeconds(); }
+    }, 1.f / 60.f, true);
+}
+
 void ReviewCityTraffic(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
 {
     using namespace City;

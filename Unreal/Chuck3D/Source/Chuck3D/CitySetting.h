@@ -463,6 +463,7 @@ void ReviewCitySummits(AActor* Owner, class AChuckCharacter* Chuck, int32 Failur
 void ReviewCityRaccoons(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 /** -ChuckChultTest -ChuckCityTrafficTest (CityTest.cpp): the highway traffic: lanes, gaps, a hit, stills. */
 void ReviewCityTraffic(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
+void ReviewCityCars(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCityAwnings(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCitySewer(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);
 void ReviewCitySewerWalk(AActor* Owner, class AChuckCharacter* Chuck, int32 Failures);

@@ -1,5 +1,6 @@
 // The Feywild's small delights (Claude, 2026-11-24). See FeyDelights.h.
 #include "FeyDelights.h"
+#include "ChuckSfx.h"
 #include "FeySwan.h"
 #include "FeySpores.h"
 #include "FeyMap.h"
@@ -249,7 +250,7 @@ UProceduralMeshComponent* AFeyDelights::NewMesh(USceneComponent* Parent, const F
 
 void AFeyDelights::Play(int32 Which, const FVector& Local, float Volume, float Pitch)
 {
-    if (Sfx.IsValidIndex(Which) && Sfx[Which]) UGameplayStatics::PlaySoundAtLocation(this, Sfx[Which], FeyWorld(Local), Volume, Pitch * FMath::FRandRange(.96f, 1.04f), 0.f, Falloff);
+    if (Sfx.IsValidIndex(Which) && Sfx[Which]) { if (Sfx[Which]->IsLooping()) ChuckSfx::Burst(this, Sfx[Which], FeyWorld(Local), Volume, Pitch * FMath::FRandRange(.96f, 1.04f), Falloff, .45f); else UGameplayStatics::PlaySoundAtLocation(this, Sfx[Which], FeyWorld(Local), Volume, Pitch * FMath::FRandRange(.96f, 1.04f), 0.f, Falloff); }
 }
 
 void AFeyDelights::Build(int32 D)

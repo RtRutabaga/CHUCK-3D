@@ -33,7 +33,7 @@ Falling through the sky hole in the tavern cellar plays the fall-to-Chult cutsce
 
 ## HUD
 
-One burning cigarette at the top left is Sanity. The cigarette count is at the top right, with the stamina ring beneath it. The talk prompt, dialogue subtitles and first-time tutorial hints appear only when needed.
+One burning cigarette at the top left is Sanity. The cigarette count is at the top right, with the stamina ring beneath it. The talk prompt, dialogue subtitles and tutorial hints appear only when needed. How many hints there are is up to Options > Tutorial Text: Off, Essential (the first lessons and the real stumbling blocks) or Full (what to do at every place on the way); see [TUTORIAL-TEXT.md](TUTORIAL-TEXT.md).
 
 ## Controls — keyboard and mouse
 

@@ -124,18 +124,11 @@ private: int32 Skirts = 0; public:
     int32 GetE3Plants() const { return E3Plants; }
     int32 GetE3Caps() const { return E3Caps; }
     int32 GetE3Pools() const { return E3Pools; }
-    int32 GetE3Islands() const { return E3Islands; }
     int32 GetE3Redcaps() const { return E3Redcaps; }
     int32 GetE3Walls() const { return E3Walls; }
     int32 GetE3Pollen() const { return E3PollenBeds; }
-    int32 GetE3Bounces() const { return E3Bounces; }
     /** (E3) the crossing's pieces (desert frame): each sod island's middle and top, its radius; the bounce cap's middle and top; the
      * butte's middle and top. */
-    struct FE3Hop { FVector At; float R = 0.f; };
-    const TArray<FE3Hop>& GetE3Hops() const { return E3Hops; }
-    FVector GetE3Cap() const { return E3Cap; }
-    float GetE3CapR() const { return E3CapR; }
-    FVector GetE3Butte() const { return E3Butte; }
     /** Rain streaks drawn last frame, and how many drops were outside the slab's box (should be none). */
     int32 GetRainShown() const { return RainShown; }
     int32 GetRainOutside() const { return RainOutside; }
@@ -224,7 +217,6 @@ private:
     int32 E5Knights = 0, E5Banners = 0, E5Merlons = 0, E5Props = 0, E5Climbs = 0, E5Swords = 0;
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> E4Embers;
     int32 E4Devils = 0;
-    void TickEast3(float Dt);
     void BuildTorn(float X0, float X1, float Y0, float Y1, const TCHAR* Name, float Reach = 1e9f);   // (12-17) torn edges and the Astral under a stretch of the road east
     void TickEastRain(float Dt);
     FVector RainBoxPoint(FRandomStream& R, bool bAnywhere) const;
@@ -236,11 +228,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<AActor>> Life;
     UPROPERTY() TArray<TObjectPtr<AActor>> E2SnakeActors;   // (E2: kept apart from Life, which the menu respawns)
     UPROPERTY() TArray<TObjectPtr<AActor>> E3RedcapActors;
-    UPROPERTY() TObjectPtr<USoundBase> E3BounceSound;
-    int32 E3Torn = 0, E3Trees = 0, E3Plants = 0, E3Caps = 0, E3Pools = 0, E3Islands = 0, E3Redcaps = 0, E3Walls = 0, E3PollenBeds = 0, E3Bounces = 0;
-    TArray<FE3Hop> E3Hops; FVector E3Cap = FVector::ZeroVector, E3Butte = FVector::ZeroVector; float E3CapR = 0.f, E3PrevFeet = 0.f, E3CapSquash = 0.f;
-    FVector E3PrevAt = FVector::ZeroVector;
-    UPROPERTY() TObjectPtr<class UStaticMeshComponent> E3CapMesh;
+    int32 E3Torn = 0, E3Trees = 0, E3Plants = 0, E3Caps = 0, E3Pools = 0, E3Redcaps = 0, E3Walls = 0, E3PollenBeds = 0;
     int32 Tents = 0, Racks = 0, Drums = 0, Fires = 0, Palms = 0, Reeds = 0, PoolTris = 0, WallPiers = 0, Flags = 0, Pillars = 0, Scrubs = 0, Acacias = 0;
     int32 Orcs = 0, Skeletons = 0, Sacks = 0, CigGrass = 0, Chests = 0;
 

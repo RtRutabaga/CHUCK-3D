@@ -645,6 +645,7 @@ private:
     friend class APhlegBleed;   // (2026-12-04: his clip in the river's drowning and the surge)
     friend class ASandSkate;    // (2026-12-29: the skate he rides; its falls and its trials)
     friend void ReviewSandSkate(AActor*, AChuckCharacter*, int32);
+    friend struct FSkateBowlRun;
     friend class AFeyBog;       // (2026-12-04: dragged under by the bog's hands)
     bool bDemoEnded = false;
     bool bCutscene = false;

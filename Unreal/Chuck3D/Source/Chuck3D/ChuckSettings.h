@@ -5,7 +5,8 @@ class UWorld;
 
 // The player's options (the user, 2026-12-03): from the pause menu's and the title's Options page. Kept in the game's user
 // settings file (GameUserSettings.ini, section [ChuckSettings]) so they hold from one run to the next.
-//  - Tutorial: the tutorial text at the top of the screen;
+//  - Tutorial: the tutorial text at the top of the screen: 0 Off, 1 Essential (the first lessons, and later only what would
+//    otherwise stop a player), 2 Full (a hint at every place on the way; 2027-01-01, the user; ChuckTips.h);
 //  - Subtitles: the spoken lines' subtitles (the Pit Fiend's Infernal script too); the small F to close a talk still shows;
 //  - GuideLights: the gold guide lights of the ship's storm ending (AShipEnding);
 //  - MusicVolume, GameVolume: 0-1. Music is the region and scene tracks (the SW_ waves in /Game/Art/Audio); the game is every
@@ -15,12 +16,14 @@ class UWorld;
 // never change what the verification sees.
 namespace ChuckSettings
 {
-    bool Tutorial();
+    int32 TutorialLevel();
+    const TCHAR* TutorialName();
+    inline bool Tutorial() { return TutorialLevel() > 0; }
     bool Subtitles();
     bool GuideLights();
     float MusicVolume();
     float GameVolume();
-    void SetTutorial(bool bOn);
+    void SetTutorialLevel(int32 Level);
     void SetSubtitles(bool bOn);
     void SetGuideLights(bool bOn);
     void SetMusicVolume(float V, bool bStore = true);   // (bStore false while a slider is dragged; Save after)

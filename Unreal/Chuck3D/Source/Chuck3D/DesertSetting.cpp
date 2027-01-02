@@ -2,6 +2,7 @@
 // its sand and rock, the hub's ruins, the late-afternoon sun, the slipface slide and the way in through the cabin's portal.
 #include "DesertSetting.h"
 #include "SandSkate.h"
+#include "DesertRaven.h"
 #include "DesertTrio.h"
 #include "DesertSand.h"
 #include "DesertLayout.h"
@@ -337,7 +338,7 @@ ADesertSetting* ADesertSetting::Arrive(UWorld* World, float Drop, FVector* OutLa
 // a ground now hangs a skirt of its own surface down past the next one, lapping the cliff under it; it is only seen, never touched.
 static bool HangSkirts(const FString& Name, const FMapSurf& S, FMapSurf& Out)
 {
-    static const TCHAR* Grounds[] = {TEXT("DesertSand_"), TEXT("DesertE1Torn"), TEXT("DesertE3Sod"), TEXT("DesertE3FeyFloor"), TEXT("DesertE2Torn"), TEXT("DesertE3Torn"), TEXT("E5Sand"), TEXT("E6Sand"), TEXT("E6Snow"), TEXT("E6Ice"), TEXT("E6Frost"), TEXT("E6BackSnow"), TEXT("E6BackIce"), TEXT("E7Snow"), TEXT("E7Sand"), TEXT("E7Fey"), TEXT("E7Road"), TEXT("E7Deck"), TEXT("E7Yard"), TEXT("E7Street"), TEXT("E7Setts"), TEXT("E7Jungle"), TEXT("E7Chult"), TEXT("E8Ground"), TEXT("E8Ice")};
+    static const TCHAR* Grounds[] = {TEXT("DesertSand_"), TEXT("DesertE1Torn"), TEXT("DesertE3FeyFloor"), TEXT("DesertE2Torn"), TEXT("DesertE3Torn"), TEXT("E5Sand"), TEXT("E6Sand"), TEXT("E6Snow"), TEXT("E6Ice"), TEXT("E6Frost"), TEXT("E6BackSnow"), TEXT("E6BackIce"), TEXT("E7Snow"), TEXT("E7Sand"), TEXT("E7Fey"), TEXT("E7Road"), TEXT("E7Deck"), TEXT("E7Yard"), TEXT("E7Street"), TEXT("E7Setts"), TEXT("E7Jungle"), TEXT("E7Chult"), TEXT("E8Ground"), TEXT("E8Ice")};
     bool bGround = false; for (const TCHAR* G : Grounds) bGround |= Name.StartsWith(G); if (!bGround) return false;
     // (the outer worlds stand on cliffs with the Astral's film along their tops: there only a thin lip, to close the slit and leave the film)
     const float Deep = Name.StartsWith(TEXT("E7")) || Name.StartsWith(TEXT("E8")) ? 14.f : Name.EndsWith(TEXT("Torn")) || Name == TEXT("E6Snow") || Name.StartsWith(TEXT("DesertE3")) ? 24.f : 55.f;
@@ -519,7 +520,7 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
     const auto Fine = [&](int32 I, int32 J)   // a cell cut in sixteen: 37 cm triangles
     {
         const float X = X0 + (I + .5f) * Cell, Y = Y0 + (J + .5f) * Cell;
-        return X < 9500.f && !OnBank(X, Y) && (Bends(I, J) || Bends(I + 1, J) || Bends(I, J + 1) || Bends(I + 1, J + 1)) && Desert::Walk(X, Y) > -300.f;
+        return Desert::InBowl(X, Y) || X < 9500.f && !OnBank(X, Y) && (Bends(I, J) || Bends(I + 1, J) || Bends(I, J + 1) || Bends(I + 1, J + 1)) && Desert::Walk(X, Y) > -300.f;
     };
     TMap<FIntPoint, int32> FineVertices;
     // one of its points: its height the sand's own, except along an edge its coarse neighbour shares, which stays straight (no crack)
@@ -531,6 +532,8 @@ void ADesertSetting::BuildSandChunk(int32 Cx, int32 Cy)
         const int32 K[4] = {A, B, C, D}; FVector P(0.f), N(0.f); float Cr = 0.f, Cb = 0.f;
         for (int32 Q = 0; Q < 4; ++Q) { P += S.V[K[Q]] * W[Q]; N += S.N[K[Q]] * W[Q]; Cr += S.C[K[Q]].R * W[Q]; Cb += S.C[K[Q]].B * W[Q]; }
         if (!bStraight) P.Z = Desert::SandZ(P.X, P.Y);
+        // (2026-12-31) E3's half pipe: its own normals, so its banks' shading and their brinks' shadows are not cut to the coarse grid
+        if (Desert::InBowl(P.X, P.Y)) { constexpr float E = 45.f; N = FVector(Desert::SandZ(P.X - E, P.Y) - Desert::SandZ(P.X + E, P.Y), Desert::SandZ(P.X, P.Y - E) - Desert::SandZ(P.X, P.Y + E), 2.f * E); }
         const int32 Id = S.Vert(P, N.GetSafeNormal(), FVector2D(P.X, P.Y) / 100.f, FColor(uint8(Cr), 255, uint8(Cb), 255)); FineVertices.Add(Key, Id); return Id;
     };
     TMap<FIntPoint, int32> BankVertices;
@@ -881,6 +884,7 @@ void ADesertSetting::Wake()
     bAwake = true; for (USceneComponent* C : Day) if (C) C->SetVisibility(true); if (Look) Look->bEnabled = true;
     SpawnLife();
     ASandSkate::SpawnAll(this);   // (2026-12-29) the sand skates he can ride (SandSkate.cpp)
+    ADesertRaven::Spawn(this);    // (2027-01-01) a lone raven, seldom, high over the canyons (DesertRaven.cpp)
     ADesertSandFx::Get(GetWorld());   // (2026-12-18) the sand in motion: steps, the slide, the wind (DesertSand.cpp)
     for (UAudioComponent* A : Loops) if (A) A->Play();
     FTimerHandle Capture; TWeakObjectPtr<USkyLightComponent> Sky = SkyFill; GetWorldTimerManager().SetTimer(Capture, [Sky]() { if (Sky.IsValid()) Sky->RecaptureSky(); }, .4f, false);
@@ -895,7 +899,6 @@ void ADesertSetting::Tick(float Dt)
     //  logged every frame. AwningBounce takes a test's held stick itself, whichever of the two ticks first)
     TickSlide(Dt);
     TickEastRain(Dt);
-    TickEast3(Dt);
     TickEast4();
     TickEast5();
     TickEast6(Dt);

@@ -41,10 +41,28 @@ namespace
         {-10300.f, 700.f, 180.f},      // the cove
         {1900.f, -11600.f, 300.f},     // the ruins' pan
         {25300.f, 700.f, 0.f},         // E1, before the tear
-        {118900.f, 1050.f, 20.f},      // the frozen world's snow
-        {124700.f, 4350.f, -20.f},     // by its pool
+        // (2026-12-31, the user: "when you encounter a new stretch of sand unless it's very minimal i want there to be a sandskate") the
+        // road east: every stretch he comes to past a street, a tear or a wood; docs/regions/SAND-SKATE.md lists them
+        {33900.f, 1100.f, 10.f},       // E1, over the street
+        {45200.f, 1500.f, 0.f},        // E2, before its jungle
+        {53400.f, 1300.f, 15.f},       // E2's east
+        {58600.f, 2000.f, 0.f},        // the gate canyon to E3
+        {63900.f, 3600.f, -60.f},      // E3, before the Feywild's ground
+        {69700.f, -2900.f, 20.f},      // E3's half pipe, behind its west bank
+        {71800.f, -1500.f, -90.f},     // and on its floor
+        {71800.f, -3350.f, 90.f},
+        {78700.f, 1800.f, 0.f},        // E3, over the rift, on the way east
+        {78500.f, -1300.f, 50.f},      // and by where he lands
+        {113300.f, 1500.f, 0.f},       // E5's east, before the snow
+        {115800.f, 2700.f, 10.f},      // and at its edge (not in it: "have them in the sand right before the snow")
+        {137200.f, 5000.f, -70.f},     // E7's first sand, past the frozen range
+        {144800.f, -1500.f, 60.f},     // E7's middle
+        {152700.f, 2600.f, 30.f},      // E7's end
+        {174600.f, 1700.f, 20.f},      // E8's biggest island
     };
 }
+
+int32 ASandSkate::HomeCount() { return UE_ARRAY_COUNT(SkHomes); }
 
 ASandSkate::ASandSkate()
 {
@@ -98,6 +116,21 @@ void ASandSkate::BeginPlay()
         for (int32 I = 0; I < BCount; ++I) { Bone[I] = Ref.FindBoneIndex(SkBones[I]); bRig &= Bone[I] != INDEX_NONE; }
         if (UMaterialInterface* M = Body->GetMaterial(0)) { Skin = UMaterialInstanceDynamic::Create(M, this); Body->SetMaterial(0, Skin); }
     }
+    SkirtMat[0] = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Desert/M_DesertWindSand.M_DesertWindSand")); SkirtMat[1] = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Desert/M_DesertSnow.M_DesertSnow"));
+    {   // its outline (Tools/build_sand_skate.py RIM), evenly spaced all round
+        static const FVector2D Half[] = {{50.5, 0}, {48.5, 4.5}, {43, 10.5}, {34, 18.5}, {24, 27}, {14, 35}, {6, 40.5}, {0, 43}, {-5, 42}, {-10, 37}, {-17, 29}, {-25, 21.5}, {-33, 14.5}, {-39, 9.5}, {-43, 5}, {-44, 0}};
+        TArray<FVector2D> Loop; for (const FVector2D& P : Half) Loop.Add(P); for (int32 I = UE_ARRAY_COUNT(Half) - 2; I > 0; --I) Loop.Add(FVector2D(Half[I].X, -Half[I].Y));
+        double Long = 0.; for (int32 I = 0; I < Loop.Num(); ++I) Long += FVector2D::Distance(Loop[I], Loop[(I + 1) % Loop.Num()]);
+        constexpr int32 Around = 64; int32 I = 0; double Gone = 0.;
+        for (int32 K = 0; K < Around; ++K) { const double At = Long * K / Around; double Seg = FVector2D::Distance(Loop[I], Loop[(I + 1) % Loop.Num()]); while (Gone + Seg < At) { Gone += Seg; ++I; Seg = FVector2D::Distance(Loop[I], Loop[(I + 1) % Loop.Num()]); } Rim.Add(FMath::Lerp(Loop[I], Loop[(I + 1) % Loop.Num()], (At - Gone) / FMath::Max(Seg, .01))); }
+    }
+    // (the desert's own component, not the skate's: the ground's material finds its grain and the trail by its owner's place)
+    if (ADesertSetting* D = ADesertSetting::Get(GetWorld()))
+    {
+        Skirt = NewObject<UProceduralMeshComponent>(D); Skirt->SetupAttachment(D->GetRootComponent()); Skirt->SetMobility(EComponentMobility::Movable); Skirt->bUseAsyncCooking = false;
+        Skirt->SetUsingAbsoluteLocation(true); Skirt->SetUsingAbsoluteRotation(true); Skirt->SetUsingAbsoluteScale(true);
+        Skirt->SetCollisionEnabled(ECollisionEnabled::NoCollision); Skirt->SetCastShadow(false); Skirt->SetVisibility(false); Skirt->RegisterComponent();
+    }
     if (!bRig) UE_LOG(LogTemp, Warning, TEXT("CHUCK_SKATE_RIG_MISSING mesh=%d"), Mesh != nullptr);
     Attenuation = NewObject<USoundAttenuation>(this);
     Attenuation->Attenuation.bAttenuate = true; Attenuation->Attenuation.bSpatialize = true;
@@ -117,13 +150,13 @@ void ASandSkate::BeginPlay()
 void ASandSkate::EndPlay(const EEndPlayReason::Type Reason)
 {
     if (Rider.IsValid()) Rider->EndSkate(false, FVector::ZeroVector);
-    Rider.Reset(); GSkates.Remove(this);
+    Rider.Reset(); GSkates.Remove(this); if (IsValid(Skirt)) Skirt->DestroyComponent(); Skirt = nullptr;
     Super::EndPlay(Reason);
 }
 
 void ASandSkate::Place(const FVector& At, float Yaw)
 {
-    Pos = At; Vel = FVector::ZeroVector; bFrame = bAir = bVert = bCrouch = bGrab = bBrake = false; Charge = CrouchW = Lean = Squash = SquashV = FlipLeft = RevertLeft = 0.f; bGroove = false;
+    Pos = At; Vel = FVector::ZeroVector; bFrame = bAir = bVert = bCrouch = bGrab = bBrake = false; Flow = 0; Charge = CrouchW = Lean = Squash = SquashV = FlipLeft = RevertLeft = 0.f; bGroove = false;
     const FFloor F = Under(At); if (F.bHit) { Pos = F.P; Up = F.N; Ground = F.Kind; } else Up = FVector::UpVector;
     Nose = SkTangent(FRotator(0, Yaw, 0).Vector(), Up).GetSafeNormal(); TravelYaw = LastNoseYaw = Yaw; Anchor = Pos;
     Show(0.f);
@@ -168,10 +201,21 @@ FVector ASandSkate::SmoothNormal(const FFloor& F) const
 
 bool ASandSkate::Allowed(const FVector& World) const
 {
-    const FVector L = DesertLocal(World);
-    if (L.X < 28600.f) return FMath::Max(Desert::Walk(L.X, L.Y), Desert::EastWalkE1(L.X, L.Y)) > -350.f && (L.X < 26000.f || Desert::Tear(L.X, L.Y) < .12f);
-    // the frozen world, from the sand before it to its pass; not onto the rise where the dragon lies
-    return L.X > 117150.f && L.X < 134600.f && L.Y > -2350.f && L.Y < 7000.f && FVector2D((L.X - 129400.f) / 760.f, (L.Y - 3900.f) / 900.f).Size() > 1.25f;
+    const FVector L = DesertLocal(World); const float X = L.X, Y = L.Y;
+    if (X < 28600.f) return FMath::Max(Desert::Walk(X, Y), Desert::EastWalkE1(X, Y)) > -350.f && (X < 26000.f || Desert::Tear(X, Y) < .12f);
+    // (2026-12-31) the road east through E3 and its gate to E4, not over a tear, but for the jump from the ramp
+    if (X < 84300.f) return Desert::BowlJump(X, Y) || (FMath::Max(Desert::EastWalk(X, Y), Desert::E4Gate(X, Y)) > -350.f && Desert::Tear(X, Y) < .12f);
+    // E5's east bank, the frozen world to its pass (not onto the rise where the dragon lies), and E7's first sand
+    if (X > 110900.f && X < 139000.f) return Y > -2350.f && Y < 7000.f && FVector2D((X - 129400.f) / 760.f, (Y - 3900.f) / 900.f).Size() > 1.25f;
+    if (X > 143300.f && X < 146300.f) return Y > -3300.f && Y < 400.f;    // E7's middle sand
+    if (X > 147300.f && X < 154600.f) return Y > -900.f && Y < 7000.f;    // and its last, with the snow beside it
+    return X > 172700.f && X < 177000.f && Y > -300.f && Y < 4300.f;      // E8's big island
+}
+
+bool ASandSkate::Open(const FVector& World) const
+{
+    if (!Allowed(World)) return false;
+    const FVector L = DesertLocal(World); return Desert::BowlJump(L.X, L.Y) || Under(World, 200.f, 900.f).bHit;
 }
 
 // ------------------------------------------------------------------ on and off
@@ -215,6 +259,10 @@ void ASandSkate::Crouch(bool bDown)
     if (bDown) { bCrouch = true; return; }
     if (!bCrouch) return;
     bCrouch = false;
+    if (bAir && !bPopped && !bVert && AirClock < .16f && State == EState::Ridden)   // (let go a moment past the lip: it pops all the same)
+    {
+        bPopped = true; ++Tally.Pops; PopAt = Now; FlickW = 1.f; Vel.Z += 290.f + 270.f * Charge; Charge = 0.f; Predict(); AirLen = FMath::Max(.15f, AirLeft); return;
+    }
     if (bAir || State != EState::Ridden || Now - LandAt < .05f) { Charge = 0.f; return; }
     Launch(true, 290.f + 270.f * Charge); Charge = 0.f;
 }
@@ -305,7 +353,7 @@ void ASandSkate::StepGround(float Dt, const FVector& S, bool bRun)
     if (V > .01f)
     {
         float Drag = K.Roll + K.Square * V * V + (Push < .1f ? 55.f * (Ground == EGround::Ice ? .2f : 1.f) : 0.f) + (bBrake ? 620.f * (Ground == EGround::Ice ? .3f : 1.f) : 0.f);
-        if (!bHard && bCrouch) Drag *= .75f;
+        if (!bHard && bCrouch) Drag *= .42f;
         if (bHard && V > 150.f) Drag += 700.f;
         Vel *= FMath::Max(0.f, V - Drag * Dt) / V;
     }
@@ -322,13 +370,22 @@ void ASandSkate::StepGround(float Dt, const FVector& S, bool bRun)
     if (V > 200.f)
     {
         constexpr float Look = .11f; const FVector A = To + Vel * Look - FVector(0, 0, .5f * SkG * Look * Look); const FFloor G = Under(A, 60.f, 400.f);
-        if (!G.bHit ? !Allowed(A) : A.Z - G.P.Z > 13.f && G.N.Z > .3) { if (G.bHit) { Pos = To; Pos.Z = FMath::Max(Pos.Z, F.P.Z); Launch(false, 0.f); return; } }
+        if (!G.bHit ? !Open(A) : A.Z - G.P.Z > 13.f && G.N.Z > .3) { if (G.bHit) { Pos = To; Pos.Z = FMath::Max(Pos.Z, F.P.Z); Launch(false, 0.f); return; } }
     }
     const FVector N = SmoothNormal(F); const FVector Was = Up;
     Up = FMath::VInterpTo(Up, N, Dt, 22.f).GetSafeNormal(); Pos = F.P; Ground = F.Kind;
     // its way bent to the slope: kept through a curve, some of it lost in a sharp corner
     const FVector T = SkTangent(Vel, Up); const float Tl = static_cast<float>(T.Size());
     if (Tl > .01f) { const float Bend = Tl / FMath::Max(V, .01f); Vel = T * (FMath::Lerp(Tl, V, Bend > .85f ? 1.f : .4f) / Tl); }
+    // ---- the pump: crouched where the ground curves up under him he presses into it and comes out of the curve faster than he went in
+    // (a skater's own work in a half pipe); each crossing gains, less and less toward the most it will do
+    {
+        const float Bow = static_cast<float>(FVector::DotProduct(Up - Was, -Vel.GetSafeNormal())) / FMath::Max(Dt, .001f); Curl = FMath::FInterpTo(Curl, Bow, Dt, 9.f);
+        if (Curl > .22f && V > 260.f && (Ground == EGround::Sand || Ground == EGround::Snow) && Rider.IsValid() && RevertLeft <= 0.f)
+        {
+            const float Gain = (bCrouch ? .1f + .045f * Flow : .03f) * FMath::Min(Curl, 2.5f) * V * (1.f - FMath::SmoothStep(1350.f, MaxSpeed, V)) * Dt; Vel += Vel.GetSafeNormal() * Gain; Tally.Pumped += Gain;
+        }
+    }
     // pressed into it where the ground curves up under him (his knees give)
     const float Press = static_cast<float>(FVector::DotProduct(Up - Was, -Vel.GetSafeNormal())) / FMath::Max(Dt, .001f) * V; SquashV -= FMath::Clamp(Press, -1500.f, 1500.f) * .05f * Dt * 60.f * .05f;
     ShoveAt = Now;
@@ -338,7 +395,7 @@ void ASandSkate::Shy(float Dt)
 {
     const float V = static_cast<float>(SkFlat(Vel).Size()); if (V < 5.f) return;
     const FVector D = SkFlat(Vel) / V; const float Reach = 70.f + V * .32f;
-    auto Bad = [&](const FVector& Way, float R) { const FVector A = Pos + Way * R + FVector(0, 0, 20.f); return !Allowed(A) || !Under(A, 200.f, 900.f).bHit; };
+    auto Bad = [&](const FVector& Way, float R) { const FVector A = Pos + Way * R + FVector(0, 0, 20.f); return !Open(A); };
     if (!Bad(D, Reach)) { ShyClock = FMath::Max(0.f, ShyClock - Dt); return; }
     if (ShyClock <= 0.f) { ++Tally.Shies; UE_LOG(LogTemp, Display, TEXT("CHUCK_SKATE_SHY at=%s"), *DesertLocal(Pos).ToCompactString()); }
     ShyClock = .5f;
@@ -372,11 +429,12 @@ void ASandSkate::Launch(bool bPop, float Pop)
 {
     const float Now = GetWorld()->GetTimeSeconds(), V = GetSpeed();
     bAir = true; AirClock = 0.f; AirStart = Pos; AirTop = static_cast<float>(Pos.Z); LaunchSpeed = V; Spin = SpinRate = SpinAuto = 0.f; FlipLeft = 0.f; FlipAt = 0.f; RevertLeft = 0.f; bGroove = false;
-    AirUp = Up; ++Tally.Launches;
+    AirUp = Up; ++Tally.Launches; bPopped = bPop; Curl = 0.f;
+    { const FVector L = DesertLocal(Pos); bLeap = Desert::BowlJump(L.X, L.Y) && Vel.X > 250.; if (bLeap) ++Tally.Leaps; }
     // up which slope? (the way up it, level)
     const FVector Rise = -SkFlat(Up).GetSafeNormal(); const float Climb = static_cast<float>(FVector::DotProduct(Vel, Rise)); const bool bSteep = Up.Z < .93f && Ground != EGround::Hard;
     AirOut = SkFlat(Vel).Size() > 40. ? SkFlat(Vel).GetSafeNormal() : SkFlat(Nose).GetSafeNormal();
-    bVert = bPop && bSteep && Climb > 190.f;
+    bVert = bPop && bSteep && Climb > 190.f && !bLeap;   // (off the ramp: on, not up)
     if (bPop)
     {
         PopAt = Now; FlickW = 1.f; ++Tally.Pops;
@@ -389,7 +447,7 @@ void ASandSkate::Launch(bool bPop, float Pop)
         // out of the pipe: what carried it on over the crest carries it up instead, less a share, and it comes back down just
         // inside the lip; its way along the crest stays
         ++Tally.Verts; AirOut = Rise;
-        Vel.Z = FMath::Min(1150., FMath::Sqrt(FMath::Square(FMath::Max(Vel.Z, 0.)) + .55 * Climb * Climb));
+        Vel.Z = FMath::Min(1150., FMath::Sqrt(FMath::Square(FMath::Max(Vel.Z, 0.)) + .66 * Climb * Climb));
         const float Time = 2.f * static_cast<float>(Vel.Z) / SkG;
         Vel -= Rise * FVector::DotProduct(Vel, Rise); Vel -= Rise * (70.f / FMath::Max(Time, .4f));
         // it turns half round on the way, toward the side it was already going
@@ -428,7 +486,7 @@ void ASandSkate::StepAir(float Dt, const FVector& S)
     if (!bVert) Vel += S * 110.f * Dt;
     Vel.Z -= SkG * Dt;
     const FVector Ahead = Pos + SkFlat(Vel) * .25f;
-    if (!Allowed(Ahead)) { if (ShyClock <= 0.f) ++Tally.Shies; ShyClock = .5f; Vel.X *= FMath::Exp(-14.f * Dt); Vel.Y *= FMath::Exp(-14.f * Dt); }
+    if (!bLeap && !Allowed(Ahead)) { if (ShyClock <= 0.f) ++Tally.Shies; ShyClock = .5f; Vel.X *= FMath::Exp(-14.f * Dt); Vel.Y *= FMath::Exp(-14.f * Dt); }
     FVector To = Pos + Vel * Dt;
     if (Bump(To, Dt)) return;
     // ---- down?
@@ -455,7 +513,10 @@ void ASandSkate::Land(const FFloor& F)
     const FQuat Q = FQuat(AirUp, FMath::DegreesToRadians(Spin + SpinAuto)) * AirFrom; FVector Was = SkTangent(Q.GetForwardVector(), N).GetSafeNormal();
     // ---- its speed down the slope: a good landing on a steep face keeps nearly all of it, one on the flat only what it had along it
     FVector T = SkTangent(Vel, N); float Tl = static_cast<float>(T.Size()); const float Steep = FMath::Clamp((1.f - static_cast<float>(N.Z)) / .15f, 0.f, 1.f);
-    if (bWasVert && Steep > .3f) { const FVector Down = SkTangent(FVector(0, 0, -1), N).GetSafeNormal(); const FVector Along = T - Down * FVector::DotProduct(T, Down); const float D = FMath::Max(float(FVector::DotProduct(T, Down)), .88f * V * FMath::Lerp(.7f, 1.f, Steep)); T = Down * D + Along * .9f; Tl = static_cast<float>(T.Size()); bFrame = true; FrameYaw = static_cast<float>(T.Rotation().Yaw); TravelYaw = FrameYaw; }
+    // (2026-12-31) landed crouched back on the face it left, again and again without a break: each time he has the rhythm of it better, and
+    // keeps and pumps up more (up to five times over)
+    if (bWasVert && Steep > .3f && bCrouch && !bGrab) { Flow = Now - FlowAt < 9.f ? FMath::Min(5, Flow + 1) : 1; FlowAt = Now; Tally.Flow = FMath::Max(Tally.Flow, Flow); } else Flow = 0;
+    if (bWasVert && Steep > .3f) { const FVector Down = SkTangent(FVector(0, 0, -1), N).GetSafeNormal(); const FVector Along = T - Down * FVector::DotProduct(T, Down); const float D = FMath::Max(float(FVector::DotProduct(T, Down)), (bCrouch ? FMath::Min(1.05f, .86f + .04f * Flow) : .86f) * V * FMath::Lerp(.7f, 1.f, Steep)); T = Down * D + Along * .9f; Tl = static_cast<float>(T.Size()); bFrame = true; FrameYaw = static_cast<float>(T.Rotation().Yaw); TravelYaw = FrameYaw; }
     else if (Tl > .01f) { const float Keep = Tl + .4f * Steep * (V - Tl); T *= Keep / Tl; Tl = Keep; }
     Vel = T.GetClampedToMaxSize(MaxSpeed); Up = N; Nose = Was; Tally.LastOut = GetSpeed();
     if (Tl > 90.f)
@@ -513,7 +574,7 @@ void ASandSkate::Idle(float Dt)
     const FFloor F = Under(To, 90.f, 300.f);
     if (F.bHit && F.N.Z > .6) { Pos = F.P; Up = FMath::VInterpTo(Up, SmoothNormal(F), Dt, 8.f).GetSafeNormal(); Ground = F.Kind; Vel = SkTangent(Vel, Up); } else Vel = FVector::ZeroVector;
     Nose = SkTangent(Way, Up).GetSafeNormal(); TravelYaw = static_cast<float>(Nose.Rotation().Yaw); TurnRate = FMath::FInterpTo(TurnRate, 0.f, Dt, 4.f);
-    if (Ground == EGround::Ice || Ground == EGround::Hard) Want = 0.f;
+    if (Ground == EGround::Ice || Ground == EGround::Hard) Want = -1.f;
     Bury = FMath::FInterpTo(Bury, Want, Dt, 1.6f);
     // left far from home, and him gone: it swims back where it lives
     AwayTime = FVector::Dist2D(Pos, Home) > 1200. && Away > 5000.f ? AwayTime + Dt : 0.f; if (AwayTime > 30.f) ResetHome();
@@ -534,7 +595,7 @@ void ASandSkate::Tick(float DeltaSeconds)
     const bool bFar = !Rider.IsValid() && (!Player || FVector::Dist(Player->GetActorLocation(), Pos) > 9000.);
     if (Body->IsVisible() == bFar) Body->SetVisibility(!bFar);
     if (bFar && !bAir) { AwayTime += Dt; if (AwayTime > 30.f && FVector::Dist2D(Pos, Home) > 1200.) ResetHome(); if (SandLoop && SandLoop->IsPlaying()) SandLoop->Stop(); if (IceLoop && IceLoop->IsPlaying()) IceLoop->Stop(); if (AirLoop && AirLoop->IsPlaying()) AirLoop->Stop(); return; }
-    if (State == EState::Ridden) { Bury = FMath::FInterpTo(Bury, 0.f, Dt, 7.f); Ride(Dt); } else Idle(Dt);
+    if (State == EState::Ridden) { Bury = FMath::FInterpTo(Bury, !bAir && (Ground == EGround::Ice || Ground == EGround::Hard) ? -1.2f : 0.f, Dt, 7.f); Ride(Dt); } else Idle(Dt);
     CrouchW = FMath::FInterpTo(CrouchW, State != EState::Ridden ? 0.f : bAir ? FMath::Clamp(1.f - AirLeft / .22f, 0.f, .5f) : bCrouch ? 1.f : FMath::Clamp(GetSpeed() / RunSpeed - .55f, 0.f, .35f), Dt, bCrouch ? 9.f : 6.f);
     // his knees: a spring under his weight
     { const int32 Steps = FMath::Max(1, FMath::CeilToInt(Dt / .01f)); const float H = Dt / Steps; for (int32 I = 0; I < Steps; ++I) { SquashV += (-Squash * 190.f - SquashV * 17.f) * H; Squash = FMath::Clamp(Squash + SquashV * H, -9.f, 3.f); } }
@@ -579,13 +640,14 @@ FTransform ASandSkate::GetStand() const
 
 void ASandSkate::Show(float Dt)
 {
-    const float V = GetSpeed(); const float LeanWant = bAir ? 0.f : FMath::Clamp(TurnRate * FMath::Min(V, 900.f) * .00034f, -24.f, 24.f);
+    const float V = GetSpeed(), LeanMost = Ground == EGround::Ice || Ground == EGround::Hard ? 8.f : 24.f;   // (nothing to lean its edge into on ice)
+    const float LeanWant = bAir ? 0.f : FMath::Clamp(TurnRate * FMath::Min(V, 900.f) * .00034f, -LeanMost, LeanMost);
     Lean = Dt > 0.f ? FMath::FInterpTo(Lean, LeanWant, Dt, 7.f) : 0.f;
     const FQuat Q = BoardQuat(); FVector At = Pos - Up * Bury;
     if (bAir && FlipLeft > 0.f) { const FQuat Q0 = Q * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(-(360.f - FlipLeft) * FlipDir)); const FVector C(0, 0, 34.f); At = At + Q0.RotateVector(C) - Q.RotateVector(C); }   // (about his middle)
     SetActorLocationAndRotation(At, Q, false, nullptr, ETeleportType::TeleportPhysics);
     FlickW = FMath::Max(0.f, FlickW - Dt * 3.f);
-    Pose(Dt);
+    Pose(Dt); Heap(Dt);
 }
 
 void ASandSkate::Pose(float Dt)
@@ -595,14 +657,15 @@ void ASandSkate::Pose(float Dt)
     // the wave that swims it: down its wings from nose to tail, quicker with its speed, still in the air
     WavePhase = FMath::Fmod(WavePhase + Dt * (bAir ? 5.f : FMath::Lerp(1.6f, 17.f, FMath::Clamp(V / 800.f, 0.f, 1.f))), 2.f * PI);
     const float AmpWant = bAir ? 1.f : State == EState::Rest ? .5f + 1.6f * FMath::Square(FMath::Max(0.f, FMath::Sin(Clock * .7f))) * FMath::Max(0.f, FMath::Sin(Clock * .31f)) : FMath::Lerp(2.4f, 3.4f, FMath::Clamp(V / 500.f, 0.f, 1.f));
-    WaveAmp = FMath::FInterpTo(WaveAmp, AmpWant, Dt, 5.f);
+    const bool bSlick = !bAir && (Ground == EGround::Ice || Ground == EGround::Hard);   // (2026-12-31, the user: "when on ice instead have the fins not go into the ground at all")
+    WaveAmp = FMath::FInterpTo(WaveAmp, bSlick ? FMath::Min(AmpWant, .7f) : AmpWant, Dt, bSlick ? 14.f : 5.f);
     if (Skin)
     {
         Skin->SetScalarParameterValue(TEXT("Wave"), WaveAmp); Skin->SetScalarParameterValue(TEXT("Phase"), WavePhase);
         const bool bCold = Ground == EGround::Snow || Ground == EGround::Ice; Skin->SetScalarParameterValue(TEXT("Frost"), bCold ? 1.f : 0.f); Skin->SetScalarParameterValue(TEXT("Dusting"), State == EState::Ridden ? .25f : .8f);
     }
     // wings: spread and lifted in the air like a kite's, cupped to brake, one edge down in a carve
-    WingUp = FMath::FInterpTo(WingUp, bAir ? FMath::Clamp(9.f - static_cast<float>(Vel.Z) * .012f, 0.f, 20.f) : bBrake ? 12.f : State == EState::Rest ? 0.f : 3.f, Dt, 7.f);
+    WingUp = FMath::FInterpTo(WingUp, bAir ? FMath::Clamp(9.f - static_cast<float>(Vel.Z) * .012f, 0.f, 20.f) : bBrake ? 12.f : bSlick ? 7.5f : State == EState::Rest ? 0.f : 3.f, Dt, bSlick ? 16.f : 7.f);
     // the tail: each joint lags the turn, streaming behind; up like a sickle when it lies watching him
     const float Yaw = static_cast<float>(Nose.Rotation().Yaw), YawRate = Dt > 0.f ? FMath::Clamp(FMath::FindDeltaAngleDegrees(LastNoseYaw, Yaw) / Dt, -400.f, 400.f) + (bAir ? SpinRate : 0.f) : 0.f; LastNoseYaw = Yaw;
     const float Raise = State == EState::Ridden ? (bAir ? 7.f : 3.f + 7.f * FlickW) : State == EState::Rest ? 11.f - .6f * Bury : 6.f;
@@ -611,7 +674,7 @@ void ASandSkate::Pose(float Dt)
         TailYaw[I] = FMath::FInterpTo(TailYaw[I], FMath::Clamp(-YawRate * .035f, -14.f, 14.f) + (2.5f + 3.f * Drive) * FMath::Sin(WavePhase * .5f - I * .8f + Clock * .6f), Dt, 9.f - I);
         TailPitch[I] = FMath::FInterpTo(TailPitch[I], Raise + 1.5f * FMath::Sin(Clock * 1.3f - I * .5f), Dt, 6.f);
     }
-    const int32 N = RestT.Num(); TArray<FQuat> Turned; Turned.Init(FQuat::Identity, N); TArray<FVector> Head; Head.SetNum(N);
+    const int32 N = RestT.Num(); Finned.SetNum(N); TArray<FQuat> Turned; Turned.Init(FQuat::Identity, N); TArray<FVector> Head; Head.SetNum(N);
     auto X = [](float D) { return FQuat(FVector::XAxisVector, FMath::DegreesToRadians(D)); }; auto Y = [](float D) { return FQuat(FVector::YAxisVector, FMath::DegreesToRadians(D)); }; auto Z = [](float D) { return FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(D)); };
     for (int32 B = 0; B < N; ++B)
     {
@@ -623,13 +686,84 @@ void ASandSkate::Pose(float Dt)
         for (int32 I = 0; I < 6; ++I) if (B == Bone[BW1L + I])
         {
             const float S = R.Y < 0. ? -1.f : 1.f; const int32 J = I % 3;   // (which side is which from its own rest: the import mirrors)
-            const float Flap = WingUp * (J == 0 ? .35f : J == 1 ? .6f : .9f) + (.6f + .8f * J) * Drive * FMath::Sin(WavePhase - J * .7f) * (bAir ? 2.f : 1.f) + Lean * S * .12f;
+            // (on ice the wing it leans toward is folded up by as much as it leans)
+            const float Fold = bSlick ? FMath::Max(0.f, Lean * S) * (J == 0 ? .9f : .35f) : 0.f;
+            const float Flap = Fold + WingUp * (J == 0 ? .35f : J == 1 ? .6f : .9f) + (.6f + .8f * J) * Drive * FMath::Sin(WavePhase - J * .7f) * (bAir ? 2.f : bSlick ? .5f : 1.f) + Lean * S * .12f;
             Turn(X(S * Flap));   // (+X turns +Y toward +Z)
         }
         for (int32 I = 0; I < 6; ++I) if (B == Bone[BT1 + I]) Turn(Z(TailYaw[I]) * Y(TailPitch[I] * (I < 2 ? .6f : 1.15f)));   // (+Y about: the tail, behind, goes up)
+        Finned[B] = FTransform(Turned[B], Head[B] - Turned[B].RotateVector(RestT[B].GetTranslation()));   // (from rest to now)
         Body->SetBoneTransformByName(Names[B], FTransform(Turned[B] * RestT[B].GetRotation(), Head[B], RestT[B].GetScale3D()), EBoneSpaces::ComponentSpace);
     }
     Body->MarkRefreshTransformDirty();
+}
+
+// where a point of its edge (at rest, component space) is now, in the world
+FVector ASandSkate::RimAt(const FVector2D& P) const
+{
+    static const float At[] = {11.f, 21.f, 31.f}; const FVector R(P.X, P.Y, 1.f); FVector Out = R; const float Y = FMath::Abs(static_cast<float>(P.Y));
+    if (Finned.Num())
+    {
+        Out = Finned[Bone[BBody]].TransformPosition(R); const int32 Side = (P.Y < 0.) == (RestT[Bone[BW1L]].GetTranslation().Y < 0.) ? BW1L : BW1R;
+        for (int32 J = 0; J < 3; ++J) { const float W = FMath::SmoothStep(At[J] - 5.5f, At[J] + 5.5f, Y); if (W > 0.f) Out = FMath::Lerp(Out, Finned[Bone[Side + J]].TransformPosition(R), W); }
+    }
+    return Body->GetComponentTransform().TransformPosition(Out);
+}
+
+float ASandSkate::FinClear() const
+{
+    float Least = 1e9f; for (const FVector2D& P : Rim) Least = FMath::Min(Least, static_cast<float>(FVector::DotProduct(RimAt(P) - Pos, Up))); return Least;
+}
+
+// (2026-12-31, the user: "when their fins do dip into the sand or snow have it be a realistic sand effect of the sand (or snow) shifting so
+// that it doesnt look like they're just intersecting with the ground") A collar of the ground itself round its edge: it lies over the fins
+// where they are under, is shouldered up before them as they drive in, slumps away behind, and is lumpy by where it lies in the world, so
+// that as the ray goes the lumps stay and are passed: the sand shifts and it is not carried along.
+void ASandSkate::Heap(float Dt)
+{
+    const bool bSoft = !bAir && (Ground == EGround::Sand || Ground == EGround::Snow); const int32 N = Rim.Num();
+    SkirtW = FMath::FInterpTo(SkirtW, bSoft ? 1.f : 0.f, Dt, bSoft ? 7.f : 22.f);
+    const APawn* Him = UGameplayStatics::GetPlayerPawn(this, 0); const bool bShow = bRig && IsValid(Skirt) && N > 0 && SkirtW > .03f && Him && FVector::DistSquared(Him->GetActorLocation(), Pos) < FMath::Square(4500.);
+    if (IsValid(Skirt) && Skirt->IsVisible() != bShow) Skirt->SetVisibility(bShow); if (!bShow) { SkirtTop = 0.f; return; }
+    constexpr int32 Rows = 6; const float V = GetSpeed(), K = FMath::Clamp(V / 900.f, 0.f, 1.3f); const FVector Way = V > 30.f ? Vel / V : FVector::ZeroVector;
+    const bool bNew = SkV.Num() != N * Rows; if (bNew) { SkV.SetNum(N * Rows); SkN.SetNum(N * Rows); SkUV.SetNum(N * Rows); SkC.Init(FColor(238, 255, 240, 255), N * Rows); SkT.Init(FProcMeshTangent(1.f, 0.f, 0.f), N * Rows); }
+    TArray<FVector, TInlineAllocator<80>> Edge; for (const FVector2D& P : Rim) Edge.Add(RimAt(P));
+    SkirtTop = 0.f;
+    for (int32 I = 0; I < N; ++I)
+    {
+        const FVector E = Edge[I], Al = Edge[(I + 1) % N] - Edge[(I + N - 1) % N]; FVector Out = FVector::CrossProduct(Al, Up).GetSafeNormal(); if (FVector::DotProduct(Out, E - Pos) < 0.) Out = -Out;
+        const float Over = static_cast<float>(FVector::DotProduct(E - Pos, Up)), Under1 = FMath::Max(0.f, 1.4f - Over); const FVector Flat = E - Up * Over;   // the ground under this bit of the edge
+        const float Ahead = static_cast<float>(FVector::DotProduct(Out, Way)), Front = FMath::Max(0.f, Ahead), Back = FMath::Max(0.f, -Ahead);
+        const FVector Lw = DesertLocal(Flat); const float Lump = .55f + .9f * Desert::Noise(Lw.X / 11.f, Lw.Y / 11.f), Fine = Desert::Noise(Lw.X / 3.6f + 7.f, Lw.Y / 3.6f) - .5f;
+        // how high it stands: what the fin has displaced, more where it shoulders in, a wash of it drawn up by the speed; none where the fin rides clear
+        const float Near = 1.f - FMath::SmoothStep(3.f, 9.f, Over);
+        const float High = SkirtW * Near * FMath::Min(11.f, (.9f + .62f * Under1) * Lump * (1.f + 1.3f * K * Front + .8f * SkidW * Front - .35f * K * Back) + 2.2f * K * Front + .5f * K) + Fine * .7f * Near * SkirtW;
+        SkirtTop = FMath::Max(SkirtTop, High); const float Wide = 1.f + .6f * K * Front + .35f * K; const FVector Drag = -Way * K;   // (swept back)
+        const float Lap = State == EState::Rest || State == EState::Glide ? 9.f : 5.f;   // how far it lies in over the fin
+        const float InZ = FMath::Min(High * .7f, FMath::Max(Over, -Under1) + 1.6f);
+        const FVector Row[Rows] = {Flat - Out * Lap + Up * (InZ - 2.4f), Flat - Out * (Lap * .35f) + Up * (InZ * .5f + High * .45f), Flat + Out * 2.5f * Wide + Up * High + Drag * 1.5f,
+                                   Flat + Out * 7.f * Wide + Up * (High * .66f + Fine * .5f) + Drag * 5.f, Flat + Out * 13.f * Wide + Up * (High * .24f) + Drag * 11.f, Flat + Out * 21.f * Wide - Up * 1.6f + Drag * 18.f};
+        for (int32 J = 0; J < Rows; ++J) SkV[J * N + I] = Row[J];
+    }
+    for (int32 J = 0; J < Rows; ++J) for (int32 I = 0; I < N; ++I)
+    {
+        const FVector Da = SkV[J * N + (I + 1) % N] - SkV[J * N + (I + N - 1) % N], Db = SkV[FMath::Min(J + 1, Rows - 1) * N + I] - SkV[FMath::Max(J - 1, 0) * N + I];
+        FVector Nn = FVector::CrossProduct(Da, Db).GetSafeNormal(); if (FVector::DotProduct(Nn, Up) < 0.) Nn = -Nn; if (Nn.IsNearlyZero()) Nn = Up;
+        SkN[J * N + I] = FMath::Lerp(Nn, Up, J == Rows - 1 ? .9f : J == Rows - 2 ? .5f : .1f).GetSafeNormal(); SkUV[J * N + I] = FVector2D(SkV[J * N + I].X, SkV[J * N + I].Y) / 100.f;
+    }
+    // (kept near the component's own origin: the mesh's bounds and precision)
+    Skirt->SetWorldLocation(Pos); for (FVector& P : SkV) P -= Pos;
+    if (bNew)
+    {
+        TArray<int32> T; for (int32 J = 0; J + 1 < Rows; ++J) for (int32 I = 0; I < N; ++I)
+        {
+            const int32 A = J * N + I, B = J * N + (I + 1) % N, C = (J + 1) * N + (I + 1) % N, D = (J + 1) * N + I;
+            auto Tri = [&](int32 P, int32 Q, int32 R) { if (FVector::DotProduct(FVector::CrossProduct(SkV[Q] - SkV[P], SkV[R] - SkV[P]), Up) > 0.) T.Append({P, R, Q}); else T.Append({P, Q, R}); }; Tri(A, B, C); Tri(A, C, D);
+        }
+        Skirt->CreateMeshSection(0, SkV, T, SkN, SkUV, SkC, SkT, false); SkirtKind = -1;
+    }
+    else Skirt->UpdateMeshSection(0, SkV, SkN, SkUV, SkC, SkT);
+    const int32 Kind = Ground == EGround::Snow ? 1 : 0; if (Kind != SkirtKind && bSoft) { SkirtKind = Kind; Skirt->SetMaterial(0, SkirtMat[Kind]); }
 }
 
 void ASandSkate::Effects(float Dt)
@@ -638,13 +772,13 @@ void ASandSkate::Effects(float Dt)
     if (Fx && !bAir && bSoft)
     {
         if (!bGroove) { LastGroove = Pos; bGroove = true; }
-        const float D = static_cast<float>(FVector::Dist2D(LastGroove, Pos)); if (D > 500.f) LastGroove = Pos; else if (D > 9.f) { Fx->Groove(LastGroove, Pos, FMath::Lerp(46.f, 62.f, SkidW), .16f + .2f * SkidW); LastGroove = Pos; }
+        const float D = static_cast<float>(FVector::Dist2D(LastGroove, Pos)); if (D > 500.f) LastGroove = Pos; else if (D > 9.f) { Fx->Groove(LastGroove, Pos, FMath::Lerp(66.f, 80.f, SkidW), .18f + .2f * SkidW); LastGroove = Pos; }
         if (V > 60.f)
         {
             // thrown out from under the outside wing in a turn, a fan of it in a skid, a wisp behind when it runs straight
             const FVector Way = Vel / V, Side = FVector::CrossProduct(Up, Nose); const float Out = FMath::Abs(TurnRate) > 12.f || SkidW > .1f ? (FVector::DotProduct(Vel, Side) > 0. ? 1.f : -1.f) : 0.f;
             const float K = FMath::Clamp(V / 900.f, 0.f, 1.f), Hard = FMath::Clamp(SkidW + FMath::Abs(TurnRate) * V / 160000.f, 0.f, 1.f);
-            Fx->Carve(Pos, Way, Side * Out, V, K * (.25f + .75f * Hard), Hard, Dt);
+            Fx->Carve(Pos, Way, Side * Out, V, K * (.4f + .6f * Hard), Hard, Dt);
         }
     }
     else bGroove = false;

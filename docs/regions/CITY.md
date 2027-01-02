@@ -909,3 +909,9 @@ As planned, with what the trial taught:
 - Respawn spots `CityDayGantryFoot`, `CityDaySagged`, `CityDayCorridor`, `CityDayCatenary` (`CityRespawn`).
 - The high-route trial's interchange route has two new moves: 7 (a chained wall run, two kicks) and 8 (a brachiation
   line: short gaps leapt at once, the wide one pumped as a player does, the step down on the forward swing).
+
+**Cars (2027-01-01, the user: "Make cars look better in all places they appear"):** all of them come from one place, `ACityTraffic::Shape`, and were rebuilt
+there: a saloon's proportions, a bonnet and roof modelled as one curved surface each, panels that follow it, a grille, lamps with reflectors, bumpers, wipers,
+mirrors, two seats and a dashboard behind real glass, wheels with tyres, rims and brakes, letters on the plates, a lined interior where a wreck's door
+stands open. 11,000 to 15,000 triangles each. `M_CityCar` was rebuilt with them. The night highway, the day avenue, the overpass's wrecks, the crushed car
+and the desert's sedan all use it. `-ChuckChultTest -ChuckCarReview` takes twelve views.

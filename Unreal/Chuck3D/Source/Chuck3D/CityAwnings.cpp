@@ -1,4 +1,5 @@
 #include "CityAwnings.h"
+#include "ChuckSfx.h"
 #include "CitySetting.h"
 #include "ChuckCharacter.h"
 #include "ProceduralMeshComponent.h"
@@ -160,7 +161,7 @@ void ACityAwnings::Tick(float DeltaSeconds)
         A.Amp = FMath::Clamp(8.f + Fall * .022f, 10.f, 32.f);
         PrevFeet = Z + 1.0;
         if (Thumps.Num())
-            UGameplayStatics::PlaySoundAtLocation(this, Thumps[0], CityWorld(A.At(Uu, Vv)), FMath::Clamp(.35f + Fall / 1400.f, .35f, .9f), FMath::RandRange(1.5f, 1.8f));
+            ChuckSfx::Burst(this, Thumps[0], CityWorld(A.At(Uu, Vv)), FMath::Clamp(.35f + Fall / 1400.f, .35f, .9f), FMath::RandRange(1.5f, 1.8f));
         UE_LOG(LogTemp, Display, TEXT("CHUCK_CITY_AWNING_BOUNCE index=%d kind=%d step=%d fall=%.0f up=%.0f at=%s"), i, static_cast<int32>(A.Kind), A.Step, Fall, Up, *A.At(Uu, Vv).ToCompactString());
         break;
     }

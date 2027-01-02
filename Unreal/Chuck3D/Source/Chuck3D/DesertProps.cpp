@@ -31,7 +31,7 @@ void ADesertSetting::SolidCaps()
     constexpr float Large = 70.f; TArray<UStaticMeshComponent*> All; GetComponents<UStaticMeshComponent>(All); TMap<UStaticMesh*, UInstancedStaticMeshComponent*> Twins; TArray<TPair<FVector, float>> Probe; int32 Small = 0;
     for (UStaticMeshComponent* C : All)
     {
-        UStaticMesh* SM = C ? C->GetStaticMesh() : nullptr; if (!SM || !SM->GetName().StartsWith(TEXT("SM_FeyCap")) || C == E3CapMesh) continue;
+        UStaticMesh* SM = C ? C->GetStaticMesh() : nullptr; if (!SM || !SM->GetName().StartsWith(TEXT("SM_FeyCap"))) continue;
         const float Tall = float(SM->GetBoundingBox().GetSize().Z); TArray<FTransform> At;
         if (auto* I = Cast<UInstancedStaticMeshComponent>(C)) { for (int32 K = 0; K < I->GetInstanceCount(); ++K) { FTransform T; I->GetInstanceTransform(K, T, true); At.Add(T); } } else if (C->GetAttachParent() == GetRootComponent()) At.Add(C->GetComponentTransform());
         for (const FTransform& T : At)

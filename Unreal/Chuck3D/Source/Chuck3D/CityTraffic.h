@@ -50,7 +50,9 @@ public:
     static ACityTraffic* Get(UWorld* World);
     /** (2026-12-13) A vehicle's shape (X forward, its middle on the road at the origin) in one of the paints: the overpass's
      *  stopped cars. */
-    static void Shape(struct FMapSurf& S, EType Type, int32 Paint, bool bDark = false, bool bCrazed = false);
+    static void Shape(struct FMapSurf& S, EType Type, int32 Paint, bool bDark = false, bool bCrazed = false, int32 OpenDoor = 0);
+    /** Half its width without its mirrors. */
+    static float HalfWidth(EType Type) { return Type == Van ? 100.f : Type == Bus ? 127.f : 90.f; }
     static FColor BodyPaint(EType Type, int32 Paint);
     int32 GetPasses() const { return Passes; }
     /** The loudest of the cars' voices now, and the highway's roar (tests). */

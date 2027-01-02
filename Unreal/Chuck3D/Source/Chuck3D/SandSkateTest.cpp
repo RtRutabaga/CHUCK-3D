@@ -15,14 +15,67 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
 
+namespace
+{
+    // -ChuckSkateMap: what lies under every 2 m of the desert, written to Saved/Audit/DesertGround.csv (x, y, z, kind, slope, component)
+    void WriteGround(UWorld* World)
+    {
+        FString Out; int32 N = 0; FCollisionQueryParams Q(TEXT("SkateMap"), false);
+        for (float Y = -23000.f; Y <= 21000.f; Y += 200.f) for (float X = -21500.f; X <= 184000.f; X += 200.f)
+        {
+            FHitResult H; const FVector Top = DesertWorld(FVector(X, Y, 9000.f)); if (!World->LineTraceSingleByChannel(H, Top, Top - FVector(0, 0, 11500.f), ECC_Visibility, Q)) continue;
+            const UPrimitiveComponent* C = H.GetComponent(); const FVector L = DesertLocal(H.ImpactPoint); if (!C) continue;
+            const bool bOurs = Cast<ADesertSetting>(C->GetOwner()) != nullptr; const TCHAR* K = !bOurs ? TEXT("O") : C->ComponentHasTag(TEXT("Ice")) ? TEXT("I") : C->ComponentHasTag(TEXT("Snow")) ? TEXT("N") : C->ComponentHasTag(TEXT("Sand")) ? (Desert::Fey(X, Y) > .5f || Desert::Jungle(X, Y) > .5f || Desert::Wood(X, Y) > .5f ? TEXT("F") : TEXT("S")) : TEXT("H");
+            Out += FString::Printf(TEXT("%.0f,%.0f,%.0f,%s,%.2f,%s\n"), X, Y, L.Z, K, H.ImpactNormal.Z, *C->GetName()); ++N;
+        }
+        FFileHelper::SaveStringToFile(Out, *(FPaths::ProjectSavedDir() / TEXT("Audit/DesertGround.csv"))); UE_LOG(LogTemp, Display, TEXT("CHUCK_SKATE_MAP points=%d"), N);
+    }
+}
+
+int32 FSkateBowlRun::Tick(AChuckCharacter* Chuck, ASandSkate* S, double Now, bool bNoPump)
+{
+    if (!S || S->GetRider() != Chuck) { Log += TEXT(" off"); return -1; }
+    if (Began <= 0.) Began = Now; if (Now - Began > 75.) { Log += TEXT(" late"); return -1; }
+    const FVector L = DesertLocal(S->GetActorLocation()), V = S->GetVel(); const float D = L.X - Desert::BowlMid(L.Y);
+    auto Hold = [](const FVector& W) { ASandSkate::bTestStick = true; ASandSkate::TestStick = W.GetClampedToMaxSize(1.f); ASandSkate::bTestRun = true; };
+    auto Press = [&]() { if (!bHeld) { bHeld = true; Chuck->JumpPressed(); } }; auto Let = [&]() { if (bHeld) { bHeld = false; Chuck->JumpReleased(); } };
+    if (bUp)
+    {
+        Hold(bOut ? FVector(1, 0, 0) : FVector::ZeroVector); if (S->IsAirborne()) { if (!bNoPump && !bOut && V.Z < -150.) Press(); return 0; }   // (crouched again for the landing)
+        bUp = false;
+        if (bOut) { Let(); Log += FString::Printf(TEXT(" down=(%.0f,%.0f,%.0f) air=%.2f"), L.X, L.Y, L.Z, ASandSkate::Tally.LastAir); return L.X > 75000.f ? 1 : -1; }
+        ++Airs; Way = -Way; if (!bNoPump) Press();
+    }
+    if (FMath::Abs(D) < 120.f) { if (Passed != Airs) { Passed = Airs; Log += FString::Printf(TEXT(" %.0f"), S->GetSpeed()); } Floor = S->GetSpeed(); if (First <= 0.f && Airs) First = Floor; }
+    // the last time down the west wall: on up the ramp
+    bRamp = Way > 0.f && (Airs >= MaxAirs || (Airs >= MinAirs && (bNoPump || Floor > Need))); if (bOut) bRamp = true;
+    const float LaneY = bRamp ? -2000.f : Airs + 1 >= MinAirs && Way < 0.f ? -2350.f : -2950.f;
+    Hold(FVector(Way, FMath::Clamp((LaneY - float(L.Y)) / 500.f - float(V.Y) / 900.f, -.7f, .7f), 0.));
+    const float Ahead = D * Way, Vt = static_cast<float>(V.X) * Way;
+    if (bRamp)
+    {
+        if (!bNoPump || Ahead > 800.f) Press(); bOut = true;
+        if (S->IsAirborne()) { Lip = S->GetSpeed(); Let(); bUp = true; UpAt = Now; Log += FString::Printf(TEXT(" missed_lip")); return 0; }
+        if (Ahead + Vt * .05f > Desert::RampLen - 30.f) { Lip = S->GetSpeed(); Let(); bUp = true; UpAt = Now; }
+        return 0;
+    }
+    if (!bNoPump || Ahead > Desert::BowlHalf - 450.f) { if (Ahead > -900.f) Press(); }
+    if (Ahead + Vt * .09f > Desert::BowlHalf - 60.f) { if (bHeld) { Let(); bUp = true; UpAt = Now; } }
+    else if (S->IsAirborne() && Ahead > 900.f) { Let(); bUp = true; }
+    return 0;
+}
+
 void ReviewSandSkate(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
 {
     struct FRun
-    {
+    { FSkateBowlRun Run; float Clear = 1e9f, Heap = 0.f;
         FTimerHandle Timer; int32 Phase = 0, Step = 0, Failures = 0, Sanity = 0, Shots = 0, Session = 0, Frames = 0; double At = 0, StepAt = 0, Began = 0; bool bDone = false, bAirWas = false; float Best = 0, Yaw0 = 0, Turned = 0, Slow = 1e9f, Late = 0, Worst = 0;
         TWeakObjectPtr<ACameraActor> Cam; FVector Side = FVector::ZeroVector; ASandSkate::FTally T0; FVector From = FVector::ZeroVector; TArray<FString> Taken;
     };
@@ -56,22 +109,24 @@ void ReviewSandSkate(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         auto Behind = [&]() { if (PC && PC->GetViewTarget() != Chuck) PC->SetViewTarget(Chuck); };
         auto Put = [&](float X, float Y, const FVector& Way) { FHitResult H; FCollisionQueryParams Q(TEXT("SkatePut"), false, Chuck); const FVector Top = DesertWorld(FVector(X, Y, 4000)); World->LineTraceSingleByChannel(H, Top, Top - FVector(0, 0, 6000), ECC_Visibility, Q); const float Yaw = static_cast<float>(Way.Rotation().Yaw); S->Place(H.ImpactPoint, Yaw); if (PC) PC->SetControlRotation(FRotator(-12, Yaw, 0)); Chuck->SetActorRotation(FRotator(0, Yaw, 0)); Chuck->Recenter(); };
         const FVector W(Desert::Wind().X, Desert::Wind().Y, 0.), Wind = W.GetSafeNormal(), Up(0, 0, 1);
-        if (Now - R->Began > 230.) { Check(false, FString::Printf(TEXT("in time (phase %d step %d)"), R->Phase, R->Step)); Quit(); return; }
+        if (Now - R->Began > 400.) { Check(false, FString::Printf(TEXT("in time (phase %d step %d)"), R->Phase, R->Step)); Quit(); return; }
         if (R->Phase > 1 && R->Phase < 8 && R->Phase != 6 && !S) { Check(false, FString::Printf(TEXT("still on it (phase %d step %d)"), R->Phase, R->Step)); Quit(); return; }
         // ---- 0: there they are; up to one
         if (R->Phase == 0)
         {
-            if (T < 3.) return; int32 N = 0; ASandSkate* Near = nullptr; float D = 1e9f;
+            if (T < 3.) return; if (FParse::Param(FCommandLine::Get(), TEXT("ChuckSkateMap"))) { WriteGround(World); Quit(); return; } int32 N = 0; ASandSkate* Near = nullptr; float D = 1e9f;
             for (const auto& E : ASandSkate::All()) if (E.IsValid()) { ++N; const float A = static_cast<float>(FVector::Dist2D(E->GetHome(), DesertWorld(FVector(1300, 1900, 0)))); if (A < D) { D = A; Near = E.Get(); } }
             if (!Near) { if (T > 60.) { Check(false, TEXT("skates in the desert")); Quit(); } return; }
-            if (R->Step == 0) { Check(N == 9, FString::Printf(TEXT("nine of them (%d)"), N)); Go(1); return; }
+            if (R->Step == 0) { // (2026-12-31) every one on sand (none lying in the snow), and somewhere it may go
+                int32 Sand = 0; for (const auto& E : ASandSkate::All()) if (E.IsValid()) { const bool bOk = E->GetGround() == ASandSkate::EGround::Sand && E->AtHomeFree(); Sand += bOk; if (!bOk) UE_LOG(LogTemp, Display, TEXT("CHUCK_SKATE_HOME_BAD at=%s ground=%d"), *DesertLocal(E->GetHome()).ToCompactString(), int32(E->GetGround())); }
+                Check(N == ASandSkate::HomeCount() && N >= 22, FString::Printf(TEXT("all of them (%d)"), N)); Check(Sand == N, FString::Printf(TEXT("each lying in sand (%d)"), Sand)); Go(1); return; }
             const FVector B = Near->GetActorLocation();
             if (R->Step == 1) { Chuck->ResetAtLocation(B - Near->GetActorForwardVector().GetSafeNormal2D() * 20. + FRotator(0, Near->GetActorRotation().Yaw + 90, 0).Vector() * 95. + FVector(0, 0, 45)); Chuck->SetActorRotation(FRotator(0, Near->GetActorRotation().Yaw - 90, 0)); Chuck->Recenter(); Go(2); return; }
             if (R->Step == 2) { if (St > 2.2) { Beside(FRotator(0, Near->GetActorRotation().Yaw + 35, 0).Vector() * 210. + Up * 80.); } if (St > 2.6) { Shot(TEXT("01_AtRest")); Go(3); } return; }
             if (R->Step == 3 && St > .3)
             {
                 Behind(); ASandSkate* P = Chuck->GetSkatePrompt(); Check(P == Near, TEXT("the prompt beside it")); Chuck->Interact(); Check(Chuck->GetSkateMount() == Near && Chuck->IsRiding(), TEXT("F puts him on")); R->Sanity = Chuck->GetSanity();
-                if (!Chuck->GetSkateMount()) { Quit(); return; } Hold(FVector::ZeroVector, false); Next(1);
+                if (!Chuck->GetSkateMount()) { Quit(); return; } Hold(FVector::ZeroVector, false); Next(FParse::Param(FCommandLine::Get(), TEXT("ChuckSkateBowl")) ? 7 : 1);
             }
             return;
         }
@@ -219,23 +274,54 @@ void ReviewSandSkate(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
         if (R->Phase == 7)
         {
             static const FVector2D At[2] = {{119300, 1500}, {124400, 3500}}; const FVector Fwd = R->Step == 0 ? FRotator(0, 15, 0).Vector() : FRotator(0, 5, 0).Vector();
-            if (St < .06) { Put(At[R->Step].X, At[R->Step].Y, Fwd); R->Best = 0; R->Worst = 0; Hold(FVector::ZeroVector, false); return; }
+            if (R->Session != 700 + R->Step) { R->Session = 700 + R->Step; Put(At[R->Step].X, At[R->Step].Y, Fwd); R->Best = 0; R->Worst = 0; R->T0 = K; Hold(FVector::ZeroVector, false); return; }
             if (St < 1.2) return;   // (the place shown)
             Hold(St < 2.9 ? Fwd : FRotator(0, S->GetTravelYaw() + 80, 0).Vector(), true); R->Best = FMath::Max(R->Best, S->GetSpeed());
             if (St > 2.7) Shot(R->Step == 0 ? TEXT("25_Snow") : TEXT("27_Ice")); if (St > 3.3) Shot(R->Step == 0 ? TEXT("26_SnowCarve") : TEXT("28_IceCarve"));
+            if (R->Step == 0 && St > 2. && St < 2.6) { Beside(FRotator(0, S->GetTravelYaw() + 50, 0).Vector() * 190. + Up * 70., 50.f); if (St > 2.3) Shot(TEXT("25a_SnowNear")); } if (R->Step == 1 && St > 2. && St < 2.6) { Beside(FRotator(0, S->GetTravelYaw() + 50, 0).Vector() * 190. + Up * 40., 50.f); if (St > 2.3) Shot(TEXT("27a_IceNear")); } if (St > 2.6) Behind(); if (R->Step == 0 && FParse::Param(FCommandLine::Get(), TEXT("ChuckSkateBowl"))) { const int32 Q = FMath::FloorToInt((St - 1.3) / .3); if (Q >= 0) Shot(*FString::Printf(TEXT("25s_%d"), Q)); }
+            if (St > 1.6) { if (!S->IsAirborne() && K.Walls == R->T0.Walls && int32(S->GetGround()) == (R->Step == 0 ? 2 : 3)) { const float Fc = S->FinClear(); if (Fc < R->Clear) { R->Clear = Fc; } } R->Heap = FMath::Max(R->Heap, S->GetSkirt()); }
             if (St > 4.)
             {
+                // (2026-12-31) in snow it stands up round the fins; on ice they never touch it and nothing is heaped
+                if (R->Step == 0) Check(R->Heap > 2.f, FString::Printf(TEXT("the snow heaped round its fins (%.1f cm)"), R->Heap)); else Check(R->Clear > 0.f && R->Heap < .5f, FString::Printf(TEXT("its fins clear of the ice (%.1f cm, heaped %.1f)"), R->Clear, R->Heap));
+                R->Clear = 1e9f; R->Heap = 0.f;
                 const int32 Kind = R->Step == 0 ? 2 : 3; Check((K.GroundKinds >> Kind) & 1, FString::Printf(TEXT("%s under it, %.0f cm/s"), R->Step == 0 ? TEXT("snow") : TEXT("ice"), R->Best)); Check(R->Best > 480.f, TEXT("and it goes"));
                 if (R->Step == 0) { Go(1); return; }
-                Hold(FVector::ZeroVector, false); Chuck->Interact(); Check(!Chuck->GetSkateMount(), TEXT("F: off it")); Next(8);
+                Hold(FVector::ZeroVector, false); Chuck->Interact(); Check(!Chuck->GetSkateMount(), TEXT("F: off it")); Next(70);
             }
+            return;
+        }
+        // ---- 70: E3's half pipe (2026-12-31): without pumping it does not get him over the rift; pumped up, it does; then off home
+        if (R->Phase == 70)
+        {
+            if (R->Step == 0 || R->Step == 3)
+            {
+                if (St < .1) { ASandSkate::bTestStick = false; Chuck->ResetAtLocation(DesertWorld(FVector(71800, -2250, 760))); return; } if (St < 1.2) return;
+                ASandSkate* Near = nullptr; float D = 1e9f; for (const auto& E : ASandSkate::All()) if (E.IsValid()) { const float A = static_cast<float>(FVector::Dist2D(E->GetHome(), DesertWorld(FVector(71800, -1500, 0)))); if (A < D) { D = A; Near = E.Get(); } }
+                if (!Near || !Near->Mount(Chuck)) { Check(false, TEXT("on one in E3's half pipe")); Next(8); return; } Go(R->Step + 1); return;
+            }
+            if (R->Step == 1 || R->Step == 4)
+            {
+                if (St < 1.2) return; const bool bNoPump = R->Step == 1; if (R->Session != 710 + R->Step) { R->Session = 710 + R->Step; Put(71800, -2900, FVector(-1, 0, 0)); R->Run = FSkateBowlRun(); R->T0 = K; return; }
+                const int32 Did = R->Run.Tick(Chuck, S, Now, bNoPump);
+                if (!bNoPump)
+                {
+                    Beside(FVector(0, -900, 420), 75.f); if (R->Run.Airs == 1) Shot(TEXT("50_Bowl")); if (R->Run.Airs == 2 && S && S->IsAirborne()) Shot(TEXT("51_BowlAir")); if (R->Run.Airs == 3) { Behind(); Shot(TEXT("52_BowlView")); }
+                    if (R->Run.bOut && !R->Run.bUp) { Behind(); Shot(TEXT("53_UpRamp")); } if (R->Run.bOut && R->Run.bUp) { Beside(FVector(-300, -1100, 200), 75.f); if (Now - R->Run.UpAt > .7) Shot(TEXT("54_Leap")); if (Now - R->Run.UpAt > 1.1) { Behind(); } if (Now - R->Run.UpAt > 1.3) Shot(TEXT("55_LeapView")); }
+                }
+                else if (!S || (R->Run.bOut && DesertLocal(S->GetActorLocation()).Z < 300.)) { Check(true, FString::Printf(TEXT("not over without pumping: lip %.0f, %d airs%s"), R->Run.Lip, R->Run.Airs, *R->Run.Log)); if (S) S->Dismount(); Chuck->JumpReleased(); Go(3); return; }
+                if (!Did) return;
+                Check(bNoPump ? Did < 0 : Did > 0, FString::Printf(TEXT("%s: %d airs, floor %.0f to %.0f, lip %.0f, pumped %.0f, leaps %d%s"), bNoPump ? TEXT("not over without pumping") : TEXT("over the rift"), R->Run.Airs, R->Run.First, R->Run.Floor, R->Run.Lip, K.Pumped - R->T0.Pumped, K.Leaps - R->T0.Leaps, *R->Run.Log));
+                if (bNoPump) { if (S) S->Dismount(); Go(3); return; } Go(5); return;
+            }
+            if (R->Step == 5) { Behind(); Hold(FVector(.5, 1, 0), true); if (St > 1.) Shot(TEXT("56_FarBank")); if (St < 3.) return; const FVector L = DesertLocal(Chuck->GetActorLocation()); Check(S && L.X > 75300. && L.Z > 300., FString::Printf(TEXT("on along the far bank (%s)"), *L.ToCompactString())); if (S) S->Dismount(); Next(8); }
             return;
         }
         // ---- 8: on his feet; and all home after a reset
         if (R->Phase == 8)
         {
             ASandSkate::bTestStick = false; if (R->Step == 0) { if (St > 2.5) { Check(Chuck->GetCharacterMovement()->IsMovingOnGround() && !Chuck->IsHelpless(), FString::Printf(TEXT("standing (%s)"), Chuck->GetGaitName())); Shot(TEXT("29_Off")); World->GetAuthGameMode<ADockGameMode>()->StartFromMenu(TEXT("DesertHub")); Go(1); } return; }
-            if (St > 3.) { int32 Home = 0, N = 0; for (const auto& E : ASandSkate::All()) if (E.IsValid()) { ++N; Home += FVector::Dist2D(E->GetActorLocation(), E->GetHome()) < 900.; } Check(N == 9 && Home == N, FString::Printf(TEXT("all home again (%d of %d)"), Home, N)); Quit(); }
+            if (St > 3.) { int32 Home = 0, N = 0; for (const auto& E : ASandSkate::All()) if (E.IsValid()) { ++N; Home += FVector::Dist2D(E->GetActorLocation(), E->GetHome()) < 900.; } Check(N == ASandSkate::HomeCount() && Home == N, FString::Printf(TEXT("all home again (%d of %d)"), Home, N)); Quit(); }
         }
     }, .016f, true);
 }

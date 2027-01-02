@@ -3,6 +3,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "DockTutorial.h"
+#include "ChuckTips.h"
 #include "DockGameMode.generated.h"
 
 UCLASS()
@@ -252,11 +253,16 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void DrawHUD() override;
+    /** (Tests) this line now, and how the lines drawn so far fitted. */
+    void ShowTutorialLine(const FString& Line) {bTutorialForced=true;TutorialLine=Line;}
+    int32 TutorialMisfits=0,TutorialDrawn=0;
     void ReviewTutorial(uint32 Suppressed) {Tutorial=FDockTutorial();Tutorial.Seen=Suppressed;TutorialLine.Reset();TutorialReviewLine.Reset();}
 private:
     FDockTutorial Tutorial;
     FString TutorialLine,TutorialReviewLine;
     void UpdateTutorial();
+    FChuckTips Tips;   // (2027-01-01) the help past the first lessons
+    bool bTutorialForced=false;
     void DrawTutorial();
     TSharedPtr<class SWidget> MenuWidget;
     TMap<FString,TWeakPtr<class SButton>> MenuButtons;

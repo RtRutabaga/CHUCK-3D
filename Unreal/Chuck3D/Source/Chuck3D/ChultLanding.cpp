@@ -1,4 +1,6 @@
 #include "ChultLanding.h"
+#include "ChuckTips.h"
+#include "DesertRaven.h"
 #include "PhlegethosSetting.h"
 #include "FeyMap.h"
 #include "CitySetting.h"
@@ -532,6 +534,9 @@ void AChultLanding::VerifyAndCapture()
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityTourTest"))){ReviewCityTour(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCitySummitTest"))){ReviewCitySummits(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityRaccoonTest"))){ReviewCityRaccoons(this,C,Failures);return;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckTipsReview"))){FChuckTips::Review(this,C,Failures);return;}   // (2027-01-01, ChuckTips.h)
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckRavenTest"))){ReviewDesertRaven(this,C,Failures);return;}      // (2027-01-01, DesertRaven.h)
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCarReview"))){ReviewCityCars(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityTrafficTest"))){ReviewCityTraffic(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCityAwningTest"))){ReviewCityAwnings(this,C,Failures);return;}
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckCitySewerTest"))){ReviewCitySewer(this,C,Failures);return;}

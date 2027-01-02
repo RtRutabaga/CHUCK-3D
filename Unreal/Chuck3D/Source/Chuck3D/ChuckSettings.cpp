@@ -14,7 +14,8 @@ namespace
     const TCHAR* Section = TEXT("ChuckSettings");
     struct FState
     {
-        bool bLoaded = false, bTutorial = true, bSubtitles = true, bGuide = true;
+        int32 Tutorial = 1;
+        bool bLoaded = false, bSubtitles = true, bGuide = true;
         float Music = 1.f, Game = 1.f;
         int32 MusicSounds = 0, GameSounds = 0;
     };
@@ -29,7 +30,9 @@ namespace
             const bool bScripted = Cmd.Contains(TEXT("-Chuck")) && !Cmd.Contains(TEXT("-ChuckSettingsTest"));
             if (!bScripted && GConfig)
             {
-                GConfig->GetBool(Section, TEXT("Tutorial"), State.bTutorial, GGameUserSettingsIni);
+                // (until 2027-01-01 it was on or off)
+                bool bOn = true; if (GConfig->GetBool(Section, TEXT("Tutorial"), bOn, GGameUserSettingsIni) && !bOn) State.Tutorial = 0;
+                GConfig->GetInt(Section, TEXT("TutorialLevel"), State.Tutorial, GGameUserSettingsIni); State.Tutorial = FMath::Clamp(State.Tutorial, 0, 2);
                 GConfig->GetBool(Section, TEXT("Subtitles"), State.bSubtitles, GGameUserSettingsIni);
                 GConfig->GetBool(Section, TEXT("GuideLights"), State.bGuide, GGameUserSettingsIni);
                 GConfig->GetFloat(Section, TEXT("MusicVolume"), State.Music, GGameUserSettingsIni);
@@ -44,7 +47,7 @@ namespace
         // (never from a scripted run, -ChuckSettingsTest included: tests never touch a player's choices)
         if (!GConfig || FString(FCommandLine::Get()).Contains(TEXT("-Chuck"))) return;
         const FState& St = S();
-        GConfig->SetBool(Section, TEXT("Tutorial"), St.bTutorial, GGameUserSettingsIni);
+        GConfig->SetInt(Section, TEXT("TutorialLevel"), St.Tutorial, GGameUserSettingsIni);
         GConfig->SetBool(Section, TEXT("Subtitles"), St.bSubtitles, GGameUserSettingsIni);
         GConfig->SetBool(Section, TEXT("GuideLights"), St.bGuide, GGameUserSettingsIni);
         GConfig->SetFloat(Section, TEXT("MusicVolume"), St.Music, GGameUserSettingsIni);
@@ -69,12 +72,13 @@ namespace
     }
 }
 
-bool ChuckSettings::Tutorial() { return S().bTutorial; }
+int32 ChuckSettings::TutorialLevel() { return S().Tutorial; }
+const TCHAR* ChuckSettings::TutorialName() { static const TCHAR* const Names[] = {TEXT("Off"), TEXT("Essential"), TEXT("Full")}; return Names[FMath::Clamp(S().Tutorial, 0, 2)]; }
 bool ChuckSettings::Subtitles() { return S().bSubtitles; }
 bool ChuckSettings::GuideLights() { return S().bGuide; }
 float ChuckSettings::MusicVolume() { return S().Music; }
 float ChuckSettings::GameVolume() { return S().Game; }
-void ChuckSettings::SetTutorial(bool bOn) { S().bTutorial = bOn; Store(); }
+void ChuckSettings::SetTutorialLevel(int32 Level) { S().Tutorial = FMath::Clamp(Level, 0, 2); Store(); }
 void ChuckSettings::SetSubtitles(bool bOn) { S().bSubtitles = bOn; Store(); }
 void ChuckSettings::SetGuideLights(bool bOn) { S().bGuide = bOn; Store(); }
 void ChuckSettings::SetMusicVolume(float V, bool bStore) { S().Music = FMath::Clamp(V, 0.f, 1.f); if (bStore) Store(); Apply(false); }

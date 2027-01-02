@@ -216,7 +216,7 @@ namespace Desert
     inline bool InCourt(float X, float Y) { return X > CourtX0 && X < CourtX1 && Y > CourtY0 && Y < CourtY1; }
     /** How far (cm) a point is inside the road east's sandy ground, through E3. */
     inline float EastWalk(float X, float Y) { return X < 19000.f ? -1e9f : FMath::Max(EastWalkE2(X, Y), E3Walk(X, Y)); }
-    /** (E3) the rift torn through the Feywild mass from rim to rim, crossed by sod islands and a butte (DesertEast.cpp): its middle
+    /** (E3) the rift torn through the Feywild mass from rim to rim, jumped on a sand skate from the ramp dune (BowlZ): its middle
      * line's X at a Y, and its half width (cm); at the crossing (Y 1800) both are fixed, so the hops are what they were built for. */
     constexpr float RiftY = 1800.f, RiftX0 = 74675.f, RiftHalfW = 860.f, RiftHalfE = 720.f;
     inline float RiftCalm(float Y) { return FMath::SmoothStep(500.f, 1500.f, FMath::Abs(Y - RiftY)); }
@@ -271,6 +271,38 @@ namespace Desert
         const float Want = D <= TroughHalf ? 5.f + In : FMath::Max(Z, 5.f + Top - (D - TroughHalf) * .3f);
         return FMath::Lerp(Z, Want, Keep);
     }
+    // ---- (2026-12-31) E3's half pipe and its jump (the user: "rework this sandy area into half pipe-esque dunes ... then have a ramp-esque
+    // dune to the side that after building up speed chuck can sandskate on and jump making a big jump to the other side of the astral
+    // canyon"): south of the Feywild's ground, on the rift's west bank. A trough running north and south; its east bank is a wall to
+    // the south and, beside it, lower and straighter, the ramp out over the rift; on the far bank the sand lies banked to land on.
+    constexpr float BowlX = 71800.f, BowlHalf = 1300.f, BowlRise = 470.f, BowlFloor = 690.f, BowlY0 = -3300.f, BowlY1 = -1600.f;   // its middle; to a crest; full height between Y0 and Y1
+    constexpr float RampY0 = -2500.f, RampLen = 1400.f, RampRise = 335.f;   // the ramp north of Y0: its lip this far east of the middle, this high
+    inline float BowlMid(float Y) { return BowlX + 55.f * FMath::Sin(Y / 520.f); }
+    inline float BowlRamp(float Y) { return FMath::SmoothStep(RampY0 - 260.f, RampY0, Y); }   // 0 the wall, 1 the ramp
+    inline float BowlKeep(float Y) { return FMath::SmoothStep(-3900.f, BowlY0, Y) * (1.f - FMath::SmoothStep(BowlY1, -1020.f, Y)); }
+    /** On the way off the ramp and over the rift to the far bank: he may leave the ground here. */
+    inline bool BowlJump(float X, float Y) { return X > BowlX + 700.f && X < 76200.f && Y > RampY0 - 220.f && Y < -900.f; }
+    inline bool InBowl(float X, float Y) { return X > 69300.f && X < 78000.f && Y > -4000.f && Y < -900.f; }
+    inline float BowlZ(float X, float Y, float Z)
+    {
+        if (!InBowl(X, Y)) return Z;
+        if (X > 74700.f)   // the far bank: highest at the brink, falling gently away from it
+        {
+            const float K = FMath::SmoothStep(-4000.f, -3300.f, Y) * (1.f - FMath::SmoothStep(-1500.f, -900.f, Y)) * (1.f - FMath::SmoothStep(77000.f, 78000.f, X));
+            return FMath::Lerp(Z, 705.f + 150.f * (1.f - FMath::SmoothStep(75200.f, 77300.f, X)), K);
+        }
+        const float Keep = BowlKeep(Y), D = X - BowlMid(Y), A = FMath::Abs(D);
+        const auto Bank = [A](float Top, float Half, float Curve, float Back, float Round)
+        {
+            constexpr float Floor = 230.f; const float M = Top / (Half - Floor - Curve * .5f), U = FMath::Clamp(A - Floor, 0.f, Curve);
+const float In = M * U * U / (2.f * Curve) + M * FMath::Max(0.f, A - Floor - Curve), Off = Top - (A - Half) * Back;
+            const float T = FMath::Max(0.f, 1.f - FMath::Abs(In - Off) / Round); return FMath::Min(In, Off) - .25f * Round * T * T;   // (the brink a little rounded)
+        };
+        const float Wall = Bank(BowlRise + 30.f * FMath::Sin(Y / 430.f + (D > 0.f ? 0.f : 2.1f)), BowlHalf, 560.f, D > 0.f ? .6f : .3f, 70.f);
+        const float Up = D > 0.f ? FMath::Lerp(Wall, Bank(RampRise, RampLen, 620.f, .62f, 30.f), BowlRamp(Y)) : Wall;
+        const float Want = A <= BowlHalf ? BowlFloor + Up : FMath::Max(Z, BowlFloor + Up);
+        return FMath::Lerp(Z, Want, Keep);
+    }
     /** The sand's height at a point (under rock too: it runs on beneath the buttes, and banks up against them as talus). */
     inline float SandZ(float X, float Y)
     {
@@ -318,6 +350,7 @@ namespace Desert
         if (X > 19000.f) { const float E = EastWalk(X, Y); if (E > -3000.f) Z = FMath::Lerp(Z, EastZ(X, Y), FMath::SmoothStep(-3000.f, -200.f, E)); }
         // talus: sand banked against the foot of the rock, highest at the face
         const float Out = RockOut(X, Y); if (Out < 2400.f) Z += 300.f * FMath::Square(1.f - FMath::Max(Out, 0.f) / 2400.f) * (1.f - Slot(X, Y) * .8f);
+        Z = BowlZ(X, Y, Z);
         // The camp approach crosses the toe of a dune. Ease the steep slipface
         // into a curved apron between the north checkpoint and the tent floor.
         if (X > -2100.f && X < 2350.f && Y > 9200.f && Y < 12700.f)
@@ -385,7 +418,7 @@ namespace Desert
             {TEXT("DesertE1"), TEXT("Desert First Tear"), FVector2D(24400.f, 1850.f), 0.f},   // (slice 3)
             {TEXT("DesertE2"), TEXT("Desert Jungle Wedge"), FVector2D(43000.f, 1800.f), 0.f},   // (2026-12-17, E2)
             {TEXT("DesertE3"), TEXT("Desert Feywild Mass"), FVector2D(63200.f, 1800.f), 0.f},   // (2026-12-19, E3)
-            {TEXT("DesertE3Rift"), TEXT("Desert Feywild Rift"), FVector2D(73300.f, 1800.f), 0.f},   // (E3: the rift's west bank)
+            {TEXT("DesertE3Rift"), TEXT("Desert Feywild Rift"), FVector2D(72150.f, -960.f), -90.f},   // (E3: the rift's west bank, at the north end of the half pipe)
             {TEXT("DesertE3East"), TEXT("Desert Feywild East"), FVector2D(77300.f, 1800.f), 0.f},   // (E3: past the rift; far enough east that a fall from the cap or the butte comes back west of it)
             {TEXT("DesertE4"), TEXT("Desert Phlegethos"), FVector2D(85200, E4Lane), 0.f},
             {TEXT("DesertE5"), TEXT("Desert Courtyard"), FVector2D(100900.f, E4Lane), 0.f},   // (2026-12-22, E5) before the west gate

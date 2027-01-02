@@ -88,8 +88,10 @@ FString FDockTutorial::Update(UWorld* World,const FVector& P,bool Night,float Ti
 void ADockHUD::UpdateTutorial()
 {
     auto* PC=GetOwningPlayerController();auto* Chuck=Cast<AChuckCharacter>(GetOwningPawn());
-    if(!Chuck || !PC || PC->IsPaused() || MenuWidget.IsValid()) return;
+    if(!Chuck || !PC || PC->IsPaused() || MenuWidget.IsValid() || bTutorialForced) return;
     TutorialLine=Tutorial.Update(GetWorld(),Chuck->GetActorLocation(),HasExitedDockSewer(),GetWorld()->GetTimeSeconds());
+    // (past the first lessons, 2027-01-01; while one of those is up, nothing else)
+    if(TutorialLine.IsEmpty()) TutorialLine=Tips.Update(GetWorld(),Chuck,ChuckSettings::TutorialLevel(),GetWorld()->GetTimeSeconds());
 }
 void ADockHUD::DrawTutorial()
 {
@@ -102,13 +104,23 @@ void ADockHUD::DrawTutorial()
     TArray<FString> Rows,Paragraphs;TutorialLine.ParseIntoArray(Paragraphs,TEXT("\n"));
     for(const FString& Paragraph : Paragraphs)
     {
-        FString Row;TArray<FString> Words;Paragraph.ParseIntoArrayWS(Words);
-        for(const FString& Word : Words)
+        // (2027-01-01: as few rows as it takes, and those as even as they go, so no word is left alone on the last)
+        TArray<FString> Words;Paragraph.ParseIntoArrayWS(Words);
+        auto Wrap=[&](float Width)
         {
-            const FString Next=Row.IsEmpty()?Word:Row+TEXT(" ")+Word;
-            if(!Row.IsEmpty() && Measure->Measure(Next,Font).X>MaxWidth) {Rows.Add(Row);Row=Word;} else Row=Next;
-        }
-        if(!Row.IsEmpty()) Rows.Add(Row);
+            TArray<FString> Out;FString Row;
+            for(const FString& Word : Words)
+            {
+                const FString Next=Row.IsEmpty()?Word:Row+TEXT(" ")+Word;
+                if(!Row.IsEmpty() && Measure->Measure(Next,Font).X>Width) {Out.Add(Row);Row=Word;} else Row=Next;
+            }
+            if(!Row.IsEmpty()) Out.Add(Row);
+            return Out;
+        };
+        TArray<FString> Best=Wrap(MaxWidth);
+        if(Best.Num()>1) for(float Width=MaxWidth*.95f;Width>MaxWidth*.45f;Width-=MaxWidth*.05f)
+        {TArray<FString> Less=Wrap(Width);if(Less.Num()>Best.Num()) break;Best=MoveTemp(Less);}
+        Rows.Append(Best);
     }
     const float Top=Canvas->SizeY*.105f;
     bool Fits=Top+Rows.Num()*RowH<Canvas->SizeY*.4f;
@@ -118,6 +130,11 @@ void ADockHUD::DrawTutorial()
         FCanvasTextItem Item(FVector2D((Canvas->SizeX-W)*.5f,Top+I*RowH),FText::FromString(Rows[I]),Font,FLinearColor(.97f,.95f,.90f));
         Item.Font=SubtitleFont;Item.bOutlined=true;Item.OutlineColor=FLinearColor(0,0,0,.8f);
         Item.EnableShadow(FLinearColor(0,0,0,.65f),FVector2D(1,2)*UiScale);Canvas->DrawItem(Item);
+    }
+    if(bTutorialForced && TutorialReviewLine!=TutorialLine)
+    {
+        ++TutorialDrawn;Fits&=Rows.Num()<=4;TutorialReviewLine=TutorialLine;if(Fits) return;
+        ++TutorialMisfits;UE_LOG(LogTemp,Display,TEXT("CHUCK_TUTORIAL_MISFIT rows=%d text=%s"),Rows.Num(),*TutorialLine);
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckTutorialReview")) && TutorialReviewLine!=TutorialLine)
     {TutorialReviewLine=TutorialLine;UE_LOG(LogTemp,Display,TEXT("CHUCK_TUTORIAL_DRAW id=%d rows=%d fits=%d text=%s"),uint8(Tutorial.Active),Rows.Num(),Fits,*TutorialLine);}

@@ -401,16 +401,51 @@ def far(m):
 
 
 
+# (2027-01-01, the user: "make cars look better in all places they appear") Paint with a fine metal flake under a wet gloss, road dust
+# and splash up from the sills; glass through which the far windows and the seats show; tyres with a tread, rims; the wheels (kinds 6
+# and 7, their UVs the place on the wheel from its axle) turned at Spin (rad/s). Where a vertex is on the vehicle comes in its UVs
+# (u 20 + metres along it, v metres up, or how far up a pane); plain pieces, and the trike, have small ones and take no dust.
 CAR = NOISE + r'''
 float kind=round((VA*255.-12.)/25.);
 float3 tint=VC.rgb;float3 base=tint;float rough=.4;float metal=0.;float3 glow=0;
-float beads=step(.82,F.N(P.xy/1.1+P.z*.7))*saturate(N.z+.4);   // rain beaded on the upper surfaces
-if(kind<.5){rough=lerp(.17,.35,beads);}
-else if(kind<1.5){base=tint*.25;rough=lerp(.03,.25,beads);}
-else if(kind<2.5){base=tint*.15;rough=.15;glow=tint*4.*Glow;}
+float beads=step(.82,F.N(L.xy/1.1+L.z*.7))*saturate(N.z+.4);   // rain beaded on the upper surfaces
+float car=step(5.,UV.x);float near=1.-smoothstep(300.,1400.,Dist);
+if(kind<.5)
+{
+    float flake=F.H(floor(L.xy/.14)+floor(L.z/.14)*17.3);
+    base=tint*(1.+near*(flake-.5)*.5);metal=.25*car;base=lerp(base,base*1.5+.004,metal);rough=lerp(.16,.3,beads);
+    float dust=car*saturate(smoothstep(.62,.24,UV.y+.1*F.B(L.xz/22.))*.75+.1*F.B(L.xy/60.));
+    base=lerp(base,float3(.1,.088,.072),dust*.55);rough=lerp(rough,.62,dust);metal*=1.-dust;
+}
+else if(kind<1.5)
+{
+    rough=lerp(.03,.22,beads*.6);base=tint*.16;
+    if(car>.5&&tint.g>.45)   // crazed in a crash
+    {
+        float2 q=float2(L.x+L.y,L.z)/3.2;float2 i=floor(q);float d1=9,d2=9;
+        for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){float2 g=i+float2(a,b);float2 o=g+float2(F.H(g),F.H(g+5.1))-q;float d=dot(o,o);if(d<d1){d2=d1;d1=d;}else d2=min(d2,d);}
+        float cr=1.-smoothstep(.02,.12,sqrt(d2)-sqrt(d1));base=lerp(tint*.35,float3(.75,.78,.8),cr);rough=lerp(.25,.7,cr);
+    }
+    else if(car>.5&&abs(NL.y)>.5)   // through a side pane: the far panes' daylight, the seats against it
+    {
+        float3 v=normalize(VL);float t=110./max(.15,abs(v.y)),H=abs(L.y)>110.?168.:48.;float up=UV.y+v.z*t/H,x=L.x+v.x*t;
+        float far1=smoothstep(.06,.12,up)*smoothstep(.92,.84,up);
+        float xs=L.x+v.x*t*.35,zs=UV.y*H+v.z*t*.35;float2 h=float2(fmod(abs(xs+400.),84.)-42.,zs);
+        float seat=max(step(length(float2(h.x/8.,(h.y-27.)/8.)),1.),step(abs(h.x+2.),9.)*step(h.y,19.));
+        base=lerp(float3(.006,.007,.008),float3(.085,.1,.11),far1*(1.-seat));
+    }
+}
+else if(kind<2.5){base=tint*.15;rough=.15;glow=tint*4.*Glow;if(car>.5&&tint.b>.1&&tint.g<.3){float2 h=float2(fmod(abs(L.x+600.),80.)-40.,UV.y);float seat=step(abs(h.x),14.)*step(h.y,.34)+step(abs(h.x-2.),7.)*step(h.y,.46);glow*=1.-.75*saturate(seat);glow*=lerp(.55,1.25,smoothstep(.1,.95,UV.y));}}
 else if(kind<3.5){rough=.82;}
 else if(kind<4.5){metal=1.;rough=.22;}
-else{rough=.62;}
+else if(kind<5.5){rough=lerp(.62,.45,beads);}
+else if(kind<6.5)
+{
+    rough=.86;float r=length(UV);float a=atan2(UV.y,UV.x);
+    base=tint*lerp(1.,1.5,near*step(.5,frac(r*90.)));if(abs(NL.y)<.4)base*=lerp(1.,step(.22,frac(a*14.+L.y*.16*sign(frac(L.y*.11)-.5))),near*.7);
+    base=lerp(base,float3(.07,.062,.052),.35*F.N(UV*9.));
+}
+else{metal=1.;rough=.27;base=lerp(tint,float3(.07,.06,.05),.3*F.N(UV*14.+3.));}
 Rough=rough;Metal=metal;Glow3=glow;
 return base;
 '''
@@ -418,11 +453,21 @@ return base;
 
 def car(m):
     vc = node(m, unreal.MaterialExpressionVertexColor)
-    c = custom(m, CAR, {'VC': vc, 'VA': (vc, 'A'), 'P': node(m, unreal.MaterialExpressionWorldPosition),
-                        'N': node(m, unreal.MaterialExpressionVertexNormalWS), 'Glow': scalar(m, 'Glow', 1.)},
+    uv = node(m, unreal.MaterialExpressionTextureCoordinate)
+    def local(src, src_basis=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, dst=unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL):
+        t = node(m, unreal.MaterialExpressionTransform, transform_source_type=src_basis, transform_type=dst); link(src, t, ''); return t
+    at = node(m, unreal.MaterialExpressionTransformPosition, transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD,
+              transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+    link(node(m, unreal.MaterialExpressionWorldPosition), at, '')
+    n = node(m, unreal.MaterialExpressionVertexNormalWS)
+    into = custom(m, 'return -V;', {'V': node(m, unreal.MaterialExpressionCameraVectorWS)})
+    c = custom(m, CAR, {'VC': vc, 'VA': (vc, 'A'), 'L': at, 'N': n, 'NL': local(n), 'VL': local(into), 'UV': uv, 'Dist': node(m, unreal.MaterialExpressionPixelDepth), 'Glow': scalar(m, 'Glow', 1.)},
                extra=[('Rough', F1), ('Metal', F1), ('Glow3', F3)])
     out(c, P.MP_BASE_COLOR); out(c, P.MP_ROUGHNESS, 'Rough'); out(c, P.MP_METALLIC, 'Metal'); out(c, P.MP_EMISSIVE_COLOR, 'Glow3')
     out(const(m, .5), P.MP_SPECULAR)
+    turn = custom(m, 'if(VA*255.<150.||Spin==0.)return 0;float a=fmod(T*Spin,6.2831853);float2 d=UV*100.;float c=cos(a),s=sin(a);return float3(d.x*c+d.y*s-d.x,0,d.y*c-d.x*s-d.y);',
+                  {'VA': (vc, 'A'), 'UV': uv, 'T': node(m, unreal.MaterialExpressionTime), 'Spin': scalar(m, 'Spin', 0.)})
+    out(local(turn, unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD), P.MP_WORLD_POSITION_OFFSET)
 
 
 # (2026-12-10, CITY.md "Toxic sludge": glowing green, clearly unlike water) The sewer's sludge films, pools and pours

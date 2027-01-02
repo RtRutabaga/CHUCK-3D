@@ -519,8 +519,24 @@ if($feyLifeProcess.ExitCode -or !(Select-String -LiteralPath $feyLifeLog -Patter
 Step 'skate' {
 $skateLog=Join-Path $evidence ('verify-skate-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
 $skateProcess=Start-Game @('-ChuckChultTest','-ChuckSkateTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$skateLog+'"'))
-if($skateProcess.ExitCode -or !(Select-String -LiteralPath $skateLog -Pattern 'CHUCK_SKATE_TEST failures=0 skates=9 ' -Quiet)) {
+if($skateProcess.ExitCode -or !(Select-String -LiteralPath $skateLog -Pattern 'CHUCK_SKATE_TEST failures=0 skates=23 ' -Quiet)) {
     throw "Sand skate verification failed. Inspect $skateLog"
+}
+}
+# (2027-01-01) The canyons' lone raven (DesertRaven.cpp): every canyon known; over he comes, wheels, calls and goes.
+Step 'raven' {
+$ravenLog=Join-Path $evidence ('verify-raven-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$ravenProcess=Start-Game @('-ChuckChultTest','-ChuckRavenTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$ravenLog+'"'))
+if($ravenProcess.ExitCode -or !(Select-String -LiteralPath $ravenLog -Pattern 'CHUCK_RAVEN_TEST_COMPLETE failures=0 canyons=6 visits=1 ' -Quiet)) {
+    throw "Raven verification failed. Inspect $ravenLog"
+}
+}
+# (2027-01-01) The help text's three amounts (ChuckTips.h): every place found, no names he could not know, every line fits.
+Step 'tips' {
+$tipsLog=Join-Path $evidence ('verify-tips-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$tipsProcess=Start-Game @('-ChuckChultTest','-ChuckTipsReview','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$tipsLog+'"'))
+if($tipsProcess.ExitCode -or !(Test-AtLeast $tipsLog 'CHUCK_TIPS_REVIEW_COMPLETE failures=0 tips=(?<tips>\d+) essential=(?<essential>\d+) places=(?<places>\d+) drawn=\d+ misfits=0 bad=0' @{tips=130;essential=13;places=95})) {
+    throw "Help text verification failed. Inspect $tipsLog"
 }
 }
 # (2026-12-29) The Crossroads trio's three recordings in their order and Zephyros' muttering (FeyVoiceTest.cpp).
@@ -766,7 +782,7 @@ if (!(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures
     throw "Desert courtyard (E5), frozen world (E6) or nine worlds (E7) crossing failed. Inspect $desertLog"
 }
 if($desertProcess.ExitCode -or
-   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* plumes=1 crests=\d+ plumes_made=\d+ motes_made=\d+ wind_on=1 .* sand_fx=1 sand_steps=\d+ prints=\d+ sand_landings=[1-9]\d* slide_sprays=[1-9]\d* drift=[1-9]\d* .* sand_missing=0 .* tents=3 fires=4 palms=(2[4-9]|3\d) .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1 .* e1_built=1 .* e1_cross=1 .* rain_on=1 rain_shown=\d+ rain_out=0 rain_heard=1 rain_away=0 tear_fall=1 .*e2_built=1 .*snakes=8 .*e2_cross=1 .*scar_fall=1 .*e3_built=1 .*islands=4 redcaps=6 .*e3_hops=4 .*e3_bounce=[1-9]\d* e3_butte=1 .*e3_cross=1 redcaps_ground=7/7 rift_fall=1' -Quiet)) {
+   !(Select-String -LiteralPath $desertLog -Pattern 'CHUCK_DESERT_TEST failures=0 samples=([3-9]\d{3}|\d{5}) lines=\d+ seen=0 slide=\d+\.\d reached=4 mesas=([2-9]\d\d) triangles=\d+ missing=0 .* plumes=1 crests=\d+ plumes_made=\d+ motes_made=\d+ wind_on=1 .* sand_fx=1 sand_steps=\d+ prints=\d+ sand_landings=[1-9]\d* slide_sprays=[1-9]\d* drift=[1-9]\d* .* sand_missing=0 .* tents=3 fires=4 palms=(2[4-9]|3\d) .* orcs=7 skeletons=10 sacks=10 .* chests=1 sack_split=1 chest_open=1 orc_notice=1 .* orc_down=1 .* skeleton_notice=1 .* pool_wade=1 .* e1_built=1 .* e1_cross=1 .* rain_on=1 rain_shown=\d+ rain_out=0 rain_heard=1 rain_away=0 tear_fall=1 .*e2_built=1 .*snakes=8 .*e2_cross=1 .*scar_fall=1 .*e3_built=1 .*redcaps=6 .*e3_leap=1 .*e3_cross=1 redcaps_ground=7/7 rift_fall=1' -Quiet)) {
     throw "Desert verification failed. Inspect $desertLog"
 }
 }

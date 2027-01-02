@@ -298,7 +298,7 @@ void ACitySetting::BuildOverpass(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
             {-12260.f, -11950.f, LastZ - 36.f, 180.f, -9.f, 0.f, 3, 0, 0.f, 0.f, 0, true}};   // the bus over the end
         for (const FWreck& C : Wrecks)
         {
-            FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(C.Kind), C.Paint, true, C.bCrazed);
+            FMapSurf One; ACityTraffic::Shape(One, static_cast<ACityTraffic::EType>(C.Kind), C.Paint, true, C.bCrazed, C.Door);   // (2027-01-01: its open door is its own, swung out)
             FBox B(ForceInit); for (const FVector& V : One.V) B += V;
             // crumpled: the crushed end pushed in, its top buckled down, its sides bulged
             for (FVector& V : One.V)
@@ -310,17 +310,6 @@ void ACitySetting::BuildOverpass(FMapSurf& Walls, FMapSurf& Solid, FMapSurf& Gro
                     V.X = Edge + Sgn * In * .38f; V.Y *= 1.f + .06f * F;
                     if (V.Z > 55.f) V.Z -= F * (V.Z > 95.f ? 24.f : 9.f) - 4.f * F * FMath::Sin(V.Y * .09f + V.X * .05f);
                 }
-            // a door left open: its panel swung out about its front edge (the window down)
-            if (C.Door != 0)
-            {
-                const FColor Paint = ACityTraffic::BodyPaint(static_cast<ACityTraffic::EType>(C.Kind), C.Paint), Trim = DK(DPaint, .02f, .02f, .022f);
-                const FVector Hinge(B.Max.X * .28f, C.Door * B.Max.Y, 0.f); const float A = FMath::DegreesToRadians(58.f);
-                const FVector Dir(-FMath::Cos(A), C.Door * FMath::Sin(A), 0.f); const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
-                One.Box(Hinge + Dir * 52.f + FVector(0, 0, 66.f), FVector(52.f, 2.5f, 32.f), Yaw, Paint);
-                One.Box(Hinge + Dir * 52.f + FVector(0, 0, 130.f), FVector(52.f, 1.5f, 2.5f), Yaw, Paint);
-                One.Box(Hinge + Dir * 102.f + FVector(0, 0, 114.f), FVector(2.5f, 1.5f, 18.f), Yaw, Paint);
-                One.Box(Hinge + Dir * 92.f + FVector(0, 0, 82.f) + FVector(Dir.Y, -Dir.X, 0) * -3.f * C.Door, FVector(7.f, 1.f, 2.f), Yaw, Trim);   // (its handle)
-            }
             const FTransform X(FRotator(C.Pitch, C.Yaw, C.Roll), D(C.X, C.Y, C.Z + (C.Roll > 90.f ? B.Max.Z - 6.f : 0.f)));
             const int32 Base = Cars.V.Num();
             for (int32 I = 0; I < One.V.Num(); ++I) Cars.Vert(X.TransformPosition(One.V[I]), X.TransformVectorNoScale(One.N[I]), One.UV[I], One.C[I]);

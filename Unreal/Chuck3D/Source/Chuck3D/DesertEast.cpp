@@ -139,7 +139,7 @@ namespace Desert
         // the crossing its edges are left unragged, so the sod islands' hops are the ones they were built for
         if (X > E3X0 - 2.f * Tile)
         {
-            const float V = E3Scars().At(X, Y);
+            const float V = (InBowl(X, Y) || (X > 77000.f && X < 79600.f && Y > -4000.f && Y < -900.f)) ? 0.f : E3Scars().At(X, Y);   // (2026-12-31: the scar on the far bank healed, where he lands)
             const float Ts = V <= .05f ? 0.f : FMath::Clamp(V + .26f * (Noise(X / 200.f + 9.f, Y / 200.f) - .5f) + .12f * (Noise(X / 80.f, Y / 80.f + 5.f) - .5f), 0.f, 1.f);
             const float Rin = RiftIn(X, Y); if (Rin < -400.f) return Ts;
             const float Fr = (E3Y0 - Y) / Tile, Beyond = FMath::Max(-Fr, Fr - (E3H - 1.f)) * Tile, Fade = 1.f - FMath::SmoothStep(1500.f, 3000.f, Beyond);
@@ -428,7 +428,7 @@ void ADesertSetting::BuildEast1()
             const FTransform At(FRotator(0.f, 3.f, 0.f), FVector(640.f, -262.f, 0.f));
             Append(Car, C, At * P.X);
             // its collision: the body to the belt, the cabin over it (he can get up on it)
-            const FVector Ext = Bx.GetExtent(), Mid = Bx.GetCenter(); const float Belt = FMath::Lerp(Bx.Min.Z, Bx.Max.Z, .6f);
+            FVector Ext = Bx.GetExtent(); const FVector Mid = Bx.GetCenter(); Ext.Y = ACityTraffic::HalfWidth(ACityTraffic::Sedan); const float Belt = FMath::Lerp(Bx.Min.Z, Bx.Max.Z, .6f);
             FMapSurf Bk;
             Bk.Box(FVector(Mid.X, Mid.Y, (Bx.Min.Z + 18.f + Belt) * .5f), FVector(Ext.X * .97f, Ext.Y * .95f, (Belt - Bx.Min.Z - 18.f) * .5f), 0.f, FColor::White);
             Bk.Box(FVector(Mid.X - Ext.X * .05f, Mid.Y, (Belt + Bx.Max.Z) * .5f), FVector(Ext.X * .45f, Ext.Y * .82f, (Bx.Max.Z - Belt) * .5f), 0.f, FColor::White);

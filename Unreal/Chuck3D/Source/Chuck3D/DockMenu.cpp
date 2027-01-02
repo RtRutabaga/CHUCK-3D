@@ -812,7 +812,14 @@ void ADockHUD::ShowOptions(bool bFromPause)
                 return FReply::Handled();
             },20,bLeft)];
     };
-    Toggle(TEXT("Tutorial Text"),&ChuckSettings::Tutorial,&ChuckSettings::SetTutorial);
+    // (2027-01-01, the user: three amounts of it) Off, Essential, Full, each press the next
+    Rows->AddSlot().AutoHeight().Padding(0,1)[MenuEntry(TEXT("Tutorial Text"),TAttribute<FText>::CreateLambda([](){return FText::FromString(FString::Printf(TEXT("Tutorial Text:  %s"),ChuckSettings::TutorialName()));}),
+        []()
+        {
+            ChuckSettings::SetTutorialLevel((ChuckSettings::TutorialLevel()+1)%3);
+            UE_LOG(LogTemp,Display,TEXT("CHUCK_OPTIONS Tutorial Text=%s"),ChuckSettings::TutorialName());
+            return FReply::Handled();
+        },20,bLeft)];
     Toggle(TEXT("Subtitles"),&ChuckSettings::Subtitles,&ChuckSettings::SetSubtitles);
     Toggle(TEXT("Guide Lights"),&ChuckSettings::GuideLights,&ChuckSettings::SetGuideLights);
     auto Volume=[&](const TCHAR* Key,float(*Get)(),void(*Set)(float,bool))
@@ -1151,6 +1158,10 @@ void ADockHUD::TickPauseTest()
     case 7:
     {
         Check(ChuckSettings::Subtitles(),TEXT("and on again"));
+        // (the help text's three amounts, one press each: Essential, Full, Off and round again)
+        bool bRound=ChuckSettings::TutorialLevel()==1;
+        for(const int32 Want : {2,0,1}) { if(auto Button=MenuButtons.FindRef(TEXT("Tutorial Text")).Pin()) Button->SimulateClick(); bRound&=ChuckSettings::TutorialLevel()==Want && ChuckSettings::Tutorial()==(Want>0); }
+        Check(bRound,TEXT("Tutorial Text goes round Off, Essential and Full"));
         UE_LOG(LogTemp,Display,TEXT("CHUCK_PAUSE_TEST volumes music=%.2f game=%.2f music_sounds=%d game_sounds=%d"),ChuckSettings::MusicClassVolume(),ChuckSettings::GameClassVolume(),ChuckSettings::MusicSounds(),ChuckSettings::GameSounds());
         Check(FMath::IsNearlyEqual(ChuckSettings::MusicClassVolume(),.4f) && FMath::IsNearlyEqual(ChuckSettings::GameClassVolume(),.7f) && ChuckSettings::MusicSounds()>0 && ChuckSettings::GameSounds()>0,TEXT("the music and game volumes reach their own sound classes"));
         ChuckSettings::SetMusicVolume(1.f,false); ChuckSettings::SetGameVolume(1.f,false);
