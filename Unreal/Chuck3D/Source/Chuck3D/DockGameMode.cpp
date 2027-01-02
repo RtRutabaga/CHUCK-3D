@@ -18,6 +18,7 @@
 #include "ChultRaptor.h"
 #include "ChultTRex.h"
 #include "ChultLife.h"
+#include "ChultTiefling.h"
 #include "DockSigns.h"
 #include "ProceduralMeshComponent.h"
 #include "DockSetting.h"
@@ -1138,6 +1139,13 @@ void ADockGameMode::StartPlay()
         StartFromMenu(TEXT("Chult"));
         FTimerHandle LifeCheck;
         World->GetTimerManager().SetTimer(LifeCheck,[World](){StartChultLifeReview(World);},4.f,false);
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("ChuckTieflingTest")))
+    {
+        // The lost tiefling at the road's dead end (ChultTiefling.h).
+        StartFromMenu(TEXT("Chult"));
+        FTimerHandle TieflingCheck;
+        World->GetTimerManager().SetTimer(TieflingCheck,[World](){StartChultTieflingReview(World);},6.f,false);
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("ChuckZombieGrabTest")))
     {

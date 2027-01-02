@@ -158,6 +158,11 @@ const TArray<FVector>& ChultFarRoad()
     static const TArray<FVector> Empty;
     return Roads.Num()==2 ? Roads[1] : Empty;
 }
+const TArray<FVector>& ChultNearRoad()
+{
+    static const TArray<FVector> Empty;
+    return Roads.Num()==2 && BuiltOwner.IsValid() ? Roads[0] : Empty;
+}
 float ChultPathDistance(const FVector& Local) { return RoadDistance(Local); }
 
 void BuildChultPath(AActor* Owner)

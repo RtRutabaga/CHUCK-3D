@@ -519,3 +519,9 @@ User: "In the beholder encounter the fighters hair appears white/gray and the ra
 - **Not done:**
   - A few darker flecks remain along the ranger's front hairline, where the scalp shell shows between combed strands.
   - The frame cost in the sanctum with the voxel volume on has not been measured.
+
+## January 2, 2027 — the wizard's legs
+
+In his wide stances a boot came out through the side of the wizard's robe with no leg in it: the kit takes away the legs under a long skirt, his boots were ankle high, and the robe was narrow and held mostly by the hips. He has breeches and calf-high boots now, and the robe is fuller toward its hem and carried by both legs down to the shins (`stride` on the skirt in `heroes.json`; `stride_skirt` in `Tools/build_npc_humans.py`). `Tools/check_hero_robe.py` counts the leg faces that cross the robe in every clip: 6 of 7 clips failed before (worst 145 faces), none now (worst 12).
+
+Any other long skirt made with the kit still has no legs inside it (the market woman, the ward's women, Zephyros and others). Give it `stride`, or `bare_legs` on the person, if it ever has to open.

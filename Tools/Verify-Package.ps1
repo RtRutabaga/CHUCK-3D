@@ -1069,6 +1069,14 @@ if ($lifeProcess.ExitCode -or !(Select-String -LiteralPath $lifeLog -Pattern 'CH
     throw "Chult jungle life verification failed. Inspect $lifeLog"
 }
 }
+# (2027-01-02) The lost tiefling at the old road's dead end (ChultTiefling.h): there, on the ground, wandering and at a loss.
+Step 'tiefling' {
+$tieflingLog=Join-Path $evidence ('verify-tiefling-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')
+$tieflingProcess=Start-Game @('-ChuckTieflingTest','-windowed','-ResX=1280','-ResY=720',('-abslog="'+$tieflingLog+'"'))
+if ($tieflingProcess.ExitCode -or !(Select-String -LiteralPath $tieflingLog -Pattern 'CHUCK_TIEFLING_TEST_COMPLETE failures=0 there=1' -Quiet)) {
+    throw "Lost tiefling verification failed. Inspect $tieflingLog"
+}
+}
 # The zombie grab (Claude, 2026-10-14; forced every time here, 1 in 4 in play): seized,
 # lifted to its face with both hands on him, bitten to zero sanity, gone from its hands,
 # summoned back whole at the landing, and it lets go.

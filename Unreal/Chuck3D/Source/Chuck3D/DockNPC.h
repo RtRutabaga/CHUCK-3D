@@ -47,7 +47,12 @@ enum class EDockHuman : uint8 { Worker, Guard, MarketWoman, GuardWoman, SideGuar
     LadyInRed, AnimalControl, PoliceOfficer,
     // (2026-12-28) Waterdeep on his return (DockTownsfolk.cpp): Merchants' Ward's people, the fisherman, and Bobert out of his barrel
     WardElfLord, WardElfLady, WardDwarfMerchant, WardDwarfWoman, WardGnomeMan, WardGnomeWoman, WardHalflingMan, WardHalflingWoman, WardGentleman, WardLady, WardApprentice, WardFisherman,
-    BobertAwake, Count };
+    BobertAwake,
+    // (2027-01-02) the lost tiefling in Chult's dead end (ChultTiefling.cpp)
+    Tiefling, Count };
+
+/** What a standing NPC's hands do (ADockNPC::SetGesture): the right at his beard, the right over his eyes, both out, palms up. */
+enum class EHandGesture : uint8 { None, Chin, Shade, Shrug };
 
 /** A fencer's sword positions (2026-11-03). ShipCrew.cpp sets them out in time; DockNPCPirate.inl makes each a fist and blade.
  *  Wind-ups (Chamber*, SwingHigh) the blade sweeps through; blows (Cut*, Thrust, BeatAside, BindPress) land on his partner's
@@ -153,6 +158,8 @@ public:
     // along the traced ground and stop to be talked to. bStroll: the lady's walk; bSolidSteps: stopped by walls too.
     void BeginWalker(bool bStroll, bool bSolidSteps);
     void SetWalk(const FVector& Dir, float Speed, bool bRun = false);
+    void SetWalkTurn(float DegPerSecond) { WalkTurn = DegPerSecond; }
+    void SetGesture(EHandGesture G, float Weight);   // (eased by the caller)
     void PlaceWalker(const FVector& Feet, float Yaw);
     float GetWalkNow() const { return WalkNow; }
     float GetWalked() const { return Walked; }   // cm in all
@@ -863,6 +870,9 @@ private:
     float WalkWant = 0.f, WalkNow = 0.f, WalkerBlend = 0.f, WalkClock = 0.f, Walked = 0.f, PoleW = 0.f, PoleLift = 0.f;
     void TickWalker(float DeltaSeconds);
     void PosePole(TArray<FTransform>& Space) const;
+    void PoseGesture(TArray<FTransform>& Space) const;
+    float WalkTurn = 130.f, GestureW = 0.f;
+    EHandGesture Gesture = EHandGesture::None;
     FBox2D ChefBox = FBox2D(ForceInit);
     int32 ChefNotices = 0, ChefSwings = 0, ChefHits = 0;
     bool bChefStruck = false, bChefSaidLine = false, bChefHitPause = false;

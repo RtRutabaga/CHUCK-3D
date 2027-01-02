@@ -200,7 +200,7 @@ class Body:
         if piece == 'trousers':
             if b in self.LEGS | self.TORSO:   # waistband to the boots, tucked in
                 # (`hem`: down to that far over the ankle instead, over low shoes: the businessman's suit, 2026-11-17)
-                return min(self.waist_z + .01 - c.z, c.z - (self.ankle.z + opts['hem'] if 'hem' in opts else self.boot_top() - .07))
+                return min(self.waist_z + .01 - opts.get('drop', 0.) - c.z, c.z - (self.ankle.z + opts['hem'] if 'hem' in opts else self.boot_top() - .07))   # (`drop`: no higher than that below the waist, under a robe)
             return OUT
         if piece == 'tie':   # a necktie (the businessman, 2026-11-17): from the knot under the collar down the shirt front to the belt
             if b not in self.TORSO and b != self.NECK: return OUT
@@ -300,8 +300,9 @@ class Body:
             return m
         if piece == 'robe':   # a robe's body: a close round collar, sleeves to the wrist (the hand isn't cloth), to the upper thigh
             collar = self.neck.z + opts.get('collar', .02) - c.z
+            if b in self.FOREARMS and 'sleeve' in opts: return min(collar, c.z - (self.elbow.z - opts['sleeve'] * (self.elbow.z - self.wrist.z)))
             if b in self.FOREARMS | self.ARMS or b == self.NECK: return collar
-            if b in self.TORSO | self.LEGS: return min(collar, c.z - (self.waist_z - .16))
+            if b in self.TORSO | self.LEGS: return min(collar, c.z - (self.waist_z - opts.get('tail', .16)))
             return OUT
         if piece == 'bodice':   # sleeveless, square-ish neckline lower at the front, to the waist
             front = clamp((-c.y - .02) / .04) * clamp((.095 - abs(c.x)) / .03)   # square front, straps beside it
@@ -309,6 +310,10 @@ class Body:
             if b in self.ARMS: m = min(m, .17 - abs(c.x))
             elif b not in self.TORSO and b != self.NECK: return OUT
             return min(m, c.z - (self.waist_z - .06))
+        if piece == 'sandal':   # (2027-01-02, the tiefling) a thin sole under a bare foot and a strap behind the toes
+            if b not in self.FEET: return OUT
+            strap = .009 - abs(c.y - (self.ankle.y - opts.get('strap', .105)))
+            return max(.013 - (c.z - self.floor), strap)
         raise ValueError(piece)
 
     def covers(self, i, piece, opts):
@@ -358,6 +363,7 @@ PIECES = {
     'robe':     dict(offset=.012, thickness=.005, hides=True),    # long sleeves flaring wide at the wrist (`flare`); the skirt hangs below   # offset: just over the piece it edges (make_piece)
     'coat':     dict(offset=.019, thickness=.008, hides=True),
     'furcollar': dict(offset=.03, thickness=.016, hides=False),
+    'sandal':   dict(offset=.003, thickness=.006, hides=False),
     'scarf':    dict(offset=.024, thickness=.014, hides=False),
     'cuff':     dict(offset=.01, thickness=.006, hides=False),
     'coatskirt': dict(offset=.03, thickness=.007, hides=False),   # cut from the skirt helper, over the breeches
@@ -690,6 +696,28 @@ def rigidify(obj, info, weights):
             g.add([v.index], w, 'REPLACE')
 
 
+def smooth_chest(obj, body):
+    """Loose cloth over the chest: each point of its front laid on the curved face through the cloth in a ring 2.5 to 8 cm round
+    it, so nothing small of the body under it shows (the points are densest just there, and the near ones would only repeat it)."""
+    import numpy as np
+    from mathutils.kdtree import KDTree
+    me = obj.data; side = abs(body.shoulder.x)
+    front = [v for v in me.vertices if v.co.y < body.hips.y and abs(v.co.x) < side + .01 and body.waist_z < v.co.z < body.neck.z - .02]
+    for _ in range(3):
+        tree = KDTree(len(front)); P = np.array([tuple(v.co) for v in front]); drawn = []
+        for i, v in enumerate(front): tree.insert(v.co, i)
+        tree.balance()
+        for v in front:
+            near = [(i, r) for _, i, r in tree.find_range(v.co, .08) if r > .025]
+            if len(near) < 12: drawn.append(v.co.y); continue
+            q = P[[i for i, _ in near]]; w = np.array([1. - r / .09 for _, r in near]) ** .5
+            x, z = q[:, 0] - v.co.x, q[:, 2] - v.co.z
+            A = np.c_[np.ones(len(q)), x, z, x * x, .05 * z * z] * w[:, None]
+            drawn.append(min(v.co.y + .02, max(v.co.y - .02, float(np.linalg.lstsq(A, q[:, 1] * w, rcond=1e-3)[0][0]))))
+        for v, y in zip(front, drawn): v.co.y += (y - v.co.y) * min(1., max(0., (side - .02 - abs(v.co.x)) / .04))
+    me.update()
+
+
 def make_piece(body, piece, opts, material):
     if piece == 'trim' and opts.get('rolled'): return rolled_trim(body, opts, material)
     p = dict(PIECES[piece])
@@ -705,6 +733,21 @@ def make_piece(body, piece, opts, material):
     relax_hems(bm, hem_iterations(piece))   # plates and narrow bands show every zig-zag
     bm.normal_update()
     for v in bm.verts: v.co += v.normal * p['offset']
+    if opts.get('loose'):   # (2027-01-02) hung, not fitted: a sleeve `loose` wider all along, easing in from the shoulder; the cloth over the trunk drawn smooth
+        for sx in (-1, 1):
+            S, E, W = (Vector((abs(j.x) * sx, j.y, j.z)) for j in (body.shoulder, body.elbow, body.wrist))
+            for v in bm.verts:
+                if (v.co.x - S.x) * sx < -.03: continue
+                A, B = (S, E) if (v.co - E).dot((E - S).normalized()) < 0 else (E, W)
+                d = (B - A).normalized(); t = (v.co - A).dot(d) / (B - A).length + (0. if A is S else 1.)
+                radial = (v.co - A) - d * (v.co - A).dot(d)
+                if radial.length < 1e-4: continue
+                k = min(1., max(0., (t - .15) / opts.get('loose_by', 1.4)))
+                v.co += radial.normalized() * opts['loose'] * k * (1. + .1 * math.sin(3. * math.atan2(radial.y, radial.z) + 7. * t))
+                v.co.z -= opts['loose'] * .5 * k * (1. if radial.z < 0 else 0.)   # the cloth hangs below the arm
+        if opts.get('blouse'):   # drawn up over the girdle
+            for v in bm.verts:
+                if abs(v.co.x) < abs(body.shoulder.x): v.co += Vector((v.co.x, v.co.y - body.hips.y, 0.)).normalized() * opts['blouse'] * math.exp(-((v.co.z - body.waist_z - .045) / .05) ** 2)
     if piece == 'robe' and opts.get('flare'):
         # Bell sleeves: pushed out from the forearm's own line, from mid-forearm to a wide cuff at the wrist.
         for sx in (-1, 1):
@@ -721,8 +764,9 @@ def make_piece(body, piece, opts, material):
                 v.co += d * opts.get('cuff', .02) * k * k * k   # the cuff a little past the wrist
     bm.to_mesh(obj.data); bm.free()
     activate(obj)
-    sm = obj.modifiers.new('Ease', 'CORRECTIVE_SMOOTH'); sm.factor = .5; sm.iterations = 4; sm.use_only_smooth = True; sm.use_pin_boundary = True
+    sm = obj.modifiers.new('Ease', 'CORRECTIVE_SMOOTH'); sm.factor = .5; sm.iterations = opts.get('ease', 4); sm.use_only_smooth = True; sm.use_pin_boundary = True
     bpy.ops.object.modifier_move_to_index(modifier=sm.name, index=0); bpy.ops.object.modifier_apply(modifier=sm.name)
+    if opts.get('loose'): smooth_chest(obj, body)   # (after the easing, which brings the body's own shape back)
     sol = obj.modifiers.new('Cloth', 'SOLIDIFY'); sol.thickness = p['thickness']; sol.offset = 1.; sol.use_rim = True
     bpy.ops.object.modifier_move_to_index(modifier=sol.name, index=0); bpy.ops.object.modifier_apply(modifier=sol.name)
     obj.data.materials.clear(); obj.data.materials.append(material)
@@ -836,6 +880,43 @@ def soften_skirt(obj, info, opts={}):
         groups['pelvis'].add([v.index], 1. - leg, 'REPLACE')
         groups['thigh_l'].add([v.index], leg * left, 'REPLACE')
         groups['thigh_r'].add([v.index], leg * (1. - left), 'REPLACE')
+
+
+def stride_weights(info, c):
+    """A long hem's hold at c: the hips at the waist, the thighs, the shins toward the ground (see stride_skirt)."""
+    step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1., max(0., (x - a) / (b - a))))
+    sign = 1. if info.rig.data.bones['thigh_l'].head_local.x > 0 else -1.
+    leg = .97 * step(info.waist_z - .15, info.hips.z - .3, c.z)
+    shin = .95 * step(info.knee.z + .2, info.knee.z - .2, c.z)
+    left = min(1., max(0., .5 + sign * c.x / .25))   # (evenly across, so the cloth runs straight from one leg to the other)
+    return {'pelvis': 1. - leg, 'thigh_l': leg * left * (1. - shin), 'thigh_r': leg * (1. - left) * (1. - shin),
+            'calf_l': leg * left * shin, 'calf_r': leg * (1. - left) * shin}
+
+
+def stride_skirt(obj, info, opts):
+    """(2027-01-02, the temple wizard: his boots came out through the side of his robe) A long robe for someone who braces
+    and steps: fuller toward the hem by `stride` (a share of its width), falling in soft folds, and carried by both legs, the
+    shins too, so a wide stance draws it out instead of going through it."""
+    names = ('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r')
+    for n in names:
+        if n not in obj.vertex_groups: obj.vertex_groups.new(name=n)
+    groups = {n: obj.vertex_groups[n] for n in names}
+    rigged = {b.name for b in info.rig.data.bones}
+    top, inv = info.waist_z - .1, obj.matrix_world.inverted()
+    for v in obj.data.vertices:
+        c = obj.matrix_world @ v.co
+        for g in list(v.groups):
+            if obj.vertex_groups[g.group].name in rigged: obj.vertex_groups[g.group].remove([v.index])
+        for n, w in stride_weights(info, c).items():
+            if w > 1e-4: groups[n].add([v.index], w, 'REPLACE')
+        u = min(1., max(0., (top - c.z) / (top - info.floor)))
+        d = Vector((c.x, c.y - info.hips.y, 0.)); r = d.length
+        if r < 1e-4 or u <= 0.: continue
+        a = math.atan2(d.y, d.x)
+        fold = .55 * math.sin(9. * a + .6) + .3 * math.sin(14. * a + 2.1 + 1.5 * u) + .15 * math.sin(5. * a + 4.)
+        wide = opts['stride'] * (1. + 1.1 * (d.y / r) ** 2)   # (deeper than wide: in a lunge it slants from the front leg to the back one)
+        v.co = inv @ (c + d / r * (r * wide * u ** 1.1 + .016 * u ** .8 * fold))
+    obj.data.update()
 
 
 def seat_skirt(obj, info):
@@ -2354,6 +2435,7 @@ def build(name, spec, extra=None):
         if any(it['piece'] in ('skirt', 'apron') for it in spec['outfit']):
             hem = max([it.get('hem', .07) for it in spec['outfit'] if it['piece'] == 'skirt'] or [.07])
             hide = [info.bone[i] in Body.LEGS | {'pelvis'} and info.floor + (.09 if hem < .3 else .02) + hem < c.z < info.waist_z - .1 for i, c in enumerate(info.co)]
+            if spec.get('bare_legs'): hide = [h and info.co[i].z > info.knee.z + .1 for i, h in enumerate(hide)]   # (bare shins under the hem: kept to over the knee)
     meshes = [body] + [o for o in parts.values() if o]
     slots = {}
     hats = []
@@ -2379,7 +2461,7 @@ def build(name, spec, extra=None):
         skirted = piece in SKIRTED or (piece == 'trim' and item['of_opts']['piece'] in SKIRTED)   # a coat skirt's trim is cut from the same helper
         if item.get('stars'): item = dict(item, _star_material=slot_material(item['stars'].get('slot', 'Trim')))
         obj, keep = make_piece(skirt if skirted else info, piece, item, slot_material(slot))
-        if skirted: seat_skirt(obj, info) if spec.get('seated') else soften_skirt(obj, info, item)
+        if skirted: seat_skirt(obj, info) if spec.get('seated') else stride_skirt(obj, info, item) if item.get('stride') else soften_skirt(obj, info, item)
         meshes.append(obj)
         folder = ROOT / item['folder'] if 'folder' in item else CLOTH
         slots[slot] = {'type': 'fabric', 'fabric': item['fabric'], 'tint': item['tint'], 'tile_cm': TILE_CM[item['fabric']], 'gain': fabric_gain(item['fabric'], folder)}
@@ -2575,7 +2657,12 @@ if __name__ == '__main__':   # Tools/build_temple_heroes.py imports this module 
     manifest['skeleton'] = 'game_engine (MPFB): 53 bones, Unreal mannequin names, three bones per finger'
     for name, spec in SPEC.items():
         if ONLY and name not in ONLY: continue
-        manifest['npcs'][name] = build(name, spec)
+        extra = None
+        if name == 'Tiefling':   # his horns, cloak and girdle
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import npc_tiefling
+            extra = lambda info, slots, hide: npc_tiefling.gear(_types.SimpleNamespace(**globals()), info, slots, hide)
+        manifest['npcs'][name] = build(name, spec, extra)
     OUT.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
     print('CHUCK_HUMANS_READY', sorted(manifest['npcs']))

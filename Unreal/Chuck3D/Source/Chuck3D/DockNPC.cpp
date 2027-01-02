@@ -104,7 +104,8 @@ namespace
         TEXT("/Game/Characters/Humans/WardLady/SK_WardLady.SK_WardLady"),
         TEXT("/Game/Characters/Humans/WardApprentice/SK_WardApprentice.SK_WardApprentice"),
         TEXT("/Game/Characters/Humans/WardFisherman/SK_WardFisherman.SK_WardFisherman"),
-        TEXT("/Game/Characters/Humans/Bobert/SK_Bobert.SK_Bobert") };
+        TEXT("/Game/Characters/Humans/Bobert/SK_Bobert.SK_Bobert"),
+        TEXT("/Game/Characters/Humans/Tiefling/SK_Tiefling.SK_Tiefling") };
     static_assert(UE_ARRAY_COUNT(MeshPaths) == static_cast<int32>(EDockHuman::Count), "a mesh path for every human");
     // The sailor's pipe (component space: his feet, X forward, Y right). His
     // mouth on the model (SourceAssets/NPCs/Humans/manifest.json Sailor
@@ -1128,7 +1129,7 @@ void ADockNPC::BeginPlay()
     // The idle this person plays: the guard keeps looking about; the worker
     // and the market woman stand with weight on one leg, a hand to the hip
     // now and then (each from its own random point in the clip).
-    IdleClip = (Kind == EDockHuman::Guard || Kind == EDockHuman::GuardWoman || Kind == EDockHuman::SideGuard || Kind == EDockHuman::Dwarf || Kind == EDockHuman::Businessman || Kind == EDockHuman::Businesswoman || Kind == EDockHuman::BusinessmanAsian || Kind == EDockHuman::BusinesswomanCaucasian || Kind == EDockHuman::AnimalControl || Kind == EDockHuman::PoliceOfficer || IsSeated()) ? ClipStandLook : ClipStandHip;   // (the commuter looks about for his bus)
+    IdleClip = (Kind == EDockHuman::Guard || Kind == EDockHuman::GuardWoman || Kind == EDockHuman::SideGuard || Kind == EDockHuman::Dwarf || Kind == EDockHuman::Businessman || Kind == EDockHuman::Businesswoman || Kind == EDockHuman::BusinessmanAsian || Kind == EDockHuman::BusinesswomanCaucasian || Kind == EDockHuman::AnimalControl || Kind == EDockHuman::PoliceOfficer || Kind == EDockHuman::Tiefling || IsSeated()) ? ClipStandLook : ClipStandHip;   // (the commuter looks about for his bus)
     bool bClips = !BoneIndex.Contains(INDEX_NONE);
     for (const auto& Clip : Clips) bClips &= Clip && Clip->GetSkeleton();
     if (bClips)
@@ -1892,6 +1893,7 @@ void ADockNPC::UpdatePose(float DeltaSeconds)
         if (Kind == EDockHuman::Zombie && GrabArms > 0.f) PoseZombieGrab(Space);
         if (AimW > 0.f) PoseAim(Space);
         if (PoleW > 0.f) PosePole(Space);
+        if (GestureW > 0.f) PoseGesture(Space);
         if (bSpear) HoldSpear(Space);
         if (IsSmith()) PoseSmith(Space);
         if (IsKeeper()) PoseKeeper(Space);

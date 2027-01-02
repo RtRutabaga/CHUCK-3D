@@ -6,6 +6,7 @@
 #include "ChultLanding.h"
 #include "ChultRaptor.h"
 #include "ChultRuins.h"
+#include "ChultTiefling.h"
 #include "DockNPC.h"
 #include "Camera/CameraActor.h"
 #include "Components/CapsuleComponent.h"
@@ -34,7 +35,7 @@ namespace
     bool Suppressed()
     {
         const TCHAR* Cmd = FCommandLine::Get();
-        if (FParse::Param(Cmd, TEXT("ChuckJungleLifeTest")) || FParse::Param(Cmd, TEXT("ChuckZombieGrabTest")) || FParse::Param(Cmd, TEXT("ChuckRiverZombieTest"))) return false;
+        if (FParse::Param(Cmd, TEXT("ChuckJungleLifeTest")) || FParse::Param(Cmd, TEXT("ChuckZombieGrabTest")) || FParse::Param(Cmd, TEXT("ChuckRiverZombieTest")) || FParse::Param(Cmd, TEXT("ChuckTieflingTest"))) return false;
         const FString Line(Cmd);
         TArray<FString> Words; Line.ParseIntoArrayWS(Words);
         for (const FString& Word : Words)
@@ -127,6 +128,7 @@ void SpawnChultLife(UWorld* World)
     }
 
     UE_LOG(LogTemp, Display, TEXT("CHUCK_CHULT_LIFE raptors_added=%d"), Raptors);
+    AChultTiefling::Spawn(World);   // (2027-01-02) the lost man at the road's dead end
     // The zombies once the set's collision can be queried (it was built this frame).
     FTimerHandle Later;
     World->GetTimerManager().SetTimer(Later, FTimerDelegate::CreateStatic(&PlaceChultZombies, TWeakObjectPtr<UWorld>(World)), .5f, false);

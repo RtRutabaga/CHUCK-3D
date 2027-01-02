@@ -336,7 +336,7 @@
   "Wizard": {
    "fbx": "HeroWizard/SK_HeroWizard.fbx",
    "height_cm": 179,
-   "tris": 81585,
+   "tris": 84775,
    "slots": {
     "Robe": {
      "type": "fabric",

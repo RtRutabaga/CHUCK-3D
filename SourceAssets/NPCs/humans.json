@@ -6144,6 +6144,236 @@
     ]
    },
    "eyebrows": "eyebrow010"
+  },
+  "Tiefling": {
+   "height_cm": 181,
+   "note": "The lost tiefling in Chult's dead end, from the user's picture (References/Chult/tiefling.png, 2027-01-02): blue skin, yellow eyes, ram's horns, a linen robe, a brown hooded cloak, bare feet on thin sandals. Horns, cloak and girdle: Tools/npc_tiefling.py; skin and eyes: Tools/build_tiefling_textures.py. No lines yet: the user gives them.",
+   "macro": {
+    "gender": 1.0,
+    "age": 0.5,
+    "muscle": 0.5,
+    "weight": 0.36,
+    "height": 0.7,
+    "proportions": 0.65,
+    "cupsize": 0.5,
+    "firmness": 0.5,
+    "race": {
+     "african": 0.05,
+     "asian": 0.05,
+     "caucasian": 0.9
+    }
+   },
+   "targets": {
+    "l-ear-shape-pointed": 1.0,
+    "l-ear-scale-vert-incr": 1.0,
+    "l-ear-rot-backward": 0.15,
+    "l-ear-wing-incr": 0.7,
+    "l-ear-trans-up": 0.2,
+    "l-cheek-bones-incr": 0.5,
+    "r-ear-shape-pointed": 1.0,
+    "r-ear-scale-vert-incr": 1.0,
+    "r-ear-rot-backward": 0.15,
+    "r-ear-wing-incr": 0.7,
+    "r-ear-trans-up": 0.2,
+    "r-cheek-bones-incr": 0.5,
+    "head-oval": 0.3
+   },
+   "skin": "young_caucasian_male",
+   "skin_texture": "SourceAssets/NPCs/Humans/Textures/tiefling_skin_diffuse.png",
+   "skin_subsurface": [
+    0.1,
+    0.2,
+    0.45
+   ],
+   "natural": true,
+   "eyes": "ice",
+   "eye_texture": "SourceAssets/NPCs/Humans/Textures/tiefling_eye.png",
+   "eyebrows": "eyebrow010",
+   "brow_tint": [
+    0.008,
+    0.011,
+    0.038
+   ],
+   "lash_tint": [
+    0.01,
+    0.012,
+    0.03
+   ],
+   "eyelashes": "eyelashes02",
+   "hair": null,
+   "bare_legs": true,
+   "scalp": {
+    "tint": [
+     0.008,
+     0.011,
+     0.038
+    ],
+    "fade": 0.015
+   },
+   "outfit": [
+    {
+     "piece": "sandal",
+     "fabric": "brown_leather",
+     "tint": [
+      0.09,
+      0.05,
+      0.025
+     ]
+    },
+    {
+     "piece": "robe",
+     "fabric": "rough_linen",
+     "tint": [
+      0.4,
+      0.3,
+      0.17
+     ],
+     "offset": 0.02,
+     "collar": -0.045,
+     "tail": 0.06,
+     "sleeve": 0.72,
+     "loose": 0.05,
+     "blouse": 0.014,
+     "ease": 60
+    },
+    {
+     "piece": "skirt",
+     "slot": "Robe",
+     "fabric": "rough_linen",
+     "tint": [
+      0.4,
+      0.3,
+      0.17
+     ],
+     "offset": 0.008,
+     "hem": 0.17,
+     "stride": 0.14
+    },
+    {
+     "piece": "coat",
+     "slot": "Cloak",
+     "fabric": "caban",
+     "tint": [
+      0.06,
+      0.032,
+      0.019
+     ],
+     "offset": 0.042,
+     "sleeve": -0.08,
+     "bottom": -0.2,
+     "open": 0.105,
+     "lapel": 0.0,
+     "loose": 0.07,
+     "loose_by": 0.8,
+     "ease": 20
+    }
+   ],
+   "face": true,
+   "beard": {
+    "length": 0.02,
+    "width": 0.06,
+    "clear": 0.03,
+    "braids": false,
+    "cheek": 0.03,
+    "cards": 30,
+    "lying_cards": 320,
+    "sideburn_cards": 40,
+    "tint": [
+     0.008,
+     0.011,
+     0.038
+    ],
+    "strand_tint": [
+     0.008,
+     0.011,
+     0.038
+    ],
+    "card_scale": 0.35
+   },
+   "groom": [
+    {
+     "style": "hedgehog",
+     "group": "Hair",
+     "points": 8,
+     "hairline": 0.04,
+     "colour": [
+      0.008,
+      0.011,
+      0.038
+     ],
+     "root": 0.5,
+     "grey": 0.0,
+     "grey_colour": [
+      0.1,
+      0.1,
+      0.15
+     ],
+     "roughness": 0.5,
+     "specular": 0.15,
+     "set": {
+      "Duplicate Hair Curves/Amount": 280
+     }
+    },
+    {
+     "style": "basic_short_hair",
+     "group": "Hair",
+     "points": 8,
+     "colour": [
+      0.008,
+      0.011,
+      0.038
+     ],
+     "root": 0.5,
+     "grey": 0.0,
+     "grey_colour": [
+      0.1,
+      0.1,
+      0.15
+     ],
+     "specular": 0.15,
+     "set": {
+      "Duplicate Hair Curves/Amount": 320,
+      "Set Hair Curve Profile/Length": 0.6
+     }
+    },
+    {
+     "style": "wild_thick_beard",
+     "group": "Beard",
+     "fill": "beard",
+     "length": 0.022,
+     "points": 10,
+     "colour": [
+      0.008,
+      0.011,
+      0.038
+     ],
+     "root": 0.5,
+     "grey": 0.0,
+     "grey_colour": [
+      0.1,
+      0.1,
+      0.15
+     ],
+     "specular": 0.15
+    },
+    {
+     "style": "wild_moustache",
+     "group": "Beard",
+     "fill": "beard",
+     "length": 0.02,
+     "bend": 0.008,
+     "points": 8,
+     "colour": [
+      0.008,
+      0.011,
+      0.038
+     ],
+     "set": {
+      "Duplicate Hair Curves/Amount": 200
+     },
+     "specular": 0.15
+    }
+   ]
   }
  }
 }

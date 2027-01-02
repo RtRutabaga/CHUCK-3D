@@ -212,6 +212,7 @@
     {
      "piece": "robe",
      "flare": 0.07,
+     "tail": 0.06,
      "cuff": 0.03,
      "collar": 0.025,
      "fabric": "velour_velvet",
@@ -224,6 +225,7 @@
     },
     {
      "piece": "skirt",
+     "stride": 0.34,
      "fabric": "velour_velvet",
      "folder": "SourceAssets/Surfaces/Heroes",
      "tint": [
@@ -233,8 +235,20 @@
      ]
     },
     {
+     "piece": "trousers",
+     "slot": "Robe",
+     "drop": 0.5,
+     "fabric": "velour_velvet",
+     "folder": "SourceAssets/Surfaces/Heroes",
+     "tint": [
+      0.018,
+      0.026,
+      0.085
+     ]
+    },
+    {
      "piece": "boots",
-     "height": 0.08,
+     "height": 0.3,
      "fabric": "brown_leather",
      "tint": [
       0.03,

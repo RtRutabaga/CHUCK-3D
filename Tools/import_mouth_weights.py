@@ -1,7 +1,7 @@
 """Bring the mended lips (Tools/fix_mouth_weights.py) into Unreal: each SK_<Name>.fbx again over its mesh, and nothing else.
 
 UnrealEditor-Cmd <uproject> -ExecutePythonScript=Tools/import_mouth_weights.py -unattended -nosplash -NoLiveCoding
-CHUCK_MOUTHS_ONLY=Name,Name limits it. Materials, detail levels, bounds, physics and skeleton stay as they were (checked).
+CHUCK_MOUTHS_ONLY=Name,Name limits it; CHUCK_MOUTHS_RESHAPED=1 allows a changed shape. Materials, detail levels, bounds, physics and skeleton stay as they were (checked).
 """
 from pathlib import Path
 import os
@@ -10,6 +10,7 @@ import unreal
 ROOT = Path(__file__).resolve().parents[1]
 ONLY = {x.strip() for x in os.environ.get('CHUCK_MOUTHS_ONLY', '').split(',') if x.strip()}
 SETS = (('NPCs/Humans', '/Game/Characters/Humans', False), ('NPCs/Fey', '/Game/Characters/FeyTrio', True), ('Heroes', '/Game/Characters/Heroes', True))
+RESHAPED = bool(os.environ.get('CHUCK_MOUTHS_RESHAPED'))
 TOOLS, ASSETS = unreal.AssetToolsHelpers.get_asset_tools(), unreal.EditorAssetLibrary
 SUB = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
 KEEP = ('positive_bounds_extension', 'negative_bounds_extension', 'physics_asset', 'shadow_physics_asset', 'post_process_anim_blueprint')
@@ -52,6 +53,7 @@ for source, dest, ref_pose in SETS:
         if 'mats' in off and set(now['mats']) < set(was['mats']): off.remove('mats')   # (an old slot no triangle used, gone)
         if len(was['lods']) != len(now['lods']) or abs(was['lods'][0] - now['lods'][0]) > .01 * was['lods'][0]: off.append('lods')
         unreal.log(f'CHUCK_MOUTH_IMPORTED {name} lods={was["lods"]}->{now["lods"]} changed={off}')
+        if RESHAPED: off = [k for k in off if k not in ('lods', 'box')]   # (a mesh changed on purpose, its slots and skeleton the same: the wizard's legs, 2027-01-02)
         if off: failed.append(name); unreal.log_warning(f'CHUCK_MOUTH_IMPORT_DIFFERS {name} ' + ' | '.join(f'{k}: {was[k]} -> {now[k]}' for k in off)); continue   # (not saved)
         ASSETS.save_loaded_asset(mesh, only_if_is_dirty=False); done += 1
 unreal.log(f'CHUCK_MOUTH_IMPORT_READY {done} failed={failed}')

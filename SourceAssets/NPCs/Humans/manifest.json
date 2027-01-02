@@ -8062,6 +8062,250 @@
      }
     }
    }
+  },
+  "Tiefling": {
+   "fbx": "Tiefling/SK_Tiefling.fbx",
+   "height_cm": 181,
+   "tris": 114671,
+   "slots": {
+    "Sandal": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.09,
+      0.05,
+      0.025
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Robe": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.4,
+      0.3,
+      0.17
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Cloak": {
+     "type": "fabric",
+     "fabric": "caban",
+     "tint": [
+      0.06,
+      0.032,
+      0.019
+     ],
+     "tile_cm": 27.4,
+     "gain": 4.437
+    },
+    "Rope": {
+     "type": "fabric",
+     "fabric": "rough_linen",
+     "tint": [
+      0.36,
+      0.27,
+      0.14
+     ],
+     "tile_cm": 27.1,
+     "gain": 2.523
+    },
+    "Horn": {
+     "type": "fabric",
+     "fabric": "brown_leather",
+     "tint": [
+      0.15,
+      0.078,
+      0.034
+     ],
+     "tile_cm": 40.0,
+     "gain": 26.931
+    },
+    "Scalp": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.008,
+      0.011,
+      0.038
+     ]
+    },
+    "BeardShade": {
+     "type": "stubble",
+     "texture": "Textures/scalp_stubble.png",
+     "tint": [
+      0.007200000000000001,
+      0.009899999999999999,
+      0.0342
+     ]
+    },
+    "Skin": {
+     "type": "skin",
+     "texture": "Textures/tiefling_skin_diffuse.png",
+     "subsurface": [
+      0.1,
+      0.2,
+      0.45
+     ]
+    },
+    "Eye": {
+     "type": "eye",
+     "texture": "Textures/tiefling_eye.png"
+    },
+    "Teeth": {
+     "type": "teeth",
+     "texture": "Textures/teeth.png",
+     "tint": [
+      0.62,
+      0.56,
+      0.47
+     ]
+    },
+    "Tongue": {
+     "type": "teeth",
+     "texture": "Textures/tongue01_diffuse.png",
+     "tint": [
+      0.55,
+      0.4,
+      0.38
+     ]
+    },
+    "Brow": {
+     "type": "hair",
+     "texture": "Textures/eyebrow010.png",
+     "tint": [
+      0.008,
+      0.011,
+      0.038
+     ]
+    },
+    "Lash": {
+     "type": "card",
+     "texture": "Textures/eyelashes02_fine.png",
+     "tint": [
+      0.01,
+      0.012,
+      0.03
+     ]
+    }
+   },
+   "mouth_cm": [
+    16.2,
+    0.0,
+    163.5
+   ],
+   "grooms": {
+    "Hair": {
+     "abc": "Tiefling/GR_Tiefling_Hair.abc",
+     "bone": "head",
+     "strands": 60393,
+     "colour": [
+      0.008,
+      0.011,
+      0.038
+     ],
+     "root": 0.5,
+     "grey": 0.0,
+     "grey_colour": [
+      0.1,
+      0.1,
+      0.15
+     ],
+     "roughness": 0.5,
+     "specular": 0.15,
+     "roots_cm": {
+      "mean": [
+       2.38,
+       0.6,
+       175.33
+      ],
+      "min": [
+       -5.01,
+       -8.18,
+       164.17
+      ],
+      "max": [
+       14.62,
+       8.16,
+       181.81
+      ]
+     }
+    },
+    "Beard": {
+     "abc": "Tiefling/GR_Tiefling_Beard.abc",
+     "bone": "head",
+     "strands": 4569,
+     "colour": [
+      0.008,
+      0.011,
+      0.038
+     ],
+     "root": 0.5,
+     "grey": 0.0,
+     "grey_colour": [
+      0.1,
+      0.1,
+      0.15
+     ],
+     "roughness": 0.5,
+     "specular": 0.15,
+     "roots_cm": {
+      "mean": [
+       10.94,
+       0.39,
+       164.63
+      ],
+      "min": [
+       6.85,
+       -7.42,
+       162.26
+      ],
+      "max": [
+       16.14,
+       7.38,
+       169.29
+      ]
+     }
+    },
+    "BeardJaw": {
+     "abc": "Tiefling/GR_Tiefling_BeardJaw.abc",
+     "bone": "jaw",
+     "strands": 10227,
+     "colour": [
+      0.008,
+      0.011,
+      0.038
+     ],
+     "root": 0.5,
+     "grey": 0.0,
+     "grey_colour": [
+      0.1,
+      0.1,
+      0.15
+     ],
+     "roughness": 0.5,
+     "specular": 0.15,
+     "roots_cm": {
+      "mean": [
+       12.81,
+       -0.05,
+       160.13
+      ],
+      "min": [
+       7.13,
+       -6.07,
+       158.07
+      ],
+      "max": [
+       15.82,
+       6.21,
+       163.24
+      ]
+     }
+    }
+   }
   }
  },
  "generator": "Tools/build_npc_humans.py",

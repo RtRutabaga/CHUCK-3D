@@ -242,22 +242,87 @@ def knight_body():
             p = f0 + (f1 - f0) * t + V3(0, 0, -2.2 - .4 * i)
             B.ells(f'foot_{S}' if i < 3 else f'ball_{S}', [ell(p, (5.0, 5.3 - .3 * i, 4.4 - .5 * i))], tag=S_, k=.3)
         B.tube(f'ball_{S}', [H(f'ball_{S}') + V3(0, 0, -.8), T(f'ball_{S}') + V3(2.5, 0, -.6)], [4.0, 2.4], tag=S_, k=.6)
-    # The scabbard on the left hip, empty; the longsword drawn in the right fist.
-    sc = [V3(-2, 21, 104), V3(-9, 23, 84), V3(-17, 24, 62)]
-    B.tube('pelvis', sc, [2.6, 2.4, 2.0], tag='belt', k=.5)
-    B.balls('pelvis', [V3(-17.5, 24, 60.5)], [2.3], tag='gold', k=.3)
-    g = along('hand_r', .6)
-    d = norm(np.cross(dirn('hand_r'), V3(0, 0, 1)) * -1 + V3(0, 0, -.25))
-    side = norm(np.cross(d, V3(0, 0, 1)))
-    B.tube('hand_r', [g - d * 9, g + d * 6], [1.5, 1.5], tag='grip', k=.3)
-    B.balls('hand_r', [g - d * 10.5], [2.4], tag='gold', k=.3)                                 # pommel
-    B.tube('hand_r', [g + d * 6.5 - side * 11, g + d * 6.5 + side * 11], [1.3, 1.3], tag='gold', k=.4)   # cross guard
-    for i in range(12):
-        t0, t1 = i / 12, (i + 1) / 12
-        w = 2.6 * (1 - .55 * t1 ** 2)
-        B.tube('hand_r', [g + d * (8 + 86 * t0), g + d * (8 + 86 * t1)], [w * .9 if i else 2.4, w * .9], tag='blade', k=.3)
+    # The scabbard on the left hip, empty, and the longsword drawn in the right fist: knight_arms(), real edges (2027-01-02).
     B.disp(lambda Q: .06 * fbm(Q / 2.5, 2, 91))
     return B
+
+
+def knight_arms(uv_cm):
+    """(2027-01-02, the user: "make the knights swords look better") The longsword and its scabbard as meshes, not fields, so the
+    edges are edges: a flat tapering blade with a ridge, ground bevels and a fuller two thirds down it, a gilt guard with flared,
+    drooping ends and a small langet over the blade, a grip bound in leather and twisted wire, a wheel pommel with a crimson face;
+    the scabbard flat leather with a gilt throat, two hanging bands and a chape. The grip's line and the point (94 cm from the fist)
+    are where they were: the game reads them (TempleSkeleton.cpp). The blade has its own slot, polished (MI_KnightBlade)."""
+    import bpy
+    steel, bright, dark = lin(214, 214, 212)[0:3], lin(244, 244, 241)[0:3], lin(120, 121, 124)[0:3]
+    gold, hide, wire, red = lin(236, 196, 104)[0:3], lin(44, 27, 18)[0:3], lin(176, 134, 62)[0:3], lin(128, 14, 20)[0:3]
+    rng = np.random.default_rng(7); made = []
+    def mesh(name, rows, cols, metal, bone, slot, cap=True, flat=False):
+        """rows: (n, m, 3) closed sections in turn; cols: (n, m, 3) or one colour; metal: one or (n, m)."""
+        R = np.asarray(rows, float); n, m = R.shape[:2]
+        C = np.broadcast_to(np.asarray(cols, float), (n, m, 3)).reshape(-1, 3); A = np.broadcast_to(np.asarray(metal, float), (n, m)).ravel()
+        V = R.reshape(-1, 3); F = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]
+        if cap: F += [tuple(range(m))[::-1], tuple((n - 1) * m + j for j in range(m))]
+        me = bpy.data.meshes.new(name); me.from_pydata(V.tolist(), [], F); me.validate()
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+        for p in me.polygons: p.use_smooth = not flat
+        ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
+        P.set_colours(ob, C, A)
+        uv = me.uv_layers.new(name='UVMap')
+        girth = np.linalg.norm(np.roll(R, -1, 1) - R, axis=2).sum(1).max(); run = np.r_[0, np.linalg.norm(np.diff(R.mean(1), axis=0), axis=1).cumsum()]
+        for l in me.loops: i, j = divmod(l.vertex_index, m); uv.data[l.index].uv = (run[i] / uv_cm, girth * j / m / uv_cm)
+        ob.vertex_groups.new(name=bone).add(range(len(V)), 1., 'REPLACE'); P.add_material(ob, slot); made.append(ob)
+    g = along('hand_r', .6); d = norm(np.cross(dirn('hand_r'), V3(0, 0, 1)) * -1 + V3(0, 0, -.25)); side = norm(np.cross(d, V3(0, 0, 1))); up = norm(np.cross(side, d))
+    at = lambda s, x, y: g + d * s + side * x + up * y
+    # The blade: edge, bevel, ridge, the fuller's lip and floor, mirrored on both faces.
+    rows, cols = [], []
+    for t in np.r_[np.linspace(0, .84, 30), np.linspace(.86, .995, 12)]:
+        w = 3.05 - 1.25 * t; th = .52 - .22 * t
+        if t > .84: q = (t - .84) / .16; w *= max(.02, 1 - q ** 1.5); th *= max(.12, 1 - .8 * q)
+        full = float(np.clip((.66 - t) / .06, 0, 1)); fw = .82 - .35 * t; floor = th - .24 * full
+        half = [(w, 0.), (w * .8, th * .42), (fw * 1.35, th), (fw, floor + .1 * full), (0., floor), (-fw, floor + .1 * full), (-fw * 1.35, th), (-w * .8, th * .42)]
+        sec = half + [(-x, -y) for x, y in half]
+        rows.append([at(7.2 + 86.8 * t, x, y) for x, y in sec])
+        tone = 1 + .05 * rng.standard_normal()
+        face = [bright, steel, steel * 1.04, steel * (1 - .45 * full) + dark * .45 * full, steel * (1 - .7 * full) + dark * .7 * full, steel * (1 - .45 * full) + dark * .45 * full, steel * 1.04, steel]
+        cols.append([np.clip(c * tone, 0, 1) for c in face + face])
+    mesh('blade', rows, cols, .4, 'hand_r', 'Blade', flat=True)   # (satin, not a mirror: in the yard's shade a mirror was black or sky blue)
+    # The guard: a bar with a waist, its ends flared and drooping toward the point; the langet over the blade's root.
+    def ring(c, a, b, ra, rb, k=12, p=.8):
+        u = np.arange(k) / k * 2 * math.pi; f = lambda v: np.sign(v) * np.abs(v) ** p
+        return [c + a * (ra * f(math.cos(x))) + b * (rb * f(math.sin(x))) for x in u]
+    rows = []
+    for x in np.linspace(-11.6, 11.6, 33):
+        e = abs(x) / 11.6; r = .78 + .25 * (1 - e) ** 3 + .75 * max(0., (e - .72) / .28) ** 1.6; r *= 1 if e < .985 else .55
+        rows.append(ring(at(6.2 + 1.7 * e ** 2.4, x, 0), d, up, r, r * .95))
+    mesh('guard', rows, gold * .96, .6, 'hand_r', 'Skin')
+    mesh('langet', [ring(at(s, 0, 0), side, up, a, b) for s, a, b in ((5.1, 1.5, 1.25), (6.2, 1.75, 1.45), (7.6, 1.5, 1.2), (9.4, .95, .8), (11., .25, .62))], gold, .6, 'hand_r', 'Skin')
+    # The grip: leather, waisted, a wire wound round it in a steep twist.
+    rows, cols, met = [], [], []
+    for s in np.linspace(-9., 5.4, 73):
+        r = 1.5 + .22 * math.cos((s + 1.8) / 7.2 * math.pi) * -1; u = np.arange(14) / 14 * 2 * math.pi
+        wind = np.exp(-((np.mod(u / (2 * math.pi) + s / 1.55, 1.) - .5) / .11) ** 2)
+        rows.append([at(s, math.cos(a) * (r * 1.06 + .12 * k), math.sin(a) * (r * .88 + .12 * k)) for a, k in zip(u, wind)])
+        cols.append([hide * (1 - k) + wire * k for k in wind]); met.append(.85 * wind)
+    mesh('grip', rows, cols, met, 'hand_r', 'Skin')
+    # The pommel: a wheel on edge, its rim rounded, a crimson face each side with a gilt boss.
+    pc = g - d * 11.3; rows, cols, met = [], [], []
+    for y, r, c, mt in ((-1.55, .05, gold, .6), (-1.5, .75, gold, .6), (-1.2, .9, gold, .6), (-1.12, .95, red, .1), (-1.12, 1.95, red, .1), (-1.15, 2.05, gold, .6), (-1.3, 2.35, gold, .6), (-.8, 2.95, gold, .6),
+                        (0., 3.1, gold, .6), (.8, 2.95, gold, .6), (1.3, 2.35, gold, .6), (1.15, 2.05, gold, .6), (1.12, 1.95, red, .1), (1.12, .95, red, .1), (1.2, .9, gold, .6), (1.5, .75, gold, .6), (1.55, .05, gold, .6)):
+        rows.append([pc + up * y + d * (r * math.cos(a)) + side * (r * math.sin(a)) for a in np.arange(24) / 24 * 2 * math.pi]); cols.append([c] * 24); met.append([mt] * 24)
+    mesh('pommel', rows, cols, met, 'hand_r', 'Skin')
+    mesh('peen', [ring(g - d * s, side, up, r, r, 10, 1.) for s, r in ((14.1, .85), (14.7, .8), (15.2, .35))], gold, .6, 'hand_r', 'Skin')
+    # The scabbard on the left hip, empty: flat, its throat, two bands and chape gilt.
+    a, b = V3(-1, 22.2, 105), V3(-19, 25, 50); ax = norm(b - a); L = np.linalg.norm(b - a); wide = norm(np.cross(ax, V3(0, 1, 0))); thin = np.cross(ax, wide)
+    def sheath(name, lo, hi, grow, c, mt, steps=10):
+        rows = []
+        for t in np.linspace(lo, hi, steps):
+            w = 3.5 - .9 * t; rows.append(ring(a + ax * L * t, wide, thin, w + grow, 1.25 - .25 * t + grow, 16, .9))
+        mesh(name, rows, c, mt, 'pelvis', 'Skin')
+    sheath('sheath', 0., 1., 0., hide * 1.15, 0., 24); sheath('throat', -.012, .075, .28, gold, .6, 4); sheath('band1', .19, .225, .24, gold, .6, 3); sheath('band2', .42, .455, .24, gold, .6, 3); sheath('chape', .87, 1.015, .26, gold, .6, 5)
+    mesh('chapetip', [ring(a + ax * L * (1.01 + .03 * t), wide, thin, (2.9 - 1.9 * t), 1.25 - .5 * t, 16, .9) for t in np.linspace(0, 1, 5)], gold, .6, 'pelvis', 'Skin')
+    return made
 
 
 def knight_look(body, ops, V, N):
@@ -289,12 +354,16 @@ def knight_look(body, ops, V, N):
     return col, alpha
 
 
-def build(name, body_fn, look_fn, rig):
+def build(name, body_fn, look_fn, rig, arms=None):
     body = body_fn()
     ob, V = P.field_object(name, body, .55, .3, look_fn)
     P.add_weights(ob, body.weights(V))
     MANIFEST[name] = {'uv_cm': round(P.unwrap(ob), 2)}
     P.add_material(ob, 'Skin')
+    if arms:
+        P.select_only(ob, *arms(MANIFEST[name]['uv_cm']))
+        import bpy
+        ob.data.uv_layers.active.name = 'UVMap'; bpy.ops.object.join()
     if REVIEW: P.review(ob, name)
     P.export_skinned(rig, ob, name)
     return ob
@@ -310,7 +379,7 @@ if __name__ == '__main__':
             import bpy
             for o in list(bpy.data.objects):
                 if o.name.startswith('SK_Orc'): bpy.data.objects.remove(o, do_unlink=True)
-        build('SK_Knight', knight_body, knight_look, rig)
+        build('SK_Knight', knight_body, knight_look, rig, knight_arms)
     P.OUT.mkdir(parents=True, exist_ok=True)
     old = json.loads((P.OUT / 'creatures.json').read_text()) if (P.OUT / 'creatures.json').exists() else {}
     old.update(MANIFEST)

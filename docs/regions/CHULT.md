@@ -285,3 +285,12 @@ Verify water/bed alignment and monotonic fall, exact source/outlet continuity, f
 ## October 15 — golden leaf (authorized)
 
 The user now authorizes individual Premium Buhetian Halfling Leaf golden cigarettes, a timed maximum-stamina lock, continuous wall climbing and a golden stamina display, with one pickup by the first giant tree before the temple. This supersedes the earlier pickup deferral. Contract and lifecycle: [CHULT-GOLDEN-LEAF.md](../CHULT-GOLDEN-LEAF.md).
+
+## January 2, 2027 — the lost tiefling (the user's character)
+
+At the far end of the old stone road, behind the landing (the bridge is the other way), a tiefling mills about: blue skin, yellow eyes, ram's horns, a linen robe with a rope girdle, a brown hooded cloak, bare feet on thin soles. Picture: `References/Chult/tiefling.png`. He is lost: he wanders from one spot to another, stops half way and turns back, looks this way and that and up into the trees, shades his eyes with a hand, strokes his beard with his eyes on the ground, holds out both hands and lets them fall. When Chuck comes close he stops, turns to him, looks, and has nothing to offer. **He has no lines yet: the user will give them.** Put them in `Lines` (and the recordings through `SetupVoice`) where `AChultTiefling::Place` spawns him.
+
+- Code: `ChultTiefling.*`; the hands `ADockNPC::SetGesture` (`DockNPCWalk.inl`). He is in play, not in the other automated Chult tests.
+- The plants without collision within 4 m of his end of the road are taken away, and along the road's last 45 m a way about 4 m wide: he could not be seen for leaves.
+- Model: `Tiefling` in `SourceAssets/NPCs/humans.json`, `Tools/npc_tiefling.py` (horns, cloak, cowl, girdle), `Tools/build_tiefling_textures.py` (skin, eyes). Build with `Tools/build_npc_humans.py -- Tiefling`, then `Tools/Import-NPCHumans.ps1 -Only Tiefling` and `Tools/Import-NPCGrooms.ps1 -Only Tiefling`.
+- Check: `-ChuckTieflingTest` (package step `tiefling`); stills with `-ChuckTieflingCapture`; the road: `Tools/shots/chult-road-back.txt`.

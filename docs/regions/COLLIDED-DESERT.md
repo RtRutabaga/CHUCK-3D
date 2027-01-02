@@ -489,3 +489,9 @@ from BigSoundBank and OpenGameArt, layered with synthesis by `Tools/build_red_dr
 
 - Light: late afternoon (decided 2026-12-16).
 - The trio's lines: voiced, with subtitles (2026-12-30).
+
+**Knights' swords, 2027-01-02 (user: "make the knights swords look better"):** the sword was a dark round rod shaped with the body's soft
+field. It is a mesh of its own now (`knight_arms` in `Tools/build_desert_creatures.py`): a flat tapering blade with ground edges, a ridge and
+a fuller, a gilt guard with flared ends, a wire-bound leather grip, a wheel pommel with a crimson face, and a flat scabbard with gilt fittings.
+Satin steel with its own slot (`MI_KnightBlade`), because a mirror was black or sky blue in the yard's shade. The grip and the point are where
+they were: the game's blows read them.

@@ -108,7 +108,13 @@ def knight_master():
     LIB.set_material_instance_scalar_parameter_value(mi, 'Tiling', UV['SK_Knight']['uv_cm'] / 5.)
     LIB.update_material_instance(mi)
     ASSETS.save_loaded_asset(mi, only_if_is_dirty=False)
-    return mi
+    # (2027-01-02) the sword's blade: the same master, polished and all but free of the grain
+    blade = unreal.load_asset(f'{DEST}/MI_KnightBlade') or TOOLS.create_asset('MI_KnightBlade', DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    blade.set_editor_property('parent', mat)
+    for k, v in (('Tiling', UV['SK_Knight']['uv_cm'] / 9.), ('DetailStrength', .05), ('RoughMetal', .3), ('RoughCloth', .36)): LIB.set_material_instance_scalar_parameter_value(blade, k, v)
+    LIB.update_material_instance(blade)
+    ASSETS.save_loaded_asset(blade, only_if_is_dirty=False)
+    return {'Skin': mi, 'Blade': blade}
 
 
 skeleton = unreal.load_asset('/Game/Characters/Skeleton/SK_TempleSkeleton').get_editor_property('skeleton')
