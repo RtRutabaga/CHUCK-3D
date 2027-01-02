@@ -55,7 +55,8 @@ float ACityAwnings::Sag(const FAwning& A, float Uu, float Vv, float Now) const
     const float Dent = FMath::Exp(-(Du * Du + Dv * Dv) / (2.f * SagWidth * SagWidth));
     const float Whole = .35f;   // (the whole sheet gives a little, the dent most)
     // Held at its edges (the wall rail and the front bar; the sides less): nothing moves there.
-    const float Edge = FMath::Sin(PI * Vv) * FMath::Pow(FMath::Sin(PI * Uu), .4f);
+    // (sin(pi) comes out a hair below nothing, and a power of that is not a number: the whole sheet went with it; 2027-01-01)
+    const float Edge = FMath::Max(0.f, FMath::Sin(PI * Vv)) * FMath::Pow(FMath::Max(0.f, FMath::Sin(PI * Uu)), .4f);
     return -A.Amp * D * Edge * (Whole + (1.f - Whole) * Dent);
 }
 

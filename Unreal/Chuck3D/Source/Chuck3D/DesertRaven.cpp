@@ -211,11 +211,12 @@ void ReviewDesertRaven(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (R->Wheel > 0. && Now - R->Wheel > .8 + R->Shots * 1.1 && R->Shots < 8) Shoot(FString::Printf(TEXT("Raven%d"), R->Shots));
             if (!B->IsFlying() || T > 90.)
             {
-                World->GetTimerManager().ClearTimer(*Handle); R->Failures += B->IsFlying() || B->Visits != 1 || B->Calls < 1 || R->Nearest > 1500.f || R->High < 2500.f || R->Shots < 8;
+                R->Failures += B->IsFlying() || B->Visits != 1 || B->Calls < 1 || R->Nearest > 1500.f || R->High < 2500.f || R->Shots < 8;
                 UE_LOG(LogTemp, Display, TEXT("CHUCK_RAVEN_TEST_COMPLETE failures=%d canyons=%d visits=%d calls=%d over=%.0f high=%.0f gone=%d"), R->Failures, ADesertRaven::CanyonCount(), B->Visits, B->Calls, R->Nearest, R->High, !B->IsFlying());
                 FPlatformMisc::RequestExitWithStatus(false, R->Failures ? 1 : 0);
+                const auto Keep = Handle; World->GetTimerManager().ClearTimer(*Keep);   // (last: clearing it destroys this lambda and all it holds)
             }
         }
-        else if (T > 60.) { World->GetTimerManager().ClearTimer(*Handle); UE_LOG(LogTemp, Display, TEXT("CHUCK_RAVEN_TEST_COMPLETE failures=1 no_raven")); FPlatformMisc::RequestExitWithStatus(false, 1); }
+        else if (T > 60.) { UE_LOG(LogTemp, Display, TEXT("CHUCK_RAVEN_TEST_COMPLETE failures=1 no_raven")); FPlatformMisc::RequestExitWithStatus(false, 1); const auto Keep = Handle; World->GetTimerManager().ClearTimer(*Keep); }
     }, .02f, true);
 }

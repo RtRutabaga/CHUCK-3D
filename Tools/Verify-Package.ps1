@@ -612,6 +612,8 @@ if($awningProcess.ExitCode -or
    !(Test-AtLeast $awningLog 'CHUCK_CITY_AWNING_TEST failures=0 sheets=(?<sheets>\d+) bounce=1 higher=1 held=1 crates=1 stall=1 chain=(\d+) of=\1 roof=1 sag=1' @{sheets=16})) {
     throw "Night city awning verification failed. Inspect $awningLog"
 }
+# (2027-01-01) a struck sheet's far edge once had no number for its height, and the whole cloth went for the bounce
+if(Select-String -LiteralPath $awningLog -Pattern 'NaNs found on Bounds' -Quiet) { throw "An awning's sheet lost its shape as it bounced. Inspect $awningLog" }
 }
 Step 'citySewer' {
 $sewerLog=Join-Path $evidence ('verify-city-sewer-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')

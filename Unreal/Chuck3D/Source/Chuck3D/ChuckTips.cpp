@@ -345,9 +345,9 @@ void FChuckTips::Review(AActor* Owner, AChuckCharacter* Chuck, int32 Failures)
             if (R->I == 1 || R->I == 75) { const FString Dir = FPaths::ScreenShotDir() / TEXT("Tutorials"); IFileManager::Get().MakeDirectory(*Dir, true); FScreenshotRequest::RequestScreenshot(Dir / FString::Printf(TEXT("Tip%d.png"), R->I), true, false); R->Next = Now + .7; }
             return;
         }
-        World->GetTimerManager().ClearTimer(*Handle);
         const int32 Misfits = Hud ? Hud->TutorialMisfits : 1, Drawn = Hud ? Hud->TutorialDrawn : 0; const int32 F = Failures + Misfits + (Drawn < FChuckTips::Num());
         UE_LOG(LogTemp, Display, TEXT("CHUCK_TIPS_REVIEW_COMPLETE failures=%d tips=%d essential=%d places=%d drawn=%d misfits=%d bad=%d"), F, FChuckTips::Num(), Essential, Places, Drawn, Misfits, Bad);
         FPlatformMisc::RequestExitWithStatus(false, F ? 1 : 0);
+        const auto Keep = Handle; World->GetTimerManager().ClearTimer(*Keep);   // (last: clearing it destroys this lambda and all it holds)
     }, .03f, true);
 }
